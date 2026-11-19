@@ -2,6 +2,36 @@ public final class io/github/youndie/field/host/FieldHostKt {
 	public static final fun FieldHost (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class io/github/youndie/field/icons/FieldIconKt {
+	public static final fun FieldIcon-ww6aTOc (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Landroidx/compose/ui/Modifier;JLandroidx/compose/runtime/Composer;II)V
+}
+
+public final class io/github/youndie/field/icons/FieldIcons {
+	public static final field $stable I
+	public static final field INSTANCE Lio/github/youndie/field/icons/FieldIcons;
+	public final fun getAdd ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getAlert ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getArrowBack ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getBluetooth ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getCheck ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getChevronLeft ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getChevronRight ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getClose ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getDelete ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getEdit ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getExpandMore ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getHome ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getLock ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getMenu ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getMoreVert ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getNotifications ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getPerson ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getSearch ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getTune ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getVolumeUp ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getWifi ()Landroidx/compose/ui/graphics/vector/ImageVector;
+}
+
 public final class io/github/youndie/field/theme/FieldAccent : java/lang/Enum {
 	public static final field Amber Lio/github/youndie/field/theme/FieldAccent;
 	public static final field Cyan Lio/github/youndie/field/theme/FieldAccent;

@@ -92,6 +92,8 @@ gate: docs-gate
 	node scripts/engine-goldens.mjs --check
 	# B-07: the generated tokens are what tokens.json says today, and the engine agrees but for what it lists.
 	node scripts/tokens.mjs --check
+	# B-13: the generated icons are the SVGs today.
+	node scripts/icons.mjs --check
 	# B-04: the Chrome references were rendered from today's pages, runtime and fonts (no Chrome needed here).
 	node scripts/design-references.mjs --manifest
 

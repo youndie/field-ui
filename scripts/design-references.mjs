@@ -27,7 +27,7 @@
 
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -70,10 +70,15 @@ const PRIMITIVES = [
   ['SwitchOff', 650, 647, 60, 38, [['n', 658, 655, 44, 22, 2], ['a-off', 658, 655, 22, 22, 2]]],
   ['SwitchOn', 714, 647, 60, 38, [['n', 722, 655, 44, 22, 2], ['a-on', 744, 655, 22, 22, 2]]],
 ].map(([name, x, y, w, h, shapes]) => ({ name, crop: { x, y, w, h }, shapes: shapes.map(([kind, sx, sy, sw, sh, r]) => ({ kind, x: sx - x, y: sy - y, w: sw, h: sh, r })) }));
+// B-13: every icon of reference/design-system/icons/, inline in the dark theme's text colour on its ground, at the
+// grid's 24 px and at three times that, 4 px of ground (12 at ×3) around it.
+const ICON_FILES = readdirSync(join(ROOT, 'reference/design-system/icons')).filter((f) => f.endsWith('.svg')).sort();
+const iconName = (f) => f.replace('.svg', '').split('_').map((s) => s[0].toUpperCase() + s.slice(1)).join('');
 export const REFERENCES = [
   ...ROLES.map((p) => ({ stem: `Text_${p.role}_Dark`, text: p, theme: 'Dark' })),
   ...[['Whole', 0], ['Half', 0.5]].flatMap(([name, off]) => Object.keys(THEMES).map((theme) => ({ stem: `Box_Block${name}_${theme}`, box: { off }, theme }))),
   ...SCREENS.flatMap(([name, page]) => Object.keys(THEMES).map((theme) => ({ stem: `Screen_${name}_${theme}`, page, theme }))),
+  ...ICON_FILES.flatMap((file) => [1, 3].map((scale) => ({ stem: `Icon_${iconName(file)}${scale === 3 ? 'X3' : ''}_Dark`, icon: { file, scale }, theme: 'Dark' }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 
@@ -193,6 +198,20 @@ async function boxProbe(cdp, ref) {
   return { png, rect: { x: 0, y: 0, w, h, left: 16 + off, top: 16 + off, bw: 120, bh: 44, line, surf, ground: GROUND[ref.theme] } };
 }
 
+async function iconProbe(cdp, ref) {
+  const k = ref.icon.scale, size = 24 * k, pad = 4 * k, w = size + 2 * pad;
+  const svg = readFileSync(join(ROOT, 'reference/design-system/icons', ref.icon.file), 'utf8')
+    .replace(/ width="24"/, ` width="${size}"`).replace(/ height="24"/, ` height="${size}"`);
+  const t = await tab(cdp, w, w, null);
+  await t.evaluate(`(() => { document.documentElement.style.margin = document.body.style.margin = '0';
+    document.body.innerHTML = '<div style="position:relative;width:${w}px;height:${w}px;background:${GROUND.Dark};color:${TEXT.Dark}">' +
+      '<div style="position:absolute;left:${pad}px;top:${pad}px;width:${size}px;height:${size}px;line-height:0">' + ${JSON.stringify(svg)} + '</div></div>'; return true; })()`);
+  await t.evaluate(settle);
+  const png = await t.shot({ x: 0, y: 0, w, h: w });
+  await t.close();
+  return { png, rect: { x: 0, y: 0, w, h: w, size, pad, file: ref.icon.file, ground: GROUND.Dark, ink: TEXT.Dark } };
+}
+
 const HIDE_LIGHT = `(() => { const s = document.createElement('style'); s.textContent =
   'svg:has(mask), svg:has([mask]), svg:has(filter) { visibility: hidden !important } [style*="drop-shadow"] { filter: none !important }';
   document.head.appendChild(s); return true; })()`;
@@ -254,13 +273,14 @@ const inputs = () => ({
   pages: Object.fromEntries([...new Set(REFERENCES.filter((r) => r.page).map((r) => r.page))].map((p) => [p, sha(join(CANVAS, p))])),
   scripts: { 'support.js': sha(join(CANVAS, 'support.js')) },
   fonts: Object.fromEntries(FACES.map(([file]) => [file, sha(join(FONTS, file))])),
+  icons: Object.fromEntries(ICON_FILES.map((f) => [f, sha(join(ROOT, 'reference/design-system/icons', f))])),
 });
 
 if (argv.includes('--manifest')) {
   const m = JSON.parse(readFileSync(join(OUT, 'manifest.json'), 'utf8'));
   const now = inputs();
   const moved = [
-    ...['pages', 'scripts', 'fonts'].flatMap((k) => Object.keys({ ...now[k], ...m[k] }).filter((f) => now[k][f] !== m[k][f]).map((f) => `${f} changed`)),
+    ...['pages', 'scripts', 'fonts', 'icons'].flatMap((k) => Object.keys({ ...now[k], ...m[k] }).filter((f) => now[k][f] !== m[k][f]).map((f) => `${f} changed`)),
     ...REFERENCES.filter((r) => !m.references.some((x) => x.stem === r.stem)).map((r) => `${r.stem} not rendered`),
     ...m.references.filter((r) => !existsSync(join(OUT, `${r.stem}.png`))).map((r) => `${r.stem}.png missing`),
     ...m.references.filter((r) => existsSync(join(OUT, `${r.stem}.png`)) && sha(join(OUT, `${r.stem}.png`)) !== r.sha).map((r) => `${r.stem}.png edited`),
@@ -311,6 +331,7 @@ try {
   for (const ref of REFERENCES) {
     if (ref.text) shots.set(ref.stem, await textProbe(cdp, ref.text));
     else if (ref.box) shots.set(ref.stem, await boxProbe(cdp, ref));
+    else if (ref.icon) shots.set(ref.stem, await iconProbe(cdp, ref));
     else if (ref.crop) shots.set(ref.stem, await screen(cdp, ref));
     else {
       const lit = await screen(cdp, ref);
