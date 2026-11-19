@@ -7,7 +7,8 @@
     "R2-S3-Form.dc.html": "fb2440385d91994fd1addabea5b749914736de766aed2bf50601420a67ce4c7c",
     "R2-D1-Settings.dc.html": "4f027e47f1a52cedbd1a2f6f74d1d8257e222194998628b3c07c5a53d48dfc56",
     "R2-D2-List.dc.html": "820b18200b32b37bd14da0710295102913264a209073f0bf176a82efdab2500f",
-    "R2-D3-Form.dc.html": "4d6f14d5378ea72e4d0915b9ed4e9d5b332875b0f1fbf0c9c56fff4f7c970105"
+    "R2-D3-Form.dc.html": "4d6f14d5378ea72e4d0915b9ed4e9d5b332875b0f1fbf0c9c56fff4f7c970105",
+    "R2-Principles.dc.html": "6a9014eeb4c30c12dc26133055968dcc546cae433b2c63855743a29ae36ec91c"
   },
   "scripts": {
     "support.js": "c4929939a4fa0ff409afd395a75cd87a7a7412d26bf4cf34d7292a94c05ea482"
@@ -354,6 +355,398 @@
       "w": 1280,
       "h": 800,
       "lightPixels": 28943
+    },
+    {
+      "stem": "Prim_Block_Dark",
+      "page": "R2-Principles.dc.html",
+      "theme": "Dark",
+      "sha": "128633a8c99e902569aac28ba7564ff221f19d729632db085f4e177110f07618",
+      "x": 68,
+      "y": 174,
+      "w": 136,
+      "h": 64,
+      "shapes": [
+        {
+          "kind": "n",
+          "x": 8,
+          "y": 8,
+          "w": 120,
+          "h": 48,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "stem": "Prim_Block_Light",
+      "page": "R2-Principles.dc.html",
+      "theme": "Light",
+      "sha": "3df305ffd8cbcb289a623f38da58bc5d751aba2bf92b59e442ce7d2ae41882f3",
+      "x": 68,
+      "y": 174,
+      "w": 136,
+      "h": 64,
+      "shapes": [
+        {
+          "kind": "n",
+          "x": 8,
+          "y": 8,
+          "w": 120,
+          "h": 48,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "stem": "Prim_Source_Dark",
+      "page": "R2-Principles.dc.html",
+      "theme": "Dark",
+      "sha": "5c07bf682a4fc1a439af97c2384663de24fd7b7b091961808988c3e421f5497f",
+      "x": 268,
+      "y": 174,
+      "w": 136,
+      "h": 64,
+      "shapes": [
+        {
+          "kind": "n-selected",
+          "x": 8,
+          "y": 8,
+          "w": 120,
+          "h": 48,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "stem": "Prim_Source_Light",
+      "page": "R2-Principles.dc.html",
+      "theme": "Light",
+      "sha": "b0b93a77f0395592db66677af94de0e450d2fdc7db40df79ed303f83f94371ce",
+      "x": 268,
+      "y": 174,
+      "w": 136,
+      "h": 64,
+      "shapes": [
+        {
+          "kind": "n-selected",
+          "x": 8,
+          "y": 8,
+          "w": 120,
+          "h": 48,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "stem": "Prim_Disabled_Dark",
+      "page": "R2-Principles.dc.html",
+      "theme": "Dark",
+      "sha": "fedcd51edaf17127f303d15385ca839f0457098ce26ea09f19149652e4268b09",
+      "x": 1068,
+      "y": 174,
+      "w": 136,
+      "h": 64,
+      "shapes": [
+        {
+          "kind": "x",
+          "x": 8,
+          "y": 8,
+          "w": 120,
+          "h": 48,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "stem": "Prim_Disabled_Light",
+      "page": "R2-Principles.dc.html",
+      "theme": "Light",
+      "sha": "99bc65aa8dc43ae7454f226896f5ea781b1607dbd7d3487689a23e01fb5eb687",
+      "x": 1068,
+      "y": 174,
+      "w": 136,
+      "h": 64,
+      "shapes": [
+        {
+          "kind": "x",
+          "x": 8,
+          "y": 8,
+          "w": 120,
+          "h": 48,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "stem": "Prim_Line_Dark",
+      "page": "R2-Principles.dc.html",
+      "theme": "Dark",
+      "sha": "41ad9202ea267a495a1b280371a8a265a59a939ff01f0d05652397edee0f7673",
+      "x": 45,
+      "y": 428,
+      "w": 116,
+      "h": 16,
+      "shapes": [
+        {
+          "kind": "a",
+          "x": 8,
+          "y": 7,
+          "w": 100,
+          "h": 2,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "stem": "Prim_Line_Light",
+      "page": "R2-Principles.dc.html",
+      "theme": "Light",
+      "sha": "f6dd5029b3f0c197f0e07cd3f133aba7f1b51bc1ed2fded7b497d4e91b4ede09",
+      "x": 45,
+      "y": 428,
+      "w": 116,
+      "h": 16,
+      "shapes": [
+        {
+          "kind": "a",
+          "x": 8,
+          "y": 7,
+          "w": 100,
+          "h": 2,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "stem": "Prim_Rect_Dark",
+      "page": "R2-Principles.dc.html",
+      "theme": "Dark",
+      "sha": "8b4e0505529b301ff8959dbd765597b578decf46e64e9e3d2785fa95f4062ef4",
+      "x": 179,
+      "y": 404,
+      "w": 116,
+      "h": 64,
+      "shapes": [
+        {
+          "kind": "n",
+          "x": 8,
+          "y": 8,
+          "w": 100,
+          "h": 48,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "stem": "Prim_Rect_Light",
+      "page": "R2-Principles.dc.html",
+      "theme": "Light",
+      "sha": "05b904f51ddf69c63bd580b78238ded83d37611b61d35cf60b8346a54032bedd",
+      "x": 179,
+      "y": 404,
+      "w": 116,
+      "h": 64,
+      "shapes": [
+        {
+          "kind": "n",
+          "x": 8,
+          "y": 8,
+          "w": 100,
+          "h": 48,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "stem": "Prim_Capsule_Dark",
+      "page": "R2-Principles.dc.html",
+      "theme": "Dark",
+      "sha": "e1f2d3d0df9b7f4674a53e748d7301b2ece15a9e4f3385ec2de696cfefb853e9",
+      "x": 313,
+      "y": 408,
+      "w": 116,
+      "h": 56,
+      "shapes": [
+        {
+          "kind": "n",
+          "x": 8,
+          "y": 8,
+          "w": 99.99,
+          "h": 40,
+          "r": 20
+        }
+      ]
+    },
+    {
+      "stem": "Prim_Capsule_Light",
+      "page": "R2-Principles.dc.html",
+      "theme": "Light",
+      "sha": "f16507752790979d131eda7d45f88b66761a5e3dace7ad9e105426630b8ce5b2",
+      "x": 313,
+      "y": 408,
+      "w": 116,
+      "h": 56,
+      "shapes": [
+        {
+          "kind": "n",
+          "x": 8,
+          "y": 8,
+          "w": 99.99,
+          "h": 40,
+          "r": 20
+        }
+      ]
+    },
+    {
+      "stem": "Prim_Circle_Dark",
+      "page": "R2-Principles.dc.html",
+      "theme": "Dark",
+      "sha": "f88a1c3f6cf3970b29db71443ab9759b5908b239fe578c7baade4bd54dc8b867",
+      "x": 475,
+      "y": 406,
+      "w": 60,
+      "h": 60,
+      "shapes": [
+        {
+          "kind": "n",
+          "x": 8,
+          "y": 8,
+          "w": 44,
+          "h": 44,
+          "r": 22
+        }
+      ]
+    },
+    {
+      "stem": "Prim_Circle_Light",
+      "page": "R2-Principles.dc.html",
+      "theme": "Light",
+      "sha": "81968e3d7417f50bc97db4e876b1adb7867c78d5d78b2082c808ae09ecd8d849",
+      "x": 475,
+      "y": 406,
+      "w": 60,
+      "h": 60,
+      "shapes": [
+        {
+          "kind": "n",
+          "x": 8,
+          "y": 8,
+          "w": 44,
+          "h": 44,
+          "r": 22
+        }
+      ]
+    },
+    {
+      "stem": "Prim_SwitchOff_Dark",
+      "page": "R2-Principles.dc.html",
+      "theme": "Dark",
+      "sha": "c576376def85768fa6223c111e1947a11f0bd90a06f1483f45b6e4617ea46cdf",
+      "x": 650,
+      "y": 647,
+      "w": 60,
+      "h": 38,
+      "shapes": [
+        {
+          "kind": "n",
+          "x": 8,
+          "y": 8,
+          "w": 44,
+          "h": 22,
+          "r": 2
+        },
+        {
+          "kind": "a-off",
+          "x": 8,
+          "y": 8,
+          "w": 22,
+          "h": 22,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "stem": "Prim_SwitchOff_Light",
+      "page": "R2-Principles.dc.html",
+      "theme": "Light",
+      "sha": "da1f0956f450445101d7ae1a948721cf540b7a1f4b14f627a61dadadbdc22dc1",
+      "x": 650,
+      "y": 647,
+      "w": 60,
+      "h": 38,
+      "shapes": [
+        {
+          "kind": "n",
+          "x": 8,
+          "y": 8,
+          "w": 44,
+          "h": 22,
+          "r": 2
+        },
+        {
+          "kind": "a-off",
+          "x": 8,
+          "y": 8,
+          "w": 22,
+          "h": 22,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "stem": "Prim_SwitchOn_Dark",
+      "page": "R2-Principles.dc.html",
+      "theme": "Dark",
+      "sha": "4c207a38b1dd48bbb280842b97c63b7b2ba3ae047e1f81234588d2601c67196e",
+      "x": 714,
+      "y": 647,
+      "w": 60,
+      "h": 38,
+      "shapes": [
+        {
+          "kind": "n",
+          "x": 8,
+          "y": 8,
+          "w": 44,
+          "h": 22,
+          "r": 2
+        },
+        {
+          "kind": "a-on",
+          "x": 30,
+          "y": 8,
+          "w": 22,
+          "h": 22,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "stem": "Prim_SwitchOn_Light",
+      "page": "R2-Principles.dc.html",
+      "theme": "Light",
+      "sha": "5613d16bc51a0ed4402807b9f47aaa02b2390eee9cf0cadc79e81f607300825e",
+      "x": 714,
+      "y": 647,
+      "w": 60,
+      "h": 38,
+      "shapes": [
+        {
+          "kind": "n",
+          "x": 8,
+          "y": 8,
+          "w": 44,
+          "h": 22,
+          "r": 2
+        },
+        {
+          "kind": "a-on",
+          "x": 30,
+          "y": 8,
+          "w": 22,
+          "h": 22,
+          "r": 2
+        }
+      ]
     }
   ]
 }

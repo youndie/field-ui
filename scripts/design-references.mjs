@@ -4,6 +4,7 @@
 //   node scripts/design-references.mjs [--check] [--chrome <binary>]
 //   node scripts/design-references.mjs --manifest      no Chrome: the gate's check that nothing moved
 //   node scripts/design-references.mjs --page R4-Actions [--theme light] [--unlit]   one artboard into build/references/, to look at
+//   node scripts/design-references.mjs --boxes R2-Principles   every shape and text of an artboard with its box, to find a crop
 //
 // Three kinds of reference:
 //
@@ -56,10 +57,24 @@ const SCREENS = [
   ['S1Settings', 'R2-S1-Settings.dc.html'], ['S2List', 'R2-S2-List.dc.html'], ['S3Form', 'R2-S3-Form.dc.html'],
   ['D1Settings', 'R2-D1-Settings.dc.html'], ['D2List', 'R2-D2-List.dc.html'], ['D3Form', 'R2-D3-Form.dc.html'],
 ];
+// B-10: the primitives as the Principles page draws them, cropped 8 px around each shape, the light hidden.
+// Each crop records where its shapes stand in it, for the fixture to stand them the same way.
+const PRIMITIVES = [
+  ['Block', 68, 174, 136, 64, [['n', 76, 182, 120, 48, 2]]],
+  ['Source', 268, 174, 136, 64, [['n-selected', 276, 182, 120, 48, 2]]],
+  ['Disabled', 1068, 174, 136, 64, [['x', 1076, 182, 120, 48, 2]]],
+  ['Line', 45, 428, 116, 16, [['a', 53, 435, 100, 2, 1]]],
+  ['Rect', 179, 404, 116, 64, [['n', 187, 412, 100, 48, 2]]],
+  ['Capsule', 313, 408, 116, 56, [['n', 321, 416, 99.99, 40, 20]]],
+  ['Circle', 475, 406, 60, 60, [['n', 483, 414, 44, 44, 22]]],
+  ['SwitchOff', 650, 647, 60, 38, [['n', 658, 655, 44, 22, 2], ['a-off', 658, 655, 22, 22, 2]]],
+  ['SwitchOn', 714, 647, 60, 38, [['n', 722, 655, 44, 22, 2], ['a-on', 744, 655, 22, 22, 2]]],
+].map(([name, x, y, w, h, shapes]) => ({ name, crop: { x, y, w, h }, shapes: shapes.map(([kind, sx, sy, sw, sh, r]) => ({ kind, x: sx - x, y: sy - y, w: sw, h: sh, r })) }));
 export const REFERENCES = [
   ...ROLES.map((p) => ({ stem: `Text_${p.role}_Dark`, text: p, theme: 'Dark' })),
   ...[['Whole', 0], ['Half', 0.5]].flatMap(([name, off]) => Object.keys(THEMES).map((theme) => ({ stem: `Box_Block${name}_${theme}`, box: { off }, theme }))),
   ...SCREENS.flatMap(([name, page]) => Object.keys(THEMES).map((theme) => ({ stem: `Screen_${name}_${theme}`, page, theme }))),
+  ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 
 const FACES = [['roboto_light.ttf', 300], ['roboto_regular.ttf', 400], ['roboto_medium.ttf', 500], ['roboto_bold.ttf', 700]];
@@ -182,7 +197,7 @@ const HIDE_LIGHT = `(() => { const s = document.createElement('style'); s.textCo
   'svg:has(mask), svg:has([mask]), svg:has(filter) { visibility: hidden !important } [style*="drop-shadow"] { filter: none !important }';
   document.head.appendChild(s); return true; })()`;
 
-async function screen(cdp, ref, { lightOff = false } = {}) {
+async function screen(cdp, ref, { lightOff = ref.unlit ?? false } = {}) {
   const board = BOARDS[ref.page];
   const t = await tab(cdp, board.w, board.h, pathToFileURL(join(CANVAS, ref.page)).href);
   await t.evaluate(ready);
@@ -190,9 +205,10 @@ async function screen(cdp, ref, { lightOff = false } = {}) {
   if (lightOff) await t.evaluate(HIDE_LIGHT);
   await t.evaluate(settle);
   if (t.errors.length) throw new Error(`${ref.page}: ${t.errors.join('; ')}`);
-  const png = await t.shot({ x: 0, y: 0, w: board.w, h: board.h });
+  const r = ref.crop ?? { x: 0, y: 0, w: board.w, h: board.h };
+  const png = await t.shot(r);
   await t.close();
-  return { png, rect: { x: 0, y: 0, w: board.w, h: board.h } };
+  return { png, rect: { ...r, ...(ref.shapes ? { shapes: ref.shapes } : {}) } };
 }
 
 // ---- pixels -------------------------------------------------------------------------------------------
@@ -257,6 +273,29 @@ if (argv.includes('--manifest')) {
 const chrome = argv.includes('--chrome') ? argv[argv.indexOf('--chrome') + 1] : '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const { cdp, version, close } = await launch(chrome);
 try {
+  if (argv.includes('--boxes')) {
+    // Every drawn shape of an artboard with its box and paint, and every text with its box: to find a crop.
+    const page = argv[argv.indexOf('--boxes') + 1] + '.dc.html';
+    const board = BOARDS[page];
+    const t = await tab(cdp, board.w, board.h, pathToFileURL(join(CANVAS, page)).href);
+    await t.evaluate(ready);
+    const rows = await t.evaluate(`(() => {
+      const r = (e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map((v) => Math.round(v * 100) / 100).join(' '); };
+      const out = [];
+      document.querySelectorAll('svg path, svg rect, svg circle').forEach((e) => {
+        if (e.closest('defs') || e.closest('mask')) return;
+        out.push('shape ' + r(e) + ' ' + (e.getAttribute('style') || e.getAttribute('fill') || ''));
+      });
+      document.querySelectorAll('p, span, h1, h2, h3, button, div').forEach((e) => {
+        const own = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim();
+        if (own) out.push('text ' + r(e) + ' ' + own);
+      });
+      return out;
+    })()`);
+    console.log(rows.join('\n'));
+    await t.close();
+    process.exit(0);
+  }
   if (argv.includes('--page')) {
     const page = argv[argv.indexOf('--page') + 1] + '.dc.html';
     const theme = argv.includes('--theme') && argv[argv.indexOf('--theme') + 1] === 'light' ? 'Light' : 'Dark';
@@ -272,6 +311,7 @@ try {
   for (const ref of REFERENCES) {
     if (ref.text) shots.set(ref.stem, await textProbe(cdp, ref.text));
     else if (ref.box) shots.set(ref.stem, await boxProbe(cdp, ref));
+    else if (ref.crop) shots.set(ref.stem, await screen(cdp, ref));
     else {
       const lit = await screen(cdp, ref);
       const unlit = await screen(cdp, ref, { lightOff: true });

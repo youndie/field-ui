@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import io.github.youndie.field.draw.FieldPaints
 import io.github.youndie.field.theme.FieldTheme
 
 /** The host a component is inside, or `null`: outside a host a component draws still (research D5). */
@@ -32,8 +33,9 @@ public fun FieldHost(
     val density = LocalDensity.current
     val reducedMotion = FieldTheme.reducedMotion
     val breathe = FieldTheme.breathe
+    val paints = FieldPaints.of(FieldTheme.colors, FieldTheme.mode)
     val state = remember { FieldHostState() }
-    SideEffect { state.configure(density, reducedMotion, breathe) }
+    SideEffect { state.configure(density, reducedMotion, breathe, paints) }
     LaunchedEffect(state) { state.run() }
     Box(
         modifier

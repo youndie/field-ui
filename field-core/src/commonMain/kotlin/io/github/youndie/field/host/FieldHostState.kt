@@ -5,10 +5,15 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.Density
+import io.github.youndie.field.draw.FieldPaints
+import io.github.youndie.field.draw.LightImages
 import io.github.youndie.field.engine.FieldLight
 import io.github.youndie.field.engine.FieldMedium
 import io.github.youndie.field.engine.FieldPrim
 import io.github.youndie.field.engine.LightPrim
+import io.github.youndie.field.theme.FieldAccent
+import io.github.youndie.field.theme.FieldColors
+import io.github.youndie.field.theme.FieldMode
 import io.github.youndie.field.tokens.FieldTokens
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -100,12 +105,22 @@ internal class FieldHostState {
     /** Advances on every tick while a source is lit: the light's layer reads this. */
     val lightFrame = mutableLongStateOf(0L)
 
+    /** The engine's paints for the current theme and accent; the images are built in them. */
+    var paints: FieldPaints = FieldPaints.of(FieldColors.of(FieldMode.Dark, FieldAccent.Cyan), FieldMode.Dark)
+        private set
+
+    /** The light's and the medium's low-resolution images after the last tick; `null` while nothing is lit or waving. */
+    var images: LightImages? = null
+        private set
+
     fun configure(
         density: Density,
         reducedMotion: Boolean,
         breathe: Boolean,
+        paints: FieldPaints = this.paints,
     ) {
-        val changed = this.reducedMotion != reducedMotion || this.breathe != breathe
+        val changed = this.reducedMotion != reducedMotion || this.breathe != breathe || this.paints != paints
+        this.paints = paints
         this.density = density
         this.reducedMotion = reducedMotion
         this.breathe = breathe
@@ -208,6 +223,7 @@ internal class FieldHostState {
         if (breathing()) ct += dt
         val lit = prims.values.map { it.light() }
         light.fill(lit, ct, medium)
+        images = if (light.lit || medium.waving) LightImages.of(light, paints, medium.waving) else null
         if (medium.waving || wasWaving) waveFrame.longValue = ticks
         if (light.lit || medium.waving) lightFrame.longValue = ticks
     }
