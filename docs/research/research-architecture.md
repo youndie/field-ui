@@ -184,9 +184,29 @@ in `field-core/src/commonMain/kotlin/io/github/youndie/field/engine/`.
 | `Uint8ClampedArray` rounds half to even and clamps; the port's `clampedByte` does the same with `kotlin.math.round` | `FieldLight.kt` |
 | Mutants in the hash multiplier, the noise's smoothstep, the ring envelope, the local share, the light falloff, the tween's smoothstep and the corner step each fail a named test. A corner step of `/ 2.9` instead of `/ 3` survives: it gives the same vertex count for every radius in the goldens (2, 7, 1, 0.5) | mutants against `EngineGoldenTest`, 2026-11-19 |
 
-**Consequence.** The engine is ported, not imitated: anything the kit draws from it can be held to
+**Consequence 4.** The engine is ported, not imitated: anything the kit draws from it can be held to
 the prototypes' own numbers. What is not ported yet is the draw (`layer`, `paint`) and the scene, which
 each component builds for itself.
+
+### 1.11 References and the floor (B-04)
+
+`scripts/design-references.mjs` renders in headless Chrome 157 at device scale 1, the pages' Google Fonts
+request answered with the bundled Roboto; theme and accent are the pages' own `data-theme` and
+`data-accent` on their `.fu` root. References and their manifest are in
+`field-core/src/desktopTest/snapshots/design/`; `ParityFloorTest` compares them with Compose.
+
+| Fact | Where verified |
+|---|---|
+| A second render of every reference is byte-identical | `make references`, 2026-11-19 |
+| Text in each of the seven type roles, the bundled Roboto in Chrome and in Compose (`LineHeightStyle` centred, untrimmed), differs by **0 px** — but `type.tab` 13/20, whose glyphs Chrome places 1 px higher (248 px apart): Blink rounds the face's ascent (12.06) and descent (3.17) before it centres the line; Compose centres the unrounded metrics | `ParityFloorTest`, the ink extents of `Text_Tab_Dark` against `_ACTUAL` |
+| The static sheets' block — the outer shape in the line colour, the inner one inset 1.5 dp in the surface colour, radius 2 and 0.5 — differs by **0 px** at a whole and at a half-pixel origin, in both themes | `ParityFloorTest` (`Box_Block*`) |
+| A CSS `border: 1.5px` is drawn 1 px wide at device scale 1 (320 px apart in the first probe); the sheets never use one, they draw two SVG shapes | the first render of `Box_BlockWhole_Dark` |
+| The light changes 8.7–10.9 % of a phone screen and 2.7–3.5 % of a desktop one (pixels apart by more than 16 with the mask, its shares and every drop-shadow hidden): the most that §1.4 X1–X3 can move | `manifest.json` (`lightPixels` per screen) |
+
+**Consequence 5.** The floor is zero for shapes and for text but the 13/20 case, so a component's parity
+number is its own. A text helper that places a line as Blink does belongs in the theme
+([B-08](../backlog/B-08-theme.md)). A screen compared with the light on carries up to 11 % from the
+light's pattern alone; a component's parity is read with the light layers hidden or in its unlit state.
 
 ---
 
@@ -309,7 +329,7 @@ the frame's cost, which decides the architecture, is still measured first, on th
 |---|---|---|
 | H1 | **The breathing light costs too much on a phone** (D10). | Measured on the JVM with a control first, on a Pixel 6a at the end (D16); outs: a coarser grid, the mask baked as a tile and only translated, a shader where the platform has one ([B-05](../backlog/B-05-frame-cost.md)). |
 | H2 | ~~**The port drifts between targets.**~~ Refuted by [B-03](../backlog/B-03-engine-port.md): exact on three targets but for 1e-11 in vertices and noise (§1.10). | — |
-| H3 | **The static references differ from the kit in lit regions** by X1–X3. | Measured as a floor with the light off and the light on; the owner chooses whether the kit adds the sheets' glow ([B-04](../backlog/B-04-pixel-references-and-floor.md), [B-11](../backlog/B-11-light.md)). |
+| H3 | **The static references differ from the kit in lit regions** by X1–X3: up to 11 % of a phone screen (§1.11). | Parity read unlit; the glow queued for the owner ([B-11](../backlog/B-11-light.md), [B-58](../backlog/B-58-owner-review-round.md)). |
 | H4 | **Provisional tokens change** (§1.1). | Each re-export is an item of its own with a token diff ([B-55](../backlog/B-55-re-vendor-the-design.md)). |
 | H5 | **Containers' neck** is a provisional formula of one prototype. | Built after the medium and the light, against the swipe prototype's numbers ([B-12](../backlog/B-12-morph-split-merge.md)). |
 | R2 | **Device-only defects found late** (D16): insets, real widths, the hardware canvas. | One pass over the finished kit on each device, findings fixed before the review round ([B-57](../backlog/B-57-device-pass.md)). |

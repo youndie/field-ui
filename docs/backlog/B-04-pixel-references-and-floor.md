@@ -1,7 +1,7 @@
 ---
 id: B-04
 title: "Pixel references rendered here from the static sheets, and the parity floor"
-status: wip
+status: done
 priority: P0
 size: M
 stage: stage-0-risks
@@ -18,3 +18,12 @@ The static sheets render in headless Chrome from the vendored `support.js` (rese
 
 - AC: `make references` renders twice identically; the gate checks the manifest without Chrome; the floor is a number in research with its cause, light on and off.
 - Anchors: `reference/design-system/canvas/support.js`, `reference/design-system/canvas/R4-Actions.dc.html`, `reference/design-system/canvas/R2-S2-List.dc.html`
+
+## Result (2026-11-19)
+
+- `scripts/design-references.mjs` (`make references`; the gate runs `--manifest` without Chrome): text probes for the seven type roles, the static sheets' block in SVG at a whole and a half-pixel origin in both themes, and the six screens of round 2 in both themes — 23 references, 1.1 MB, each rendered twice identically. `--page <artboard> [--theme light] [--unlit]` renders any artboard into `build/references/` to look at.
+- What changed against the item: component crops are not rendered here; each component item adds its own, with the same machinery, so the repository holds what is compared and nothing else.
+- `DesignParity` (desktop test) compares a composable with a reference and writes `_ACTUAL` and `_DIFF` into `build/parity/`. `ParityFloorTest` (2): every type role at 0 px but `type.tab` 13/20 (248 px, Blink's rounded metrics); the block at 0 px. A text probe moved by 1 dp fails it (1 336 px).
+- The light changes 8.7–10.9 % of a phone screen, 2.7–3.5 % of a desktop one: recorded per screen in the manifest.
+- Findings in research §1.11; the text helper moved to [B-08](B-08-theme.md)'s AC.
+- `./gradlew check` and `make check` green on the Mac.
