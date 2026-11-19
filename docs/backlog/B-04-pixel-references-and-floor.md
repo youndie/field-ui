@@ -1,7 +1,7 @@
 ---
 id: B-04
 title: "Pixel references rendered here from the static sheets, and the parity floor"
-status: open
+status: wip
 priority: P0
 size: M
 stage: stage-0-risks
