@@ -368,6 +368,13 @@ on every target; one that changes a value is a departure and goes to the owner
 ([B-58](../backlog/B-58-owner-review-round.md)). Rejected: the bench's outs that change the look (a
 translated mask tile, a coarser light grid, a slower breathing timer), which neither threshold needs.
 
+*Built by [B-11](../backlog/B-11-light.md):* the host draws the light on the ground under its content; each
+shape records its body into a `GraphicsLayer` from a `drawWithCache` that reads only the wave frame, and
+draws the light's passes over it from `onDrawBehind`, which reads the light frame. A second of breathing
+records no body (`FieldLightTest`). The prototype's scene built from components and the engine's own
+`paintField` over the same host state are 30 px apart, all at the rounded ends of radius-1 lines and bars,
+where the kit draws the sheets' arc and the engine its polyline even at rest.
+
 ### D11. Documentation, code and commits in English
 
 The vendored design is in Russian and stays so; demo strings in fixtures are copied from it verbatim.

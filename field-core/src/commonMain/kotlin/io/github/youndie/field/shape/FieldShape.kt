@@ -8,17 +8,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -134,13 +138,45 @@ internal fun Modifier.fieldShape(
                 val at = host?.positionOf(c) ?: Offset.Zero
                 origin = at
                 size = Size(c.size.width / density.density, c.size.height / density.density)
-            }.drawBehind {
-                val p = prim ?: return@drawBehind
-                // Reading the wave frame subscribes this draw to the medium's ticks, and to nothing else (D17).
+            }.drawWithCache {
+                val p = prim
+                // The cache reads the wave frame: the contour is rebuilt and re-recorded when the medium moves it,
+                // never when only the light breathes (research D17).
                 host?.waveFrame?.longValue
-                drawFieldShape(p, host, paints, reduced)
+                val g = p?.let { shapeGeometry(it, host) }
+                val body = obtainGraphicsLayer()
+                if (p != null && g != null) {
+                    FieldShapeStats.bodyRecords++
+                    // A picture is culled to its recorded size, and the medium swells a contour past the bounds.
+                    val m =
+                        (
+                            (
+                                FieldEngineConstants.AMP +
+                                    kotlin.math.max(
+                                        p.o ?: 0.0,
+                                        0.0,
+                                    ) + 2
+                            ) * density.density
+                        ).toInt()
+                    body.record(size = IntSize(size.width.toInt() + 2 * m, size.height.toInt() + 2 * m)) {
+                        translate(m.toFloat(), m.toFloat()) { drawShapeBody(p, g, paints, reduced) }
+                    }
+                    body.topLeft = IntOffset(-m, -m)
+                }
+                onDrawBehind {
+                    if (p == null || g == null) return@onDrawBehind
+                    drawLayer(body)
+                    // The light reads its own frame: a breath redraws these passes over the recorded body.
+                    host?.lightFrame?.longValue
+                    drawShapeLight(p, g, host)
+                }
             }
     }
+
+/** Counts kept for tests: how often a shape's body was recorded (research D17: never on a breath). */
+internal object FieldShapeStats {
+    var bodyRecords: Long = 0
+}
 
 /** The fill and edge colours of a block kind, as the engine's `layer` mixes them. */
 internal fun blockColours(
@@ -169,12 +205,23 @@ internal fun blockColours(
 
 private fun lift(paints: FieldPaints): Rgb = if (paints.brightSign > 0) Rgb(255.0, 255.0, 255.0) else Rgb(0.0, 0.0, 0.0)
 
-private fun DoubleArray.toPath(): Path {
+/** A shape's contour in its own coordinates (dp from its top left), built once per wave frame. */
+internal class ShapeGeometry(
+    /** The outer contour: the edge's outside, a line, an accent shape. */
+    val outer: Path,
+    /** The fill's contour, inset by `edge.width`; blocks only. */
+    val inner: Path?,
+)
+
+private fun DoubleArray.toPath(
+    dx: Double,
+    dy: Double,
+): Path {
     val path = Path()
-    path.moveTo(this[0].toFloat(), this[1].toFloat())
+    path.moveTo((this[0] - dx).toFloat(), (this[1] - dy).toFloat())
     var i = 2
     while (i < size) {
-        path.lineTo(this[i].toFloat(), this[i + 1].toFloat())
+        path.lineTo((this[i] - dx).toFloat(), (this[i + 1] - dy).toFloat())
         i += 2
     }
     path.close()
@@ -182,112 +229,190 @@ private fun DoubleArray.toPath(): Path {
 }
 
 /**
- * Draws [p] in this draw scope, whose origin is the primitive's own top left: in dp scaled to pixels, with
- * the host's medium when it waves and the shape follows it.
+ * The contour of [p] as the engine's `pts` builds it, relative to the primitive's top left: a rounded rectangle
+ * while nothing moves it (how the static sheets trace it, research §1.13), the engine's polyline moved by the
+ * host's medium while it waves.
  */
+internal fun shapeGeometry(
+    p: FieldPrim,
+    host: FieldHostState?,
+): ShapeGeometry {
+    val c = FieldEngineConstants
+    val medium = host?.medium
+    val amp = if (p.med == 0.0 || medium == null || !medium.waving) 0.0 else c.AMP
+    val base = (p.o ?: 0.0) - c.PRESS * (p.p ?: 0.0)
+    val ew = c.EDGE_WIDTH
+
+    fun contour(
+        x: Double,
+        y: Double,
+        w: Double,
+        h: Double,
+        r: Double,
+        swellOnly: Boolean,
+    ): Path {
+        if (amp != 0.0) return contourPoints(x, y, w, h, r, base, amp, medium!!::med, swellOnly).toPath(p.x, p.y)
+        var x0 = x - base
+        var y0 = y - base
+        var ww = w + 2 * base
+        var hh = h + 2 * base
+        if (ww < 0.2) {
+            x0 += ww / 2 - 0.1
+            ww = 0.2
+        }
+        if (hh < 0.2) {
+            y0 += hh / 2 - 0.1
+            hh = 0.2
+        }
+        val rr = max(0.01, min(min(r + base, ww / 2), hh / 2)).toFloat()
+        val left = (x0 - p.x).toFloat()
+        val top = (y0 - p.y).toFloat()
+        return Path().apply {
+            addRoundRect(RoundRect(Rect(left, top, left + ww.toFloat(), top + hh.toFloat()), CornerRadius(rr)))
+        }
+    }
+    return when (p.k) {
+        "n", "o", "x" -> {
+            val it = p.it ?: ew
+            val ib = p.ib ?: ew
+            ShapeGeometry(
+                contour(p.x, p.y, p.w, p.h, p.r, false),
+                contour(p.x + ew, p.y + it, p.w - 2 * ew, p.h - it - ib, max(p.r - ew, 0.01), false),
+            )
+        }
+
+        "l" -> {
+            ShapeGeometry(contour(p.x, p.y, p.w, p.h, p.r, true), null)
+        }
+
+        "a", "h" -> {
+            ShapeGeometry(contour(p.x, p.y, p.w, p.h, p.r, p.h <= 8 || p.w <= 8), null)
+        }
+
+        "v" -> {
+            ShapeGeometry(Path().apply { addRect(Rect(0f, 0f, p.w.toFloat(), p.h.toFloat())) }, null)
+        }
+
+        else -> {
+            ShapeGeometry(contour(p.x, p.y, p.w, p.h, p.r, false), null)
+        }
+    }
+}
+
+/** The body of [p] as the engine's `layer` fills it, in dp from the primitive's top left, scaled to pixels. */
+internal fun DrawScope.drawShapeBody(
+    p: FieldPrim,
+    g: ShapeGeometry,
+    paints: FieldPaints,
+    reduced: Boolean,
+) {
+    val c = FieldEngineConstants
+    val alpha = (p.al ?: 1.0).toFloat()
+    scale(density, Offset.Zero) {
+        when (p.k) {
+            "v" -> {
+                drawPath(g.outer, paints.divider.color(), alpha)
+            }
+
+            "n", "o", "x" -> {
+                val (fill, edge) = blockColours(p, paints, reduced)
+                drawPath(g.outer, edge.color(), alpha)
+                g.inner?.let { drawPath(it, fill.color(), alpha) }
+            }
+
+            "g" -> {
+                drawPath(g.outer, (p.col ?: paints.fill).color(), alpha)
+            }
+
+            "l" -> {
+                drawPath(g.outer, (p.col ?: paints.edge).color(), alpha)
+            }
+
+            "a", "h" -> {
+                val a = alpha * (if (p.k == "h") 0.3f else 1f)
+                val colour = (p.col ?: paints.accent).mix(lift(paints), if (reduced) c.BRIGHT * (p.p ?: 0.0) else 0.0)
+                drawPath(g.outer, colour.color(), a)
+            }
+        }
+    }
+}
+
+/**
+ * The light and the medium on [p], as the engine's `layer` passes them after the bodies (research §1.3): the
+ * light clipped to a block's fill at `light.fill` and to its edge ring at `light.edge`, to a plain fill at
+ * `light.fill`, to a line at `light.edge`; then the medium's brightness clipped to the outer contour. A source
+ * itself (a selected or pressed block, `q1 ≥ 0.5`), a coloured shape, a disabled block and an accent shape take
+ * no light, as in the engine.
+ */
+internal fun DrawScope.drawShapeLight(
+    p: FieldPrim,
+    g: ShapeGeometry,
+    host: FieldHostState?,
+) {
+    host ?: return
+    val images = host.images ?: return
+    val c = FieldEngineConstants
+    val al = p.al ?: 1.0
+    val lit = host.light.lit
+    val q = c.LIGHT_STEP
+    val dst = IntSize((host.light.lightWidth * q).toInt(), (host.light.lightHeight * q).toInt())
+
+    fun DrawScope.image(
+        image: androidx.compose.ui.graphics.ImageBitmap,
+        alpha: Double,
+    ) {
+        translate(-p.x.toFloat(), -p.y.toFloat()) {
+            drawImage(
+                image,
+                IntOffset.Zero,
+                IntSize(image.width, image.height),
+                IntOffset.Zero,
+                dst,
+                alpha.toFloat(),
+                filterQuality = FilterQuality.Low,
+            )
+        }
+    }
+    scale(density, Offset.Zero) {
+        when (p.k) {
+            "n", "o" -> {
+                val q1 = max(p.s ?: 0.0, (p.p ?: 0.0) * 0.9)
+                val inner = g.inner
+                if (lit && p.col == null && q1 < 0.5 && al > 0.5 && inner != null) {
+                    clipPath(inner) { image(images.light, c.LIGHT_FILL) }
+                    val ring =
+                        Path().apply {
+                            fillType = PathFillType.EvenOdd
+                            addPath(g.outer)
+                            addPath(inner)
+                        }
+                    clipPath(ring) { image(images.light, c.LIGHT_EDGE) }
+                }
+            }
+
+            "g" -> {
+                if (lit && p.col == null) clipPath(g.outer) { image(images.light, c.LIGHT_FILL) }
+            }
+
+            "l" -> {
+                if (lit && p.col == null) clipPath(g.outer) { image(images.light, c.LIGHT_EDGE) }
+            }
+        }
+        val wave = images.wave
+        if (wave != null && host.medium.waving && (p.k == "n" || p.k == "o" || p.k == "g")) {
+            clipPath(g.outer) { image(wave, 1.0) }
+        }
+    }
+}
+
+/** The whole primitive in the engine's order: its body, then the light and the medium on it. */
 internal fun DrawScope.drawFieldShape(
     p: FieldPrim,
     host: FieldHostState?,
     paints: FieldPaints,
     reduced: Boolean,
 ) {
-    val c = FieldEngineConstants
-    val medium = host?.medium
-    val amp = if (p.med == 0.0 || medium == null || !medium.waving) 0.0 else c.AMP
-    val base = (p.o ?: 0.0) - c.PRESS * (p.p ?: 0.0)
-    val alpha = (p.al ?: 1.0).toFloat()
-    val ew = c.EDGE_WIDTH
-    scale(density, Offset.Zero) {
-        if (p.k == "v") {
-            drawRect(paints.divider.color(), Offset.Zero, Size(p.w.toFloat(), p.h.toFloat()), alpha)
-            return@scale
-        }
-
-        fun shape(
-            x: Double,
-            y: Double,
-            w: Double,
-            h: Double,
-            r: Double,
-            swellOnly: Boolean,
-            colour: Color,
-            a: Float,
-        ): Path? {
-            if (amp == 0.0) {
-                // Still: the rounded rectangle the sheets trace, with the engine's outset and radius rule.
-                var x0 = x - base
-                var y0 = y - base
-                var ww = w + 2 * base
-                var hh = h + 2 * base
-                if (ww < 0.2) {
-                    x0 += ww / 2 - 0.1
-                    ww = 0.2
-                }
-                if (hh < 0.2) {
-                    y0 += hh / 2 - 0.1
-                    hh = 0.2
-                }
-                val rr = max(0.01, min(min(r + base, ww / 2), hh / 2)).toFloat()
-                drawRoundRect(
-                    colour,
-                    Offset((x0 - p.x).toFloat(), (y0 - p.y).toFloat()),
-                    Size(ww.toFloat(), hh.toFloat()),
-                    CornerRadius(rr),
-                    alpha = a,
-                )
-                return null
-            }
-            val pts = contourPoints(x, y, w, h, r, base, amp, medium!!::med, swellOnly)
-            val path = pts.toPath()
-            translate(-p.x.toFloat(), -p.y.toFloat()) { drawPath(path, colour, a) }
-            return path
-        }
-        when (p.k) {
-            "n", "o", "x" -> {
-                val (fill, edge) = blockColours(p, paints, reduced)
-                val it = p.it ?: ew
-                val ib = p.ib ?: ew
-                val o = shape(p.x, p.y, p.w, p.h, p.r, false, edge.color(), alpha)
-                shape(p.x + ew, p.y + it, p.w - 2 * ew, p.h - it - ib, max(p.r - ew, 0.01), false, fill.color(), alpha)
-                if (p.k != "x" && o != null) waveBrightness(o, p, host)
-            }
-
-            "g" -> {
-                val o = shape(p.x, p.y, p.w, p.h, p.r, false, (p.col ?: paints.fill).color(), alpha)
-                if (o != null) waveBrightness(o, p, host)
-            }
-
-            "l" -> {
-                shape(p.x, p.y, p.w, p.h, p.r, true, (p.col ?: paints.edge).color(), alpha)
-            }
-
-            "a", "h" -> {
-                val a = alpha * (if (p.k == "h") 0.3f else 1f)
-                val colour = (p.col ?: paints.accent).mix(lift(paints), if (reduced) c.BRIGHT * (p.p ?: 0.0) else 0.0)
-                shape(p.x, p.y, p.w, p.h, p.r, p.h <= 8 || p.w <= 8, colour.color(), a)
-            }
-        }
-    }
-}
-
-/** The medium's brightness, the engine's `wimg` clipped to the contour: white on dark, black on light. */
-private fun DrawScope.waveBrightness(
-    contour: Path,
-    p: FieldPrim,
-    host: FieldHostState?,
-) {
-    val image = host?.images?.wave ?: return
-    val q = FieldEngineConstants.LIGHT_STEP
-    translate(-p.x.toFloat(), -p.y.toFloat()) {
-        clipPath(contour) {
-            drawImage(
-                image,
-                IntOffset.Zero,
-                IntSize(image.width, image.height),
-                IntOffset.Zero,
-                IntSize((host.light.lightWidth * q).toInt(), (host.light.lightHeight * q).toInt()),
-                filterQuality = FilterQuality.Low,
-            )
-        }
-    }
+    val g = shapeGeometry(p, host)
+    drawShapeBody(p, g, paints, reduced)
+    drawShapeLight(p, g, host)
 }
