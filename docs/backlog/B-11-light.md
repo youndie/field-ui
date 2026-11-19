@@ -1,7 +1,7 @@
 ---
 id: B-11
 title: "Light: sources, the breathing cloud mask, shares on ground, fills and edges"
-status: open
+status: wip
 priority: P0
 size: M
 stage: stage-1-materials
