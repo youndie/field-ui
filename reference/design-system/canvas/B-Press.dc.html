@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Срастание · Нажатие и волна</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@100..900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.fu{--ground:#0B1014;--surf:#161D22;--line:#616A71;--text:#ECEFF1;--muted:#9EA6AB;--dis:#474E53;--divider:#32383E;--press:#FFFFFF;--focus:#ECEFF1;--acc:#41C1ED;--acc-dim:#193E4C;--glow:rgba(65, 193, 237, 0.75);--glow2:rgba(65, 193, 237, 0.95)}
+.fu[data-theme="light"]{--ground:#EEF0F2;--surf:#FBFCFD;--line:#6E767B;--text:#1A2024;--muted:#52595E;--dis:#A6ACAF;--divider:#B4B9BC;--press:#000000;--focus:var(--acc);--acc:#0071AA;--acc-dim:#B0CFDF;--glow:rgba(0, 113, 170, 0.55);--glow2:rgba(0, 113, 170, 0.8)}
+.fu[data-accent="amber"]{--acc:#F2B036;--acc-dim:#473A1D;--glow:rgba(242, 176, 54, 0.75);--glow2:rgba(242, 176, 54, 0.95)}
+.fu[data-accent="violet"]{--acc:#B98CEA;--acc-dim:#38304C;--glow:rgba(185, 140, 234, 0.75);--glow2:rgba(185, 140, 234, 0.95)}
+.fu[data-theme="light"][data-accent="amber"]{--acc:#9B5F00;--acc-dim:#D8CAB3;--glow:rgba(155, 95, 0, 0.55);--glow2:rgba(155, 95, 0, 0.8)}
+.fu[data-theme="light"][data-accent="violet"]{--acc:#7A4ABA;--acc-dim:#D0C5E3;--glow:rgba(122, 74, 186, 0.55);--glow2:rgba(122, 74, 186, 0.8)}
+</style>
+</helmet>
+<div class="fu" data-theme="{{ themeKey }}" data-accent="{{ accentKey }}" style="width: 390px; height: 360px; position: relative; overflow: hidden; background: var(--ground); color: var(--text); font-family: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif"><svg aria-hidden="true" width="390" height="360" viewBox="0 0 390 360" style="position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none"><path d="M16 152L15.5 152.06 15.25 152.15 14.68 152.5 14.44 152.75 14.15 153.25 14.06 153.5 14 154 14 206 14.06 206.5 14.15 206.75 14.5 207.32 15 207.73 15.25 207.85 15.75 207.98 104 208 104.5 207.94 105 207.73 105.5 207.32 105.85 206.75 105.98 206.25 106 186.75 106.07 185.75 106.26 184.75 106.51 184 107 183.1 107.5 182.5 108.25 181.9 109 181.51 109.75 181.29 110.75 181.15 112 181.11 113.25 181.15 114.25 181.29 115 181.51 115.75 181.9 116.5 182.5 117 183.1 117.49 184 117.74 184.75 117.93 185.75 118 186.75 118.02 206.25 118.15 206.75 118.27 207 118.68 207.5 119.25 207.85 119.75 207.98 266.25 207.98 266.75 207.85 267 207.73 267.5 207.32 267.85 206.75 267.98 206.25 268 186.75 268.07 185.75 268.26 184.75 268.51 184 269 183.1 269.5 182.5 270.1 182 270.75 181.63 271.5 181.35 272.5 181.18 273.75 181.11 275.25 181.15 276.25 181.29 277 181.51 277.75 181.9 278.5 182.5 279 183.1 279.49 184 279.74 184.75 279.93 185.75 280 186.75 280.02 206.25 280.15 206.75 280.5 207.32 281 207.73 281.5 207.94 282 208 374 208 374.5 207.94 374.75 207.85 375.32 207.5 375.73 207 375.85 206.75 375.98 206.25 376 154 375.94 153.5 375.85 153.25 375.5 152.68 375 152.27 374.75 152.15 374.25 152.02 282 152 281.5 152.06 281 152.27 280.5 152.68 280.15 153.25 280.02 153.75 280 173.25 279.93 174.25 279.74 175.25 279.49 176 279 176.9 278.5 177.5 277.75 178.1 277 178.49 276.25 178.71 275.25 178.85 274 178.89 272.75 178.85 271.75 178.71 271 178.49 270.25 178.1 269.5 177.5 269 176.9 268.51 176 268.26 175.25 268.07 174.25 268 173.25 267.98 153.75 267.85 153.25 267.5 152.68 267 152.27 266.75 152.15 266.25 152.02 119.75 152.02 119.25 152.15 118.68 152.5 118.27 153 118.15 153.25 118.02 153.75 118 173.25 117.93 174.25 117.74 175.25 117.49 176 117 176.9 116.5 177.5 115.75 178.1 115 178.49 114.25 178.71 113.25 178.85 112 178.89 110.75 178.85 109.75 178.71 109 178.49 108.25 178.1 107.5 177.5 107 176.9 106.51 176 106.26 175.25 106.07 174.25 106 173.25 105.98 153.75 105.85 153.25 105.5 152.68 105 152.27 104.5 152.06 104 152Z" style="fill: var(--line)"></path><path d="M16 153.5L15.75 153.57 15.57 153.75 15.5 154 15.5 206 15.57 206.25 15.75 206.43 16 206.5 104 206.5 104.25 206.43 104.43 206.25 104.5 206 104.5 185.5 104.57 184.25 104.7 183.5 104.92 182.75 105.13 182.25 105.5 181.6 105.77 181.25 106.27 180.75 107 180.25 107.54 180 107 179.75 106.27 179.25 105.77 178.75 105.5 178.4 105.13 177.75 104.92 177.25 104.7 176.5 104.57 175.75 104.5 174.5 104.5 154 104.43 153.75 104.25 153.57 104 153.5ZM120 153.5L119.75 153.57 119.57 153.75 119.5 154 119.5 174.5 119.43 175.75 119.3 176.5 119.08 177.25 118.87 177.75 118.5 178.4 118.23 178.75 117.73 179.25 117 179.75 116.46 180 117 180.25 117.73 180.75 118.23 181.25 118.5 181.6 118.87 182.25 119.08 182.75 119.3 183.5 119.43 184.25 119.5 185.5 119.5 206 119.57 206.25 119.75 206.43 120 206.5 266 206.5 266.25 206.43 266.43 206.25 266.5 206 266.5 185.5 266.57 184.25 266.7 183.5 266.92 182.75 267.13 182.25 267.5 181.6 267.77 181.25 268.27 180.75 269 180.25 269.54 180 269 179.75 268.27 179.25 267.77 178.75 267.5 178.4 267.13 177.75 266.92 177.25 266.7 176.5 266.57 175.75 266.5 174.5 266.5 154 266.43 153.75 266.25 153.57 266 153.5ZM282 153.5L281.75 153.57 281.57 153.75 281.5 154 281.5 174.5 281.43 175.75 281.3 176.5 281.08 177.25 280.87 177.75 280.5 178.4 280.23 178.75 279.73 179.25 279 179.75 278.46 180 279 180.25 279.73 180.75 280.23 181.25 280.5 181.6 280.87 182.25 281.08 182.75 281.3 183.5 281.43 184.25 281.5 185.5 281.5 206 281.57 206.25 281.75 206.43 282 206.5 374 206.5 374.25 206.43 374.43 206.25 374.5 206 374.5 154 374.43 153.75 374.25 153.57 374 153.5Z" style="fill: var(--surf)"></path></svg><canvas id="field-cv-2" ref="{{ setCv }}" width="780" height="720" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 390px; height: 360px; display: block"></canvas><p style="position: absolute; left: 16px; top: 56px; width: 358px; margin: 0; text-align: center; font-size: 14px; line-height: 20px; color: var(--muted)">Нажмите и держите кнопку</p><button type="button" onPointerDown="{{ down0 }}" onPointerUp="{{ up }}" onPointerCancel="{{ up }}" onKeyDown="{{ key0 }}" onKeyUp="{{ up }}" onFocus="{{ focus0 }}" onBlur="{{ blur }}" style="position: absolute; left: 14px; top: 152px; width: 92px; height: 56px; padding: 0; margin: 0; border: 0; background: transparent; font-family: inherit; font-size: 16px; line-height: 20px; font-weight: 400; color: var(--text); cursor: pointer; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent">Назад</button><button type="button" onPointerDown="{{ down1 }}" onPointerUp="{{ up }}" onPointerCancel="{{ up }}" onKeyDown="{{ key1 }}" onKeyUp="{{ up }}" onFocus="{{ focus1 }}" onBlur="{{ blur }}" style="position: absolute; left: 118px; top: 152px; width: 150px; height: 56px; padding: 0; margin: 0; border: 0; background: transparent; font-family: inherit; font-size: 16px; line-height: 20px; font-weight: 400; color: var(--text); cursor: pointer; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent">Пропустить</button><button type="button" onPointerDown="{{ down2 }}" onPointerUp="{{ up }}" onPointerCancel="{{ up }}" onKeyDown="{{ key2 }}" onKeyUp="{{ up }}" onFocus="{{ focus2 }}" onBlur="{{ blur }}" style="position: absolute; left: 280px; top: 152px; width: 96px; height: 56px; padding: 0; margin: 0; border: 0; background: transparent; font-family: inherit; font-size: 16px; line-height: 20px; font-weight: 400; color: var(--text); cursor: pointer; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent">Далее</button></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["Тёмная", "Светлая"], "default": "Тёмная"}, "accent": {"editor": "enum", "options": ["Циан", "Янтарь", "Фиалка"], "default": "Циан"}, "reducedMotion": {"editor": "boolean", "default": false}, "showMedium": {"editor": "boolean", "default": false}, "$preview": {"width": 390, "height": 360}}'>
+class Component extends DCLogic {
+  cfg() {
+    return {"W": 390, "H": 360, "S": 2, "prims": [{"x": 14.0, "y": 152, "w": 92, "h": 56, "r": 2}, {"x": 118.0, "y": 152, "w": 150, "h": 56, "r": 2}, {"x": 280.0, "y": 152, "w": 96, "h": 56, "r": 2}, {"x": 92.0, "y": 179.0, "w": 40, "h": 2, "r": 1}, {"x": 254.0, "y": 179.0, "w": 40, "h": 2, "r": 1}], "thin": [false, false, false, true, true], "k": 6, "press": 2, "margin": 18, "box": [14.0, 152, 376.0, 208], "edgeW": 1.5, "themes": {"dark": {"ground": [11, 16, 20], "fill": [22, 29, 34], "edge": [97, 106, 113], "focus": [236, 239, 241], "dot": "rgba(236, 239, 241, 0.32)", "brightSign": 1}, "light": {"ground": [238, 240, 242], "fill": [251, 252, 253], "edge": [110, 118, 123], "focus": null, "dot": "rgba(26, 32, 36, 0.32)", "brightSign": -1}}, "accents": {"dark": {"cyan": {"accent": [65, 193, 237], "accDim": [25, 62, 76]}, "amber": {"accent": [242, 176, 54], "accDim": [71, 58, 29]}, "violet": {"accent": [185, 140, 234], "accDim": [56, 48, 76]}}, "light": {"cyan": {"accent": [0, 113, 170], "accDim": [176, 207, 223]}, "amber": {"accent": [155, 95, 0], "accDim": [216, 202, 179]}, "violet": {"accent": [122, 74, 186], "accDim": [208, 197, 227]}}}, "life": 1.62, "cell": 8, "speed": 720, "lam": 32, "amp": 4, "bright": 0.07, "ripple": true, "damp": 0.36, "period": 0.26, "reach": 170, "r0": 12, "haloR": 10, "haloGain": 1.4, "haloFlat": false, "flatA": 0, "pressHalo": 0.9};
+  }
+
+  st() {
+    if (!this._st) {
+      this._st = { imp: [], pressed: -1, amt: [], focus: -1, raf: 0, last: 0, ready: false, dead: false, tries: 0, px: 0, py: 0 };
+    }
+    return this._st;
+  }
+
+  reduced() {
+    var mq = false;
+    try { mq = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    return !!this.props.reducedMotion || mq;
+  }
+
+  componentDidMount() { this.st().dead = false; this.boot(); }
+
+  componentDidUpdate() { if (this.st().ready) this.kick(); }
+
+  componentWillUnmount() {
+    var s = this.st();
+    if (s.raf) cancelAnimationFrame(s.raf);
+    s.raf = 0;
+    s.dead = true;
+  }
+
+  boot() {
+    var s = this.st(), self = this;
+    if (s.ready || s.dead) return;
+    var cv = this._cv || document.getElementById('field-cv-2');
+    if (!cv || !cv.getContext) {
+      if (s.tries++ < 240) requestAnimationFrame(function () { self.boot(); });
+      return;
+    }
+    this.setup(cv);
+    this.frame(performance.now());
+  }
+
+  setup(cv) {
+    var c = this.cfg(), s = this.st(), S = c.S, m = c.margin;
+    if (cv.width !== c.W * S) cv.width = c.W * S;
+    if (cv.height !== c.H * S) cv.height = c.H * S;
+    s.cv = cv;
+    s.ctx = cv.getContext('2d');
+    var x0 = Math.max(0, Math.floor((c.box[0] - m) * S)), y0 = Math.max(0, Math.floor((c.box[1] - m) * S));
+    var x1 = Math.min(c.W * S, Math.ceil((c.box[2] + m) * S)), y1 = Math.min(c.H * S, Math.ceil((c.box[3] + m) * S));
+    s.x0 = x0; s.y0 = y0; s.rw = x1 - x0; s.rh = y1 - y0;
+    s.d = []; s.amt = [];
+    for (var k = 0; k < c.prims.length; k++) {
+      var p = c.prims[k], arr = new Float32Array(s.rw * s.rh), i = 0;
+      var cx = p.x + p.w / 2, cy = p.y + p.h / 2, hw = p.w / 2 - p.r, hh = p.h / 2 - p.r;
+      for (var j = 0; j < s.rh; j++) {
+        var y = (y0 + j + 0.5) / S;
+        for (var ii = 0; ii < s.rw; ii++, i++) {
+          var x = (x0 + ii + 0.5) / S;
+          var qx = Math.abs(x - cx) - hw, qy = Math.abs(y - cy) - hh;
+          var ax = qx > 0 ? qx : 0, ay = qy > 0 ? qy : 0;
+          arr[i] = Math.sqrt(ax * ax + ay * ay) + Math.min(Math.max(qx, qy), 0) - p.r;
+        }
+      }
+      s.d.push(arr);
+      s.amt.push(0);
+    }
+    s.img = s.ctx.createImageData(s.rw, s.rh);
+    s.gw = Math.ceil(c.W / c.cell) + 2;
+    s.gh = Math.ceil(c.H / c.cell) + 2;
+    s.grid = new Float32Array(s.gw * s.gh);
+    s.ready = true;
+  }
+
+  kick() {
+    var s = this.st(), self = this;
+    if (!s.raf && !s.dead) s.raf = requestAnimationFrame(function (t) { self.frame(t); });
+  }
+
+  frame(t) {
+    var s = this.st(), c = this.cfg();
+    s.raf = 0;
+    if (!s.ready || s.dead) return;
+    var dt = s.last ? Math.min(0.05, (t - s.last) / 1000) : 0.016;
+    s.last = t;
+    var red = this.reduced(), active = false, k;
+    for (k = 0; k < s.amt.length; k++) {
+      var target = s.pressed === k ? 1 : 0, a = s.amt[k];
+      a += (target - a) * Math.min(1, dt / 0.05);
+      if (Math.abs(target - a) < 0.004) a = target; else active = true;
+      s.amt[k] = a;
+    }
+    var live = [];
+    if (!red) {
+      for (k = 0; k < s.imp.length; k++) {
+        if ((t - s.imp[k].t0) / 1000 < c.life) live.push(s.imp[k]);
+      }
+    }
+    s.imp = live;
+    if (live.length) active = true;
+    this.fillGrid(t);
+    this.paint(red);
+    if (active) this.kick(); else s.last = 0;
+  }
+
+  fillGrid(t) {
+    var s = this.st(), c = this.cfg(), g = s.grid, gw = s.gw, gh = s.gh, cell = c.cell, n = s.imp.length;
+    for (var j = 0, i = 0; j < gh; j++) {
+      var y = j * cell;
+      for (var ii = 0; ii < gw; ii++, i++) {
+        var x = ii * cell, m = 0;
+        for (var q = 0; q < n; q++) {
+          var im = s.imp[q], age = (t - im.t0) / 1000;
+          if (age < 0) age = 0;
+          var dx = x - im.x, dy = y - im.y, r = Math.sqrt(dx * dx + dy * dy);
+          var att = age < 0.05 ? age / 0.05 : 1;
+          var u = (r - c.r0 - c.speed * age) / c.lam;
+          var ring = c.ripple ? Math.cos(6.2832 * u) * Math.exp(-u * u * 1.6) : Math.exp(-u * u * 5);
+          var rr = r / c.reach, f = rr < 1 ? Math.pow(1 - rr, 1.2) : 0;
+          var lr = r / (c.lam * 0.9);
+          var local = Math.exp(-age / c.damp) * Math.cos(6.2832 * age / c.period) * Math.exp(-lr * lr);
+          m += im.sign * att * (ring * f - 0.7 * local);
+        }
+        g[i] = m > 1 ? 1 : m < -1 ? -1 : m;
+      }
+    }
+  }
+
+  paint(red) {
+    var s = this.st(), c = this.cfg(), S = c.S, ctx = s.ctx, img = s.img, px = img.data;
+    var rw = s.rw, rh = s.rh, x0 = s.x0, y0 = s.y0, g = s.grid, gw = s.gw, cell = c.cell, K = c.k, K4 = 4 * c.k;
+    var D = s.d, N = D.length, amt = s.amt, thin = c.thin, press = red ? 0 : c.press;
+    var amp = red ? 0 : c.amp;
+    var ks = this.keys(), th = c.themes[ks.t], ac = c.accents[ks.t][ks.a];
+    var G = th.ground, F = th.fill, E = th.edge, AC = ac.accent, AD = ac.accDim, FC = th.focus || ac.accent;
+    var ew = c.edgeW, hr = c.haloR, hg = c.haloGain, flat = c.haloFlat, flatA = c.flatA, ph = c.pressHalo;
+    var bs = c.bright * 255 * th.brightSign;
+    var fd = s.focus >= 0 ? D[s.focus] : null;
+    var i = 0, o = 0, k, a, h, d, v;
+    for (var j = 0; j < rh; j++) {
+      var gy = ((y0 + j + 0.5) / S) / cell, gj = gy | 0, ty = gy - gj, row = gj * gw;
+      for (var ii = 0; ii < rw; ii++, i++, o += 4) {
+        var gx = ((x0 + ii + 0.5) / S) / cell, gi = gx | 0, tx = gx - gi, b = row + gi;
+        var m = (g[b] * (1 - tx) + g[b + 1] * tx) * (1 - ty) + (g[b + gw] * (1 - tx) + g[b + gw + 1] * tx) * ty;
+        var off = amp * m, offp = off > 0 ? off : 0, pw = 0;
+        d = 0;
+        for (k = 0; k < N; k++) {
+          a = D[k][i] + press * amt[k] - (thin[k] ? offp : off);
+          if (k === 0) d = a;
+          else {
+            h = K - Math.abs(d - a); if (h < 0) h = 0;
+            d = (d < a ? d : a) - h * h / K4;
+          }
+          if (amt[k] > 0) {
+            v = 1 - D[k][i] / 12; if (v > 1) v = 1;
+            if (v > 0 && v * amt[k] > pw) pw = v * amt[k];
+          }
+        }
+        var R = G[0], Gn = G[1], Bl = G[2];
+        var am = m < 0 ? -m : m;
+        var hs = red ? 0 : hg * am + ph * pw;
+        if (d > 0 && hs > 0.01) {
+          if (hs > 1) hs = 1;
+          if (flat) {
+            v = 0.5 - (d - hr) * S; if (v > 1) v = 1;
+            v = v > 0 ? v * flatA * hs : 0;
+          } else {
+            v = d < hr ? 1 - d / hr : 0;
+            v = v * v * hs;
+          }
+          if (v > 0) { R += (AC[0] - R) * v; Gn += (AC[1] - Gn) * v; Bl += (AC[2] - Bl) * v; }
+        }
+        var cov = 0.5 - d * S;
+        if (cov > 0) {
+          if (cov > 1) cov = 1;
+          var br = bs * (red ? pw : (am > pw ? am : pw));
+          var q = pw * 0.7;
+          var fr = F[0] + (AD[0] - F[0]) * q + br, fg = F[1] + (AD[1] - F[1]) * q + br, fb = F[2] + (AD[2] - F[2]) * q + br;
+          v = 0.5 - (Math.abs(d + ew / 2) - ew / 2) * S;
+          if (v > 0) {
+            if (v > 1) v = 1;
+            var er = E[0] + (AC[0] - E[0]) * pw + 2 * br, eg = E[1] + (AC[1] - E[1]) * pw + 2 * br, eb = E[2] + (AC[2] - E[2]) * pw + 2 * br;
+            fr += (er - fr) * v; fg += (eg - fg) * v; fb += (eb - fb) * v;
+          }
+          R += (fr - R) * cov; Gn += (fg - Gn) * cov; Bl += (fb - Bl) * cov;
+        }
+        if (fd) {
+          v = 0.5 - (Math.abs(fd[i] - 4) - 1) * S;
+          if (v > 0) {
+            if (v > 1) v = 1;
+            R += (FC[0] - R) * v; Gn += (FC[1] - Gn) * v; Bl += (FC[2] - Bl) * v;
+          }
+        }
+        px[o] = R; px[o + 1] = Gn; px[o + 2] = Bl; px[o + 3] = 255;
+      }
+    }
+    ctx.fillStyle = 'rgb(' + G[0] + ',' + G[1] + ',' + G[2] + ')';
+    ctx.fillRect(0, 0, c.W * S, c.H * S);
+    ctx.putImageData(img, x0, y0);
+    if (this.props.showMedium) {
+      ctx.fillStyle = th.dot;
+      for (var nj = 0; nj < s.gh; nj++) {
+        for (var ni = 0; ni < gw; ni++) {
+          var nx = ni * cell * S, ny = nj * cell * S;
+          if (nx >= x0 && nx <= x0 + rw && ny >= y0 && ny <= y0 + rh) continue;
+          var nv = g[nj * gw + ni];
+          ctx.beginPath();
+          ctx.arc(nx, ny, (0.8 + 3.2 * (nv < 0 ? -nv : nv)) * S, 0, 6.2832);
+          ctx.fill();
+        }
+      }
+    }
+  }
+
+  point(e, k) {
+    var s = this.st(), c = this.cfg(), p = c.prims[k];
+    if (e && s.cv && (e.clientX || e.clientY)) {
+      var r = s.cv.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        return { x: (e.clientX - r.left) / r.width * c.W, y: (e.clientY - r.top) / r.height * c.H };
+      }
+    }
+    return { x: p.x + p.w / 2, y: p.y + p.h / 2 };
+  }
+
+  press(k, e) {
+    var s = this.st();
+    if (!s.ready) { this.boot(); if (!s.ready) return; }
+    if (s.pressed >= 0) this.release();
+    var pt = this.point(e, k);
+    s.pressed = k; s.px = pt.x; s.py = pt.y;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+    if (!this.reduced()) {
+      s.imp.push({ x: pt.x, y: pt.y, t0: performance.now(), sign: 1 });
+      if (s.imp.length > 6) s.imp.shift();
+    }
+    this.kick();
+  }
+
+  release() {
+    var s = this.st();
+    if (s.pressed < 0) return;
+    if (!this.reduced()) {
+      s.imp.push({ x: s.px, y: s.py, t0: performance.now(), sign: -1 });
+      if (s.imp.length > 6) s.imp.shift();
+    }
+    s.pressed = -1;
+    this.kick();
+  }
+
+  setFocus(k, e) {
+    var s = this.st(), fv = false;
+    try { fv = e.target.matches(':focus-visible'); } catch (err) {}
+    s.focus = fv ? k : -1;
+    this.kick();
+  }
+
+  keys() {
+    var t = this.props.theme === 'Светлая' ? 'light' : 'dark';
+var a = { 'Янтарь': 'amber', 'Фиалка': 'violet' }[this.props.accent] || 'cyan';
+    return { t: t, a: a };
+  }
+
+  renderVals() {
+    var self = this, ks = this.keys();
+    function down(k) { return function (e) { self.press(k, e); }; }
+    function key(k) {
+      return function (e) {
+        if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) self.press(k, null);
+      };
+    }
+    function focus(k) { return function (e) { self.setFocus(k, e); }; }
+    return {
+      themeKey: ks.t, accentKey: ks.a,
+      setCv: function (el) { if (el) self._cv = el; },
+      down0: down(0), down1: down(1), down2: down(2),
+      key0: key(0), key1: key(1), key2: key(2),
+      focus0: focus(0), focus1: focus(1), focus2: focus(2),
+      up: function () { self.release(); },
+      blur: function () { var s = self.st(); s.focus = -1; self.release(); self.kick(); }
+    };
+  }
+}
+
+</script>
+</body>
+</html>

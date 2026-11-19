@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Бережно + свет · Живой прототип</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@100..900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.fu{--ground:#0B1014;--surf:#161D22;--line:#616A71;--text:#ECEFF1;--muted:#9EA6AB;--dis:#474E53;--divider:#32383E;--press:#FFFFFF;--focus:#ECEFF1;--acc:#41C1ED;--acc-dim:#193E4C;--glow:rgba(65, 193, 237, 0.34);--glow2:rgba(65, 193, 237, 0.6)}
+.fu[data-theme="light"]{--ground:#EEF0F2;--surf:#FBFCFD;--line:#6E767B;--text:#1A2024;--muted:#52595E;--dis:#A6ACAF;--divider:#B4B9BC;--press:#000000;--focus:var(--acc);--acc:#0071AA;--acc-dim:#B0CFDF;--glow:rgba(0, 113, 170, 0.3);--glow2:rgba(0, 113, 170, 0.5)}
+.fu[data-accent="amber"]{--acc:#F2B036;--acc-dim:#473A1D;--glow:rgba(242, 176, 54, 0.34);--glow2:rgba(242, 176, 54, 0.6)}
+.fu[data-accent="violet"]{--acc:#B98CEA;--acc-dim:#38304C;--glow:rgba(185, 140, 234, 0.34);--glow2:rgba(185, 140, 234, 0.6)}
+.fu[data-theme="light"][data-accent="amber"]{--acc:#9B5F00;--acc-dim:#D8CAB3;--glow:rgba(155, 95, 0, 0.3);--glow2:rgba(155, 95, 0, 0.5)}
+.fu[data-theme="light"][data-accent="violet"]{--acc:#7A4ABA;--acc-dim:#D0C5E3;--glow:rgba(122, 74, 186, 0.3);--glow2:rgba(122, 74, 186, 0.5)}
+</style>
+</helmet>
+<div class="fu" data-theme="{{ themeKey }}" data-accent="{{ accentKey }}" onPointerMove="{{ move }}" style="width: 390px; height: 320px; position: relative; overflow: hidden; background: var(--ground); color: var(--text); font-family: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif"><svg aria-hidden="true" width="390" height="320" viewBox="0 0 390 320" style="position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none"><path d="M18 176L17.5 176.06 17.25 176.15 16.68 176.5 16.44 176.75 16.15 177.25 16.06 177.5 16 178 16 230 16.06 230.5 16.27 231 16.68 231.5 17.03 231.75 17.5 231.94 18 232 128 232 128.5 231.94 129 231.73 129.5 231.32 129.75 230.97 129.94 230.5 130 230 130 178 129.94 177.5 129.73 177 129.32 176.5 128.97 176.25 128.5 176.06 128 176Z" style="fill: var(--line)"></path><path d="M18 177.5L17.75 177.57 17.57 177.75 17.5 178 17.5 230 17.57 230.25 17.75 230.43 18 230.5 128 230.5 128.25 230.43 128.43 230.25 128.5 230 128.5 178 128.43 177.75 128.25 177.57 128 177.5Z" style="fill: var(--surf)"></path><path d="M140 176L139.5 176.06 139.25 176.15 138.68 176.5 138.44 176.75 138.15 177.25 138.06 177.5 138 178 138 230 138.06 230.5 138.27 231 138.68 231.5 139.03 231.75 139.5 231.94 140 232 250 232 250.5 231.94 251 231.73 251.5 231.32 251.75 230.97 251.94 230.5 252 230 252 178 251.94 177.5 251.73 177 251.32 176.5 250.97 176.25 250.5 176.06 250 176Z" style="fill: var(--line)"></path><path d="M140 177.5L139.75 177.57 139.57 177.75 139.5 178 139.5 230 139.57 230.25 139.75 230.43 140 230.5 250 230.5 250.25 230.43 250.43 230.25 250.5 230 250.5 178 250.43 177.75 250.25 177.57 250 177.5Z" style="fill: var(--surf)"></path><path d="M262 176L261.5 176.06 261.25 176.15 260.68 176.5 260.44 176.75 260.15 177.25 260.06 177.5 260 178 260 230 260.06 230.5 260.27 231 260.68 231.5 261.03 231.75 261.5 231.94 262 232 372 232 372.5 231.94 373 231.73 373.5 231.32 373.75 230.97 373.94 230.5 374 230 374 178 373.94 177.5 373.73 177 373.32 176.5 372.97 176.25 372.5 176.06 372 176Z" style="fill: var(--line)"></path><path d="M262 177.5L261.75 177.57 261.57 177.75 261.5 178 261.5 230 261.57 230.25 261.75 230.43 262 230.5 372 230.5 372.25 230.43 372.43 230.25 372.5 230 372.5 178 372.43 177.75 372.25 177.57 372 177.5Z" style="fill: var(--surf)"></path><rect x="135.17" y="76" width="1" height="18" rx="0.5" style="fill: var(--divider)"></rect><rect x="253.83" y="76" width="1" height="18" rx="0.5" style="fill: var(--divider)"></rect><rect x="16" y="108" width="358" height="2" rx="1" style="fill: var(--acc)"></rect><rect x="134.67" y="103" width="120.67" height="7" rx="1" style="fill: var(--acc)"></rect></svg><canvas id="field-cv-light" ref="{{ setCv }}" width="780" height="640" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 390px; height: 320px; display: block"></canvas><p style="position: absolute; left: 16px; top: 16px; width: 358px; margin: 0; text-align: center; font-size: 14px; line-height: 20px; color: var(--muted)">Переключайте вкладки, держите кнопки</p><button type="button" aria-pressed="{{ on0 }}" onClick="{{ pick0 }}" style="position: absolute; left: 16px; top: 64px; width: 118.67px; height: 48px; padding: 0 0 10px; margin: 0; border: 0; background: transparent; font-family: inherit; font-size: 13px; line-height: 20px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; cursor: pointer; color: {{ col0 }}">День</button><button type="button" aria-pressed="{{ on1 }}" onClick="{{ pick1 }}" style="position: absolute; left: 134.67px; top: 64px; width: 118.67px; height: 48px; padding: 0 0 10px; margin: 0; border: 0; background: transparent; font-family: inherit; font-size: 13px; line-height: 20px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; cursor: pointer; color: {{ col1 }}">Неделя</button><button type="button" aria-pressed="{{ on2 }}" onClick="{{ pick2 }}" style="position: absolute; left: 253.33px; top: 64px; width: 118.67px; height: 48px; padding: 0 0 10px; margin: 0; border: 0; background: transparent; font-family: inherit; font-size: 13px; line-height: 20px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; cursor: pointer; color: {{ col2 }}">Месяц</button><button type="button" onPointerDown="{{ down0 }}" onPointerUp="{{ up }}" onPointerCancel="{{ up }}" onKeyDown="{{ key0 }}" onKeyUp="{{ up }}" onBlur="{{ blur }}" style="position: absolute; left: 16px; top: 176px; width: 114px; height: 56px; padding: 0; margin: 0; border: 0; background: transparent; font-family: inherit; font-size: 16px; line-height: 20px; font-weight: 400; color: var(--text); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent">Назад</button><button type="button" onPointerDown="{{ down1 }}" onPointerUp="{{ up }}" onPointerCancel="{{ up }}" onKeyDown="{{ key1 }}" onKeyUp="{{ up }}" onBlur="{{ blur }}" style="position: absolute; left: 138px; top: 176px; width: 114px; height: 56px; padding: 0; margin: 0; border: 0; background: transparent; font-family: inherit; font-size: 16px; line-height: 20px; font-weight: 400; color: var(--text); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent">Позже</button><button type="button" onPointerDown="{{ down2 }}" onPointerUp="{{ up }}" onPointerCancel="{{ up }}" onKeyDown="{{ key2 }}" onKeyUp="{{ up }}" onBlur="{{ blur }}" style="position: absolute; left: 260px; top: 176px; width: 114px; height: 56px; padding: 0; margin: 0; border: 0; background: transparent; font-family: inherit; font-size: 16px; line-height: 20px; font-weight: 400; color: var(--text); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent">Далее</button></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["Тёмная", "Светлая"], "default": "Тёмная"}, "accent": {"editor": "enum", "options": ["Циан", "Янтарь", "Фиалка"], "default": "Циан"}, "light": {"editor": "boolean", "default": true}, "breathe": {"editor": "boolean", "default": true}, "morph": {"editor": "boolean", "default": true}, "reducedMotion": {"editor": "boolean", "default": false}, "$preview": {"width": 390, "height": 320}}'>
+class Component extends DCLogic {
+  cfg() {
+    return {"W": 390, "H": 320, "S": 2, "y0": 44, "y1": 292, "prims": [{"x": 16, "y": 176, "w": 114, "h": 56, "r": 2}, {"x": 138, "y": 176, "w": 114, "h": 56, "r": 2}, {"x": 260, "y": 176, "w": 114, "h": 56, "r": 2}, {"x": 135.167, "y": 76, "w": 1, "h": 18, "r": 0.5}, {"x": 253.833, "y": 76, "w": 1, "h": 18, "r": 0.5}, {"x": 16, "y": 108, "w": 358, "h": 2, "r": 1}], "bars": {"x": [16.0, 134.667, 253.333], "y": 103, "w": 120.667, "h": 7}, "press": 2, "amp": 2, "cell": 8, "speed": 720, "lam": 32, "damp": 0.36, "period": 0.26, "reach": 170, "r0": 12, "bright": 0.07, "edgeW": 1.5, "lightR": 48, "haloR": 10, "morph": 280, "lg": 0.3, "ls": 0.5, "le": 1.1, "cloudLo": 0.3, "linger": 6, "themes": {"dark": {"ground": [11, 16, 20], "fill": [22, 29, 34], "edge": [97, 106, 113], "brightSign": 1}, "light": {"ground": [238, 240, 242], "fill": [251, 252, 253], "edge": [110, 118, 123], "brightSign": -1}}, "accents": {"dark": {"cyan": {"accent": [65, 193, 237], "accDim": [25, 62, 76]}, "amber": {"accent": [242, 176, 54], "accDim": [71, 58, 29]}, "violet": {"accent": [185, 140, 234], "accDim": [56, 48, 76]}}, "light": {"cyan": {"accent": [0, 113, 170], "accDim": [176, 207, 223]}, "amber": {"accent": [155, 95, 0], "accDim": [216, 202, 179]}, "violet": {"accent": [122, 74, 186], "accDim": [208, 197, 227]}}}, "life": 1.62};
+  }
+
+  st() {
+    if (!this._st) {
+      this._st = { imp: [], pressed: -1, amt: [0, 0, 0], sel: 1, from: 1, t0: -1e9, w: [0, 1, 0], pos: 1,
+        raf: 0, last: 0, ready: false, dead: false, tries: 0, px: 0, py: 0 };
+    }
+    return this._st;
+  }
+
+  keys() {
+    var t = this.props.theme === 'Светлая' ? 'light' : 'dark';
+var a = { 'Янтарь': 'amber', 'Фиалка': 'violet' }[this.props.accent] || 'cyan';
+    return { t: t, a: a };
+  }
+
+  reduced() {
+    var mq = false;
+    try { mq = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    return !!this.props.reducedMotion || mq;
+  }
+
+  componentDidMount() { this.st().dead = false; this.boot(); }
+
+  componentDidUpdate() { if (this.st().ready) this.kick(); }
+
+  componentWillUnmount() {
+    var s = this.st();
+    if (s.raf) cancelAnimationFrame(s.raf);
+    if (s.timer) clearTimeout(s.timer);
+    s.raf = 0; s.timer = 0;
+    s.dead = true;
+  }
+
+  boot() {
+    var s = this.st(), self = this;
+    if (s.ready || s.dead) return;
+    var cv = this._cv || document.getElementById('field-cv-light');
+    if (!cv || !cv.getContext) {
+      if (s.tries++ < 240) requestAnimationFrame(function () { self.boot(); });
+      return;
+    }
+    this.setup(cv);
+    this.frame(performance.now());
+  }
+
+  setup(cv) {
+    var c = this.cfg(), s = this.st(), S = c.S;
+    if (cv.width !== c.W * S) cv.width = c.W * S;
+    if (cv.height !== c.H * S) cv.height = c.H * S;
+    s.cv = cv;
+    s.ctx = cv.getContext('2d');
+    var x0 = 0, y0 = Math.floor(c.y0 * S), x1 = c.W * S, y1 = Math.ceil(c.y1 * S);
+    s.x0 = x0; s.y0 = y0; s.rw = x1 - x0; s.rh = y1 - y0;
+    s.d = [];
+    for (var k = 0; k < c.prims.length; k++) {
+      var p = c.prims[k], arr = new Float32Array(s.rw * s.rh), i = 0;
+      var cx = p.x + p.w / 2, cy = p.y + p.h / 2, hw = p.w / 2 - p.r, hh = p.h / 2 - p.r;
+      for (var j = 0; j < s.rh; j++) {
+        var y = (y0 + j + 0.5) / S;
+        for (var ii = 0; ii < s.rw; ii++, i++) {
+          var x = (x0 + ii + 0.5) / S;
+          var qx = Math.abs(x - cx) - hw, qy = Math.abs(y - cy) - hh;
+          var ax = qx > 0 ? qx : 0, ay = qy > 0 ? qy : 0;
+          arr[i] = Math.sqrt(ax * ax + ay * ay) + Math.min(Math.max(qx, qy), 0) - p.r;
+        }
+      }
+      s.d.push(arr);
+    }
+    s.img = s.ctx.createImageData(s.rw, s.rh);
+    s.gw = Math.ceil(c.W / c.cell) + 2;
+    s.gh = Math.ceil(c.H / c.cell) + 2;
+    s.grid = new Float32Array(s.gw * s.gh);
+    s.cgrid = new Float32Array(s.gw * s.gh);
+    s.ct = 0; s.alive = performance.now();
+    s.ready = true;
+  }
+
+  h2(x, y) { var n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); }
+
+  noise(x, y) {
+    var xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+    var u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    var a = this.h2(xi, yi), b = this.h2(xi + 1, yi), c = this.h2(xi, yi + 1), d = this.h2(xi + 1, yi + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  }
+
+  clouds() {
+    var s = this.st(), c = this.cfg(), cg = s.cgrid, gw = s.gw, gh = s.gh, cell = c.cell, ct = s.ct || 0;
+    var bq = 0.1 * Math.sin(ct * 0.785);
+    for (var j = 0, i = 0; j < gh; j++) {
+      var y = j * cell;
+      for (var ii = 0; ii < gw; ii++, i++) {
+        var x = ii * cell;
+        var cl = 0.62 * this.noise(x / 56 + ct * 0.035, y / 56 - ct * 0.02) + 0.38 * this.noise(x / 26 - ct * 0.05 + 9.2, y / 26 + ct * 0.03 + 4.7);
+        cl = (cl - 0.3 - bq) * 2.1;
+        cg[i] = cl < 0 ? 0 : cl > 1 ? 1 : cl;
+      }
+    }
+  }
+
+  breathing(t) {
+    var s = this.st(), c = this.cfg();
+    return this.props.breathe !== false && !this.reduced();
+  }
+
+  touch() {
+    var s = this.st();
+    s.alive = performance.now();
+    this.kick();
+  }
+
+  kick() {
+    var s = this.st(), self = this;
+    if (!s.raf && !s.dead) s.raf = requestAnimationFrame(function (t) { self.frame(t); });
+  }
+
+  frame(t) {
+    var s = this.st(), c = this.cfg();
+    s.raf = 0;
+    if (!s.ready || s.dead) return;
+    var dt = s.last ? Math.min(0.05, (t - s.last) / 1000) : 0.016;
+    s.last = t;
+    var red = this.reduced(), active = false, k;
+    for (k = 0; k < 3; k++) {
+      var target = s.pressed === k ? 1 : 0, a = s.amt[k];
+      a += (target - a) * Math.min(1, dt / 0.05);
+      if (Math.abs(target - a) < 0.004) a = target; else active = true;
+      s.amt[k] = a;
+    }
+    var p = red ? 1 : (t - s.t0) / c.morph;
+    if (p < 0) p = 0;
+    if (p < 1) active = true; else p = 1;
+    var e = p * p * (3 - 2 * p);
+    for (k = 0; k < 3; k++) s.w[k] = 0;
+    if (s.from === s.sel) s.w[s.sel] = 1;
+    else { s.w[s.from] = 1 - e; s.w[s.sel] = e; }
+    s.pos = s.from + (s.sel - s.from) * e;
+    var live = [];
+    if (!red) {
+      for (k = 0; k < s.imp.length; k++) {
+        if ((t - s.imp[k].t0) / 1000 < c.life) live.push(s.imp[k]);
+      }
+    }
+    s.imp = live;
+    if (live.length) active = true;
+    var breathe = this.breathing(t), self = this;
+    if (breathe) s.ct += dt;
+    this.fillGrid(t);
+    this.clouds();
+    this.paint(red);
+    if (active) this.kick();
+    else if (breathe) { if (!s.timer) s.timer = setTimeout(function () { s.timer = 0; self.kick(); }, 50); }
+    else s.last = 0;
+  }
+
+  fillGrid(t) {
+    var s = this.st(), c = this.cfg(), g = s.grid, gw = s.gw, gh = s.gh, cell = c.cell, n = s.imp.length;
+    for (var j = 0, i = 0; j < gh; j++) {
+      var y = j * cell;
+      for (var ii = 0; ii < gw; ii++, i++) {
+        var x = ii * cell, m = 0;
+        for (var q = 0; q < n; q++) {
+          var im = s.imp[q], age = (t - im.t0) / 1000;
+          if (age < 0) age = 0;
+          var dx = x - im.x, dy = y - im.y, r = Math.sqrt(dx * dx + dy * dy);
+          var att = age < 0.05 ? age / 0.05 : 1;
+          var u = (r - c.r0 - c.speed * age) / c.lam;
+          var ring = Math.cos(6.2832 * u) * Math.exp(-u * u * 1.6);
+          var rr = r / c.reach, f = rr < 1 ? Math.pow(1 - rr, 1.2) : 0;
+          var lr = r / (c.lam * 0.9);
+          var local = Math.exp(-age / c.damp) * Math.cos(6.2832 * age / c.period) * Math.exp(-lr * lr);
+          m += im.sign * att * (ring * f - 0.7 * local);
+        }
+        g[i] = m > 1 ? 1 : m < -1 ? -1 : m;
+      }
+    }
+  }
+
+  paint(red) {
+    var s = this.st(), c = this.cfg(), S = c.S, ctx = s.ctx, img = s.img, px = img.data;
+    var rw = s.rw, rh = s.rh, x0 = s.x0, y0 = s.y0, g = s.grid, cg = s.cgrid, gw = s.gw, cell = c.cell;
+    var D = s.d, amt = s.amt, w = s.w, bars = c.bars, press = red ? 0 : c.press, amp = red ? 0 : c.amp;
+    var lightOn = this.props.light !== false, morphOn = this.props.morph !== false;
+    var LR = lightOn ? c.lightR : c.haloR;
+    var ks = this.keys(), th = c.themes[ks.t], ac = c.accents[ks.t][ks.a];
+    var G = th.ground, F = th.fill, E = th.edge, AC = ac.accent, AD = ac.accDim;
+    var bs = c.bright * 255 * th.brightSign, ew = c.edgeW;
+    var by0 = bars.y - LR - 8, by1 = bars.y + bars.h + LR + 8, bcy = bars.y + bars.h / 2, bhh = bars.h / 2, bhw = bars.w / 2;
+    var slideX = bars.x[0] + (bars.x[1] - bars.x[0]) * s.pos + bhw;
+    var i = 0, o = 0, k, a, v, d, e, l;
+    for (var j = 0; j < rh; j++) {
+      var y = (y0 + j + 0.5) / S;
+      var gy = y / cell, gj = gy | 0, ty = gy - gj, row = gj * gw;
+      var inBars = y > by0 && y < by1;
+      for (var ii = 0; ii < rw; ii++, i++, o += 4) {
+        var x = (x0 + ii + 0.5) / S;
+        var gx = x / cell, gi = gx | 0, tx = gx - gi, b = row + gi;
+        var m = (g[b] * (1 - tx) + g[b + 1] * tx) * (1 - ty) + (g[b + gw] * (1 - tx) + g[b + gw + 1] * tx) * ty;
+        var cm = c.cloudLo + (1 - c.cloudLo) * ((cg[b] * (1 - tx) + cg[b + 1] * tx) * (1 - ty) + (cg[b + gw] * (1 - tx) + cg[b + gw + 1] * tx) * ty);
+        var off = amp * m, offp = off > 0 ? off : 0, am = m < 0 ? -m : m;
+        var dn = 1e9, pw = 0, L = 0;
+        for (k = 0; k < 3; k++) {
+          d = D[k][i];
+          a = d + press * amt[k] - off;
+          if (a < dn) dn = a;
+          e = amt[k];
+          if (e > 0) {
+            l = d <= 0 ? e : d < LR ? e * (1 - d / LR) * (1 - d / LR) : 0;
+            if (l > L) L = l;
+            v = 1 - d / 12; if (v > 1) v = 1;
+            if (v > 0 && v * e > pw) pw = v * e;
+          }
+        }
+        a = D[3][i] - offp; if (a < dn) dn = a;
+        a = D[4][i] - offp; if (a < dn) dn = a;
+        var da = D[5][i] - offp;
+        if (inBars) {
+          var qy = Math.abs(y - bcy) - bhh;
+          if (morphOn) {
+            for (k = 0; k < 3; k++) {
+              e = w[k];
+              if (e < 0.01) continue;
+              var qx = Math.abs(x - bars.x[k] - bhw) - bhw;
+              d = (qx > 0 || qy > 0) ? Math.sqrt((qx > 0 ? qx * qx : 0) + (qy > 0 ? qy * qy : 0)) : (qx > qy ? qx : qy);
+              d += (1 - e) * 4;
+              if (d - offp < da) da = d - offp;
+              l = d <= 0 ? e : d < LR ? e * (1 - d / LR) * (1 - d / LR) : 0;
+              if (l > L) L = l;
+            }
+          } else {
+            var qs = Math.abs(x - slideX) - bhw;
+            d = (qs > 0 || qy > 0) ? Math.sqrt((qs > 0 ? qs * qs : 0) + (qy > 0 ? qy * qy : 0)) : (qs > qy ? qs : qy);
+            if (d - offp < da) da = d - offp;
+            l = d <= 0 ? 1 : d < LR ? (1 - d / LR) * (1 - d / LR) : 0;
+            if (l > L) L = l;
+          }
+        }
+        if (!red) { L *= 1 + 1.2 * am; if (L > 1) L = 1; }
+        var Lc = L * (cm + (1 - cm) * L * L * L);
+        var Ls = lightOn ? Lc : 0;
+        v = lightOn ? c.lg * Lc : 0.75 * L;
+        var R = G[0] + (AC[0] - G[0]) * v, Gn = G[1] + (AC[1] - G[1]) * v, Bl = G[2] + (AC[2] - G[2]) * v;
+        var br = bs * (red ? pw : (am > pw ? am : pw));
+        var cov = 0.5 - dn * S;
+        if (cov > 0) {
+          if (cov > 1) cov = 1;
+          var q1 = Ls * c.ls; if (pw * 0.9 > q1) q1 = pw * 0.9; if (q1 > 1) q1 = 1;
+          var q2 = Ls * c.le; if (pw * 1.8 > q2) q2 = pw * 1.8; if (q2 > 1) q2 = 1;
+          var fr = F[0] + (AD[0] - F[0]) * q1 + br, fg = F[1] + (AD[1] - F[1]) * q1 + br, fb = F[2] + (AD[2] - F[2]) * q1 + br;
+          v = 0.5 - (Math.abs(dn + ew / 2) - ew / 2) * S;
+          if (v > 0) {
+            if (v > 1) v = 1;
+            fr += (E[0] + (AC[0] - E[0]) * q2 + 2 * br - fr) * v;
+            fg += (E[1] + (AC[1] - E[1]) * q2 + 2 * br - fg) * v;
+            fb += (E[2] + (AC[2] - E[2]) * q2 + 2 * br - fb) * v;
+          }
+          R += (fr - R) * cov; Gn += (fg - Gn) * cov; Bl += (fb - Bl) * cov;
+        }
+        cov = 0.5 - da * S;
+        if (cov > 0) {
+          if (cov > 1) cov = 1;
+          R += (AC[0] + br - R) * cov; Gn += (AC[1] + br - Gn) * cov; Bl += (AC[2] + br - Bl) * cov;
+        }
+        px[o] = R; px[o + 1] = Gn; px[o + 2] = Bl; px[o + 3] = 255;
+      }
+    }
+    ctx.fillStyle = 'rgb(' + G[0] + ',' + G[1] + ',' + G[2] + ')';
+    ctx.fillRect(0, 0, c.W * S, c.H * S);
+    ctx.putImageData(img, x0, y0);
+  }
+
+  point(e, k) {
+    var s = this.st(), c = this.cfg(), p = c.prims[k];
+    if (e && s.cv && (e.clientX || e.clientY)) {
+      var r = s.cv.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        return { x: (e.clientX - r.left) / r.width * c.W, y: (e.clientY - r.top) / r.height * c.H };
+      }
+    }
+    return { x: p.x + p.w / 2, y: p.y + p.h / 2 };
+  }
+
+  press(k, e) {
+    var s = this.st();
+    if (!s.ready) { this.boot(); if (!s.ready) return; }
+    if (s.pressed >= 0) this.release();
+    var pt = this.point(e, k);
+    s.pressed = k; s.px = pt.x; s.py = pt.y; s.alive = performance.now();
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+    if (!this.reduced()) {
+      s.imp.push({ x: pt.x, y: pt.y, t0: performance.now(), sign: 1 });
+      if (s.imp.length > 6) s.imp.shift();
+    }
+    this.kick();
+  }
+
+  release() {
+    var s = this.st();
+    if (s.pressed < 0) return;
+    if (!this.reduced()) {
+      s.imp.push({ x: s.px, y: s.py, t0: performance.now(), sign: -1 });
+      if (s.imp.length > 6) s.imp.shift();
+    }
+    s.pressed = -1;
+    this.kick();
+  }
+
+  pick(k) {
+    var s = this.st();
+    if (!s.ready) { this.boot(); if (!s.ready) return; }
+    if (k === s.sel) return;
+    s.from = s.sel; s.sel = k; s.t0 = performance.now(); s.alive = s.t0;
+    this.setState({ sel: k });
+    this.kick();
+  }
+
+  renderVals() {
+    var self = this, ks = this.keys(), sel = this.state && this.state.sel != null ? this.state.sel : 1;
+    function down(k) { return function (e) { self.press(k, e); }; }
+    function key(k) {
+      return function (e) {
+        if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) self.press(k, null);
+      };
+    }
+    function pick(k) { return function () { self.pick(k); }; }
+    function col(k) { return sel === k ? 'var(--text)' : 'var(--muted)'; }
+    return {
+      themeKey: ks.t, accentKey: ks.a,
+      setCv: function (el) { if (el) self._cv = el; },
+      down0: down(0), down1: down(1), down2: down(2),
+      key0: key(0), key1: key(1), key2: key(2),
+      pick0: pick(0), pick1: pick(1), pick2: pick(2),
+      col0: col(0), col1: col(1), col2: col(2),
+      on0: sel === 0 ? 'true' : 'false', on1: sel === 1 ? 'true' : 'false', on2: sel === 2 ? 'true' : 'false',
+      up: function () { self.release(); },
+      move: function () { self.touch(); },
+      blur: function () { self.release(); }
+    };
+  }
+}
+
+</script>
+</body>
+</html>

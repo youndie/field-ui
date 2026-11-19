@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Бережно · Панель списка и отрыв карточки</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@100..900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.fu{--ground:#0B1014;--surf:#161D22;--line:#616A71;--text:#ECEFF1;--muted:#9EA6AB;--dis:#474E53;--divider:#32383E;--press:#FFFFFF;--focus:#ECEFF1;--acc:#41C1ED;--acc-dim:#193E4C;--glow:rgba(65, 193, 237, 0.34);--glow2:rgba(65, 193, 237, 0.6)}
+.fu[data-theme="light"]{--ground:#EEF0F2;--surf:#FBFCFD;--line:#6E767B;--text:#1A2024;--muted:#52595E;--dis:#A6ACAF;--divider:#B4B9BC;--press:#000000;--focus:var(--acc);--acc:#0071AA;--acc-dim:#B0CFDF;--glow:rgba(0, 113, 170, 0.3);--glow2:rgba(0, 113, 170, 0.5)}
+.fu[data-accent="amber"]{--acc:#F2B036;--acc-dim:#473A1D;--glow:rgba(242, 176, 54, 0.34);--glow2:rgba(242, 176, 54, 0.6)}
+.fu[data-accent="violet"]{--acc:#B98CEA;--acc-dim:#38304C;--glow:rgba(185, 140, 234, 0.34);--glow2:rgba(185, 140, 234, 0.6)}
+.fu[data-theme="light"][data-accent="amber"]{--acc:#9B5F00;--acc-dim:#D8CAB3;--glow:rgba(155, 95, 0, 0.3);--glow2:rgba(155, 95, 0, 0.5)}
+.fu[data-theme="light"][data-accent="violet"]{--acc:#7A4ABA;--acc-dim:#D0C5E3;--glow:rgba(122, 74, 186, 0.3);--glow2:rgba(122, 74, 186, 0.5)}
+</style>
+</helmet>
+<div class="fu" data-theme="{{ themeKey }}" data-accent="{{ accentKey }}" onPointerMove="{{ move }}" style="width: 390px; height: 460px; position: relative; overflow: hidden; background: var(--ground); color: var(--text); font-family: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif"><svg aria-hidden="true" width="390" height="460" viewBox="0 0 390 460" style="position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none"><path d="M18 64L17.5 64.06 17.25 64.15 16.68 64.5 16.44 64.75 16.15 65.25 16.06 65.5 16 66 16 342 16.06 342.5 16.15 342.75 16.44 343.25 16.75 343.56 17.25 343.85 17.5 343.94 18 344 372 344 372.5 343.94 372.75 343.85 373.25 343.56 373.56 343.25 373.85 342.75 373.94 342.5 374 342 374 66 373.94 65.5 373.85 65.25 373.56 64.75 373.25 64.44 372.75 64.15 372.5 64.06 372 64Z" style="fill: var(--line)"></path><path d="M18 65.5L17.75 65.57 17.57 65.75 17.5 66 17.5 342 17.57 342.25 17.75 342.43 18 342.5 372 342.5 372.25 342.43 372.43 342.25 372.5 342 372.5 66 372.43 65.75 372.25 65.57 372 65.5Z" style="fill: var(--surf)"></path><rect x="18" y="119.5" width="354" height="1" rx="0.5" style="fill: var(--divider)"></rect><rect x="18" y="175.5" width="354" height="1" rx="0.5" style="fill: var(--divider)"></rect><rect x="18" y="231.5" width="354" height="1" rx="0.5" style="fill: var(--divider)"></rect><rect x="18" y="287.5" width="354" height="1" rx="0.5" style="fill: var(--divider)"></rect></svg><canvas id="field-cv-cards" ref="{{ setCv }}" width="585" height="690" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 390px; height: 460px; display: block"></canvas><p style="position: absolute; left: 16px; top: 16px; width: 358px; margin: 0; text-align: center; font-size: 14px; line-height: 20px; color: var(--muted)">Нажмите строку: карточка отделится от панели</p><button type="button" id="field-cv-cards-r0" ref="{{ row0 }}" aria-pressed="{{ on0 }}" onClick="{{ pick0 }}" style="position: absolute; left: 16px; top: 64px; width: 358px; height: 56px; margin: 0; padding: 0 16px; border: 0; background: transparent; text-align: left; font-family: inherit; font-size: 16px; line-height: 24px; font-weight: 400; color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent">Домашняя сеть</button><button type="button" id="field-cv-cards-r1" ref="{{ row1 }}" aria-pressed="{{ on1 }}" onClick="{{ pick1 }}" style="position: absolute; left: 16px; top: 120px; width: 358px; height: 56px; margin: 0; padding: 0 16px; border: 0; background: transparent; text-align: left; font-family: inherit; font-size: 16px; line-height: 24px; font-weight: 400; color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent">Офис</button><button type="button" id="field-cv-cards-r2" ref="{{ row2 }}" aria-pressed="{{ on2 }}" onClick="{{ pick2 }}" style="position: absolute; left: 16px; top: 176px; width: 358px; height: 56px; margin: 0; padding: 0 16px; border: 0; background: transparent; text-align: left; font-family: inherit; font-size: 16px; line-height: 24px; font-weight: 400; color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent">Гостевая</button><button type="button" id="field-cv-cards-r3" ref="{{ row3 }}" aria-pressed="{{ on3 }}" onClick="{{ pick3 }}" style="position: absolute; left: 16px; top: 232px; width: 358px; height: 56px; margin: 0; padding: 0 16px; border: 0; background: transparent; text-align: left; font-family: inherit; font-size: 16px; line-height: 24px; font-weight: 400; color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent">Точка доступа</button><button type="button" id="field-cv-cards-r4" ref="{{ row4 }}" aria-pressed="{{ on4 }}" onClick="{{ pick4 }}" style="position: absolute; left: 16px; top: 288px; width: 358px; height: 56px; margin: 0; padding: 0 16px; border: 0; background: transparent; text-align: left; font-family: inherit; font-size: 16px; line-height: 24px; font-weight: 400; color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent">Библиотека</button></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["Тёмная", "Светлая"], "default": "Тёмная"}, "accent": {"editor": "enum", "options": ["Циан", "Янтарь", "Фиалка"], "default": "Циан"}, "breathe": {"editor": "boolean", "default": true}, "reducedMotion": {"editor": "boolean", "default": false}, "$preview": {"width": 390, "height": 460}}'>
+class Component extends DCLogic {
+  cfg() {
+    return {"W": 390, "H": 460, "S": 1.5, "y0": 12, "y1": 420, "cell": 8, "n": 5, "X": 16, "PW": 358, "RH": 56, "top": 64, "gap": 12, "r": 2, "blend": 8, "lightR": 48, "lg": 0.3, "ls": 0.5, "le": 1.1, "cloudLo": 0.3, "linger": 6, "amp": 2, "edgeW": 1.5, "bright": 0.07, "speed": 720, "lam": 32, "damp": 0.36, "period": 0.26, "reach": 170, "r0": 12, "split": 240, "merge": 200, "themes": {"dark": {"ground": [11, 16, 20], "fill": [22, 29, 34], "edge": [97, 106, 113], "divider": [50, 56, 62], "brightSign": 1}, "light": {"ground": [238, 240, 242], "fill": [251, 252, 253], "edge": [110, 118, 123], "divider": [180, 185, 188], "brightSign": -1}}, "accents": {"dark": {"cyan": {"accent": [65, 193, 237], "accDim": [25, 62, 76]}, "amber": {"accent": [242, 176, 54], "accDim": [71, 58, 29]}, "violet": {"accent": [185, 140, 234], "accDim": [56, 48, 76]}}, "light": {"cyan": {"accent": [0, 113, 170], "accDim": [176, 207, 223]}, "amber": {"accent": [155, 95, 0], "accDim": [216, 202, 179]}, "violet": {"accent": [122, 74, 186], "accDim": [208, 197, 227]}}}, "life": 1.82};
+  }
+
+  st() {
+    if (!this._st) {
+      var c = this.cfg(), g = [], l = [], i;
+      for (i = 0; i <= c.n; i++) g.push({ a: 0, b: 0, t0: -1e9, dur: 1, v: 0, cx: c.X + c.PW / 2 });
+      for (i = 0; i < c.n; i++) l.push({ a: 0, b: 0, t0: -1e9, dur: 1, v: 0 });
+      this._st = { imp: [], sel: -1, g: g, lit: l, tops: [], els: [], raf: 0, ready: false, dead: false, tries: 0 };
+    }
+    return this._st;
+  }
+
+  keys() {
+    var t = this.props.theme === 'Светлая' ? 'light' : 'dark';
+var a = { 'Янтарь': 'amber', 'Фиалка': 'violet' }[this.props.accent] || 'cyan';
+    return { t: t, a: a };
+  }
+
+  reduced() {
+    var mq = false;
+    try { mq = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    return !!this.props.reducedMotion || mq;
+  }
+
+  componentDidMount() { this.st().dead = false; this.boot(); }
+
+  componentDidUpdate() { if (this.st().ready) this.kick(); }
+
+  componentWillUnmount() {
+    var s = this.st();
+    if (s.raf) cancelAnimationFrame(s.raf);
+    if (s.timer) clearTimeout(s.timer);
+    s.raf = 0; s.timer = 0;
+    s.dead = true;
+  }
+
+  boot() {
+    var s = this.st(), self = this;
+    if (s.ready || s.dead) return;
+    var cv = this._cv || document.getElementById('field-cv-cards');
+    if (!cv || !cv.getContext) {
+      if (s.tries++ < 240) requestAnimationFrame(function () { self.boot(); });
+      return;
+    }
+    var c = this.cfg(), S = c.S;
+    if (cv.width !== c.W * S) cv.width = c.W * S;
+    if (cv.height !== c.H * S) cv.height = c.H * S;
+    s.cv = cv;
+    s.ctx = cv.getContext('2d');
+    s.y0 = Math.floor(c.y0 * S); s.rh = Math.ceil(c.y1 * S) - s.y0; s.rw = c.W * S;
+    s.img = s.ctx.createImageData(s.rw, s.rh);
+    s.gw = Math.ceil(c.W / c.cell) + 2;
+    s.gh = Math.ceil(c.H / c.cell) + 2;
+    s.grid = new Float32Array(s.gw * s.gh);
+    s.cgrid = new Float32Array(s.gw * s.gh);
+    s.ct = 0; s.last = 0; s.alive = performance.now();
+    for (var k = 0; k < c.n; k++) s.els[k] = (this._els && this._els[k]) || document.getElementById('field-cv-cards-r' + k);
+    s.ready = true;
+    this.frame(performance.now());
+  }
+
+  h2(x, y) { var n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); }
+
+  noise(x, y) {
+    var xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+    var u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    var a = this.h2(xi, yi), b = this.h2(xi + 1, yi), c = this.h2(xi, yi + 1), d = this.h2(xi + 1, yi + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  }
+
+  clouds() {
+    var s = this.st(), c = this.cfg(), cg = s.cgrid, gw = s.gw, gh = s.gh, cell = c.cell, ct = s.ct || 0;
+    var bq = 0.1 * Math.sin(ct * 0.785);
+    for (var j = 0, i = 0; j < gh; j++) {
+      var y = j * cell;
+      for (var ii = 0; ii < gw; ii++, i++) {
+        var x = ii * cell;
+        var cl = 0.62 * this.noise(x / 56 + ct * 0.035, y / 56 - ct * 0.02) + 0.38 * this.noise(x / 26 - ct * 0.05 + 9.2, y / 26 + ct * 0.03 + 4.7);
+        cl = (cl - 0.3 - bq) * 2.1;
+        cg[i] = cl < 0 ? 0 : cl > 1 ? 1 : cl;
+      }
+    }
+  }
+
+  breathing(t) {
+    var s = this.st(), c = this.cfg();
+    return this.props.breathe !== false && !this.reduced();
+  }
+
+  touch() {
+    var s = this.st();
+    s.alive = performance.now();
+    this.kick();
+  }
+
+  kick() {
+    var s = this.st(), self = this;
+    if (!s.raf && !s.dead) s.raf = requestAnimationFrame(function (t) { self.frame(t); });
+  }
+
+  tween(o, t) {
+    var p = (t - o.t0) / o.dur;
+    if (p >= 1) { o.v = o.b; return false; }
+    if (p < 0) p = 0;
+    o.v = o.a + (o.b - o.a) * p * p * (3 - 2 * p);
+    return true;
+  }
+
+  frame(t) {
+    var s = this.st(), c = this.cfg(), k, active = false;
+    s.raf = 0;
+    if (!s.ready || s.dead) return;
+    for (k = 1; k < c.n; k++) if (this.tween(s.g[k], t)) active = true;
+    for (k = 0; k < c.n; k++) if (this.tween(s.lit[k], t)) active = true;
+    var y = c.top;
+    for (k = 0; k < c.n; k++) {
+      y += k ? s.g[k].v : 0;
+      s.tops[k] = y;
+      var el = s.els[k];
+      if (el) el.style.transform = 'translateY(' + (y - c.top - k * c.RH).toFixed(2) + 'px)';
+      y += c.RH;
+    }
+    var live = [];
+    for (k = 0; k < s.imp.length; k++) if ((t - s.imp[k].t0) / 1000 < c.life) live.push(s.imp[k]);
+    s.imp = live;
+    if (live.length) active = true;
+    var dt = s.last ? Math.min(0.05, (t - s.last) / 1000) : 0.016, breathe = this.breathing(t), self = this;
+    s.last = t;
+    if (breathe) s.ct += dt;
+    this.fillGrid(t);
+    this.clouds();
+    this.paint();
+    if (active) this.kick();
+    else if (breathe) { if (!s.timer) s.timer = setTimeout(function () { s.timer = 0; self.kick(); }, 50); }
+    else s.last = 0;
+  }
+
+  fillGrid(t) {
+    var s = this.st(), c = this.cfg(), g = s.grid, gw = s.gw, gh = s.gh, cell = c.cell, n = s.imp.length;
+    for (var j = 0, i = 0; j < gh; j++) {
+      var y = j * cell;
+      for (var ii = 0; ii < gw; ii++, i++) {
+        var x = ii * cell, m = 0;
+        for (var q = 0; q < n; q++) {
+          var im = s.imp[q], age = (t - im.t0) / 1000;
+          if (age < 0) continue;
+          var dx = x - im.x, dy = y - im.y, r = Math.sqrt(dx * dx + dy * dy);
+          var att = age < 0.05 ? age / 0.05 : 1;
+          var u = (r - c.r0 - c.speed * age) / c.lam;
+          var ring = Math.cos(6.2832 * u) * Math.exp(-u * u * 1.6);
+          var rr = r / c.reach, f = rr < 1 ? Math.pow(1 - rr, 1.2) : 0;
+          var lr = r / (c.lam * 0.9);
+          var local = Math.exp(-age / c.damp) * Math.cos(6.2832 * age / c.period) * Math.exp(-lr * lr);
+          m += im.sign * att * (ring * f - 0.7 * local);
+        }
+        g[i] = m > 1 ? 1 : m < -1 ? -1 : m;
+      }
+    }
+  }
+
+  paint() {
+    var s = this.st(), c = this.cfg(), S = c.S, ctx = s.ctx, img = s.img, px = img.data;
+    var rw = s.rw, rh = s.rh, y0 = s.y0, g = s.grid, cg = s.cgrid, gw = s.gw, cell = c.cell;
+    var n = c.n, X = c.X, PW = c.PW, RH = c.RH, rr = c.r, LR = c.lightR, amp = c.amp, ew = c.edgeW;
+    var ks = this.keys(), th = c.themes[ks.t], ac = c.accents[ks.t][ks.a];
+    var G = th.ground, F = th.fill, E = th.edge, DV = th.divider, AC = ac.accent, AD = ac.accDim;
+    var bs = c.bright * 255 * th.brightSign;
+    var cxp = X + PW / 2, hwp = PW / 2 - rr, hhp = RH / 2 - rr;
+    var tops = s.tops, gp = s.g, lit = s.lit;
+    // connectors
+    var con = [], k;
+    for (k = 1; k < n; k++) {
+      var gv = gp[k].v, p = gv / c.gap, wc = p < 0.75 ? PW * Math.pow(1 - p / 0.75, 1.6) : 0;
+      var left = X + (Math.min(X + PW, Math.max(X, gp[k].cx)) - X) * (1 - wc / PW);
+      var kb = c.blend * Math.min(1, gv / 4); if (kb < 0.5) kb = 0.5;
+      con[k] = { w: wc, cx: left + wc / 2, cy: tops[k] - gv / 2, hh: gv / 2 + 3, kb: kb, da: gv < 3 ? 1 - gv / 3 : 0 };
+    }
+    var i = 0, o = 0, d, dk, a, h, v, l, qx, qy, t2;
+    var scK = [0, 0, 0, 0, 0, 0, 0, 0], scQ = [0, 0, 0, 0, 0, 0, 0, 0], lQ = [0, 0, 0, 0, 0, 0, 0, 0], lV = [0, 0, 0, 0, 0, 0, 0, 0];
+    for (var j = 0; j < rh; j++) {
+      var y = (y0 + j + 0.5) / S;
+      var gy = y / cell, gj = gy | 0, ty = gy - gj, row = gj * gw;
+      var ns = 0, nl = 0, divA = 0;
+      for (k = 0; k < n; k++) {
+        qy = Math.abs(y - tops[k] - RH / 2) - hhp;
+        if (qy < 16) { scK[ns] = k; scQ[ns] = qy; ns++; }
+        if (lit[k].v > 0.01 && qy < LR + rr) { lQ[nl] = qy; lV[nl] = lit[k].v; nl++; }
+        if (k && con[k].da > 0 && Math.abs(y - con[k].cy) < 0.5) divA = con[k].da;
+      }
+      if (!ns && !nl) {
+        for (var e2 = o + rw * 4; o < e2; o += 4) { px[o] = G[0]; px[o + 1] = G[1]; px[o + 2] = G[2]; px[o + 3] = 255; }
+        i += rw;
+        continue;
+      }
+      for (var ii = 0; ii < rw; ii++, i++, o += 4) {
+        var x = (ii + 0.5) / S;
+        var gx = x / cell, gi = gx | 0, tx = gx - gi, b = row + gi;
+        var m = (g[b] * (1 - tx) + g[b + 1] * tx) * (1 - ty) + (g[b + gw] * (1 - tx) + g[b + gw + 1] * tx) * ty;
+        var cm = c.cloudLo + (1 - c.cloudLo) * ((cg[b] * (1 - tx) + cg[b + 1] * tx) * (1 - ty) + (cg[b + gw] * (1 - tx) + cg[b + gw + 1] * tx) * ty);
+        var off = amp * m, am = m < 0 ? -m : m, L = 0, own = 0;
+        d = 1e9;
+        qx = Math.abs(x - cxp) - hwp;
+        var qx2 = qx > 0 ? qx * qx : 0;
+        for (t2 = 0; t2 < nl; t2++) {
+          qy = lQ[t2];
+          dk = ((qx > 0 || qy > 0) ? Math.sqrt(qx2 + (qy > 0 ? qy * qy : 0)) : (qx > qy ? qx : qy)) - rr;
+          l = dk <= 0 ? lV[t2] : dk < LR ? lV[t2] * (1 - dk / LR) * (1 - dk / LR) : 0;
+          if (l > L) L = l;
+          if (dk <= 0 && lV[t2] > own) own = lV[t2];
+        }
+        for (t2 = 0; t2 < ns; t2++) {
+          qy = scQ[t2]; k = scK[t2];
+          dk = ((qx > 0 || qy > 0) ? Math.sqrt(qx2 + (qy > 0 ? qy * qy : 0)) : (qx > qy ? qx : qy)) - rr - off;
+          if (t2 === 0) d = dk;
+          else {
+            var K = con[k].kb;
+            h = K - Math.abs(d - dk); if (h < 0) h = 0;
+            d = (d < dk ? d : dk) - h * h / (4 * K);
+          }
+          if (k > 0 && con[k].w > 1) {
+            var cq = con[k], ax = Math.abs(x - cq.cx) - cq.w / 2, ay = Math.abs(y - cq.cy) - cq.hh;
+            if (ax < 16 && ay < 16) {
+              a = (ax > 0 || ay > 0) ? Math.sqrt((ax > 0 ? ax * ax : 0) + (ay > 0 ? ay * ay : 0)) : (ax > ay ? ax : ay);
+              h = cq.kb - Math.abs(d - a); if (h < 0) h = 0;
+              d = (d < a ? d : a) - h * h / (4 * cq.kb);
+            }
+          }
+        }
+        if (L > 0) { L *= 1 + 1.2 * am; if (L > 1) L = 1; }
+        var Lc = L * (cm + (1 - cm) * L * L * L);
+        v = c.lg * Lc;
+        var R = G[0] + (AC[0] - G[0]) * v, Gn = G[1] + (AC[1] - G[1]) * v, Bl = G[2] + (AC[2] - G[2]) * v;
+        var cov = 0.5 - d * S;
+        if (cov > 0) {
+          if (cov > 1) cov = 1;
+          var br = bs * am;
+          var q1 = Lc * c.ls; if (own * 0.9 > q1) q1 = own * 0.9; if (q1 > 1) q1 = 1;
+          var q2 = Lc * c.le; if (own * 1.8 > q2) q2 = own * 1.8; if (q2 > 1) q2 = 1;
+          var fr = F[0] + (AD[0] - F[0]) * q1 + br, fg = F[1] + (AD[1] - F[1]) * q1 + br, fb = F[2] + (AD[2] - F[2]) * q1 + br;
+          if (divA > 0 && d < -2) { fr += (DV[0] - fr) * divA; fg += (DV[1] - fg) * divA; fb += (DV[2] - fb) * divA; }
+          v = 0.5 - (Math.abs(d + ew / 2) - ew / 2) * S;
+          if (v > 0) {
+            if (v > 1) v = 1;
+            fr += (E[0] + (AC[0] - E[0]) * q2 + 2 * br - fr) * v;
+            fg += (E[1] + (AC[1] - E[1]) * q2 + 2 * br - fg) * v;
+            fb += (E[2] + (AC[2] - E[2]) * q2 + 2 * br - fb) * v;
+          }
+          R += (fr - R) * cov; Gn += (fg - Gn) * cov; Bl += (fb - Bl) * cov;
+        }
+        px[o] = R; px[o + 1] = Gn; px[o + 2] = Bl; px[o + 3] = 255;
+      }
+    }
+    ctx.fillStyle = 'rgb(' + G[0] + ',' + G[1] + ',' + G[2] + ')';
+    ctx.fillRect(0, 0, c.W * S, c.H * S);
+    ctx.putImageData(img, 0, y0);
+  }
+
+  pick(k, e) {
+    var s = this.st(), c = this.cfg(), t = performance.now(), red = this.reduced(), i;
+    if (!s.ready) { this.boot(); if (!s.ready) return; }
+    var x = c.X + c.PW / 2, y = s.tops[k] + c.RH / 2;
+    if (e && s.cv && (e.clientX || e.clientY)) {
+      var r = s.cv.getBoundingClientRect();
+      if (r.width > 0) { x = (e.clientX - r.left) / r.width * c.W; y = (e.clientY - r.top) / r.height * c.H; }
+    }
+    s.sel = s.sel === k ? -1 : k;
+    s.alive = t;
+    for (i = 1; i < c.n; i++) {
+      var o = s.g[i], target = (s.sel >= 0 && (i === s.sel || i === s.sel + 1)) ? c.gap : 0;
+      if (target !== o.b) {
+        if (target > 0 || i === k || i === k + 1) o.cx = x;
+        o.a = o.v; o.b = target; o.t0 = t; o.dur = red ? 1 : (target > o.v ? c.split : c.merge);
+      }
+    }
+    for (i = 0; i < c.n; i++) {
+      var q = s.lit[i], tg = i === s.sel ? 1 : 0;
+      if (tg !== q.b) { q.a = q.v; q.b = tg; q.t0 = t; q.dur = red ? 1 : c.split; }
+    }
+    if (!red) {
+      s.imp.push({ x: x, y: y, t0: t, sign: 1 });
+      s.imp.push({ x: x, y: y, t0: t + 140, sign: -1 });
+      while (s.imp.length > 6) s.imp.shift();
+    }
+    this.setState({ sel: s.sel });
+    this.kick();
+  }
+
+  renderVals() {
+    var self = this, ks = this.keys(), sel = this.state && this.state.sel != null ? this.state.sel : -1, out;
+    function pick(k) { return function (e) { self.pick(k, e); }; }
+    function ref(k) { return function (el) { if (el) { self._els = self._els || []; self._els[k] = el; } }; }
+    out = { themeKey: ks.t, accentKey: ks.a, setCv: function (el) { if (el) self._cv = el; }, move: function () { self.touch(); } };
+    for (var k = 0; k < 5; k++) {
+      out['pick' + k] = pick(k);
+      out['row' + k] = ref(k);
+      out['on' + k] = sel === k ? 'true' : 'false';
+    }
+    return out;
+  }
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+# Backlog: field-ui
+
+> Role of this document: the product backlog. **One file per item in
+> [`docs/backlog/`](docs/backlog/)**, named `B-NN-<slug>.md`. What lives here is the index (generated)
+> and everything that is not an item: the goal, the stages, and the order of work.
+>
+> New item: copy [`docs/templates/backlog-item.md`](docs/templates/backlog-item.md), take the next
+> free `B-NN`, and run `make fix` after editing.
+
+## Goal
+
+Ship the field-ui design — controls as shapes on one field, moved by a medium, lit by their
+neighbours through a breathing cloud mask, containers that grow together and tear apart; two themes,
+three accents, 37 components with their states and the events of the three prototypes — as a Compose
+Multiplatform library that **provably** matches the design. The event engine is held to goldens its
+own JS emits in Node, on every target; components are held to references the repository renders
+from the static sheets in Chrome (research D2).
+
+The design is frozen in [`reference/design-system/`](reference/design-system/) at the snapshot
+[`reference/README.md`](reference/README.md) names. It is evidence, not a document this repository
+maintains.
+
+## Order of work, and why it is this order
+
+1. **What can invalidate the architecture comes first** (stage 0): the skeleton, the fonts, the
+   engine port with its oracle, the references with the parity floor, the frame's cost, and the static
+   contours read as numbers. The light breathes for as long as anything is selected, so a screen is
+   never idle; if that does not fit a phone, the light is drawn differently, so it is measured before
+   the components are built on it (research D10).
+2. **The materials** (stage 1): tokens, the theme, the field host with its medium, the contour, the
+   light, morph and the neck, icons, focus and disabled. Every component reads these.
+3. **The components** (stage 2), in the six roles of the component pages and the scrollbar.
+4. **The demo screens and accessibility** (stage 3): the three phone and three desktop screens of
+   round 2 rebuilt from the components; contrast under the light.
+5. **The library as a product** (stage 4): the owner's questions, a QA pass and a real window,
+   publishing, re-vendoring the design.
+6. **Later** (stage 5): built only when the owner asks.
+
+The owner answered the four opening questions on 2026-11-19 (research D12–D15): MIT; the sample in
+English; what the design does not draw is designed here and not taken back to the designer; the date
+picker's day cell is the one exception to the touch target.
+
+## Stages
+
+| Stage | What closes it |
+|---|---|
+| `stage-0-risks` | Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost have measured numbers |
+| `stage-1-materials` | Tokens generated and checked; a primitive of every kind matches its references still and the engine's numbers in motion; light, morph and neck match |
+| `stage-2-components` | Each component matches its page's states in both themes and its motion at the engine's numbers |
+| `stage-3-screens` | The six demo screens within the floor in both themes; contrast measured on the kit |
+| `stage-4-product` | The owner's questions answered; the QA pass triaged; the repository public and publishing |
+| `stage-5-later` | Built only when the owner asks |
+
+<!-- BEGIN INDEX -->
+
+## Open (52)
+
+| Task | | Priority | Size | Blocked by |
+|---|---|---|---|---|
+| [B-01](docs/backlog/B-01-repository-skeleton.md) `[ ]` | Skeleton: field-core on desktop, Android, iOS and wasm, the sample kit, both gates | P0 | M | - |
+| [B-02](docs/backlog/B-02-fonts.md) `[ ]` | Fonts: Roboto as static OFL instances, coverage and metrics pinned | P0 | S | B-01 |
+| [B-03](docs/backlog/B-03-engine-port.md) `[ ]` | Engine: a 1:1 common-code port of the event engine, held to Node goldens on every target | P0 | L | B-01 |
+| [B-04](docs/backlog/B-04-pixel-references-and-floor.md) `[ ]` | Pixel references rendered here from the static sheets, and the parity floor | P0 | M | B-01, B-02 |
+| [B-05](docs/backlog/B-05-frame-cost.md) `[ ]` | The frame's cost: the breathing light and a wave, on the desktop JVM and on a Pixel 6a | P0 | M | B-03 |
+| [B-09](docs/backlog/B-09-field-host-and-medium.md) `[ ]` | The field host: one medium, one light and one clock per screen | P0 | M | B-03, B-05, B-08 |
+| [B-10](docs/backlog/B-10-contour.md) `[ ]` | The contour: a primitive drawn as edge and fill, squashed by press, moved by the medium | P0 | M | B-04, B-06, B-09 |
+| [B-11](docs/backlog/B-11-light.md) `[ ]` | Light: sources, the breathing cloud mask, shares on ground, fills and edges | P0 | M | B-10 |
+| [B-06](docs/backlog/B-06-static-contours-as-numbers.md) `[ ]` | Static contours read as numbers: what traced them, and where the kit must match them | P1 | S | - |
+| [B-07](docs/backlog/B-07-token-generator.md) `[ ]` | Tokens generated from tokens.json, read a second time in a test | P1 | S | B-01, B-03 |
+| [B-08](docs/backlog/B-08-theme.md) `[ ]` | FieldTheme: two themes, three accents, reduced motion, breathing, strings | P1 | S | B-02, B-07 |
+| [B-12](docs/backlog/B-12-morph-split-merge.md) `[ ]` | Morph, split and merge: size and radius tweens, and the neck between containers | P1 | M | B-10 |
+| [B-13](docs/backlog/B-13-icons.md) `[ ]` | Icons: the 21 SVGs as generated vectors, held to their files | P1 | S | B-01 |
+| [B-14](docs/backlog/B-14-focus-disabled-reduced-motion.md) `[ ]` | Focus ring, disabled, hover and reduced motion as one modifier contract | P1 | S | B-10 |
+| [B-15](docs/backlog/B-15-button.md) `[ ]` | Button: filled, tonal, outlined, text and icon, with loading | P1 | M | B-11, B-13, B-14 |
+| [B-17](docs/backlog/B-17-segmented-and-tabs.md) `[ ]` | Button group, segmented control and tabs: one component with a travelling bar | P1 | M | B-11, B-12, B-14 |
+| [B-19](docs/backlog/B-19-fab-and-sheet.md) `[ ]` | FAB and its expansion into a sheet | P1 | M | B-12, B-13 |
+| [B-22](docs/backlog/B-22-progress-and-loading.md) `[ ]` | Progress indicators and the loading indicator | P1 | S | B-11 |
+| [B-25](docs/backlog/B-25-card-and-panel.md) `[ ]` | Card and list panel: one panel when adjacent, the neck when torn apart | P1 | M | B-11, B-12 |
+| [B-26](docs/backlog/B-26-list-item-swipe.md) `[ ]` | List item in a panel, with swipe to reveal and delete | P1 | M | B-25 |
+| [B-33](docs/backlog/B-33-top-app-bar.md) `[ ]` | Top app bar, regular and large | P1 | S | B-10, B-13 |
+| [B-35](docs/backlog/B-35-navigation-bar-and-rail.md) `[ ]` | Navigation bar and navigation rail | P1 | M | B-17 |
+| [B-37](docs/backlog/B-37-checkbox-and-radio.md) `[ ]` | Checkbox (three states) and radio button | P1 | S | B-11, B-13 |
+| [B-39](docs/backlog/B-39-switch.md) `[ ]` | Switch | P1 | S | B-11 |
+| [B-40](docs/backlog/B-40-slider.md) `[ ]` | Slider, by touch, mouse and keyboard | P1 | S | B-11 |
+| [B-44](docs/backlog/B-44-text-field.md) `[ ]` | Text field with error and success | P1 | M | B-09, B-14 |
+| [B-47](docs/backlog/B-47-demo-screens-and-sample.md) `[ ]` | The six demo screens rebuilt from the components, and the sample kit | P1 | M | B-17, B-25, B-35, B-39, B-44 |
+| [B-48](docs/backlog/B-48-accessibility.md) `[ ]` | Accessibility measured on the kit: contrast under light, touch targets, semantics | P1 | S | B-47 |
+| [B-53](docs/backlog/B-53-qa-pass-and-real-window.md) `[ ]` | A QA pass over the finished kit, then a real window and every gesture by mouse | P1 | M | B-47 |
+| [B-16](docs/backlog/B-16-toggle-button.md) `[ ]` | Toggle button, with a label and icon-only | P2 | S | B-15 |
+| [B-18](docs/backlog/B-18-split-button.md) `[ ]` | Split button: action and arrow, menu under it | P2 | S | B-15, B-41 |
+| [B-20](docs/backlog/B-20-extended-fab-and-fab-menu.md) `[ ]` | Extended FAB and the FAB menu | P2 | S | B-19 |
+| [B-21](docs/backlog/B-21-badge.md) `[ ]` | Badge: number and dot | P2 | XS | B-10 |
+| [B-23](docs/backlog/B-23-snackbar.md) `[ ]` | Snackbar | P2 | S | B-12, B-15 |
+| [B-24](docs/backlog/B-24-pull-to-refresh.md) `[ ]` | Pull to refresh, by touch and by mouse | P2 | S | B-22, B-52 |
+| [B-27](docs/backlog/B-27-carousel.md) `[ ]` | Carousel | P2 | S | B-25 |
+| [B-28](docs/backlog/B-28-bottom-sheet.md) `[ ]` | Bottom sheet | P2 | S | B-12, B-25 |
+| [B-30](docs/backlog/B-30-dialog.md) `[ ]` | Dialog | P2 | S | B-15 |
+| [B-32](docs/backlog/B-32-divider-and-section-header.md) `[ ]` | Divider and section header | P2 | XS | B-10 |
+| [B-36](docs/backlog/B-36-navigation-drawer.md) `[ ]` | Navigation drawer, standard and modal | P2 | S | B-35 |
+| [B-38](docs/backlog/B-38-chip.md) `[ ]` | Chips: assist, filter, input, suggestion | P2 | S | B-11, B-13 |
+| [B-41](docs/backlog/B-41-menu-and-combo.md) `[ ]` | Menu and the combo field | P2 | S | B-10, B-44 |
+| [B-45](docs/backlog/B-45-search.md) `[ ]` | Search bar with suggestions | P2 | S | B-44, B-12 |
+| [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-01, B-49 |
+| [B-55](docs/backlog/B-55-re-vendor-the-design.md) `[ ]` | A later export of the design: a branch, a diff, every changed reference looked at | P2 | S | - |
+| [B-29](docs/backlog/B-29-side-sheet.md) `[ ]` | Side sheet, desktop | P3 | S | B-28 |
+| [B-31](docs/backlog/B-31-tooltip.md) `[ ]` | Tooltip, plain and rich, desktop | P3 | S | B-10 |
+| [B-34](docs/backlog/B-34-bottom-app-bar-and-toolbar.md) `[ ]` | Bottom app bar and the floating toolbar | P3 | S | B-15, B-19 |
+| [B-42](docs/backlog/B-42-date-picker.md) `[ ]` | Date picker | P3 | M | B-15, B-52 |
+| [B-43](docs/backlog/B-43-time-picker.md) `[ ]` | Time picker | P3 | M | B-11 |
+| [B-46](docs/backlog/B-46-scrollbar.md) `[ ]` | Scrollbar, desktop | P3 | XS | B-11 |
+| [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
+
+## Closed (4)
+
+**The owner's questions answered; the QA pass triaged; the repository public and publishing**
+
+- [B-49](docs/backlog/B-49-licence.md) `[x]` - Licence
+- [B-50](docs/backlog/B-50-sample-language.md) `[x]` - The language of the sample and of the theme's default strings
+- [B-51](docs/backlog/B-51-undesigned-behaviour.md) `[x]` - What the design does not draw
+- [B-52](docs/backlog/B-52-design-gaps-to-the-owner.md) `[x]` - Gaps the design marks itself: the date cell, carousel widths, the pull threshold
+
+<!-- END INDEX -->

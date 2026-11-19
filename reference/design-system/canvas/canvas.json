@@ -1,0 +1,407 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-18T22:20:00Z"
+ },
+ "title": "field-ui · дизайн-система",
+ "launch": {
+  "view": "canvas",
+  "page": "r2"
+ },
+ "pages": [
+  {
+   "id": "r1",
+   "name": "Архив: раунд 1"
+  },
+  {
+   "id": "r2",
+   "name": "Раунд 2"
+  },
+  {
+   "id": "r4",
+   "name": "Компоненты"
+  },
+  {
+   "id": "r5",
+   "name": "Прототипы"
+  },
+  {
+   "id": "r3",
+   "name": "Архив: проверки света"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1 · Бережно — Настройки"
+  },
+  "A-States.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 860,
+   "h": 844,
+   "title": "1 · Бережно — Сегментированный переключатель"
+  },
+  "A-Press.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 360,
+   "title": "1 · Бережно — Нажатие и волна",
+   "is_interactive": true
+  },
+  "B-Settings.dc.html": {
+   "x": 0,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "2 · Срастание — Настройки"
+  },
+  "B-States.dc.html": {
+   "x": 470,
+   "y": 1300,
+   "w": 860,
+   "h": 844,
+   "title": "2 · Срастание — Сегментированный переключатель"
+  },
+  "B-Press.dc.html": {
+   "x": 1410,
+   "y": 1300,
+   "w": 390,
+   "h": 360,
+   "title": "2 · Срастание — Нажатие и волна",
+   "is_interactive": true
+  },
+  "C-Settings.dc.html": {
+   "x": 0,
+   "y": 2600,
+   "w": 390,
+   "h": 844,
+   "title": "3 · Смело — Настройки"
+  },
+  "C-States.dc.html": {
+   "x": 470,
+   "y": 2600,
+   "w": 860,
+   "h": 844,
+   "title": "3 · Смело — Сегментированный переключатель"
+  },
+  "C-Press.dc.html": {
+   "x": 1410,
+   "y": 2600,
+   "w": 390,
+   "h": 360,
+   "title": "3 · Смело — Нажатие и волна",
+   "is_interactive": true
+  },
+  "R2-Principles.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 1070,
+   "title": "Бережно — Принципы",
+   "page": "r2"
+  },
+  "R2-Colors.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 1280,
+   "h": 892,
+   "title": "Бережно — Токены цвета",
+   "page": "r2"
+  },
+  "R2-Tokens.dc.html": {
+   "x": 2720,
+   "y": 0,
+   "w": 1280,
+   "h": 1202,
+   "title": "Бережно — Токены формы, поля, среды, типографики",
+   "page": "r2"
+  },
+  "R3-Base.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Бережно — как есть",
+   "page": "r3"
+  },
+  "R3-Light.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Бережно + свет на соседях",
+   "page": "r3"
+  },
+  "R3-Live.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 320,
+   "title": "Живой прототип: свет, перетекание выбора, волна",
+   "page": "r3",
+   "is_interactive": true
+  },
+  "R3-Cards.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 460,
+   "title": "Живой прототип: панель списка и отрыв карточки",
+   "page": "r3",
+   "is_interactive": true
+  },
+  "R2-S1-Settings.dc.html": {
+   "x": 0,
+   "y": 1520,
+   "w": 390,
+   "h": 844,
+   "title": "Экран 1 — Настройки",
+   "page": "r2"
+  },
+  "R2-S2-List.dc.html": {
+   "x": 470,
+   "y": 1520,
+   "w": 390,
+   "h": 844,
+   "title": "Экран 2 — Список с деталями",
+   "page": "r2"
+  },
+  "R2-S3-Form.dc.html": {
+   "x": 940,
+   "y": 1520,
+   "w": 390,
+   "h": 844,
+   "title": "Экран 3 — Форма с валидацией",
+   "page": "r2"
+  },
+  "R3-Flow.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Живой прототип: свет течёт по экрану настроек",
+   "page": "r3",
+   "is_interactive": true
+  },
+  "R2-D1-Settings.dc.html": {
+   "x": 0,
+   "y": 2784,
+   "w": 1280,
+   "h": 800,
+   "title": "Desktop 1 — Настройки",
+   "page": "r2"
+  },
+  "R2-D2-List.dc.html": {
+   "x": 1360,
+   "y": 2784,
+   "w": 1280,
+   "h": 800,
+   "title": "Desktop 2 — Список с деталями",
+   "page": "r2"
+  },
+  "R2-D3-Form.dc.html": {
+   "x": 2720,
+   "y": 2784,
+   "w": 1280,
+   "h": 800,
+   "title": "Desktop 3 — Форма с валидацией",
+   "page": "r2"
+  },
+  "R4-Actions.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 2506,
+   "title": "Компоненты 1 — Действия",
+   "page": "r4"
+  },
+  "R5-Medium.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Прототип: шесть событий среды",
+   "page": "r5",
+   "is_interactive": true
+  },
+  "R5-Swipe.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 480,
+   "title": "Прототип: свайп, отрыв и срастание",
+   "page": "r5",
+   "is_interactive": true
+  },
+  "R5-Fab.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 600,
+   "title": "Прототип: кнопка раскрывается в лист",
+   "page": "r5",
+   "is_interactive": true
+  },
+  "R6-Icons.dc.html": {
+   "x": 8160,
+   "y": 0,
+   "w": 1280,
+   "h": 1590,
+   "title": "Иконки — правило и 16 примеров",
+   "page": "r4"
+  },
+  "R4-Communication.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 1280,
+   "h": 984,
+   "title": "Компоненты 2 — Коммуникация",
+   "page": "r4"
+  },
+  "R4-Containment.dc.html": {
+   "x": 2720,
+   "y": 0,
+   "w": 1280,
+   "h": 2964,
+   "title": "Компоненты 3 — Контейнеры",
+   "page": "r4"
+  },
+  "R4-Navigation.dc.html": {
+   "x": 4080,
+   "y": 0,
+   "w": 1280,
+   "h": 2840,
+   "title": "Компоненты 4 — Навигация",
+   "page": "r4"
+  },
+  "R4-Selection.dc.html": {
+   "x": 5440,
+   "y": 0,
+   "w": 1280,
+   "h": 3228,
+   "title": "Компоненты 5 — Выбор",
+   "page": "r4"
+  },
+  "R4-TextInputs.dc.html": {
+   "x": 6800,
+   "y": 0,
+   "w": 1280,
+   "h": 992,
+   "title": "Компоненты 6 — Ввод текста",
+   "page": "r4"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "A-States.dc.html",
+  "A-Press.dc.html",
+  "B-Settings.dc.html",
+  "B-States.dc.html",
+  "B-Press.dc.html",
+  "C-Settings.dc.html",
+  "C-States.dc.html",
+  "C-Press.dc.html",
+  "R2-Principles.dc.html",
+  "R2-Colors.dc.html",
+  "R2-Tokens.dc.html",
+  "R3-Base.dc.html",
+  "R3-Light.dc.html",
+  "R3-Live.dc.html",
+  "R3-Cards.dc.html",
+  "R2-S1-Settings.dc.html",
+  "R2-S2-List.dc.html",
+  "R2-S3-Form.dc.html",
+  "R3-Flow.dc.html",
+  "R2-D1-Settings.dc.html",
+  "R2-D2-List.dc.html",
+  "R2-D3-Form.dc.html",
+  "R5-Medium.dc.html",
+  "R5-Swipe.dc.html",
+  "R5-Fab.dc.html",
+  "R4-Actions.dc.html",
+  "R4-Communication.dc.html",
+  "R4-Containment.dc.html",
+  "R4-Navigation.dc.html",
+  "R4-Selection.dc.html",
+  "R4-TextInputs.dc.html",
+  "R6-Icons.dc.html"
+ ],
+ "notes": {
+  "dir-a": {
+   "x": 0,
+   "y": -300,
+   "text": "1 · Бережно",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "dir-b": {
+   "x": 0,
+   "y": 1000,
+   "text": "2 · Срастание",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "dir-c": {
+   "x": 0,
+   "y": 2300,
+   "text": "3 · Смело",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "r2-a": {
+   "x": 0,
+   "y": -300,
+   "text": "Раунд 2 · Бережно: принципы и токены",
+   "kind": "title1",
+   "maxW": 4000,
+   "page": "r2"
+  },
+  "r3-a": {
+   "x": 0,
+   "y": -300,
+   "text": "Проверка: свет, перетекание, срастание карточек",
+   "kind": "title1",
+   "maxW": 2270,
+   "page": "r3"
+  },
+  "r2-b": {
+   "x": 0,
+   "y": 1220,
+   "text": "Раунд 2 · три экрана, телефон",
+   "kind": "title1",
+   "maxW": 1330,
+   "page": "r2"
+  },
+  "r2-c": {
+   "x": 0,
+   "y": 2484,
+   "text": "Раунд 2 · три экрана, desktop 1280 × 800",
+   "kind": "title1",
+   "maxW": 4000,
+   "page": "r2"
+  },
+  "r4-a": {
+   "x": 0,
+   "y": -300,
+   "text": "Раунд 2 · 37 компонентов по ролям Material и иконки",
+   "kind": "title1",
+   "maxW": 9440,
+   "page": "r4"
+  },
+  "r5-a": {
+   "x": 0,
+   "y": -300,
+   "text": "Раунд 2 · живые прототипы: девять событий",
+   "kind": "title1",
+   "maxW": 1330,
+   "page": "r5"
+  }
+ },
+ "designSystems": []
+}
