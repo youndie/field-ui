@@ -4,7 +4,7 @@ title: "A QA pass over the finished kit, then a real window and every gesture by
 status: open
 priority: P1
 size: M
-stage: stage-4-product
+stage: stage-4-hardening
 blocked_by: [B-47]
 ---
 

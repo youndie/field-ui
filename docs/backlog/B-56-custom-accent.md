@@ -4,7 +4,7 @@ title: "A custom accent from hue and chroma, lightness fitted to the ground"
 status: open
 priority: P3
 size: S
-stage: stage-5-later
+stage: stage-6-later
 ---
 
 # B-56 — A custom accent from hue and chroma, lightness fitted to the ground

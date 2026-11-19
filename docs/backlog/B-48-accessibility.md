@@ -4,7 +4,7 @@ title: "Accessibility measured on the kit: contrast under light, touch targets, 
 status: open
 priority: P1
 size: S
-stage: stage-3-screens
+stage: stage-4-hardening
 blocked_by: [B-47]
 ---
 

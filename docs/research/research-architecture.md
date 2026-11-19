@@ -225,7 +225,7 @@ The light breathes «always, while a source is on screen» (`light.breath.rule`)
 selected tab redraws for ever: 20 frames a second in the engine, each a 98 × 211 light buffer with two
 noise lookups per lit cell, the medium grid, and a clipped `drawImage` per layer. Whether that fits a
 phone decides how the light is drawn, so it is measured first, with a control that proves the
-harness sees a known cost ([B-05](../backlog/B-05-frame-cost.md)).
+harness sees a known cost — on the desktop JVM first ([B-05](../backlog/B-05-frame-cost.md)), on the phone at the end (D16, [B-57](../backlog/B-57-device-pass.md)).
 
 ### D11. Documentation, code and commits in English
 
@@ -261,17 +261,30 @@ keeps the design's 42 × 38, under `touch.min` 48, as mutant-ui's D19 accepts it
 the only exception; the accessibility pass ([B-48](../backlog/B-48-accessibility.md)) names it rather
 than flags it.
 
+### D16. The owner takes part only at the end; devices are tested after the implementation
+
+The owner's choice, 2026-11-19. The loop runs stages 0–4 without asking: where the design is silent it
+decides by D14, records the numbers in the item, and queues what changes the kit's look or behaviour
+in the review round ([B-58](../backlog/B-58-owner-review-round.md)); an item is never left at
+`question`. Everything is verified on the desktop JVM on the Mac until then. Stage 5 is the owner's:
+the device pass on Android, iOS and a phone's browser ([B-57](../backlog/B-57-device-pass.md)), the
+review round, and going public with publishing ([B-54](../backlog/B-54-public-repository-and-publishing.md)).
+Rejected: `cmp-ui-library`'s advice to put one screen on a phone early. The cost of that choice is
+known from plakat-ui — device findings arrive as sweeps over finished components — and is accepted;
+the frame's cost, which decides the architecture, is still measured first, on the JVM (D10).
+
 ---
 
 ## 3. Risks and open questions
 
 | # | Risk or hypothesis | Mitigation, and the item that settles it |
 |---|---|---|
-| H1 | **The breathing light costs too much on a phone** (D10). | Measured on a Pixel 6a with a control; outs: a coarser grid, the mask baked as a tile and only translated, a shader where the platform has one ([B-05](../backlog/B-05-frame-cost.md)). |
+| H1 | **The breathing light costs too much on a phone** (D10). | Measured on the JVM with a control first, on a Pixel 6a at the end (D16); outs: a coarser grid, the mask baked as a tile and only translated, a shader where the platform has one ([B-05](../backlog/B-05-frame-cost.md)). |
 | H2 | **The port drifts between targets.** `sin` in the hash, `exp`/`pow` in the medium. | Goldens on JVM, Native and wasm; a mutant in each of the hash, the noise, the ring and the light falloff must be caught ([B-03](../backlog/B-03-engine-port.md)). |
 | H3 | **The static references differ from the kit in lit regions** by X1–X3. | Measured as a floor with the light off and the light on; the owner chooses whether the kit adds the sheets' glow ([B-04](../backlog/B-04-pixel-references-and-floor.md), [B-11](../backlog/B-11-light.md)). |
 | H4 | **Provisional tokens change** (§1.1). | Each re-export is an item of its own with a token diff ([B-55](../backlog/B-55-re-vendor-the-design.md)). |
 | H5 | **Containers' neck** is a provisional formula of one prototype. | Built after the medium and the light, against the swipe prototype's numbers ([B-12](../backlog/B-12-morph-split-merge.md)). |
+| R2 | **Device-only defects found late** (D16): insets, real widths, the hardware canvas. | One pass over the finished kit on each device, findings fixed before the review round ([B-57](../backlog/B-57-device-pass.md)). |
 | R1 | **What the design does not draw**: hover on most components, pointer density on desktop, motion of the components no prototype animates. | Designed here, each number recorded in its item, revised in the owner's review round (D14). |
 
 ---
@@ -282,7 +295,8 @@ The backlog ([backlog.md](../../backlog.md)) starts with what can invalidate the
 skeleton, the fonts, the engine port and its oracle, the references with their floor, and the frame's
 cost. The materials follow (tokens, theme, the field host and the medium, the contour, the light,
 morph and the neck, icons, focus and disabled), then the components in the design's six roles, the
-demo screens and accessibility, and the library as a product.
+demo screens, a hardening stage (accessibility, the QA pass, a real window), and last the owner's
+stage: devices, the review round, publishing (D16).
 
 ## Anchors
 

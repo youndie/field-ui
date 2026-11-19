@@ -23,18 +23,24 @@ maintains.
 ## Order of work, and why it is this order
 
 1. **What can invalidate the architecture comes first** (stage 0): the skeleton, the fonts, the
-   engine port with its oracle, the references with the parity floor, the frame's cost, and the static
-   contours read as numbers. The light breathes for as long as anything is selected, so a screen is
-   never idle; if that does not fit a phone, the light is drawn differently, so it is measured before
-   the components are built on it (research D10).
+   engine port with its oracle, the references with the parity floor, the frame's cost on the desktop
+   JVM, and the static contours read as numbers. The light breathes for as long as anything is
+   selected, so a screen is never idle; if that does not fit, the light is drawn differently, so it is
+   measured before the components are built on it (research D10).
 2. **The materials** (stage 1): tokens, the theme, the field host with its medium, the contour, the
    light, morph and the neck, icons, focus and disabled. Every component reads these.
 3. **The components** (stage 2), in the six roles of the component pages and the scrollbar.
-4. **The demo screens and accessibility** (stage 3): the three phone and three desktop screens of
-   round 2 rebuilt from the components; contrast under the light.
-5. **The library as a product** (stage 4): the owner's questions, a QA pass and a real window,
-   publishing, re-vendoring the design.
-6. **Later** (stage 5): built only when the owner asks.
+4. **The demo screens** (stage 3): the three phone and three desktop screens of round 2 rebuilt from
+   the components, and the sample kit.
+5. **Hardening** (stage 4): accessibility measured on the kit, the adversarial QA pass with its
+   sweeps kept as tests, a real window, every gesture by mouse.
+6. **The owner's stage** (stage 5), and only then the owner: the device pass, the review round with
+   every decision queued for it, going public and publishing (research D16).
+7. **Later** (stage 6): built only when the owner asks.
+
+**The loop runs stages 0–4 to the end without asking** (research D16): where the design is silent it
+decides here (D14), records the numbers in the item, and queues what changes the kit's look or
+behaviour in [B-58](docs/backlog/B-58-owner-review-round.md). It stops when only stages 5 and 6 remain.
 
 The owner answered the four opening questions on 2026-11-19 (research D12–D15): MIT; the sample in
 English; what the design does not draw is designed here and not taken back to the designer; the date
@@ -44,16 +50,17 @@ picker's day cell is the one exception to the touch target.
 
 | Stage | What closes it |
 |---|---|
-| `stage-0-risks` | Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost have measured numbers |
+| `stage-0-risks` | Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers |
 | `stage-1-materials` | Tokens generated and checked; a primitive of every kind matches its references still and the engine's numbers in motion; light, morph and neck match |
 | `stage-2-components` | Each component matches its page's states in both themes and its motion at the engine's numbers |
-| `stage-3-screens` | The six demo screens within the floor in both themes; contrast measured on the kit |
-| `stage-4-product` | The owner's questions answered; the QA pass triaged; the repository public and publishing |
-| `stage-5-later` | Built only when the owner asks |
+| `stage-3-screens` | The six demo screens within the floor in both themes; the sample kit on desktop and wasm |
+| `stage-4-hardening` | Contrast and semantics measured on the kit; the QA pass triaged and fixed, its sweeps in `check`; a real window driven |
+| `stage-5-owner` | The device pass done; the owner's review round closed; the repository public and publishing |
+| `stage-6-later` | Built only when the owner asks |
 
 <!-- BEGIN INDEX -->
 
-## Open (52)
+## Open (54)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -61,7 +68,7 @@ picker's day cell is the one exception to the touch target.
 | [B-02](docs/backlog/B-02-fonts.md) `[ ]` | Fonts: Roboto as static OFL instances, coverage and metrics pinned | P0 | S | B-01 |
 | [B-03](docs/backlog/B-03-engine-port.md) `[ ]` | Engine: a 1:1 common-code port of the event engine, held to Node goldens on every target | P0 | L | B-01 |
 | [B-04](docs/backlog/B-04-pixel-references-and-floor.md) `[ ]` | Pixel references rendered here from the static sheets, and the parity floor | P0 | M | B-01, B-02 |
-| [B-05](docs/backlog/B-05-frame-cost.md) `[ ]` | The frame's cost: the breathing light and a wave, on the desktop JVM and on a Pixel 6a | P0 | M | B-03 |
+| [B-05](docs/backlog/B-05-frame-cost.md) `[ ]` | The frame's cost on the desktop JVM: the breathing light and a wave, with a control | P0 | M | B-03 |
 | [B-09](docs/backlog/B-09-field-host-and-medium.md) `[ ]` | The field host: one medium, one light and one clock per screen | P0 | M | B-03, B-05, B-08 |
 | [B-10](docs/backlog/B-10-contour.md) `[ ]` | The contour: a primitive drawn as edge and fill, squashed by press, moved by the medium | P0 | M | B-04, B-06, B-09 |
 | [B-11](docs/backlog/B-11-light.md) `[ ]` | Light: sources, the breathing cloud mask, shares on ground, fills and edges | P0 | M | B-10 |
@@ -86,6 +93,8 @@ picker's day cell is the one exception to the touch target.
 | [B-47](docs/backlog/B-47-demo-screens-and-sample.md) `[ ]` | The six demo screens rebuilt from the components, and the sample kit | P1 | M | B-17, B-25, B-35, B-39, B-44 |
 | [B-48](docs/backlog/B-48-accessibility.md) `[ ]` | Accessibility measured on the kit: contrast under light, touch targets, semantics | P1 | S | B-47 |
 | [B-53](docs/backlog/B-53-qa-pass-and-real-window.md) `[ ]` | A QA pass over the finished kit, then a real window and every gesture by mouse | P1 | M | B-47 |
+| [B-57](docs/backlog/B-57-device-pass.md) `[ ]` | Device pass: Android, iOS and a phone's browser — frame cost, insets, real widths, gestures | P1 | M | B-53 |
+| [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
 | [B-16](docs/backlog/B-16-toggle-button.md) `[ ]` | Toggle button, with a label and icon-only | P2 | S | B-15 |
 | [B-18](docs/backlog/B-18-split-button.md) `[ ]` | Split button: action and arrow, menu under it | P2 | S | B-15, B-41 |
 | [B-20](docs/backlog/B-20-extended-fab-and-fab-menu.md) `[ ]` | Extended FAB and the FAB menu | P2 | S | B-19 |
@@ -100,7 +109,7 @@ picker's day cell is the one exception to the touch target.
 | [B-38](docs/backlog/B-38-chip.md) `[ ]` | Chips: assist, filter, input, suggestion | P2 | S | B-11, B-13 |
 | [B-41](docs/backlog/B-41-menu-and-combo.md) `[ ]` | Menu and the combo field | P2 | S | B-10, B-44 |
 | [B-45](docs/backlog/B-45-search.md) `[ ]` | Search bar with suggestions | P2 | S | B-44, B-12 |
-| [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-01, B-49 |
+| [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
 | [B-55](docs/backlog/B-55-re-vendor-the-design.md) `[ ]` | A later export of the design: a branch, a diff, every changed reference looked at | P2 | S | - |
 | [B-29](docs/backlog/B-29-side-sheet.md) `[ ]` | Side sheet, desktop | P3 | S | B-28 |
 | [B-31](docs/backlog/B-31-tooltip.md) `[ ]` | Tooltip, plain and rich, desktop | P3 | S | B-10 |
@@ -112,7 +121,7 @@ picker's day cell is the one exception to the touch target.
 
 ## Closed (4)
 
-**The owner's questions answered; the QA pass triaged; the repository public and publishing**
+**stage-4-product**
 
 - [B-49](docs/backlog/B-49-licence.md) `[x]` - Licence
 - [B-50](docs/backlog/B-50-sample-language.md) `[x]` - The language of the sample and of the theme's default strings

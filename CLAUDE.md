@@ -31,8 +31,15 @@ over the backlog works one item per branch:
 2. Implement, with the item's status and documents in the same branch. Both gates green on the Mac.
 3. Merge into `main` once both gates pass on the branch's head commit; delete the branch.
 
-Red is never merged, and a check is never loosened to get green. An item whose status is `question`
-stops the loop with the question instead.
+Red is never merged, and a check is never loosened to get green.
+
+**The loop runs stages 0–4 without the owner** (research D16). It never leaves an item at `question`:
+where the design is silent it decides (D14), writes the numbers and their source into the item, and
+adds anything that changes the kit's look or behaviour to «Queued for the owner» in
+[B-58](docs/backlog/B-58-owner-review-round.md). Devices are not touched before
+[B-57](docs/backlog/B-57-device-pass.md); everything is verified on the desktop JVM on the Mac (and the
+wasm sample in headless Chrome where an item needs it). The loop stops when only `stage-5-owner` and
+`stage-6-later` remain.
 
 ## Gates
 
