@@ -1,7 +1,7 @@
 ---
 id: B-13
 title: "Icons: the 21 SVGs as generated vectors, held to their files"
-status: open
+status: wip
 priority: P1
 size: S
 stage: stage-1-materials

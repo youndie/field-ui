@@ -64,7 +64,7 @@ picker's day cell is the one exception to the touch target.
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-13](docs/backlog/B-13-icons.md) `[ ]` | Icons: the 21 SVGs as generated vectors, held to their files | P1 | S | B-01 |
+| [B-13](docs/backlog/B-13-icons.md) `[~]` | Icons: the 21 SVGs as generated vectors, held to their files | P1 | S | B-01 |
 | [B-14](docs/backlog/B-14-focus-disabled-reduced-motion.md) `[ ]` | Focus ring, disabled, hover and reduced motion as one modifier contract | P1 | S | B-10 |
 | [B-15](docs/backlog/B-15-button.md) `[ ]` | Button: filled, tonal, outlined, text and icon, with loading | P1 | M | B-11, B-13, B-14 |
 | [B-17](docs/backlog/B-17-segmented-and-tabs.md) `[ ]` | Button group, segmented control and tabs: one component with a travelling bar | P1 | M | B-11, B-12, B-14 |
