@@ -25,9 +25,12 @@ const page = path.join(root, 'reference', 'design-system', 'canvas', 'R5-Medium.
 const out = path.join(root, 'field-core', 'src', 'commonTest', 'kotlin', 'io', 'github', 'youndie', 'field', 'engine', 'goldens');
 const check = process.argv.includes('--check');
 
-const html = fs.readFileSync(page, 'utf8');
-const m = html.match(/<script type="text\/x-dc" data-dc-script[^>]*>([\s\S]*?)<\/script>/);
-if (!m) throw new Error('no engine script in R5-Medium.dc.html');
+const pageScript = (file) => {
+  const found = fs.readFileSync(file, 'utf8').match(/<script type="text\/x-dc" data-dc-script[^>]*>([\s\S]*?)<\/script>/);
+  if (!found) throw new Error(`no engine script in ${file}`);
+  return found[1];
+};
+const m = [null, pageScript(page)];
 
 // ---- the engine in a vm, with a clock and canvases that only hold image data -----------------------------
 let clock = 0;
@@ -44,9 +47,13 @@ const ctx = {
 };
 vm.createContext(ctx);
 vm.runInContext('class DCLogic { constructor(props) { this.props = props; } }\n' + m[1] + '\nglobalThis.Component = Component;', ctx, { filename: 'R5-Medium.dc.html' });
+// The swipe and FAB prototypes share the engine; their scenes are their own.
+for (const [name, file] of [['Swipe', 'R5-Swipe.dc.html'], ['Fab', 'R5-Fab.dc.html']]) {
+  vm.runInContext(pageScript(path.join(root, 'reference', 'design-system', 'canvas', file)).replace('class Component', `class ${name}Component`) + `\nglobalThis.${name}Component = ${name}Component;`, ctx, { filename: file });
+}
 
-function engine(props = {}) {
-  const c = new ctx.Component({ theme: 'Тёмная', accent: 'Циан', breathe: true, reducedMotion: false, ...props });
+function engine(props = {}, cls = 'Component') {
+  const c = new ctx[cls]({ theme: 'Тёмная', accent: 'Циан', breathe: true, reducedMotion: false, ...props });
   c.setup(fakeCanvas());
   return c;
 }
@@ -263,6 +270,61 @@ const BASES = [0, -1, -2, 3];
   body += 'internal class LayerGolden(\n    val dark: Boolean,\n    val reducedMotion: Boolean,\n    val kind: String,\n    val s: Double,\n    val p: Double,\n    val edge: String,\n    val fill: String,\n)\n\n';
   body += 'internal val LAYER_GOLDENS: List<LayerGolden> =\n    listOf(\n' + cases.join('\n') + '\n    )\n';
   files['LayerGoldens.kt'] = body;
+}
+
+// ---- containers: the swipe prototype's rows, gaps and necks; the FAB growing into a sheet; the neck's path ------------
+{
+  let body = header('ContainerGoldens', 'The swipe prototype\'s list and the FAB prototype\'s morph, as their own `scene` builds them.', 'import io.github.youndie.field.engine.FieldPrim\nimport io.github.youndie.field.engine.Rgb\n\n');
+  const opt = (v) => (v == null ? 'null' : num(v));
+  const rgb = (v) => (v == null ? 'null' : `Rgb(${v.map(num).join(', ')})`);
+  const prim = (q) => `FieldPrim("${q.k}", ${[q.x, q.y, q.w, q.h, q.r].map((v) => num(v ?? 0)).join(', ')}, s = ${opt(q.s)}, p = ${opt(q.p)}, e = ${opt(q.e)}, al = ${opt(q.al)}, lr = ${opt(q.lr)}, z = ${q.z || 0}, col = ${rgb(q.col)}, ecol = ${rgb(q.ecol)}, it = ${opt(q.it)}, ib = ${opt(q.ib)}, xl = ${opt(q.xl)}, xr = ${opt(q.xr)}, y0 = ${opt(q.y0)}, y1 = ${opt(q.y1)}, f = ${opt(q.f)})`;
+  const cases = [];
+  for (const reducedMotion of [false, true]) {
+    for (const [dx, fx] of [[0, 195], [4, 195], [10, 120], [20, 300], [27, 195], [30, 195], [40, 60], [-60, 195], [120, 195]]) {
+      const c = engine({ reducedMotion }, 'SwipeComponent');
+      const st = c.st();
+      st.now = 10000; st.fx = fx;
+      st.rows[1].dx = dx;
+      const prims = c.scene(10000).filter((q) => (q.y ?? q.y0) < 416);
+      cases.push(`        SwipeGolden(\n            reducedMotion = ${reducedMotion},\n            dx = ${num(dx)},\n            fx = ${num(fx)},\n            prims =\n                listOf(\n${prims.map((q) => '                    ' + prim(q) + ',').join('\n')}\n                ),\n        ),`);
+    }
+    // A removed row's spacer closing, and a restored row growing back.
+    for (const [kind, p] of [['gone', 0.3], ['gone', 0.7], ['born', 0.4]]) {
+      const c = engine({ reducedMotion }, 'SwipeComponent');
+      const st = c.st();
+      st.now = 10000; st.fx = 195;
+      if (kind === 'gone') { st.rows[2].on = 0; st.rows[2].gone = 10000 - p * 200; } else st.rows[2].born = 10000 - p * 200;
+      const prims = c.scene(10000).filter((q) => (q.y ?? q.y0) < 416);
+      cases.push(`        SwipeGolden(\n            reducedMotion = ${reducedMotion},\n            dx = 0.0,\n            fx = 195.0,\n            gone = ${kind === 'gone' ? num(p) : 'null'},\n            born = ${kind === 'born' ? num(p) : 'null'},\n            prims =\n                listOf(\n${prims.map((q) => '                    ' + prim(q) + ',').join('\n')}\n                ),\n        ),`);
+    }
+  }
+  body += 'internal class SwipeGolden(\n    val reducedMotion: Boolean,\n    val dx: Double,\n    val fx: Double,\n    val gone: Double? = null,\n    val born: Double? = null,\n    val prims: List<FieldPrim>,\n)\n\n';
+  body += 'internal val SWIPE_GOLDENS: List<SwipeGolden> =\n    listOf(\n' + cases.join('\n') + '\n    )\n\n';
+  const fabs = [];
+  for (const reducedMotion of [false, true]) {
+    const c = engine({ reducedMotion }, 'FabComponent');
+    const st = c.st();
+    st.now = 0; c.scene(0);
+    st.open = 1;
+    for (let t = 0; t <= 320; t += 20) {
+      st.now = t;
+      const prims = c.scene(t).filter((q) => (q.z || 0) === 1);
+      fabs.push(`        FabGolden(\n            reducedMotion = ${reducedMotion},\n            t = ${num(t)},\n            m = ${num(st.tw.m.v)},\n            prims =\n                listOf(\n${prims.map((q) => '                    ' + prim(q) + ',').join('\n')}\n                ),\n        ),`);
+    }
+  }
+  body += 'internal class FabGolden(\n    val reducedMotion: Boolean,\n    val t: Double,\n    val m: Double,\n    val prims: List<FieldPrim>,\n)\n\n';
+  body += 'internal val FAB_GOLDENS: List<FabGolden> =\n    listOf(\n' + fabs.join('\n') + '\n    )\n\n';
+  // The neck's path, as `neck(ctx, …)` traces it.
+  const necks = [];
+  for (const [xl, xr, y0, y1, f] of [[100, 200, 120, 126, 3], [150, 151.5, 120, 128, 4], [40, 330, 300, 301, 0.5]]) {
+    const cmds = [];
+    const rec = { beginPath() {}, closePath() { cmds.push('Z'); }, fill() {}, moveTo(x, y) { cmds.push(`M ${x} ${y}`); }, lineTo(x, y) { cmds.push(`L ${x} ${y}`); }, quadraticCurveTo(a, b, x, y) { cmds.push(`Q ${a} ${b} ${x} ${y}`); } };
+    engine().neck(rec, xl, xr, y0, y1, f);
+    necks.push(`        NeckGolden(${[xl, xr, y0, y1, f].map(num).join(', ')}, "${cmds.join(' ')}"),`);
+  }
+  body += 'internal class NeckGolden(\n    val xl: Double,\n    val xr: Double,\n    val y0: Double,\n    val y1: Double,\n    val f: Double,\n    val path: String,\n)\n\n';
+  body += 'internal val NECK_GOLDENS: List<NeckGolden> =\n    listOf(\n' + necks.join('\n') + '\n    )\n';
+  files['ContainerGoldens.kt'] = body;
 }
 
 // ---- write or compare ------------------------------------------------------------------------------------

@@ -57,6 +57,12 @@ internal class FieldPrim(
     val cy: Double? = null,
     val rad: Double? = null,
     val a: Double? = null,
+    /** A neck's left and right, top and bottom, and fillet (`neck` only). */
+    val xl: Double? = null,
+    val xr: Double? = null,
+    val y0: Double? = null,
+    val y1: Double? = null,
+    val f: Double? = null,
 ) {
     /** What the light reads of it. */
     fun light(): LightPrim = LightPrim(x, y, w, h, r, e, s ?: 0.0, p ?: 0.0, al, lr)
