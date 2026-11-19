@@ -46,6 +46,37 @@ jobs:
 
       - uses: youndie/docs-bootstrap@v0.4.2
 
+  # The code gate (B-01): the one target a contributor runs, unsplit, on macOS. The screenshot and
+  # parity suite to come photographs components, and its goldens are a claim about the rasteriser
+  # that recorded them (research D7). A green `check` says nothing visual about Android, iOS or wasm.
+  gradle:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Java and Gradle in one step and at one version for the portfolio.
+      - uses: youndie/sborka/.github/actions/setup-kotlin@v0.5.0.136
+
+      # Which Mac ran the gate: the text checks' positions depend on the macOS version (mutant-ui B-74).
+      - name: the runner
+        run: |
+          sw_vers
+          sysctl -n machdep.cpu.brand_string hw.model hw.memsize
+
+      - run: ./gradlew check --no-daemon
+
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          # The parity checks' _ACTUAL and _DIFF images: a cell red on the runner alone is read from them.
+          path: |
+            **/build/reports/**
+            **/build/parity/**
+          retention-days: 7
+          if-no-files-found: ignore
+
   # Separate from the gate, and on a schedule rather than on a pull request, because an anchor rots
   # when somebody refactors a **different** repository. A pull request here is the least likely
   # moment for one to break, and running it there trains people to ignore a red build they did not
