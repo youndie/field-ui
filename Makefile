@@ -87,6 +87,8 @@ check: gate report
 # `make check`, runs them too. They arrive with their items: the engine's goldens (B-03), the
 # references' manifest (B-04), the tokens (B-07), the icons (B-13).
 gate: docs-gate
+	# B-03: the engine's goldens are what the vendored R5-Medium engine emits today.
+	node scripts/engine-goldens.mjs --check
 
 report: docs-report
 
