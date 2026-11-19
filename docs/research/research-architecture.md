@@ -155,6 +155,11 @@ states; the zip adds `alert`, `chevron_left`, `chevron_right`, `expand_more` and
 appears on no page. The icons carry Material's names but are redrawn («Это схема, не оригинал
 Material»). Verified: `canvas/R6-Icons.dc.html`, `icons/*.svg`.
 
+*Built by [B-13](../backlog/B-13-icons.md):* every file keeps the rule (stroke 1.5, round caps and joins, no
+fill, a 24 grid; `scripts/icons.mjs` refuses one that does not), and `FieldIcons` draws each as Chrome draws
+its SVG: 13 of 42 renders (24 and 72 px) are 0 px apart, the rest differ by anti-aliased pixels along
+diagonal and curved edges only (at most 22 px of 1 024 at 24 px, 94 of 9 216 at 72), held per icon.
+
 ### 1.8 What the design marks as undecided
 
 From `components.json`:
