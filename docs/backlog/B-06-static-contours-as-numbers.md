@@ -1,7 +1,7 @@
 ---
 id: B-06
 title: "Static contours read as numbers: what traced them, and where the kit must match them"
-status: open
+status: wip
 priority: P1
 size: S
 stage: stage-0-risks

@@ -67,7 +67,7 @@ picker's day cell is the one exception to the touch target.
 | [B-09](docs/backlog/B-09-field-host-and-medium.md) `[ ]` | The field host: one medium, one light and one clock per screen | P0 | M | B-03, B-05, B-08 |
 | [B-10](docs/backlog/B-10-contour.md) `[ ]` | The contour: a primitive drawn as edge and fill, squashed by press, moved by the medium | P0 | M | B-04, B-06, B-09 |
 | [B-11](docs/backlog/B-11-light.md) `[ ]` | Light: sources, the breathing cloud mask, shares on ground, fills and edges | P0 | M | B-10 |
-| [B-06](docs/backlog/B-06-static-contours-as-numbers.md) `[ ]` | Static contours read as numbers: what traced them, and where the kit must match them | P1 | S | - |
+| [B-06](docs/backlog/B-06-static-contours-as-numbers.md) `[~]` | Static contours read as numbers: what traced them, and where the kit must match them | P1 | S | - |
 | [B-07](docs/backlog/B-07-token-generator.md) `[ ]` | Tokens generated from tokens.json, read a second time in a test | P1 | S | B-01, B-03 |
 | [B-08](docs/backlog/B-08-theme.md) `[ ]` | FieldTheme: two themes, three accents, reduced motion, breathing, strings | P1 | S | B-02, B-07 |
 | [B-12](docs/backlog/B-12-morph-split-merge.md) `[ ]` | Morph, split and merge: size and radius tweens, and the neck between containers | P1 | M | B-10 |
