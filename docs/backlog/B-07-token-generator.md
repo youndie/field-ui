@@ -1,7 +1,7 @@
 ---
 id: B-07
 title: "Tokens generated from tokens.json, read a second time in a test"
-status: open
+status: wip
 priority: P1
 size: S
 stage: stage-1-materials
