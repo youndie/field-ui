@@ -1,7 +1,7 @@
 ---
 id: B-14
 title: "Focus ring, disabled, hover and reduced motion as one modifier contract"
-status: open
+status: wip
 priority: P1
 size: S
 stage: stage-1-materials
