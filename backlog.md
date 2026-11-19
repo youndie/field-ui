@@ -64,7 +64,7 @@ picker's day cell is the one exception to the touch target.
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-03](docs/backlog/B-03-engine-port.md) `[ ]` | Engine: a 1:1 common-code port of the event engine, held to Node goldens on every target | P0 | L | B-01 |
+| [B-03](docs/backlog/B-03-engine-port.md) `[~]` | Engine: a 1:1 common-code port of the event engine, held to Node goldens on every target | P0 | L | B-01 |
 | [B-04](docs/backlog/B-04-pixel-references-and-floor.md) `[ ]` | Pixel references rendered here from the static sheets, and the parity floor | P0 | M | B-01, B-02 |
 | [B-05](docs/backlog/B-05-frame-cost.md) `[ ]` | The frame's cost on the desktop JVM: the breathing light and a wave, with a control | P0 | M | B-03 |
 | [B-09](docs/backlog/B-09-field-host-and-medium.md) `[ ]` | The field host: one medium, one light and one clock per screen | P0 | M | B-03, B-05, B-08 |
