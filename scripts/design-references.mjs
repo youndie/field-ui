@@ -1,0 +1,313 @@
+#!/usr/bin/env node
+// B-04: render the pixel references in headless Chrome (research D2).
+//
+//   node scripts/design-references.mjs [--check] [--chrome <binary>]
+//   node scripts/design-references.mjs --manifest      no Chrome: the gate's check that nothing moved
+//   node scripts/design-references.mjs --page R4-Actions [--theme light] [--unlit]   one artboard into build/references/, to look at
+//
+// Three kinds of reference:
+//
+// - Text probes: one line of each type role of tokens.json in the bundled Roboto, on the dark ground, at a
+//   whole-pixel origin — what is left between Chrome's text and Compose's when nothing else differs.
+// - Box probes: the static sheets' block — a fill inside a 1.5 dp edge, radius 2 — in SVG as the sheets draw
+//   it, at a whole and a fractional origin.
+// - Screens: the six screens of round 2, whole, in the dark and the light theme (cyan), each also rendered with
+//   its light layers hidden (the SVG mask and every drop-shadow), and the count of pixels the light changes
+//   recorded: what research §1.4 X1–X3 can move at most.
+//
+// Component crops are added by the items that build each component, with the same machinery.
+//
+// The pages run with the vendored support.js from disk. Their Google Fonts stylesheet is answered over the
+// DevTools Fetch domain with @font-face rules for the repository's own Roboto (B-02), so a reference and a
+// fixture draw the same faces. Theme and accent are the pages' own `data-theme` and `data-accent` attributes on
+// their `.fu` root, which their CSS reads. Device scale 1: 1 CSS px = 1 dp = 1 px. The PNGs go to
+// field-core/src/desktopTest/snapshots/design. --check renders again and fails if a PNG moved by more than the
+// renderer's own noise. Node 24 has WebSocket, so the DevTools protocol needs no dependency.
+
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { pathToFileURL } from 'node:url';
+import { inflateSync } from 'node:zlib';
+
+const ROOT = resolve(import.meta.dirname, '..');
+const CANVAS = join(ROOT, 'reference/design-system/canvas');
+const FONTS = join(ROOT, 'field-core/src/commonMain/composeResources/font');
+const OUT = join(ROOT, 'field-core/src/desktopTest/snapshots/design');
+const BOARDS = JSON.parse(readFileSync(join(CANVAS, 'canvas.json'), 'utf8')).boards;
+
+const THEMES = { Dark: 'dark', Light: 'light' };
+const GROUND = { Dark: '#0B1014', Light: '#EEF0F2' };
+const TEXT = { Dark: '#ECEFF1', Light: '#1A2024' };
+// tokens.json `typography.roles`, each with words from the design's screens.
+const ROLES = [
+  ['Display', 36, 44, 300, 0, false, 'Настройки'],
+  ['Headline', 30, 40, 300, 0, false, 'Устройства'],
+  ['Title', 20, 28, 400, 0, false, 'Название раздела'],
+  ['Body', 16, 24, 400, 0, false, 'Колонка в гостиной'],
+  ['Label', 14, 20, 500, 0, false, 'Не подключена'],
+  ['Tab', 13, 20, 500, 0.06, true, 'Рядом'],
+  ['Section', 12, 16, 700, 0.08, true, 'Сеть'],
+].map(([role, size, line, weight, tracking, caps, text]) => ({ role, size, line, weight, tracking, caps, text }));
+const SCREENS = [
+  ['S1Settings', 'R2-S1-Settings.dc.html'], ['S2List', 'R2-S2-List.dc.html'], ['S3Form', 'R2-S3-Form.dc.html'],
+  ['D1Settings', 'R2-D1-Settings.dc.html'], ['D2List', 'R2-D2-List.dc.html'], ['D3Form', 'R2-D3-Form.dc.html'],
+];
+export const REFERENCES = [
+  ...ROLES.map((p) => ({ stem: `Text_${p.role}_Dark`, text: p, theme: 'Dark' })),
+  ...[['Whole', 0], ['Half', 0.5]].flatMap(([name, off]) => Object.keys(THEMES).map((theme) => ({ stem: `Box_Block${name}_${theme}`, box: { off }, theme }))),
+  ...SCREENS.flatMap(([name, page]) => Object.keys(THEMES).map((theme) => ({ stem: `Screen_${name}_${theme}`, page, theme }))),
+];
+
+const FACES = [['roboto_light.ttf', 300], ['roboto_regular.ttf', 400], ['roboto_medium.ttf', 500], ['roboto_bold.ttf', 700]];
+const fontCss = FACES.map(([file, weight]) =>
+  `@font-face{font-family:'Roboto';font-style:normal;font-weight:${weight};font-display:block;` +
+  `src:url(data:font/ttf;base64,${readFileSync(join(FONTS, file)).toString('base64')}) format('truetype')}`).join('\n');
+
+class Cdp {
+  constructor(ws) {
+    this.ws = ws; this.id = 0; this.pending = new Map(); this.listeners = [];
+    ws.addEventListener('message', (event) => {
+      const msg = JSON.parse(event.data);
+      if (msg.id && this.pending.has(msg.id)) {
+        const { ok, fail } = this.pending.get(msg.id); this.pending.delete(msg.id);
+        msg.error ? fail(new Error(`${msg.error.message} ${msg.error.data ?? ''}`)) : ok(msg.result);
+      } else for (const l of this.listeners) l(msg);
+    });
+  }
+  send(method, params = {}, sessionId) {
+    const id = ++this.id;
+    this.ws.send(JSON.stringify({ id, method, params, sessionId }));
+    return new Promise((ok, fail) => this.pending.set(id, { ok, fail }));
+  }
+  once(method, sessionId) {
+    return new Promise((ok) => {
+      const l = (msg) => { if (msg.method === method && msg.sessionId === sessionId) { this.listeners.splice(this.listeners.indexOf(l), 1); ok(msg.params); } };
+      this.listeners.push(l);
+    });
+  }
+}
+
+async function launch(chrome) {
+  const profile = mkdtempSync(join(tmpdir(), 'field-refs-'));
+  const proc = spawn(chrome, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--allow-file-access-from-files',
+    '--force-device-scale-factor=1', '--hide-scrollbars', '--disable-gpu', '--no-first-run', '--no-default-browser-check', 'about:blank'], { stdio: 'ignore' });
+  const portFile = join(profile, 'DevToolsActivePort');
+  for (let i = 0; i < 100 && !existsSync(portFile); i++) await sleep(100);
+  const [port, path] = readFileSync(portFile, 'utf8').trim().split('\n');
+  const ws = new WebSocket(`ws://127.0.0.1:${port}${path}`);
+  await new Promise((ok, fail) => { ws.onopen = ok; ws.onerror = fail; });
+  const version = (await fetch(`http://127.0.0.1:${port}/json/version`).then((r) => r.json())).Browser;
+  const exited = new Promise((ok) => proc.once('exit', ok));
+  return { cdp: new Cdp(ws), version, close: async () => { ws.close(); proc.kill(); await exited; rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); } };
+}
+
+async function tab(cdp, width, height, url) {
+  const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
+  const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
+  const errors = [];
+  const listener = (msg) => {
+    if (msg.sessionId !== sessionId) return;
+    if (msg.method === 'Runtime.exceptionThrown') errors.push(msg.params.exceptionDetails.exception?.description ?? msg.params.exceptionDetails.text);
+    if (msg.method === 'Fetch.requestPaused') {
+      cdp.send('Fetch.fulfillRequest', { requestId: msg.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/css' }],
+        body: Buffer.from(fontCss).toString('base64') }, sessionId);
+    }
+  };
+  cdp.listeners.push(listener);
+  await cdp.send('Page.enable', {}, sessionId);
+  await cdp.send('Runtime.enable', {}, sessionId);
+  await cdp.send('Fetch.enable', { patterns: [{ urlPattern: '*fonts.googleapis.com*' }] }, sessionId);
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, sessionId);
+  const evaluate = async (expression) => {
+    const r = await cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId);
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+    return r.result.value;
+  };
+  if (url) {
+    const loaded = cdp.once('Page.loadEventFired', sessionId);
+    await cdp.send('Page.navigate', { url }, sessionId);
+    await loaded;
+  }
+  return {
+    evaluate, errors,
+    shot: async (r) => Buffer.from((await cdp.send('Page.captureScreenshot', { format: 'png', clip: { x: r.x, y: r.y, width: r.w, height: r.h, scale: 1 } }, sessionId)).data, 'base64'),
+    close: async () => { cdp.listeners.splice(cdp.listeners.indexOf(listener), 1); await cdp.send('Target.closeTarget', { targetId }); },
+  };
+}
+
+const settle = 'new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => r(true), 150))))';
+const ready = `new Promise((ok, fail) => { const t0 = Date.now(); (function poll() {
+  if (document.querySelector('.fu')) return document.fonts.ready.then(() => ok(true));
+  if (Date.now() - t0 > 10000) return fail(new Error('the page never rendered its .fu root'));
+  setTimeout(poll, 50); })(); })`;
+
+async function textProbe(cdp, p) {
+  const w = 360, h = p.line + 8;
+  const t = await tab(cdp, w, h, null);
+  await t.evaluate(`(() => { document.documentElement.style.margin = document.body.style.margin = '0';
+    document.head.innerHTML = '<style>' + ${JSON.stringify(fontCss)} + '</style>';
+    document.body.innerHTML = '<div style="position:relative;width:${w}px;height:${h}px;background:${GROUND.Dark}">' +
+      '<span style="position:absolute;left:10px;top:4px;white-space:nowrap;font-family:Roboto;font-weight:${p.weight};font-size:${p.size}px;' +
+      'line-height:${p.line}px;letter-spacing:${p.tracking}em;${p.caps ? 'text-transform:uppercase;' : ''}color:${TEXT.Dark}">${p.text}</span></div>'; return true; })()`);
+  await t.evaluate('document.fonts.ready.then(() => true)');
+  await t.evaluate(settle);
+  const png = await t.shot({ x: 0, y: 0, w, h });
+  await t.close();
+  return { png, rect: { x: 0, y: 0, w, h, ...p, left: 10, top: 4, ground: GROUND.Dark, ink: TEXT.Dark } };
+}
+
+// The block of the static sheets: a fill inside a 1.5 dp edge, radius 2 (shape.radius, edge.width), drawn as the sheets draw
+// it — the outer shape filled with the line colour, the inner one inset by 1.5 filled with the surface — in SVG. Not a CSS
+// border: Chrome draws a 1.5 px border 1 px wide at device scale 1 (measured: 320 px of 12 800 apart).
+async function boxProbe(cdp, ref) {
+  const w = 160, h = 80, off = ref.box.off, dark = ref.theme === 'Dark';
+  const line = dark ? '#616A71' : '#6E767B', surf = dark ? '#161D22' : '#FBFCFD';
+  const t = await tab(cdp, w, h, null);
+  await t.evaluate(`(() => { document.documentElement.style.margin = document.body.style.margin = '0';
+    document.body.innerHTML = '<div style="position:relative;width:${w}px;height:${h}px;background:${GROUND[ref.theme]}">' +
+      '<svg width="${w}" height="${h}" style="position:absolute;left:0;top:0">' +
+      '<rect x="${16 + off}" y="${16 + off}" width="120" height="44" rx="2" fill="${line}"></rect>' +
+      '<rect x="${17.5 + off}" y="${17.5 + off}" width="117" height="41" rx="0.5" fill="${surf}"></rect></svg></div>'; return true; })()`);
+  await t.evaluate(settle);
+  const png = await t.shot({ x: 0, y: 0, w, h });
+  await t.close();
+  return { png, rect: { x: 0, y: 0, w, h, left: 16 + off, top: 16 + off, bw: 120, bh: 44, line, surf, ground: GROUND[ref.theme] } };
+}
+
+const HIDE_LIGHT = `(() => { const s = document.createElement('style'); s.textContent =
+  'svg:has(mask), svg:has([mask]), svg:has(filter) { visibility: hidden !important } [style*="drop-shadow"] { filter: none !important }';
+  document.head.appendChild(s); return true; })()`;
+
+async function screen(cdp, ref, { lightOff = false } = {}) {
+  const board = BOARDS[ref.page];
+  const t = await tab(cdp, board.w, board.h, pathToFileURL(join(CANVAS, ref.page)).href);
+  await t.evaluate(ready);
+  await t.evaluate(`(() => { document.querySelectorAll('.fu').forEach((e) => { e.setAttribute('data-theme', '${THEMES[ref.theme]}'); e.setAttribute('data-accent', 'cyan'); }); return true; })()`);
+  if (lightOff) await t.evaluate(HIDE_LIGHT);
+  await t.evaluate(settle);
+  if (t.errors.length) throw new Error(`${ref.page}: ${t.errors.join('; ')}`);
+  const png = await t.shot({ x: 0, y: 0, w: board.w, h: board.h });
+  await t.close();
+  return { png, rect: { x: 0, y: 0, w: board.w, h: board.h } };
+}
+
+// ---- pixels -------------------------------------------------------------------------------------------
+function pixels(png) {
+  const w = png.readUInt32BE(16), h = png.readUInt32BE(20), type = png[25], bpp = type === 6 ? 4 : 3;
+  const chunks = [];
+  for (let o = 8; o < png.length;) {
+    const len = png.readUInt32BE(o), kind = png.toString('ascii', o + 4, o + 8);
+    if (kind === 'IDAT') chunks.push(png.subarray(o + 8, o + 8 + len));
+    o += 12 + len;
+  }
+  const raw = inflateSync(Buffer.concat(chunks)), stride = w * bpp, out = Buffer.alloc(h * stride);
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (stride + 1)], src = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)), row = y * stride;
+    for (let x = 0; x < stride; x++) {
+      const a = x >= bpp ? out[row + x - bpp] : 0, b = y ? out[row - stride + x] : 0, c = x >= bpp && y ? out[row - stride + x - bpp] : 0;
+      const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+      const pred = [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][f];
+      out[row + x] = (src[x] + pred) & 255;
+    }
+  }
+  return { w, h, bpp, data: out };
+}
+
+// Pixels whose channels differ by more than 16 (parity's threshold).
+function apart(a, b) {
+  const p = pixels(a), q = pixels(b);
+  if (p.w !== q.w || p.h !== q.h) return Infinity;
+  let n = 0;
+  for (let i = 0; i < p.w * p.h; i++) {
+    let m = 0;
+    for (let c = 0; c < 3; c++) m = Math.max(m, Math.abs(p.data[i * p.bpp + c] - q.data[i * q.bpp + c]));
+    if (m > 16) n++;
+  }
+  return n;
+}
+
+// ---- main ---------------------------------------------------------------------------------------------
+const argv = process.argv.slice(2);
+const check = argv.includes('--check');
+const sha = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
+const inputs = () => ({
+  pages: Object.fromEntries([...new Set(REFERENCES.filter((r) => r.page).map((r) => r.page))].map((p) => [p, sha(join(CANVAS, p))])),
+  scripts: { 'support.js': sha(join(CANVAS, 'support.js')) },
+  fonts: Object.fromEntries(FACES.map(([file]) => [file, sha(join(FONTS, file))])),
+});
+
+if (argv.includes('--manifest')) {
+  const m = JSON.parse(readFileSync(join(OUT, 'manifest.json'), 'utf8'));
+  const now = inputs();
+  const moved = [
+    ...['pages', 'scripts', 'fonts'].flatMap((k) => Object.keys({ ...now[k], ...m[k] }).filter((f) => now[k][f] !== m[k][f]).map((f) => `${f} changed`)),
+    ...REFERENCES.filter((r) => !m.references.some((x) => x.stem === r.stem)).map((r) => `${r.stem} not rendered`),
+    ...m.references.filter((r) => !existsSync(join(OUT, `${r.stem}.png`))).map((r) => `${r.stem}.png missing`),
+    ...m.references.filter((r) => existsSync(join(OUT, `${r.stem}.png`)) && sha(join(OUT, `${r.stem}.png`)) !== r.sha).map((r) => `${r.stem}.png edited`),
+  ];
+  if (moved.length) { console.error(`design references are stale: ${moved.join(', ')}; run make references`); process.exit(1); }
+  console.log(`design-references: ${m.references.length} references match the vendored pages, runtime and fonts`);
+  process.exit(0);
+}
+
+const chrome = argv.includes('--chrome') ? argv[argv.indexOf('--chrome') + 1] : '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const { cdp, version, close } = await launch(chrome);
+try {
+  if (argv.includes('--page')) {
+    const page = argv[argv.indexOf('--page') + 1] + '.dc.html';
+    const theme = argv.includes('--theme') && argv[argv.indexOf('--theme') + 1] === 'light' ? 'Light' : 'Dark';
+    const lightOff = argv.includes('--unlit');
+    const { png } = await screen(cdp, { page, theme }, { lightOff });
+    mkdirSync(join(ROOT, 'build/references'), { recursive: true });
+    const file = join(ROOT, 'build/references', `${page.replace('.dc.html', '')}_${theme}${lightOff ? '_Unlit' : ''}.png`);
+    writeFileSync(file, png);
+    console.log(`wrote ${file}`);
+    process.exit(0);
+  }
+  const shots = new Map();
+  for (const ref of REFERENCES) {
+    if (ref.text) shots.set(ref.stem, await textProbe(cdp, ref.text));
+    else if (ref.box) shots.set(ref.stem, await boxProbe(cdp, ref));
+    else {
+      const lit = await screen(cdp, ref);
+      const unlit = await screen(cdp, ref, { lightOff: true });
+      lit.rect.lightPixels = apart(lit.png, unlit.png);
+      shots.set(ref.stem, lit);
+    }
+  }
+  // Chrome's own noise between two renders of one unchanged reference: pixels apart by more than 16.
+  const FLOOR = 5;
+  const stale = [], unsteady = [];
+  if (!check) mkdirSync(OUT, { recursive: true });
+  for (const ref of REFERENCES) {
+    const target = join(OUT, `${ref.stem}.png`), { png } = shots.get(ref.stem);
+    if (check) {
+      if (!existsSync(target)) { stale.push(ref.stem); continue; }
+      const committed = readFileSync(target);
+      if (committed.equals(png)) continue;
+      const n = apart(committed, png);
+      if (n > FLOOR) stale.push(`${ref.stem} (${n} px)`); else unsteady.push(`${ref.stem} (${n} px)`);
+    } else if (existsSync(target) && !readFileSync(target).equals(png) && apart(readFileSync(target), png) <= FLOOR) {
+      unsteady.push(`${ref.stem} (kept)`);
+    } else writeFileSync(target, png);
+  }
+  if (unsteady.length) console.log(`design-references: not byte-identical, within ${FLOOR} px: ${unsteady.join(', ')}`);
+  if (check) {
+    if (stale.length) { console.error(`design references differ from a fresh render in ${version}: ${stale.join(', ')}`); process.exit(1); }
+    console.log(`design-references: ${REFERENCES.length} references match a fresh render in ${version}`);
+  } else {
+    const manifest = {
+      browser: version, scale: 1, ...inputs(),
+      references: REFERENCES.map((r) => ({ stem: r.stem, page: r.page, theme: r.theme, sha: sha(join(OUT, `${r.stem}.png`)), ...shots.get(r.stem).rect })),
+    };
+    writeFileSync(join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+    console.log(`design-references: ${REFERENCES.length} references written with ${version}`);
+    for (const r of manifest.references.filter((x) => x.lightPixels !== undefined)) console.log(`  ${r.stem}: the light changes ${r.lightPixels} px of ${r.w * r.h} (${(100 * r.lightPixels / (r.w * r.h)).toFixed(2)} %)`);
+  }
+} finally {
+  await close();
+}
