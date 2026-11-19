@@ -13,9 +13,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import io.github.youndie.field.theme.style
+import io.github.youndie.field.tokens.FieldTokens
 import io.github.youndie.field.type.fieldFontFamily
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.double
@@ -75,6 +78,40 @@ class ParityFloorTest {
                 "$r over its floor ${TEXT_FLOOR[r.stem] ?: 0} px",
             )
         }
+    }
+
+    @Test
+    fun `text in each type role through the theme's styles matches Chrome to the pixel`() {
+        val tokens =
+            listOf(
+                FieldTokens.Type.Display,
+                FieldTokens.Type.Headline,
+                FieldTokens.Type.Title,
+                FieldTokens.Type.Body,
+                FieldTokens.Type.Label,
+                FieldTokens.Type.Tab,
+                FieldTokens.Type.Section,
+            )
+        val results =
+            roles.zip(tokens).map { (role, token) ->
+                val stem = "Text_${role}_Dark"
+                val r = DesignParity.reference(stem)
+                val caps = r["caps"]!!.jsonPrimitive.boolean
+                val text = r["text"]!!.jsonPrimitive.content
+                DesignParity.compare(stem) {
+                    Box(Modifier.fillMaxSize().background(DesignParity.hex(r["ground"]!!.jsonPrimitive.content))) {
+                        BasicText(
+                            if (caps) text.uppercase() else text,
+                            Modifier.offset(10.dp, 4.dp),
+                            style =
+                                style(token, fieldFontFamily(), Density(1f))
+                                    .copy(color = DesignParity.hex(r["ink"]!!.jsonPrimitive.content)),
+                        )
+                    }
+                }
+            }
+        results.forEach { println("theme $it") }
+        for (r in results) assertTrue(r.pixels == 0, "$r: through the theme every role is Chrome's to the pixel")
     }
 
     @Test
