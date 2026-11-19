@@ -1,7 +1,7 @@
 ---
 id: B-09
 title: "The field host: one medium, one light and one clock per screen"
-status: open
+status: wip
 priority: P0
 size: M
 stage: stage-1-materials
