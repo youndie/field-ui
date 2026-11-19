@@ -208,6 +208,28 @@ number is its own. A text helper that places a line as Blink does belongs in the
 ([B-08](../backlog/B-08-theme.md)). A screen compared with the light on carries up to 11 % from the
 light's pattern alone; a component's parity is read with the light layers hidden or in its unlit state.
 
+### 1.12 The frame's cost on the desktop JVM (B-05)
+
+`FrameBench` (`./gradlew :field-core:frameBench`) draws the prototype's own scene — 33 primitives, five
+sources — through a first port of the engine's `paint` and `layer` (`field-core/src/commonMain/kotlin/io/github/youndie/field/draw/FieldPainter.kt`),
+headless on one thread with a simulated 60 Hz clock. Thresholds written before the first number: p95 of
+compute + record under 2 ms a frame during a wave and under 0.5 ms while breathing. Log:
+`logs/b-05/2026-11-20-desktop.log`.
+
+| Fact | Where verified |
+|---|---|
+| In a real window on this Mac the display link delivered a frame every 310 ms whenever the window was not frontmost, and a 1.000 ms control read as 5.7 ms: a windowed bench measures the window manager | `logs/b-05/2026-11-19-window-run.log` |
+| Headless, the same 1.000 ms control reads as 0.88–0.94 ms in every run: the harness sees a known cost | the bench's `control` line, four runs |
+| As ported first, a tap cost 2.54 ms (the medium 1.42: every one of 5 508 nodes against up to eight live impulses) and a breathing frame 0.99 ms (the light 0.44: eight `sin` for each lit cell) | the first headless run |
+| Three cuts that change no value: the medium visits only the nodes within each impulse's reach plus a wavelength, which the engine itself skips, keeping the engine's order of sums and of factors; the light's noise reads the hash of each lattice corner once a frame (a few hundred instead of ~40 000 `sin`); a still contour keeps its `Path`. The goldens stay exact on the JVM, the iOS simulator and wasm | `EngineGoldenTest` on each target after each cut |
+| After them: a wave 1.05–1.90 ms at p95 (tap the worst) — **green**; a breathing frame 0.56–0.73 ms when the whole scene is recorded — **red**; 0.40–0.45 ms when only the light is recorded over a still scene — **green** | the four runs of 2026-11-20 |
+| A CPU raster of the frame (780 × 1688 px) costs 8–12 ms: the render thread's work on a machine with no GPU. Not judged here; a phone's render thread is measured in the device pass | the bench's `raster` columns |
+
+**Consequence 6.** The light is drawn as a layer of its own over a still scene (D17), and the outs
+the item named — a translated mask tile, a coarser grid, a slower timer — are not taken: each would
+change the look, and neither threshold needs them. The margins are thin (0.45 against 0.5, 1.9 against
+2), so the device pass measures again ([B-57](../backlog/B-57-device-pass.md)).
+
 ---
 
 ## 2. Decisions
@@ -275,6 +297,15 @@ noise lookups per lit cell, the medium grid, and a clipped `drawImage` per layer
 phone decides how the light is drawn, so it is measured first, with a control that proves the
 harness sees a known cost — on the desktop JVM first ([B-05](../backlog/B-05-frame-cost.md)), on the phone at the end (D16, [B-57](../backlog/B-57-device-pass.md)).
 
+### D17. The light is a layer of its own; the engine's cost is cut only where no value moves
+
+From B-05 (§1.12). The field host draws the still scene — contours, fills, dividers, accents — and the
+light — on the ground and clipped to fills, edge rings and lines — in separate layers, so a breathing
+frame re-records the light alone. A cut to the engine's cost is taken only if every golden stays exact
+on every target; one that changes a value is a departure and goes to the owner
+([B-58](../backlog/B-58-owner-review-round.md)). Rejected: the bench's outs that change the look (a
+translated mask tile, a coarser light grid, a slower breathing timer), which neither threshold needs.
+
 ### D11. Documentation, code and commits in English
 
 The vendored design is in Russian and stays so; demo strings in fixtures are copied from it verbatim.
@@ -327,7 +358,7 @@ the frame's cost, which decides the architecture, is still measured first, on th
 
 | # | Risk or hypothesis | Mitigation, and the item that settles it |
 |---|---|---|
-| H1 | **The breathing light costs too much on a phone** (D10). | Measured on the JVM with a control first, on a Pixel 6a at the end (D16); outs: a coarser grid, the mask baked as a tile and only translated, a shader where the platform has one ([B-05](../backlog/B-05-frame-cost.md)). |
+| H1 | **The breathing light costs too much on a phone** (D10). On the JVM green with the light in its own layer, thin margins (§1.12). | Measured on a Pixel 6a at the end (D16, [B-57](../backlog/B-57-device-pass.md)); outs: a coarser grid, the mask baked as a tile and only translated, a shader where the platform has one ([B-05](../backlog/B-05-frame-cost.md)). |
 | H2 | ~~**The port drifts between targets.**~~ Refuted by [B-03](../backlog/B-03-engine-port.md): exact on three targets but for 1e-11 in vertices and noise (§1.10). | — |
 | H3 | **The static references differ from the kit in lit regions** by X1–X3: up to 11 % of a phone screen (§1.11). | Parity read unlit; the glow queued for the owner ([B-11](../backlog/B-11-light.md), [B-58](../backlog/B-58-owner-review-round.md)). |
 | H4 | **Provisional tokens change** (§1.1). | Each re-export is an item of its own with a token diff ([B-55](../backlog/B-55-re-vendor-the-design.md)). |
