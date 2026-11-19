@@ -60,11 +60,10 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (46)
+## Open (45)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-09](docs/backlog/B-09-field-host-and-medium.md) `[ ]` | The field host: one medium, one light and one clock per screen | P0 | M | B-03, B-05, B-08 |
 | [B-10](docs/backlog/B-10-contour.md) `[ ]` | The contour: a primitive drawn as edge and fill, squashed by press, moved by the medium | P0 | M | B-04, B-06, B-09 |
 | [B-11](docs/backlog/B-11-light.md) `[ ]` | Light: sources, the breathing cloud mask, shares on ground, fills and edges | P0 | M | B-10 |
 | [B-12](docs/backlog/B-12-morph-split-merge.md) `[ ]` | Morph, split and merge: size and radius tweens, and the neck between containers | P1 | M | B-10 |
@@ -111,7 +110,7 @@ picker's day cell is the one exception to the touch target.
 | [B-46](docs/backlog/B-46-scrollbar.md) `[ ]` | Scrollbar, desktop | P3 | XS | B-11 |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (12)
+## Closed (13)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -126,6 +125,7 @@ picker's day cell is the one exception to the touch target.
 
 - [B-07](docs/backlog/B-07-token-generator.md) `[x]` - Tokens generated from tokens.json, read a second time in a test
 - [B-08](docs/backlog/B-08-theme.md) `[x]` - FieldTheme: two themes, three accents, reduced motion, breathing, strings
+- [B-09](docs/backlog/B-09-field-host-and-medium.md) `[x]` - The field host: one medium, one light and one clock per screen
 
 **stage-4-product**
 

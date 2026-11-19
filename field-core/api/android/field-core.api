@@ -1,3 +1,7 @@
+public final class io/github/youndie/field/host/FieldHostKt {
+	public static final fun FieldHost (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class io/github/youndie/field/theme/FieldAccent : java/lang/Enum {
 	public static final field Amber Lio/github/youndie/field/theme/FieldAccent;
 	public static final field Cyan Lio/github/youndie/field/theme/FieldAccent;
