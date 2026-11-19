@@ -64,7 +64,7 @@ picker's day cell is the one exception to the touch target.
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-10](docs/backlog/B-10-contour.md) `[ ]` | The contour: a primitive drawn as edge and fill, squashed by press, moved by the medium | P0 | M | B-04, B-06, B-09 |
+| [B-10](docs/backlog/B-10-contour.md) `[~]` | The contour: a primitive drawn as edge and fill, squashed by press, moved by the medium | P0 | M | B-04, B-06, B-09 |
 | [B-11](docs/backlog/B-11-light.md) `[ ]` | Light: sources, the breathing cloud mask, shares on ground, fills and edges | P0 | M | B-10 |
 | [B-12](docs/backlog/B-12-morph-split-merge.md) `[ ]` | Morph, split and merge: size and radius tweens, and the neck between containers | P1 | M | B-10 |
 | [B-13](docs/backlog/B-13-icons.md) `[ ]` | Icons: the 21 SVGs as generated vectors, held to their files | P1 | S | B-01 |

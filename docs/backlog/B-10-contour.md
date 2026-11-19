@@ -1,7 +1,7 @@
 ---
 id: B-10
 title: "The contour: a primitive drawn as edge and fill, squashed by press, moved by the medium"
-status: open
+status: wip
 priority: P0
 size: M
 stage: stage-1-materials
