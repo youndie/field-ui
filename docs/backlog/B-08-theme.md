@@ -1,7 +1,7 @@
 ---
 id: B-08
 title: "FieldTheme: two themes, three accents, reduced motion, breathing, strings"
-status: open
+status: wip
 priority: P1
 size: S
 stage: stage-1-materials
