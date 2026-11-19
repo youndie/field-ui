@@ -95,8 +95,8 @@ smoothstep, the 70/120/160 ms tweens and the 20 fps breathing timer.
 | X1 | **The cloud mask.** The static sheets cut the light with SVG `feTurbulence` (fBm, base frequency 0.016 × 0.022, seed 4) over a blur of σ 14; the engine with two octaves of value noise on a sine hash at 56 and 26 dp, drifting. Both match `light.mask` («пятна 26–56 dp», floor 0.3) in words; their patterns differ | `canvas/R2-S2-List.dc.html` (`<filter id="lt-b">`), `canvas/R5-Medium.dc.html` (`light`) |
 | X2 | **The glow.** The static sheets add `drop-shadow(0 0 5px)` of the accent at 0.34 (dark) / 0.30 (light) around a source; the engine has no shadow, its source's edge simply turns accent | `--glow` in the `<helmet>` of the `r2`/`r4` pages; `layer` |
 | X3 | **Joins.** On the static sheets a select bar meets its 2 dp line with a fillet of about 1 dp (the traced path rounds into the line), and a slider's knob and a field's ticks fuse with their lines the same way (§1.13); the engine draws them as overlapping shapes | `canvas/R2-S2-List.dc.html`, the first accent path; `scene` (`add('a', …)` twice) |
-| X4 | **Two tokens the engine does not hold.** `medium.neighbor` 0.3 («доля амплитуды у соседей») and `medium.contour.neighbor` 1 dp: the engine moves every vertex by `amp · med` with one `amp` of 2, and a neighbour's smaller swing comes only from the falloff with distance | `tokens.json` (`medium`), `pts` |
-| X5 | **Rounding.** The tokens' derived colours are rounded half to even: the dark `divider`, «line 45 % over ground», is 49.7, **56.5**, 61.85 → `#32383E` (56, not 57); every `accentFill` is the accent at 26 % over the ground, rounded the same way | recomputed from `tokens.json`, 2026-11-19 |
+| X4 | **Two tokens the engine does not hold.** `medium.neighbor` 0.3 («доля амплитуды у соседей») and `medium.contour.neighbor` 1 dp: the engine moves every vertex by `amp · med` with one `amp` of 2, and a neighbour's smaller swing comes only from the falloff with distance. *Settled by [B-07](../backlog/B-07-token-generator.md):* they describe the engine's result in words (a neighbour 56 dp from a tap swings about 0.6 of the source), not a parameter; the kit follows the engine (D4), and `FieldTokens.Medium` carries both marked as held by no constant | `tokens.json` (`medium`), `pts` |
+| X5 | **Rounding.** *Held by `FieldTokensTest`.* The tokens' derived colours are rounded half to even: the dark `divider`, «line 45 % over ground», is 49.7, **56.5**, 61.85 → `#32383E` (56, not 57); every `accentFill` is the accent at 26 % over the ground, rounded the same way | recomputed from `tokens.json`, 2026-11-19 |
 
 **Consequence 3.** Where the engine and a static sheet disagree, the **engine wins** (D4): the
 tokens name it as the reference for motion and light, and it breathes where a sheet cannot. Each
@@ -116,6 +116,14 @@ Ottosson's matrices):
   2.26; light text 14.41, muted 6.23, line 4.05, disabled 2.01; accents dark 9.17 / 10.05 / 7.29,
   light 4.66 / 4.56 / 5.23; semantic colours 4.69–11.68;
 - text on an accent fill is 9.62–10.73 in all six palettes.
+
+*Settled by [B-07](../backlog/B-07-token-generator.md):* `FieldTokensTest` recomputes the colour page's 22
+contrast claims from the generated colours within 0.05, and every accent fill and divider from its rule
+with half-to-even rounding; `scripts/tokens.mjs` holds 60 values of the tokens against the engine's
+`cfg()` and inline constants, all equal but the breath's period (the engine's `sin(ct · 0.785)` is 8.004 s,
+the token 8 s), listed in the script. Comparing the derived colours needs the channels as whole numbers:
+Compose's `Color` holds them as floats, and 16/255 · 255 + 0.45 · 90 comes out 56.5000001, which rounds the
+other way.
 
 Only `disabled` is under 3:1, which WCAG exempts for inactive controls. Two themes × three accents
 make six palettes; the colour page states the rule behind the accents: hue and chroma are chosen,
