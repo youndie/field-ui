@@ -28,6 +28,7 @@ or any Material artefact; and its engine package does not depend on Compose.
 | `field-core/src/commonMain/kotlin/io/github/youndie/field/engine/` | the engine port, Compose-free ([B-03](../backlog/B-03-engine-port.md)): medium, contour, light, tween, noise |
 | `field-core/src/commonTest/kotlin/io/github/youndie/field/engine/goldens/` | goldens written by `scripts/engine-goldens.mjs`, never by hand |
 | `field-core/src/desktopTest/snapshots/design/` | Chrome references and their manifest, written by `scripts/design-references.mjs` ([B-04](../backlog/B-04-pixel-references-and-floor.md)) |
+| `field-core/src/commonMain/kotlin/io/github/youndie/field/theme/` | `FieldTheme` and its colours, type roles, strings and `platformReducedMotion` per platform ([B-08](../backlog/B-08-theme.md)) |
 | `field-core/src/commonMain/kotlin/io/github/youndie/field/tokens/FieldTokens.kt` | the tokens, written by `scripts/tokens.mjs`, never by hand ([B-07](../backlog/B-07-token-generator.md)) |
 | `field-core/src/commonMain/kotlin/io/github/youndie/field/draw/` | the engine's `paint`/`layer` ported (`FieldPainter.kt`), the light's images per platform (`RgbaImage.kt` and its actuals) |
 | `field-core/src/desktopTest/kotlin/io/github/youndie/field/bench/FrameBench.kt` | the frame's cost, `./gradlew :field-core:frameBench`, logs in `logs/b-05/` |

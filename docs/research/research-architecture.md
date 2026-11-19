@@ -212,8 +212,12 @@ request answered with the bundled Roboto; theme and accent are the pages' own `d
 | The light changes 8.7–10.9 % of a phone screen and 2.7–3.5 % of a desktop one (pixels apart by more than 16 with the mask, its shares and every drop-shadow hidden): the most that §1.4 X1–X3 can move | `manifest.json` (`lightPixels` per screen) |
 
 **Consequence 5.** The floor is zero for shapes and for text but the 13/20 case, so a component's parity
-number is its own. A text helper that places a line as Blink does belongs in the theme
-([B-08](../backlog/B-08-theme.md)). A screen compared with the light on carries up to 11 % from the
+number is its own. *Settled by [B-08](../backlog/B-08-theme.md):* Blink rounds the face's ascent and descent,
+adds them and gives the text the floor of half the leading above it; the theme's styles put Compose's
+baseline at the same pixel with `LineHeightStyle.Alignment(topRatio)` computed from Roboto's hhea metrics
+(`field-core/src/commonMain/kotlin/io/github/youndie/field/theme/FieldTypography.kt`), and every role,
+`type.tab` included, draws as Chrome does to the pixel. Half the leading unfloored puts `type.tab` back a
+pixel off (a mutant of the formula fails the floor test). A screen compared with the light on carries up to 11 % from the
 light's pattern alone; a component's parity is read with the light layers hidden or in its unlit state.
 
 ### 1.12 The frame's cost on the desktop JVM (B-05)
