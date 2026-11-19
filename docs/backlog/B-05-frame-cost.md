@@ -1,7 +1,7 @@
 ---
 id: B-05
 title: "The frame's cost on the desktop JVM: the breathing light and a wave, with a control"
-status: open
+status: wip
 priority: P0
 size: M
 stage: stage-0-risks

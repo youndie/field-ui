@@ -64,7 +64,7 @@ picker's day cell is the one exception to the touch target.
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-05](docs/backlog/B-05-frame-cost.md) `[ ]` | The frame's cost on the desktop JVM: the breathing light and a wave, with a control | P0 | M | B-03 |
+| [B-05](docs/backlog/B-05-frame-cost.md) `[~]` | The frame's cost on the desktop JVM: the breathing light and a wave, with a control | P0 | M | B-03 |
 | [B-09](docs/backlog/B-09-field-host-and-medium.md) `[ ]` | The field host: one medium, one light and one clock per screen | P0 | M | B-03, B-05, B-08 |
 | [B-10](docs/backlog/B-10-contour.md) `[ ]` | The contour: a primitive drawn as edge and fill, squashed by press, moved by the medium | P0 | M | B-04, B-06, B-09 |
 | [B-11](docs/backlog/B-11-light.md) `[ ]` | Light: sources, the breathing cloud mask, shares on ground, fills and edges | P0 | M | B-10 |
