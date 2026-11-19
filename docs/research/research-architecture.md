@@ -94,7 +94,7 @@ smoothstep, the 70/120/160 ms tweens and the 20 fps breathing timer.
 |---|---|---|
 | X1 | **The cloud mask.** The static sheets cut the light with SVG `feTurbulence` (fBm, base frequency 0.016 × 0.022, seed 4) over a blur of σ 14; the engine with two octaves of value noise on a sine hash at 56 and 26 dp, drifting. Both match `light.mask` («пятна 26–56 dp», floor 0.3) in words; their patterns differ | `canvas/R2-S2-List.dc.html` (`<filter id="lt-b">`), `canvas/R5-Medium.dc.html` (`light`) |
 | X2 | **The glow.** The static sheets add `drop-shadow(0 0 5px)` of the accent at 0.34 (dark) / 0.30 (light) around a source; the engine has no shadow, its source's edge simply turns accent | `--glow` in the `<helmet>` of the `r2`/`r4` pages; `layer` |
-| X3 | **Joins.** On the static sheets a select bar meets its 2 dp line with a fillet of about 1 dp (the traced path rounds into the line); the engine draws the two as overlapping accent shapes | `canvas/R2-S2-List.dc.html`, the first accent path; `scene` (`add('a', …)` twice) |
+| X3 | **Joins.** On the static sheets a select bar meets its 2 dp line with a fillet of about 1 dp (the traced path rounds into the line), and a slider's knob and a field's ticks fuse with their lines the same way (§1.13); the engine draws them as overlapping shapes | `canvas/R2-S2-List.dc.html`, the first accent path; `scene` (`add('a', …)` twice) |
 | X4 | **Two tokens the engine does not hold.** `medium.neighbor` 0.3 («доля амплитуды у соседей») and `medium.contour.neighbor` 1 dp: the engine moves every vertex by `amp · med` with one `amp` of 2, and a neighbour's smaller swing comes only from the falloff with distance | `tokens.json` (`medium`), `pts` |
 | X5 | **Rounding.** The tokens' derived colours are rounded half to even: the dark `divider`, «line 45 % over ground», is 49.7, **56.5**, 61.85 → `#32383E` (56, not 57); every `accentFill` is the accent at 26 % over the ground, rounded the same way | recomputed from `tokens.json`, 2026-11-19 |
 
@@ -229,6 +229,45 @@ compute + record under 2 ms a frame during a wave and under 0.5 ms while breathi
 the item named — a translated mask tile, a coarser grid, a slower timer — are not taken: each would
 change the look, and neither threshold needs them. The margins are thin (0.45 against 0.5, 1.9 against
 2), so the device pass measures again ([B-57](../backlog/B-57-device-pass.md)).
+
+### 1.13 The static contours as numbers (B-06)
+
+`scripts/static-contours.mjs` fits every traced polyline of the 16 static artboards to a rounded
+rectangle with one radius (rectangles, capsules, circles and lines alike) and reports the largest
+distance of a vertex from the fit.
+
+| Artboard | traced contours | fitted within 0.15 dp | worst fitted residual | other paths (icons, strokes) |
+|---|---|---|---|---|
+| R2-Colors | 0 | 0 | 0.000 | 0 |
+| R2-D1-Settings | 25 | 22 | 0.004 | 4 |
+| R2-D2-List | 12 | 8 | 0.004 | 3 |
+| R2-D3-Form | 12 | 10 | 0.004 | 6 |
+| R2-Principles | 52 | 45 | 0.120 | 4 |
+| R2-S1-Settings | 21 | 18 | 0.004 | 5 |
+| R2-S2-List | 12 | 10 | 0.004 | 3 |
+| R2-S3-Form | 11 | 10 | 0.004 | 3 |
+| R2-Tokens | 0 | 0 | 0.000 | 0 |
+| R4-Actions | 165 | 165 | 0.027 | 53 |
+| R4-Communication | 18 | 18 | 0.021 | 1 |
+| R4-Containment | 99 | 96 | 0.008 | 13 |
+| R4-Navigation | 66 | 66 | 0.013 | 79 |
+| R4-Selection | 127 | 127 | 0.008 | 27 |
+| R4-TextInputs | 11 | 11 | 0.008 | 12 |
+| R6-Icons | 0 | 0 | 0.000 | 40 |
+| **all** | 631 | 606 | 0.120 | 253 |
+
+| Fact | Where verified |
+|---|---|
+| 606 of 631 traced contours are primitives within 0.12 dp (all but the Principles page within 0.03): radius 2 for blocks (198), 0.5 for their inner fill (186: 2 − `edge.width`), 1 for lines and the 7 dp bars, and capsules and circles at their half-height | the script's table and radius counts |
+| The other 25 are unions the sheets trace as one contour: a select bar fused with its 2 dp line by a fillet of about 1 dp (10: the segmented control and tabs on S1, S2, D1, D2, the Principles page; the navigation bar on S1, S2; the rail on D1, D2, D3); a slider's line fused with its 14 dp knob (2: S1, D1); a focused text field's line fused with its end ticks (2: S3, D3); the Principles page's contour under a wave (2); containers growing together — the Principles page's «Отрыв» and «Перетяжка» panels and the component page's tearing card and joined pair (7); on the desktop list, the selected row fused with the detail panel beside it (2: D2) | the script's list, each looked at on its render (`design-references.mjs --page`) |
+| The engine draws none of these as unions: a bar and its line are two overlapping accent shapes, a knob sits on its track, a field's ticks are not drawn by the prototypes at all | `canvas/R5-Medium.dc.html` (`scene`) |
+
+**Consequence 7.** The kit draws every primitive exactly as the sheets trace it. The unions are the
+sheets' rendering of shapes the engine overlaps (D4: the engine wins), so each owning component's
+parity carries its fillet as a known difference, measured there — except the containers' neck and the
+desktop row fused with its detail panel, which are the field's merge and are built as such
+([B-12](../backlog/B-12-morph-split-merge.md), [B-25](../backlog/B-25-card-and-panel.md),
+[B-26](../backlog/B-26-list-item-swipe.md)).
 
 ---
 
