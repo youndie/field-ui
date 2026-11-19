@@ -238,6 +238,33 @@ const BASES = [0, -1, -2, 3];
   files['SceneGoldens.kt'] = body.trimEnd() + '\n';
 }
 
+// ---- the colours `layer` paints a block in, for every kind, selection and press ----------------------------------
+{
+  let body = header('LayerGoldens', 'The colours the engine\'s `layer` fills a block\'s edge and fill with, by kind, selection and press.');
+  const cases = [];
+  for (const th of ['Тёмная', 'Светлая']) {
+    for (const reducedMotion of [false, true]) {
+      const c = engine({ theme: th, accent: 'Фиалка', reducedMotion });
+      const s = c.st();
+      s.lit = false; s.wave = false;
+      const fills = [];
+      s.ctx = { beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, fill() { fills.push(this.fillStyle); }, set globalAlpha(v) {}, get globalAlpha() { return 1; } };
+      for (const k of ['n', 'o', 'x']) {
+        for (const sel of [0, 0.4, 1]) {
+          for (const pr of [0, 0.3, 0.7, 1]) {
+            fills.length = 0;
+            c.layer([{ k, x: 10, y: 10, w: 100, h: 40, r: 2, s: sel, p: pr }], 0, c.pal().th, c.pal().ac);
+            cases.push(`        LayerGolden(dark = ${th === 'Тёмная'}, reducedMotion = ${reducedMotion}, kind = "${k}", s = ${num(sel)}, p = ${num(pr)}, edge = "${fills[0]}", fill = "${fills[1]}"),`);
+          }
+        }
+      }
+    }
+  }
+  body += 'internal class LayerGolden(\n    val dark: Boolean,\n    val reducedMotion: Boolean,\n    val kind: String,\n    val s: Double,\n    val p: Double,\n    val edge: String,\n    val fill: String,\n)\n\n';
+  body += 'internal val LAYER_GOLDENS: List<LayerGolden> =\n    listOf(\n' + cases.join('\n') + '\n    )\n';
+  files['LayerGoldens.kt'] = body;
+}
+
 // ---- write or compare ------------------------------------------------------------------------------------
 let stale = 0;
 fs.mkdirSync(out, { recursive: true });

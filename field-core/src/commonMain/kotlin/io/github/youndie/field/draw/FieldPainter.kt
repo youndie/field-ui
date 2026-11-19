@@ -20,11 +20,14 @@ import io.github.youndie.field.engine.FieldMedium
 import io.github.youndie.field.engine.FieldPrim
 import io.github.youndie.field.engine.Rgb
 import io.github.youndie.field.engine.contourPoints
+import io.github.youndie.field.theme.FieldColors
+import io.github.youndie.field.theme.FieldMode
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /** The engine's paints for one theme and accent: `cfg().themes[t]` and `cfg().accents[t][a]`. */
-internal class FieldPaints(
+internal data class FieldPaints(
     val ground: Rgb,
     val fill: Rgb,
     val edge: Rgb,
@@ -33,7 +36,35 @@ internal class FieldPaints(
     val accentDim: Rgb,
     /** 1 in the dark theme (the medium brightens), -1 in the light one (it darkens). */
     val brightSign: Int,
-)
+) {
+    companion object {
+        /** The theme's colours as the engine's paints: the tokens and `cfg()` agree on every one (B-07). */
+        fun of(
+            colors: FieldColors,
+            mode: FieldMode,
+        ): FieldPaints =
+            FieldPaints(
+                ground = colors.ground.rgb(),
+                fill = colors.surface.rgb(),
+                edge = colors.line.rgb(),
+                divider = colors.divider.rgb(),
+                accent = colors.accent.rgb(),
+                accentDim = colors.accentFill.rgb(),
+                brightSign = if (mode == FieldMode.Dark) 1 else -1,
+            )
+    }
+}
+
+/** A theme colour as the engine holds it: whole channels 0–255. */
+internal fun Color.rgb(): Rgb =
+    Rgb(
+        (red * 255).roundToInt().toDouble(),
+        (green * 255).roundToInt().toDouble(),
+        (
+            blue *
+                255
+        ).roundToInt().toDouble(),
+    )
 
 /**
  * The two low-resolution images the engine draws from its light, built from a [FieldLight] after its `fill`:
@@ -77,7 +108,7 @@ internal class LightImages(
     }
 }
 
-private fun Rgb.color(alpha: Float = 1f): Color {
+internal fun Rgb.color(alpha: Float = 1f): Color {
     val c = rounded()
     return Color(c[0], c[1], c[2], (alpha * 255 + 0.5f).toInt().coerceIn(0, 255))
 }

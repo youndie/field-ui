@@ -3,7 +3,7 @@ package io.github.youndie.field.engine
 import kotlin.math.floor
 
 /** A colour as the engine holds it: three channels 0–255, mixed as doubles and rounded only when painted. */
-internal class Rgb(
+internal data class Rgb(
     val r: Double,
     val g: Double,
     val b: Double,
