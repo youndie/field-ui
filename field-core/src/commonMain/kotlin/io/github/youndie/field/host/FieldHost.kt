@@ -8,10 +8,15 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import io.github.youndie.field.draw.FieldPaints
+import io.github.youndie.field.engine.FieldEngineConstants
 import io.github.youndie.field.theme.FieldTheme
 
 /** The host a component is inside, or `null`: outside a host a component draws still (research D5). */
@@ -44,7 +49,24 @@ public fun FieldHost(
                     it.width / density.density.toDouble(),
                     it.height / density.density.toDouble(),
                 )
-            }.onPlaced { state.coordinates = it },
+            }.onPlaced { state.coordinates = it }
+            .drawBehind {
+                // The light on the ground, under everything the host holds (`light.ground`); it reads the light's
+                // frame, so a breath redraws this and the shapes' light passes, nothing else (research D17).
+                state.lightFrame.longValue
+                val images = state.images ?: return@drawBehind
+                if (!state.light.lit) return@drawBehind
+                val q = FieldEngineConstants.LIGHT_STEP * density.density
+                drawImage(
+                    images.light,
+                    IntOffset.Zero,
+                    IntSize(images.light.width, images.light.height),
+                    IntOffset.Zero,
+                    IntSize((state.light.lightWidth * q).toInt(), (state.light.lightHeight * q).toInt()),
+                    FieldEngineConstants.LIGHT_GROUND.toFloat(),
+                    filterQuality = FilterQuality.Low,
+                )
+            },
     ) {
         CompositionLocalProvider(LocalFieldHost provides state, content = content)
     }
