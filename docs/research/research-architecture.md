@@ -315,8 +315,13 @@ six of its fourteen constants.
 A wave crosses from the pressed control to its neighbours, so the medium and the light buffer belong
 to the screen, not to a component: a host at the root collects the primitives each component
 registers (in root coordinates) and the impulses each emits, ticks one clock, and hands back contour
-offsets and light. A component outside a host draws still, without waves or light. Settled in
-[B-09](../backlog/B-09-field-host-and-medium.md).
+offsets and light. A component outside a host draws still, without waves or light. *Settled by
+[B-09](../backlog/B-09-field-host-and-medium.md):* `FieldHost` (`field-core/src/commonMain/kotlin/io/github/youndie/field/host/`)
+holds the medium and the light over its bounds and a registry of primitives in its coordinates (dp);
+an event sent between frames is stamped with the next frame's time, the engine's `performance.now()` at
+the moment of the event, a frame later at most. The clock asleep, every frame while an impulse lives or
+waits, every 50 ms while only a source breathes; the breathing clock's step is capped at 50 ms and starts
+at 16 ms after sleep, as the engine's `dt`.
 
 ### D6. Reduced motion is a property of the theme
 
