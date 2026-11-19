@@ -60,11 +60,10 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (50)
+## Open (49)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-05](docs/backlog/B-05-frame-cost.md) `[ ]` | The frame's cost on the desktop JVM: the breathing light and a wave, with a control | P0 | M | B-03 |
 | [B-09](docs/backlog/B-09-field-host-and-medium.md) `[ ]` | The field host: one medium, one light and one clock per screen | P0 | M | B-03, B-05, B-08 |
 | [B-10](docs/backlog/B-10-contour.md) `[ ]` | The contour: a primitive drawn as edge and fill, squashed by press, moved by the medium | P0 | M | B-04, B-06, B-09 |
 | [B-11](docs/backlog/B-11-light.md) `[ ]` | Light: sources, the breathing cloud mask, shares on ground, fills and edges | P0 | M | B-10 |
@@ -115,7 +114,7 @@ picker's day cell is the one exception to the touch target.
 | [B-46](docs/backlog/B-46-scrollbar.md) `[ ]` | Scrollbar, desktop | P3 | XS | B-11 |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (8)
+## Closed (9)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -123,6 +122,7 @@ picker's day cell is the one exception to the touch target.
 - [B-02](docs/backlog/B-02-fonts.md) `[x]` - Fonts: Roboto as static OFL instances, coverage and metrics pinned
 - [B-03](docs/backlog/B-03-engine-port.md) `[x]` - Engine: a 1:1 common-code port of the event engine, held to Node goldens on every target
 - [B-04](docs/backlog/B-04-pixel-references-and-floor.md) `[x]` - Pixel references rendered here from the static sheets, and the parity floor
+- [B-05](docs/backlog/B-05-frame-cost.md) `[x]` - The frame's cost on the desktop JVM: the breathing light and a wave, with a control
 
 **stage-4-product**
 

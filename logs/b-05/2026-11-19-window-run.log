@@ -1,0 +1,12 @@
+B-05 frame bench, build eaa68bb, Mac OS X aarch64, Java 25.0.4.1
+
+| Scenario | frames | compute p50 | compute p95 | draw p50 | draw p95 | work p95 | interval p50 | interval p95 | interval max |
+|---|---|---|---|---|---|---|---|---|---|
+| breathe | 133 | 2.023 | 2.892 | 0.998 | 1.383 | 4.026 | 61.02 | 64.28 | 69.40 |
+| tap | 81 | 2.762 | 3.894 | 0.328 | 0.960 | 4.327 | 16.69 | 311.24 | 312.34 |
+| wake | 26 | 3.994 | 5.933 | 0.828 | 1.269 | 6.639 | 309.56 | 313.14 | 313.75 |
+| swell | 26 | 3.861 | 5.717 | 0.825 | 1.391 | 6.375 | 309.13 | 312.25 | 313.09 |
+| control | 25 | 8.233 | 8.941 | 0.982 | 1.326 | 9.997 | 315.02 | 316.12 | 318.00 |
+
+control: work p95 rose by 5.670 ms over tap for a 1.000 ms busy wait — THE HARNESS DOES NOT SEE IT
+verdict: breathing p95 4.026 ms against 0.5 — red; worst wave p95 6.639 ms against 2 — red

@@ -211,6 +211,33 @@ const BASES = [0, -1, -2, 3];
   files['TweenNoiseGoldens.kt'] = body;
 }
 
+// ---- the prototype's scene and palette, for the draw and the frame bench ---------------------------------------
+{
+  let body = header('SceneGoldens', 'The prototype\'s scene at 1000 ms in the dark theme, cyan, and both themes\' paints.', 'import io.github.youndie.field.engine.FieldPrim\nimport io.github.youndie.field.engine.Rgb\n\n');
+  const c = engine();
+  const s = c.st();
+  clock = 1000; s.now = 1000;
+  const prims = c.scene(1000);
+  const opt = (v) => (v == null ? 'null' : num(v));
+  const rgb = (v) => (v == null ? 'null' : `Rgb(${v.map(num).join(', ')})`);
+  const KNOWN = ['k', 'x', 'y', 'w', 'h', 'r', 's', 'p', 'e', 'al', 'lr', 'o', 'med', 'z', 'col', 'ecol', 'it', 'ib', 'cx', 'cy', 'rad', 'a'];
+  for (const q of prims) for (const k in q) if (!KNOWN.includes(k)) throw new Error(`scene prim field ${k} is not modelled`);
+  body += 'internal val SCENE_PRIMS: List<FieldPrim> =\n    listOf(\n';
+  for (const q of prims) {
+    body += `        FieldPrim("${q.k}", ${[q.x, q.y, q.w, q.h, q.r].map((v) => num(v ?? 0)).join(', ')}, s = ${opt(q.s)}, p = ${opt(q.p)}, e = ${opt(q.e)}, al = ${opt(q.al)}, lr = ${opt(q.lr)}, ` +
+      `o = ${opt(q.o)}, med = ${opt(q.med)}, z = ${q.z || 0}, col = ${rgb(q.col)}, ecol = ${rgb(q.ecol)}, it = ${opt(q.it)}, ib = ${opt(q.ib)}, ` +
+      `cx = ${opt(q.cx)}, cy = ${opt(q.cy)}, rad = ${opt(q.rad)}, a = ${opt(q.a)}),\n`;
+  }
+  body += '    )\n\n';
+  const cfg = c.cfg();
+  for (const [name, th] of [['DARK', 'dark'], ['LIGHT', 'light']]) {
+    const t = cfg.themes[th], a = cfg.accents[th].cyan;
+    body += `/** The engine's \`cfg().themes.${th}\` with the cyan accent. */\ninternal val SCENE_THEME_${name}: List<Rgb> = listOf(${[t.ground, t.fill, t.edge, t.divider, a.accent, a.accDim].map(rgb).join(', ')})\n\n`;
+    body += `internal const val SCENE_BRIGHT_SIGN_${name}: Int = ${t.brightSign}\n\n`;
+  }
+  files['SceneGoldens.kt'] = body.trimEnd() + '\n';
+}
+
 // ---- write or compare ------------------------------------------------------------------------------------
 let stale = 0;
 fs.mkdirSync(out, { recursive: true });

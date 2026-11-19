@@ -1,7 +1,7 @@
 ---
 id: B-05
 title: "The frame's cost on the desktop JVM: the breathing light and a wave, with a control"
-status: open
+status: done
 priority: P0
 size: M
 stage: stage-0-risks
@@ -18,3 +18,11 @@ The light breathes while any source is on screen (research D10): a screen with a
 
 - AC: logs and a table in `logs/b-05/` and research, each threshold green or red with the control's reading; the draw chosen for [B-11](B-11-light.md) named; the bench kept runnable for [B-57](B-57-device-pass.md).
 - Anchors: `reference/design-system/canvas/R5-Medium.dc.html`, `reference/design-system/tokens.json` (`light.breath`)
+
+## Result (2026-11-20)
+
+- `FrameBench` (`./gradlew :field-core:frameBench`, not in `check`): the prototype's scene drawn by a first port of `paint`/`layer` (`draw/FieldPainter.kt`, with `rgbaImage` per platform for the light's images), headless with a simulated 60 Hz clock. Headless because a real window on this Mac was throttled to a frame every 310 ms and read a 1 ms control as 5.7 ms (`logs/b-05/2026-11-19-window-run.log`); headless, the control reads 0.88–0.94 ms.
+- Verdicts (`logs/b-05/2026-11-20-desktop.log`): worst wave p95 1.90 ms against 2 — **green**; breathing with the whole scene recorded 0.60 ms against 0.5 — **red**; breathing with the light as a layer of its own 0.45 ms — **green**. The draw chosen for [B-11](B-11-light.md): the light in its own layer (research D17).
+- Taken on the way, each holding every golden exact on three targets: the medium bounded per impulse (1.42 → 1.05 ms under a tap), the noise's lattice hashed once a frame (light 0.44 → 0.14 ms), still contours keeping their paths.
+- Not taken: the outs that change the look. Not measured: a phone ([B-57](B-57-device-pass.md)); a GPU render thread (the CPU raster, 8–12 ms, is reported only).
+- Findings in research §1.12 and D17. `./gradlew check` and `make check` green on the Mac.

@@ -28,6 +28,8 @@ or any Material artefact; and its engine package does not depend on Compose.
 | `field-core/src/commonMain/kotlin/io/github/youndie/field/engine/` | the engine port, Compose-free ([B-03](../backlog/B-03-engine-port.md)): medium, contour, light, tween, noise |
 | `field-core/src/commonTest/kotlin/io/github/youndie/field/engine/goldens/` | goldens written by `scripts/engine-goldens.mjs`, never by hand |
 | `field-core/src/desktopTest/snapshots/design/` | Chrome references and their manifest, written by `scripts/design-references.mjs` ([B-04](../backlog/B-04-pixel-references-and-floor.md)) |
+| `field-core/src/commonMain/kotlin/io/github/youndie/field/draw/` | the engine's `paint`/`layer` ported (`FieldPainter.kt`), the light's images per platform (`RgbaImage.kt` and its actuals) |
+| `field-core/src/desktopTest/kotlin/io/github/youndie/field/bench/FrameBench.kt` | the frame's cost, `./gradlew :field-core:frameBench`, logs in `logs/b-05/` |
 | `field-core/src/desktopTest/kotlin/io/github/youndie/field/DesignParity.kt` | a composable against a reference; `_ACTUAL` and `_DIFF` into `build/parity/` |
 | `field-core/api/` | the committed public API dump |
 | `field-core/src/commonMain/composeResources/font/` | Roboto at 300, 400, 500, 700, cut by `scripts/fonts.py` ([B-02](../backlog/B-02-fonts.md)) |

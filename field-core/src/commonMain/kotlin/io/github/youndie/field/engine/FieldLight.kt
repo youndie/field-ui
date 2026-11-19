@@ -62,6 +62,9 @@ internal class FieldLight(
     /** The alpha channel of the engine's `wimg`; written only while the medium waves. */
     val waveAlpha: ByteArray = ByteArray(lightWidth * lightHeight)
 
+    private val coarse = NoiseLattice()
+    private val fine = NoiseLattice()
+
     /** The engine's `s.lit`: whether any source emitted. */
     var lit: Boolean = false
         private set
@@ -127,6 +130,23 @@ internal class FieldLight(
         val bq = BREATH_DEPTH * sin(ct * BREATH_RATE)
         val wave = medium.waving
         val wa = BRIGHT * 255
+        // The two octaves' arguments are monotonic in the cell's centre, so the first and the last cell bound them.
+        val xFirst = 0.5 * q
+        val xLast = (lw - 0.5) * q
+        val yFirst = 0.5 * q
+        val yLast = (lh - 0.5) * q
+        coarse.cover(
+            xFirst / CLOUD_SCALE_A - ct * 0.16,
+            xLast / CLOUD_SCALE_A - ct * 0.16,
+            yFirst / CLOUD_SCALE_A + ct * 0.05,
+            yLast / CLOUD_SCALE_A + ct * 0.05,
+        )
+        fine.cover(
+            xFirst / CLOUD_SCALE_B + ct * 0.22 + 9.2,
+            xLast / CLOUD_SCALE_B + ct * 0.22 + 9.2,
+            yFirst / CLOUD_SCALE_B - ct * 0.12 + 4.7,
+            yLast / CLOUD_SCALE_B - ct * 0.12 + 4.7,
+        )
         var i = 0
         for (j in 0 until lh) {
             val yy = (j + 0.5) * q
@@ -141,9 +161,9 @@ internal class FieldLight(
                 }
                 if (v > LIGHT_EPSILON) {
                     var cl =
-                        CLOUD_WEIGHT_A * fieldNoise(xx / CLOUD_SCALE_A - ct * 0.16, yy / CLOUD_SCALE_A + ct * 0.05) +
+                        CLOUD_WEIGHT_A * coarse.noise(xx / CLOUD_SCALE_A - ct * 0.16, yy / CLOUD_SCALE_A + ct * 0.05) +
                             CLOUD_WEIGHT_B *
-                            fieldNoise(xx / CLOUD_SCALE_B + ct * 0.22 + 9.2, yy / CLOUD_SCALE_B - ct * 0.12 + 4.7)
+                            fine.noise(xx / CLOUD_SCALE_B + ct * 0.22 + 9.2, yy / CLOUD_SCALE_B - ct * 0.12 + 4.7)
                     cl = (cl - CLOUD_THRESHOLD - bq) * CLOUD_GAIN
                     if (cl < 0) {
                         cl = 0.0
