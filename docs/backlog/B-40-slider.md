@@ -16,5 +16,6 @@ The design draws it on `R4-Selection` in the section «Слайдер», with th
 - Rejected: Material's composable restyled; the design keeps Material's inventory, not its rendering (D1).
 - Built and proved as `cmp-ui-component` says: every drawn state against its crop of the page in both themes within the floor, motion against the engine's numbers where a prototype animates it, constraints and long content, keyboard and mouse.
 
+- The sheets trace the line and the 14 dp knob as one contour (research §1.13); the kit draws the knob on the line as the engine does, and the join is a known difference in this component's parity.
 - AC: each state above matches its reference in both themes; the touch target is at least `touch.min` unless research names the exception; every interaction works with touch, mouse and keyboard.
 - Anchors: `reference/design-system/canvas/R4-Selection.dc.html`, `reference/design-system/components.json`
