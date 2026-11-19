@@ -20,6 +20,7 @@ import io.github.youndie.field.engine.FieldMedium
 import io.github.youndie.field.engine.FieldPrim
 import io.github.youndie.field.engine.Rgb
 import io.github.youndie.field.engine.contourPoints
+import io.github.youndie.field.engine.neckCommands
 import io.github.youndie.field.theme.FieldColors
 import io.github.youndie.field.theme.FieldMode
 import kotlin.math.max
@@ -348,6 +349,23 @@ private fun DrawScope.layer(
                 }
             }
 
+            "neck" -> {
+                if (!lightOnly) {
+                    // The engine draws the bridge in the edge colour, then its fill inset by edge.width where it is wide enough.
+                    drawPath(neckPath(p.xl!!, p.xr!!, p.y0!!, p.y1!!, p.f!!), (p.ecol ?: paints.edge).color(), alpha)
+                    if (p.xr - p.xl > 2 * ew + 0.5) {
+                        drawPath(
+                            neckPath(p.xl + ew, p.xr - ew, p.y0 - ew - 0.3, p.y1 + ew + 0.3, p.f),
+                            (
+                                p.col
+                                    ?: paints.fill
+                            ).color(),
+                            alpha,
+                        )
+                    }
+                }
+            }
+
             "arc" -> {
                 if (!lightOnly) {
                     val cx = (p.cx ?: 0.0).toFloat()
@@ -402,4 +420,25 @@ private fun DrawScope.layer(
         val colour = (p.col ?: paints.accent).mix(lift, if (red) c.BRIGHT * (p.p ?: 0.0) else 0.0)
         drawPath(o, colour.color(), alpha)
     }
+}
+
+/** The engine's `neck` as a path: [neckCommands] drawn. */
+internal fun neckPath(
+    xl: Double,
+    xr: Double,
+    y0: Double,
+    y1: Double,
+    f: Double,
+): Path {
+    val path = Path()
+    for (c in neckCommands(xl, xr, y0, y1, f)) {
+        val v = c.values.map { it.toFloat() }
+        when (c.op) {
+            'M' -> path.moveTo(v[0], v[1])
+            'L' -> path.lineTo(v[0], v[1])
+            'Q' -> path.quadraticTo(v[0], v[1], v[2], v[3])
+            'Z' -> path.close()
+        }
+    }
+    return path
 }

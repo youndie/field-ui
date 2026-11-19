@@ -431,7 +431,7 @@ the frame's cost, which decides the architecture, is still measured first, on th
 | H2 | ~~**The port drifts between targets.**~~ Refuted by [B-03](../backlog/B-03-engine-port.md): exact on three targets but for 1e-11 in vertices and noise (§1.10). | — |
 | H3 | **The static references differ from the kit in lit regions** by X1–X3: up to 11 % of a phone screen (§1.11). | Parity read unlit; the glow queued for the owner ([B-11](../backlog/B-11-light.md), [B-58](../backlog/B-58-owner-review-round.md)). |
 | H4 | **Provisional tokens change** (§1.1). | Each re-export is an item of its own with a token diff ([B-55](../backlog/B-55-re-vendor-the-design.md)). |
-| H5 | **Containers' neck** is a provisional formula of one prototype. | Built after the medium and the light, against the swipe prototype's numbers ([B-12](../backlog/B-12-morph-split-merge.md)). |
+| H5 | ~~**Containers' neck** is a provisional formula of one prototype.~~ Ported and held by [B-12](../backlog/B-12-morph-split-merge.md): the swipe prototype's own `scene` emits the goldens (24 states, six with necks); the tokens' rule `width = PW · (1 − gap / card.gap / breakAt)^power` is the code. | — |
 | R2 | **Device-only defects found late** (D16): insets, real widths, the hardware canvas. | One pass over the finished kit on each device, findings fixed before the review round ([B-57](../backlog/B-57-device-pass.md)). |
 | R1 | **What the design does not draw**: hover on most components, pointer density on desktop, motion of the components no prototype animates. | Designed here, each number recorded in its item, revised in the owner's review round (D14). |
 
