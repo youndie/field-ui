@@ -1,7 +1,7 @@
 ---
 id: B-07
 title: "Tokens generated from tokens.json, read a second time in a test"
-status: open
+status: done
 priority: P1
 size: S
 stage: stage-1-materials
@@ -17,3 +17,12 @@ blocked_by: [B-01, B-03]
 
 - AC: the generated file regenerates byte-identically and in the layout ktlint keeps; every token reachable by name; a changed value in the JSON turns the check red; X4 has its answer in research.
 - Anchors: `reference/design-system/tokens.json`, `reference/design-system/canvas/R2-Colors.dc.html`, `reference/design-system/canvas/R2-Tokens.dc.html`
+
+## Result (2026-11-20)
+
+- `scripts/tokens.mjs` (in the gate with `--check`) writes `field-core/src/commonMain/kotlin/io/github/youndie/field/tokens/FieldTokens.kt`: both themes' roles and semantic colours, six accent pairs, shape, `Glow` (tokens.json `light`), field, medium and its six events, the seven type roles, reduced motion, the icon grid. All internal; the public surface is the theme's ([B-08](B-08-theme.md)).
+- The script holds 60 values against the engine; one known disagreement with its cause (the breath's period, 8.004 s against 8 s), which must still occur or the check fails.
+- `FieldTokensTest` (5): every colour; the colour page's 22 contrast claims within 0.05; accent fills and dividers by their rules, half to even; the engine's constants; the type roles.
+- X4 settled: the two neighbour tokens describe the engine's falloff, not a parameter; the kit follows the engine (research §1.4).
+- Mutants: `light.radius` 49 in tokens.json fails `--check` (against the engine) and the engine test; a hand edit of the generated `muted` fails `--check` (stale) and the colour test. The divider's half-to-even rounding failed the first draft of the test itself, which used float channels.
+- `./gradlew check` and `make check` green on the Mac.

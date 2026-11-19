@@ -60,14 +60,13 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (48)
+## Open (47)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
 | [B-09](docs/backlog/B-09-field-host-and-medium.md) `[ ]` | The field host: one medium, one light and one clock per screen | P0 | M | B-03, B-05, B-08 |
 | [B-10](docs/backlog/B-10-contour.md) `[ ]` | The contour: a primitive drawn as edge and fill, squashed by press, moved by the medium | P0 | M | B-04, B-06, B-09 |
 | [B-11](docs/backlog/B-11-light.md) `[ ]` | Light: sources, the breathing cloud mask, shares on ground, fills and edges | P0 | M | B-10 |
-| [B-07](docs/backlog/B-07-token-generator.md) `[ ]` | Tokens generated from tokens.json, read a second time in a test | P1 | S | B-01, B-03 |
 | [B-08](docs/backlog/B-08-theme.md) `[ ]` | FieldTheme: two themes, three accents, reduced motion, breathing, strings | P1 | S | B-02, B-07 |
 | [B-12](docs/backlog/B-12-morph-split-merge.md) `[ ]` | Morph, split and merge: size and radius tweens, and the neck between containers | P1 | M | B-10 |
 | [B-13](docs/backlog/B-13-icons.md) `[ ]` | Icons: the 21 SVGs as generated vectors, held to their files | P1 | S | B-01 |
@@ -113,7 +112,7 @@ picker's day cell is the one exception to the touch target.
 | [B-46](docs/backlog/B-46-scrollbar.md) `[ ]` | Scrollbar, desktop | P3 | XS | B-11 |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (10)
+## Closed (11)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -123,6 +122,10 @@ picker's day cell is the one exception to the touch target.
 - [B-04](docs/backlog/B-04-pixel-references-and-floor.md) `[x]` - Pixel references rendered here from the static sheets, and the parity floor
 - [B-05](docs/backlog/B-05-frame-cost.md) `[x]` - The frame's cost on the desktop JVM: the breathing light and a wave, with a control
 - [B-06](docs/backlog/B-06-static-contours-as-numbers.md) `[x]` - Static contours read as numbers: what traced them, and where the kit must match them
+
+**Tokens generated and checked; a primitive of every kind matches its references still and the engine's numbers in motion; light, morph and neck match**
+
+- [B-07](docs/backlog/B-07-token-generator.md) `[x]` - Tokens generated from tokens.json, read a second time in a test
 
 **stage-4-product**
 
