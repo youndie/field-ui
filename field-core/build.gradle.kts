@@ -119,3 +119,19 @@ tasks
 tasks.withType<AbstractTestTask>().configureEach {
     outputs.cacheIf("a cached test run replays its failures as a pass (mutant-ui B-71)") { false }
 }
+
+// B-05: the frame's cost on the desktop JVM, in a real window on top for about a minute; not part of check.
+// `./gradlew :field-core:frameBench --args="$(git rev-parse --short HEAD)" > logs/b-05/<date>-desktop.log`
+tasks.register<JavaExec>("frameBench") {
+    group = "verification"
+    description = "Measures the field's compute and draw per frame in a real window; not part of check."
+    mainClass = "io.github.youndie.field.bench.FrameBenchKt"
+    val test =
+        kotlin.targets
+            .getByName("desktop")
+            .compilations
+            .getByName("test")
+    classpath = test.output.allOutputs + test.runtimeDependencyFiles!!
+    dependsOn(test.compileAllTaskName)
+    notCompatibleWithConfigurationCache("a measurement, run by hand")
+}

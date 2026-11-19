@@ -19,6 +19,7 @@ import io.github.youndie.field.engine.FieldEngineConstants.WAVE_SPEED
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.sqrt
@@ -92,7 +93,15 @@ internal class FieldMedium(
         impulses.clear()
     }
 
-    /** The engine's `fillGrid(t)`. */
+    /** Each node's sum before it is clamped and stored, in the engine's order over impulses. */
+    private val sums = DoubleArray(gridWidth * gridHeight)
+
+    /**
+     * The engine's `fillGrid(t)`. Each impulse visits only the nodes within its reach plus a wavelength, which
+     * the engine also skips (`if (r > im.reach + im.lam) continue`); a node keeps the impulses' contributions in
+     * the engine's order, and the factors of the impulse alone are multiplied in the engine's order too, so every
+     * stored value is the engine's to the bit (B-05; held by `EngineGoldenTest`).
+     */
     fun fill(tMs: Double) {
         val n = impulses.size
         if (n == 0) {
@@ -101,44 +110,56 @@ internal class FieldMedium(
             return
         }
         waving = true
-        var i = 0
-        for (j in 0 until gridHeight) {
-            val y = j * CELL
-            for (ii in 0 until gridWidth) {
-                val x = ii * CELL
-                var m = 0.0
-                for (q in 0 until n) {
-                    val im = impulses[q]
-                    val age = (tMs - im.t0) / 1000
-                    if (age < 0) continue
-                    val dx = x - im.x
-                    val dy = y - im.y
+        val gw = gridWidth
+        sums.fill(0.0)
+        for (q in 0 until n) {
+            val im = impulses[q]
+            val age = (tMs - im.t0) / 1000
+            if (age < 0) continue
+            val att = if (age < ATTACK) age / ATTACK else 1.0
+            // `im.sign * im.amp * att * v` and `0.7 * exp(-age / damp) * cos(…) * exp(-lr²)`, evaluated left to
+            // right as the engine evaluates them: the leading products are the impulse's own.
+            val gain = im.sign * im.amp * att
+            val localGain = LOCAL_SHARE * exp(-age / WAVE_DAMP) * cos(TWO_PI * age / WAVE_PERIOD)
+            val limit = im.reach + im.lam
+            val i0 = maxOf(0, floor((im.x - limit) / CELL).toInt())
+            val i1 = minOf(gw - 1, ceil((im.x + limit) / CELL).toInt())
+            val j0 = maxOf(0, floor((im.y - limit) / CELL).toInt())
+            val j1 = minOf(gridHeight - 1, ceil((im.y + limit) / CELL).toInt())
+            for (j in j0..j1) {
+                val dy = j * CELL - im.y
+                var i = j * gw + i0
+                for (ii in i0..i1) {
+                    val dx = ii * CELL - im.x
                     val r = sqrt(dx * dx + dy * dy)
-                    if (r > im.reach + im.lam) continue
-                    val att = if (age < ATTACK) age / ATTACK else 1.0
-                    val u = (r - WAVE_R0 - im.speed * age) / im.lam
-                    val ring = cos(TWO_PI * u) * exp(-u * u * RING_ENVELOPE)
-                    val rr = r / im.reach
-                    val f = if (rr < 1) (1 - rr).pow(FALLOFF_POWER) else 0.0
-                    var v = ring * f
-                    if (im.local) {
-                        val lr = r / (im.lam * LOCAL_RADIUS)
-                        v -= LOCAL_SHARE * exp(-age / WAVE_DAMP) * cos(TWO_PI * age / WAVE_PERIOD) * exp(-lr * lr)
-                    }
-                    m += im.sign * im.amp * att * v
-                }
-                grid[i] =
-                    (
-                        if (m > 1) {
-                            1.0
-                        } else if (m < -1) {
-                            -1.0
-                        } else {
-                            m
+                    if (r <= limit) {
+                        val u = (r - WAVE_R0 - im.speed * age) / im.lam
+                        val ring = cos(TWO_PI * u) * exp(-u * u * RING_ENVELOPE)
+                        val rr = r / im.reach
+                        val f = if (rr < 1) (1 - rr).pow(FALLOFF_POWER) else 0.0
+                        var v = ring * f
+                        if (im.local) {
+                            val lr = r / (im.lam * LOCAL_RADIUS)
+                            v -= localGain * exp(-lr * lr)
                         }
-                    ).toFloat()
-                i++
+                        sums[i] += gain * v
+                    }
+                    i++
+                }
             }
+        }
+        for (i in grid.indices) {
+            val m = sums[i]
+            grid[i] =
+                (
+                    if (m > 1) {
+                        1.0
+                    } else if (m < -1) {
+                        -1.0
+                    } else {
+                        m
+                    }
+                ).toFloat()
         }
     }
 

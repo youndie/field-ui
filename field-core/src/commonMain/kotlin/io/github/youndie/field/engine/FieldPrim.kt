@@ -1,0 +1,63 @@
+package io.github.youndie.field.engine
+
+import kotlin.math.floor
+
+/** A colour as the engine holds it: three channels 0–255, mixed as doubles and rounded only when painted. */
+internal class Rgb(
+    val r: Double,
+    val g: Double,
+    val b: Double,
+) {
+    /** The engine's `mix(a, b, t)`: `this` at `t <= 0`, [to] at `t >= 1`, linear between. */
+    fun mix(
+        to: Rgb,
+        t: Double,
+    ): Rgb =
+        when {
+            t <= 0 -> this
+            t >= 1 -> to
+            else -> Rgb(r + (to.r - r) * t, g + (to.g - g) * t, b + (to.b - b) * t)
+        }
+
+    /** The engine's `css(a)` channel: `Math.round`, half toward +∞. */
+    fun rounded(): IntArray = intArrayOf(jsRound(r), jsRound(g), jsRound(b))
+
+    private fun jsRound(v: Double): Int {
+        val f = floor(v)
+        return (if (v - f >= 0.5) f + 1 else f).toInt()
+    }
+}
+
+/**
+ * One primitive of an engine scene, as `scene(t)` returns it (research §1.3): [k] is the kind — `n` a block,
+ * `o` its ground variant, `x` disabled, `g` a plain fill, `l` a line, `a` an accent shape, `h` an accent at
+ * 30 %, `v` a divider, `c` a flat colour, `arc` the refresh arc, `neck` a bridge — and the rest the engine's
+ * own optional fields under their own names.
+ */
+internal class FieldPrim(
+    val k: String,
+    val x: Double,
+    val y: Double,
+    val w: Double,
+    val h: Double,
+    val r: Double,
+    val s: Double? = null,
+    val p: Double? = null,
+    val e: Double? = null,
+    val al: Double? = null,
+    val lr: Double? = null,
+    val o: Double? = null,
+    val med: Double? = null,
+    val z: Int = 0,
+    val col: Rgb? = null,
+    val ecol: Rgb? = null,
+    val it: Double? = null,
+    val ib: Double? = null,
+    val cx: Double? = null,
+    val cy: Double? = null,
+    val rad: Double? = null,
+    val a: Double? = null,
+) {
+    /** What the light reads of it. */
+    fun light(): LightPrim = LightPrim(x, y, w, h, r, e, s ?: 0.0, p ?: 0.0, al, lr)
+}
