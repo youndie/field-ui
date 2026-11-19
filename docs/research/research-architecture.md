@@ -23,8 +23,8 @@ contract. This document records **verified facts** (what was actually read or ru
 design), **decisions taken**, and **risks**. Anything unverified is a hypothesis and names the
 backlog item that settles it.
 
-This is the entry point of the documentation. Nothing is built yet: every path into code below is a
-path into the frozen design, `reference/design-system/`.
+This is the entry point of the documentation. Paths into code below point either into the frozen
+design, `reference/design-system/`, or into `field-core/`, where an item has built what it names.
 
 ---
 
@@ -168,6 +168,26 @@ reproducible (fonts from the repository, two renders compared) is
 [B-04](../backlog/B-04-pixel-references-and-floor.md). The prototypes animate on
 `requestAnimationFrame`, so they are held by numbers from Node, not by screenshots.
 
+### 1.10 The engine port (B-03)
+
+`scripts/engine-goldens.mjs` extracts the shared script from `canvas/R5-Medium.dc.html` unchanged,
+runs it in a Node `vm` with a clock it holds and canvases that only keep image data, and writes Kotlin
+goldens into `field-core/src/commonTest/kotlin/io/github/youndie/field/engine/goldens/`. The port is
+in `field-core/src/commonMain/kotlin/io/github/youndie/field/engine/`.
+
+| Fact | Where verified |
+|---|---|
+| The engine runs headless: `setup` needs only `getContext().createImageData`, and `scene`, `light`, `fillGrid`, `pts` and `tw` read no DOM | `scripts/engine-goldens.mjs` (the stub canvas) |
+| The medium grid (30 snapshots: six events × five times; checksums over all 5 508 nodes, every 37th node, `med` at 12 points) matches **exactly** on the JVM, the iOS simulator and wasm in the browser — `Float32` storage absorbs the last-bit differences of `cos`, `exp` and `pow` | `EngineGoldenTest` on each target, 2026-11-19 |
+| Every alpha byte of the light and the wave images (four frames of the prototype's own scene, 20 678 cells each) matches exactly on all three; the light's level matches exactly | the same |
+| Contour vertices differ in the last bit of `cos`/`sin` (2.8e-14 dp on the JVM and iOS, 0 on wasm); the hash and noise by up to 7.3e-12. The tolerance is 1e-9 | the same |
+| `Uint8ClampedArray` rounds half to even and clamps; the port's `clampedByte` does the same with `kotlin.math.round` | `FieldLight.kt` |
+| Mutants in the hash multiplier, the noise's smoothstep, the ring envelope, the local share, the light falloff, the tween's smoothstep and the corner step each fail a named test. A corner step of `/ 2.9` instead of `/ 3` survives: it gives the same vertex count for every radius in the goldens (2, 7, 1, 0.5) | mutants against `EngineGoldenTest`, 2026-11-19 |
+
+**Consequence.** The engine is ported, not imitated: anything the kit draws from it can be held to
+the prototypes' own numbers. What is not ported yet is the draw (`layer`, `paint`) and the scene, which
+each component builds for itself.
+
 ---
 
 ## 2. Decisions
@@ -288,7 +308,7 @@ the frame's cost, which decides the architecture, is still measured first, on th
 | # | Risk or hypothesis | Mitigation, and the item that settles it |
 |---|---|---|
 | H1 | **The breathing light costs too much on a phone** (D10). | Measured on the JVM with a control first, on a Pixel 6a at the end (D16); outs: a coarser grid, the mask baked as a tile and only translated, a shader where the platform has one ([B-05](../backlog/B-05-frame-cost.md)). |
-| H2 | **The port drifts between targets.** `sin` in the hash, `exp`/`pow` in the medium. | Goldens on JVM, Native and wasm; a mutant in each of the hash, the noise, the ring and the light falloff must be caught ([B-03](../backlog/B-03-engine-port.md)). |
+| H2 | ~~**The port drifts between targets.**~~ Refuted by [B-03](../backlog/B-03-engine-port.md): exact on three targets but for 1e-11 in vertices and noise (§1.10). | — |
 | H3 | **The static references differ from the kit in lit regions** by X1–X3. | Measured as a floor with the light off and the light on; the owner chooses whether the kit adds the sheets' glow ([B-04](../backlog/B-04-pixel-references-and-floor.md), [B-11](../backlog/B-11-light.md)). |
 | H4 | **Provisional tokens change** (§1.1). | Each re-export is an item of its own with a token diff ([B-55](../backlog/B-55-re-vendor-the-design.md)). |
 | H5 | **Containers' neck** is a provisional formula of one prototype. | Built after the medium and the light, against the swipe prototype's numbers ([B-12](../backlog/B-12-morph-split-merge.md)). |

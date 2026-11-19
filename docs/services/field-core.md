@@ -25,7 +25,8 @@ or any Material artefact; and its engine package does not depend on Compose.
 |---|---|
 | `field-core/build.gradle.kts` | targets, dependencies, ABI validation, the test inputs, the iOS metadata exception |
 | `field-core/src/commonMain/kotlin/io/github/youndie/field/` | the library's root package |
-| `field-core/src/commonMain/kotlin/io/github/youndie/field/engine/` | the engine port, Compose-free ([B-03](../backlog/B-03-engine-port.md)) |
+| `field-core/src/commonMain/kotlin/io/github/youndie/field/engine/` | the engine port, Compose-free ([B-03](../backlog/B-03-engine-port.md)): medium, contour, light, tween, noise |
+| `field-core/src/commonTest/kotlin/io/github/youndie/field/engine/goldens/` | goldens written by `scripts/engine-goldens.mjs`, never by hand |
 | `field-core/api/` | the committed public API dump |
 | `field-core/src/commonMain/composeResources/font/` | Roboto at 300, 400, 500, 700, cut by `scripts/fonts.py` ([B-02](../backlog/B-02-fonts.md)) |
 | `field-core/src/commonMain/kotlin/io/github/youndie/field/type/FieldFonts.kt` | the family through compose resources |
