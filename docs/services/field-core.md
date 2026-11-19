@@ -27,6 +27,8 @@ or any Material artefact; and its engine package does not depend on Compose.
 | `field-core/src/commonMain/kotlin/io/github/youndie/field/` | the library's root package |
 | `field-core/src/commonMain/kotlin/io/github/youndie/field/engine/` | the engine port, Compose-free ([B-03](../backlog/B-03-engine-port.md)) |
 | `field-core/api/` | the committed public API dump |
+| `field-core/src/commonMain/composeResources/font/` | Roboto at 300, 400, 500, 700, cut by `scripts/fonts.py` ([B-02](../backlog/B-02-fonts.md)) |
+| `field-core/src/commonMain/kotlin/io/github/youndie/field/type/FieldFonts.kt` | the family through compose resources |
 | `field-core/src/desktopTest/kotlin/io/github/youndie/field/EngineBoundaryTest.kt` | holds the engine package free of Compose imports |
 | `field-core/karma.config.d/mocha-timeout.js` | the browser tests' limits |
 | `sample/` | the sample kit: `./gradlew :sample:run`, `:sample:wasmJsBrowserDistribution` |

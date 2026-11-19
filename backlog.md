@@ -60,11 +60,10 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (53)
+## Open (52)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-02](docs/backlog/B-02-fonts.md) `[ ]` | Fonts: Roboto as static OFL instances, coverage and metrics pinned | P0 | S | B-01 |
 | [B-03](docs/backlog/B-03-engine-port.md) `[ ]` | Engine: a 1:1 common-code port of the event engine, held to Node goldens on every target | P0 | L | B-01 |
 | [B-04](docs/backlog/B-04-pixel-references-and-floor.md) `[ ]` | Pixel references rendered here from the static sheets, and the parity floor | P0 | M | B-01, B-02 |
 | [B-05](docs/backlog/B-05-frame-cost.md) `[ ]` | The frame's cost on the desktop JVM: the breathing light and a wave, with a control | P0 | M | B-03 |
@@ -118,11 +117,12 @@ picker's day cell is the one exception to the touch target.
 | [B-46](docs/backlog/B-46-scrollbar.md) `[ ]` | Scrollbar, desktop | P3 | XS | B-11 |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (5)
+## Closed (6)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
 - [B-01](docs/backlog/B-01-repository-skeleton.md) `[x]` - Skeleton: field-core on desktop, Android, iOS and wasm, the sample kit, both gates
+- [B-02](docs/backlog/B-02-fonts.md) `[x]` - Fonts: Roboto as static OFL instances, coverage and metrics pinned
 
 **stage-4-product**
 

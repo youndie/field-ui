@@ -125,10 +125,18 @@ lightness follows the ground (about 0.76 dark, 0.53 light).
 
 One family: Roboto, variable (`typography.family`), at weights 300, 400, 500 and 700 across seven
 roles (`type.display` 36/44·300 … `type.section` 12/16·700 caps, tracking 0.08). The pages draw
-Russian. Roboto's Cyrillic coverage, its licence at the google/fonts address and the metrics of the
-static instances are read from the files in [B-02](../backlog/B-02-fonts.md), not from memory. A
-variable face's `wght` axis needs Android API 26, under the portfolio's `minSdk 24`, so the kit
-ships static instances (D9).
+Russian. A variable face's `wght` axis needs Android API 26, under the portfolio's `minSdk 24`, so the
+kit ships static instances (D9). Read from the files in [B-02](../backlog/B-02-fonts.md):
+
+| Fact | Where verified |
+|---|---|
+| google/fonts holds Roboto in its OFL directory as `Roboto[wdth,wght].ttf` (wght 100–900, default 400; wdth 75–100, default 100) under the OFL 1.1 with **no Reserved Font Name**, so cut instances keep the name | `google/fonts@2fe1e8c6b137fb13041a7cfca6fdcd8a910ea4dc!/ofl/roboto/OFL.txt`, `scripts/fonts.py --report` |
+| The four instances carry 927 code points each: the whole Russian and Latin alphabets and every character of the 33 artboards but «→», which only the `r5` prototypes' event log draws | `field-core/src/desktopTest/kotlin/io/github/youndie/field/type/FieldFontCoverageTest.kt` |
+| 2048 units per em; cap height 1456 (0.711 em), x-height 1082 (0.528 em), hhea ascent 1900 and descent 500 (a natural line of 1.172 em), the same in every weight | `field-core/src/desktopTest/kotlin/io/github/youndie/field/type/FieldFontMetricsTest.kt` |
+| Advances move with weight and not in one direction: «Н» is 708.0 / 713.4 / 709.5 / 706.1 thousandths at 300 / 400 / 500 / 700, «n» 549.8 / 552.2 / 556.6 / 560.5 | the same test |
+
+**Consequence.** No companion face is needed. A layout set in one weight is not a layout set in
+another, so a fixture uses the weight its type role names, never a neighbour.
 
 ### 1.7 Icons
 
