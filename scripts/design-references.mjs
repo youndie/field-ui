@@ -199,6 +199,9 @@ export const REFERENCES = [
   ...[['Empty', 232, 568], ['Hover', 576, 568], ['Focus', 920, 568], ['Query', 232, 672], ['Disabled', 576, 672]].flatMap(([st, x, y]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldSearch_${st}_${theme}`, page: 'R4-TextInputs.dc.html', theme, crop: { x: x - 8, y: y - 4, w: 324, h: 64 }, unlit: true }))),
   ...Object.keys(THEMES).map((theme) => ({ stem: `FieldSearch_Open_${theme}`, page: 'R4-TextInputs.dc.html', theme, crop: { x: 224, y: 772, w: 324, h: 160 }, unlit: true })),
+  // B-29: the side sheet on R4-Containment — modal, over a window under its scrim, and standard, beside the content.
+  ...[['Modal', 232, 504], ['Standard', 740, 508]].flatMap(([st, x, w]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldSideSheet_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: 1980, w: w + 8, h: 244 }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 

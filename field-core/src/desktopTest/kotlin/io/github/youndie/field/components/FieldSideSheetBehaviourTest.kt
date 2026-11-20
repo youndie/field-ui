@@ -1,0 +1,161 @@
+package io.github.youndie.field.components
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import io.github.youndie.field.theme.FieldTheme
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** B-29: the side sheets' geometry, the close button, and the modal one's scrim, Escape, focus and slide. */
+@OptIn(ExperimentalTestApi::class)
+class FieldSideSheetBehaviourTest {
+    @Test
+    fun `the standard sheet is 256 wide and as tall as it is given, its rows from 60 down, 4 apart`() =
+        runComposeUiTest {
+            var closed = 0
+            setContent {
+                FieldTheme {
+                    Row(Modifier.size(800.dp, 400.dp)) {
+                        Box(Modifier.size(300.dp, 400.dp))
+                        FieldSideSheet("Filters", Modifier.testTag("sheet"), onClose = { closed++ }) {
+                            FieldButton("A", {}, Modifier.testTag("a"))
+                            FieldButton("B", {}, Modifier.testTag("b"))
+                        }
+                    }
+                }
+            }
+            val d = density.density
+            val sheet = onNodeWithTag("sheet").fetchSemanticsNode().boundsInWindow
+            assertEquals(256 * d, sheet.width, 0.5f)
+            assertEquals(400 * d, sheet.height, 0.5f)
+            val a = onNodeWithTag("a").fetchSemanticsNode().boundsInWindow
+            val b = onNodeWithTag("b").fetchSemanticsNode().boundsInWindow
+            assertEquals(sheet.top + 60 * d, a.top, 0.5f, "the rows from 60 down")
+            assertEquals(a.bottom + 4 * d, b.top, 0.5f, "4 dp apart")
+            val close = onNodeWithContentDescription("Close").fetchSemanticsNode().boundsInWindow
+            assertEquals(48 * d, close.width, 0.5f, "a 48 dp target")
+            assertEquals(sheet.right - 26 * d, close.center.x, 0.5f, "its shape ending 4 dp before the end")
+            assertEquals(sheet.top + 28 * d, close.center.y, 0.5f, "in the header 4 dp down")
+            onNodeWithContentDescription("Close").performClick()
+            assertEquals(1, closed)
+        }
+
+    @Test
+    fun `without onClose there is no close button`() =
+        runComposeUiTest {
+            setContent {
+                FieldTheme { FieldSideSheet("Filters", Modifier.fillMaxHeight()) {} }
+            }
+            onNodeWithText("Filters").assertExists()
+            onNodeWithContentDescription("Close").assertDoesNotExist()
+        }
+
+    @Test
+    fun `the modal sheet stands at the end, slides in, and goes by the scrim, Escape and the close button`() =
+        runComposeUiTest {
+            var open by mutableStateOf(false)
+            var dismissed = 0
+            setContent {
+                FieldTheme {
+                    Box(Modifier.size(800.dp, 400.dp).testTag("screen")) {
+                        FieldModalSideSheet(open, { dismissed++ }, "Filters", Modifier.testTag("sheet")) {
+                            FieldButton("Apply", {}, Modifier.testTag("apply"))
+                        }
+                    }
+                }
+            }
+            val d = density.density
+            mainClock.autoAdvance = false
+            open = true
+            // The slide is `field.morph`, 280 ms: half way, the sheet stands part off the screen's end.
+            mainClock.advanceTimeBy(140)
+            val half = onNodeWithTag("sheet").fetchSemanticsNode().boundsInWindow
+            assertEquals(
+                true,
+                half.left > (800 - 256) * d + 20 * d && half.left < 800 * d - 20 * d,
+                "$half half way in",
+            )
+            mainClock.advanceTimeBy(300)
+            mainClock.autoAdvance = true
+            waitForIdle()
+            val sheet = onNodeWithTag("sheet").fetchSemanticsNode().boundsInWindow
+            assertEquals(800 * d, sheet.right, 0.5f, "at the screen's end")
+            assertEquals(256 * d, sheet.width, 0.5f)
+            assertEquals(400 * d, sheet.height, 0.5f, "as tall as the screen")
+            onNodeWithText("Apply").performClick()
+            onNodeWithTag("sheet").performTouchInput { click(Offset(100f, 300f)) }
+            assertEquals(0, dismissed, "a tap on the sheet is the sheet's")
+            onNodeWithTag("screen").performTouchInput { click(Offset(20f, 20f)) }
+            assertEquals(1, dismissed, "a tap on the scrim")
+            onRoot().performKeyInput { pressKey(Key.Escape) }
+            assertEquals(2, dismissed, "Escape")
+            onNodeWithContentDescription("Close").performClick()
+            assertEquals(3, dismissed, "the close button")
+            assertEquals(
+                1,
+                onAllNodes(
+                    SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Filters"),
+                ).fetchSemanticsNodes().size,
+            )
+        }
+
+    @Test
+    fun `the focus moves in, stays in, and goes back to the opener`() =
+        runComposeUiTest {
+            var open by mutableStateOf(false)
+            setContent {
+                FieldTheme {
+                    val opener = remember { FocusRequester() }
+                    Box(Modifier.size(800.dp, 400.dp)) {
+                        FieldButton("Open", { open = true }, Modifier.focusRequester(opener).testTag("opener"))
+                        FieldModalSideSheet(open, { open = false }, "Filters", returnFocus = opener) {
+                            FieldButton("Apply", {}, Modifier.testTag("apply"))
+                        }
+                    }
+                }
+            }
+            onNodeWithTag("opener").performClick()
+            waitForIdle()
+            onNodeWithTag("opener").performKeyInput { pressKey(Key.Tab) }
+            onNodeWithContentDescription("Close").assertIsFocused()
+            onRoot().performKeyInput { pressKey(Key.Tab) }
+            onNodeWithTag("apply").assertIsFocused()
+            repeat(3) {
+                onRoot().performKeyInput { pressKey(Key.Tab) }
+                onNodeWithTag("opener").assertIsNotFocused()
+            }
+            onRoot().performKeyInput { pressKey(Key.Escape) }
+            mainClock.advanceTimeBy(400)
+            waitForIdle()
+            onNodeWithText("Apply").assertDoesNotExist()
+            onNodeWithTag("opener").assertIsFocused()
+        }
+}

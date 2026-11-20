@@ -60,7 +60,7 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (14)
+## Open (13)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -71,7 +71,6 @@ picker's day cell is the one exception to the touch target.
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
 | [B-55](docs/backlog/B-55-re-vendor-the-design.md) `[ ]` | A later export of the design: a branch, a diff, every changed reference looked at | P2 | S | - |
-| [B-29](docs/backlog/B-29-side-sheet.md) `[ ]` | Side sheet, desktop | P3 | S | B-28 |
 | [B-31](docs/backlog/B-31-tooltip.md) `[ ]` | Tooltip, plain and rich, desktop | P3 | S | B-10 |
 | [B-34](docs/backlog/B-34-bottom-app-bar-and-toolbar.md) `[ ]` | Bottom app bar and the floating toolbar | P3 | S | B-15, B-19 |
 | [B-42](docs/backlog/B-42-date-picker.md) `[ ]` | Date picker | P3 | M | B-15, B-52 |
@@ -79,7 +78,7 @@ picker's day cell is the one exception to the touch target.
 | [B-46](docs/backlog/B-46-scrollbar.md) `[ ]` | Scrollbar, desktop | P3 | XS | B-11 |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (44)
+## Closed (45)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -117,6 +116,7 @@ picker's day cell is the one exception to the touch target.
 - [B-26](docs/backlog/B-26-list-item-swipe.md) `[x]` - List item in a panel, with swipe to reveal and delete
 - [B-27](docs/backlog/B-27-carousel.md) `[x]` - Carousel
 - [B-28](docs/backlog/B-28-bottom-sheet.md) `[x]` - Bottom sheet
+- [B-29](docs/backlog/B-29-side-sheet.md) `[x]` - Side sheet, desktop
 - [B-30](docs/backlog/B-30-dialog.md) `[x]` - Dialog
 - [B-32](docs/backlog/B-32-divider-and-section-header.md) `[x]` - Divider and section header
 - [B-33](docs/backlog/B-33-top-app-bar.md) `[x]` - Top app bar, regular and large
