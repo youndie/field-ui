@@ -92,7 +92,7 @@ public fun FieldSlider(
 ) {
     val span = valueRange.endInclusive - valueRange.start
     SliderImpl(
-        listOf(((value - valueRange.start) / span).coerceIn(0f, 1f)),
+        listOf(((value - valueRange.start) / span).fraction()),
         { _, f -> onValueChange(valueRange.start + f * span) },
         modifier,
         enabled,
@@ -118,8 +118,8 @@ public fun FieldRangeSlider(
     onValueChangeFinished: (() -> Unit)? = null,
 ) {
     val span = valueRange.endInclusive - valueRange.start
-    val a = ((value.start - valueRange.start) / span).coerceIn(0f, 1f)
-    val b = ((value.endInclusive - valueRange.start) / span).coerceIn(a, 1f)
+    val a = ((value.start - valueRange.start) / span).fraction()
+    val b = ((value.endInclusive - valueRange.start) / span).fraction().coerceAtLeast(a)
     SliderImpl(
         listOf(a, b),
         { i, f ->

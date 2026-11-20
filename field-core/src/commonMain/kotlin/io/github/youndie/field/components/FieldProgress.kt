@@ -115,7 +115,7 @@ public fun FieldLinearProgress(
                 if (progress !=
                     null
                 ) {
-                    progressBarRangeInfo = ProgressBarRangeInfo(progress.coerceIn(0f, 1f), 0f..1f)
+                    progressBarRangeInfo = ProgressBarRangeInfo(progress.fraction(), 0f..1f)
                 }
             },
     ) {
@@ -129,7 +129,7 @@ public fun FieldLinearProgress(
         )
         val (from, width) =
             if (progress != null) {
-                0.dp to lw * progress.coerceIn(0f, 1f)
+                0.dp to lw * progress.fraction()
             } else {
                 // From before the track's start to past its end, so the segment enters and leaves whole.
                 val seg = lw * SEGMENT
@@ -173,7 +173,7 @@ public fun FieldCircularProgress(
         pulsePhase(progress == null) {
             coordinates?.let { c -> host?.positionOf(c, Offset(c.size.width / 2f, c.size.height / 2f)) }
         }
-    val sweep = (progress ?: (1f / 3)).coerceIn(0f, 1f)
+    val sweep = (progress ?: (1f / 3)).fraction()
     val start = if (progress == null) (phase ?: 0f) * 360f else 0f
     Box(
         modifier
@@ -244,3 +244,9 @@ internal fun LoadingDot(
         Box(Modifier.size(dot.dp).fieldShape(FieldShapeKind.Accent, radius = (dot / 2).dp, emission = 0.6f))
     }
 }
+
+/**
+ * A value an app computed, as a share of 0…1: clamped, and a NaN read as the range's start (B-60), which no
+ * animation and no reader's range info would take.
+ */
+internal fun Float.fraction(): Float = if (isNaN()) 0f else coerceIn(0f, 1f)
