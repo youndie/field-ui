@@ -27,6 +27,7 @@ The owner takes part only at the end (research D16). Every choice the loop made 
 - The text field ([B-44](B-44-text-field.md)): focus turns the line to the accent over 160 ms; the label keeps the page's tracking of 0.06 em rather than `type.section`'s 0.08; Compose's caret is the line's height at the glyph's end, not the page's 22 dp two past it.
 - The extended FAB and the FAB menu ([B-20](B-20-extended-fab-and-fab-menu.md)): the capsule as wide as its label (the page's 92 dp label box gives 156 for «Создать», the kit 118); collapsing over `field.morph` with the label fading over the first half; the actions fading in, as wide as the widest, closing on an action or Escape, with no scrim.
 - The badge ([B-21](B-21-badge.md)): as wide as its measured number («12» 26 here, 28 on the page, which gives about 8 dp a figure).
+- The snackbar ([B-23](B-23-snackbar.md)): it leaves the way it came; how long it stays is the app's; under reduced motion no swell.
 
 - AC: the owner's remarks each have an item, fixed and merged; every queued decision above has the owner's answer.
 - Anchors: `docs/research/research-architecture.md`

@@ -1,0 +1,125 @@
+package io.github.youndie.field.components
+
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import io.github.youndie.field.engine.FieldPrim
+import io.github.youndie.field.host.FieldHost
+import io.github.youndie.field.host.FieldHostState
+import io.github.youndie.field.host.LocalFieldHost
+import io.github.youndie.field.theme.FieldTheme
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** B-23: the snackbar comes up over field.merge with one swell; its action acts and presses it by half. */
+@OptIn(ExperimentalTestApi::class)
+class FieldSnackbarBehaviourTest {
+    /** The snackbar's block: the widest shape 48 tall (the action's own is invisible, inside it). */
+    private fun bar(host: FieldHostState): FieldPrim? =
+        host.registered.filter { it.h == 48.0 && it.al != 0.0 }.maxByOrNull { it.w }
+
+    private class Run(
+        val mid: Double,
+        val up: FieldPrim,
+        val swells: Int,
+        val gone: FieldPrim?,
+    )
+
+    private fun run(
+        width: Int,
+        reduced: Boolean,
+    ): Run {
+        var out: Run? = null
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var message by mutableStateOf<String?>(null)
+            setContent {
+                FieldTheme(reducedMotion = reduced) {
+                    FieldHost(Modifier.size(width.dp, 600.dp)) {
+                        state = LocalFieldHost.current
+                        FieldSnackbarHost(message)
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val host = assertNotNull(state)
+            message = "Device forgotten"
+            mainClock.advanceTimeBy(116)
+            val mid = bar(host)?.y ?: Double.NaN
+            val swells = host.medium.live.count { it.amp == 0.9 && it.lam == 80.0 }
+            mainClock.advanceTimeBy(300)
+            val up = assertNotNull(bar(host))
+            message = null
+            mainClock.advanceTimeBy(400)
+            out = Run(mid, up, swells, bar(host))
+        }
+        return assertNotNull(out)
+    }
+
+    @Test
+    fun `it comes up over field merge with one swell and goes, 16 from the edge, the width less 32`() {
+        val r = run(390, reduced = false)
+        assertEquals(600.0 - 16 - 48, r.up.y, 0.5)
+        assertEquals(16.0, r.up.x, 0.5)
+        assertEquals(358.0, r.up.w, 0.5)
+        assertTrue(r.mid in r.up.y + 2..r.up.y + 70, "mid-way at 100 ms: ${r.mid}")
+        assertEquals(1, r.swells)
+        assertNull(r.gone, "gone")
+    }
+
+    @Test
+    fun `on a desktop it is at most 480, centred, and under reduced motion it is there at once with no swell`() {
+        // The test's window is 1024 wide.
+        val d = run(1000, reduced = false)
+        assertEquals(480.0, d.up.w, 0.5)
+        assertEquals((1000.0 - 480) / 2, d.up.x, 0.5)
+        val r = run(390, reduced = true)
+        assertEquals(600.0 - 16 - 48, r.mid, 0.5)
+        assertEquals(0, r.swells)
+    }
+
+    @Test
+    fun `the action acts, its press presses the snackbar by half, and the message is a polite live region`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var undone = 0
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 200.dp)) {
+                        state = LocalFieldHost.current
+                        FieldSnackbar("Device forgotten", actionLabel = "Undo", onAction = { undone++ })
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            onNodeWithText(
+                "Device forgotten",
+            ).assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+            onNodeWithText("Undo").performTouchInput { down(center) }
+            mainClock.advanceTimeBy(150)
+            assertEquals(0.5, bar(assertNotNull(state))?.p ?: 0.0, 1e-6)
+            onNodeWithText("Undo").performTouchInput { up() }
+            mainClock.advanceTimeBy(150)
+            assertEquals(1, undone)
+            onNodeWithText("Undo").performClick()
+            mainClock.advanceTimeBy(150)
+            assertEquals(2, undone)
+        }
+}

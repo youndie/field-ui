@@ -3434,6 +3434,46 @@
       "h": 46
     },
     {
+      "stem": "FieldSnackbar_Message_Dark",
+      "page": "R4-Communication.dc.html",
+      "theme": "Dark",
+      "sha": "e4615b2ebb20afa8a47fc558d1e911cce2e9dc9b491fd16c4da80d307044ffb0",
+      "x": 224,
+      "y": 864,
+      "w": 496,
+      "h": 60
+    },
+    {
+      "stem": "FieldSnackbar_Message_Light",
+      "page": "R4-Communication.dc.html",
+      "theme": "Light",
+      "sha": "5e3e6b269c9e020794a8e34aab9340b63b6be13fd28a22538ba52a38ff350b7b",
+      "x": 224,
+      "y": 864,
+      "w": 496,
+      "h": 60
+    },
+    {
+      "stem": "FieldSnackbar_Action_Dark",
+      "page": "R4-Communication.dc.html",
+      "theme": "Dark",
+      "sha": "678b6ad0c536941e754b596a7447f611665bb258e7bce5ae603f5c9d4ef5c195",
+      "x": 740,
+      "y": 864,
+      "w": 496,
+      "h": 60
+    },
+    {
+      "stem": "FieldSnackbar_Action_Light",
+      "page": "R4-Communication.dc.html",
+      "theme": "Light",
+      "sha": "8a49b2f3d71d018529f2e2ae6914e5eed042c1acf07cd85a0b05ae5a7637b110",
+      "x": 740,
+      "y": 864,
+      "w": 496,
+      "h": 60
+    },
+    {
       "stem": "Prim_Block_Dark",
       "page": "R2-Principles.dc.html",
       "theme": "Dark",

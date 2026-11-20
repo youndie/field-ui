@@ -153,6 +153,9 @@ export const REFERENCES = [
   // B-21: the badge on R4-Communication — a number (28 × 20 for «12»), a dot (10), and «3» on the bell.
   ...[['Number', 224, 166, 44, 36], ['Dot', 397, 171, 26, 26], ['OnIcon', 568, 158, 52, 46]].flatMap(([st, x, y, w, h]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldBadge_${st}_${theme}`, page: 'R4-Communication.dc.html', theme, crop: { x, y, w, h }, unlit: true }))),
+  // B-23: the snackbar on R4-Communication (480 × 48) — a message, and a message with an action.
+  ...[['Message', 232], ['Action', 748]].flatMap(([st, x]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldSnackbar_${st}_${theme}`, page: 'R4-Communication.dc.html', theme, crop: { x: x - 8, y: 864, w: 496, h: 60 }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 

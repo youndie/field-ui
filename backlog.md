@@ -60,7 +60,7 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (25)
+## Open (24)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -70,7 +70,6 @@ picker's day cell is the one exception to the touch target.
 | [B-57](docs/backlog/B-57-device-pass.md) `[ ]` | Device pass: Android, iOS and a phone's browser — frame cost, insets, real widths, gestures | P1 | M | B-53 |
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
 | [B-18](docs/backlog/B-18-split-button.md) `[ ]` | Split button: action and arrow, menu under it | P2 | S | B-15, B-41 |
-| [B-23](docs/backlog/B-23-snackbar.md) `[ ]` | Snackbar | P2 | S | B-12, B-15 |
 | [B-24](docs/backlog/B-24-pull-to-refresh.md) `[ ]` | Pull to refresh, by touch and by mouse | P2 | S | B-22, B-52 |
 | [B-27](docs/backlog/B-27-carousel.md) `[ ]` | Carousel | P2 | S | B-25 |
 | [B-28](docs/backlog/B-28-bottom-sheet.md) `[ ]` | Bottom sheet | P2 | S | B-12, B-25 |
@@ -90,7 +89,7 @@ picker's day cell is the one exception to the touch target.
 | [B-46](docs/backlog/B-46-scrollbar.md) `[ ]` | Scrollbar, desktop | P3 | XS | B-11 |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (33)
+## Closed (34)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -121,6 +120,7 @@ picker's day cell is the one exception to the touch target.
 - [B-20](docs/backlog/B-20-extended-fab-and-fab-menu.md) `[x]` - Extended FAB and the FAB menu
 - [B-21](docs/backlog/B-21-badge.md) `[x]` - Badge: number and dot
 - [B-22](docs/backlog/B-22-progress-and-loading.md) `[x]` - Progress indicators and the loading indicator
+- [B-23](docs/backlog/B-23-snackbar.md) `[x]` - Snackbar
 - [B-25](docs/backlog/B-25-card-and-panel.md) `[x]` - Card and list panel: one panel when adjacent, the neck when torn apart
 - [B-26](docs/backlog/B-26-list-item-swipe.md) `[x]` - List item in a panel, with swipe to reveal and delete
 - [B-33](docs/backlog/B-33-top-app-bar.md) `[x]` - Top app bar, regular and large
