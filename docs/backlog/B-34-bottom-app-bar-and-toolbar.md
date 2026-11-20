@@ -1,7 +1,7 @@
 ---
 id: B-34
 title: "Bottom app bar and the floating toolbar"
-status: open
+status: wip
 priority: P3
 size: S
 stage: stage-2-components
