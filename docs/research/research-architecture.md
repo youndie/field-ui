@@ -390,6 +390,17 @@ the `PressInteraction`), and the ring would follow every click. Rejected: a hove
 *Refined by [B-15](../backlog/B-15-button.md):* the shapeless controls — a text button, an icon button — are
 drawn hovered with the surface under them on the page, so they show it; every control with a shape keeps it.
 
+### D19. A label is centred where Chrome centres it
+
+From B-17. Chrome lays text out at fractional positions (a LayoutUnit is 1/64 px) and Compose places a child
+at a whole pixel, so a label centred by a row stood up to half a pixel off and every glyph's anti-aliasing
+differed: 55–70 px of a 132 × 44 button, 370 px of a group of three. `FieldLabel`
+(`field-core/src/commonMain/kotlin/io/github/youndie/field/type/FieldLabel.kt`) places the line at the whole
+pixel below the exact centre and draws it the remainder further; a component gives its label exactly the width
+to centre in. With it the button is 0 px against the page in every enabled state. The same holds for things
+the design puts at half a pixel: the segmented control's dividers stand at `x + sw + 0.5` and are drawn there,
+not placed. Rejected: reading the label's offset as part of the floor.
+
 ### D11. Documentation, code and commits in English
 
 The vendored design is in Russian and stays so; demo strings in fixtures are copied from it verbatim.
