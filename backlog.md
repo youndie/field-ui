@@ -60,7 +60,7 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (19)
+## Open (18)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -70,7 +70,6 @@ picker's day cell is the one exception to the touch target.
 | [B-57](docs/backlog/B-57-device-pass.md) `[ ]` | Device pass: Android, iOS and a phone's browser — frame cost, insets, real widths, gestures | P1 | M | B-53 |
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
 | [B-18](docs/backlog/B-18-split-button.md) `[ ]` | Split button: action and arrow, menu under it | P2 | S | B-15, B-41 |
-| [B-36](docs/backlog/B-36-navigation-drawer.md) `[~]` | Navigation drawer, standard and modal | P2 | S | B-35 |
 | [B-38](docs/backlog/B-38-chip.md) `[ ]` | Chips: assist, filter, input, suggestion | P2 | S | B-11, B-13 |
 | [B-41](docs/backlog/B-41-menu-and-combo.md) `[ ]` | Menu and the combo field | P2 | S | B-10, B-44 |
 | [B-45](docs/backlog/B-45-search.md) `[ ]` | Search bar with suggestions | P2 | S | B-44, B-12 |
@@ -84,7 +83,7 @@ picker's day cell is the one exception to the touch target.
 | [B-46](docs/backlog/B-46-scrollbar.md) `[ ]` | Scrollbar, desktop | P3 | XS | B-11 |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (39)
+## Closed (40)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -125,6 +124,7 @@ picker's day cell is the one exception to the touch target.
 - [B-32](docs/backlog/B-32-divider-and-section-header.md) `[x]` - Divider and section header
 - [B-33](docs/backlog/B-33-top-app-bar.md) `[x]` - Top app bar, regular and large
 - [B-35](docs/backlog/B-35-navigation-bar-and-rail.md) `[x]` - Navigation bar and navigation rail
+- [B-36](docs/backlog/B-36-navigation-drawer.md) `[x]` - Navigation drawer, standard and modal
 - [B-37](docs/backlog/B-37-checkbox-and-radio.md) `[x]` - Checkbox (three states) and radio button
 - [B-39](docs/backlog/B-39-switch.md) `[x]` - Switch
 - [B-40](docs/backlog/B-40-slider.md) `[x]` - Slider, by touch, mouse and keyboard
