@@ -70,7 +70,7 @@ picker's day cell is the one exception to the touch target.
 | [B-57](docs/backlog/B-57-device-pass.md) `[ ]` | Device pass: Android, iOS and a phone's browser — frame cost, insets, real widths, gestures | P1 | M | B-53 |
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
 | [B-18](docs/backlog/B-18-split-button.md) `[ ]` | Split button: action and arrow, menu under it | P2 | S | B-15, B-41 |
-| [B-23](docs/backlog/B-23-snackbar.md) `[ ]` | Snackbar | P2 | S | B-12, B-15 |
+| [B-23](docs/backlog/B-23-snackbar.md) `[~]` | Snackbar | P2 | S | B-12, B-15 |
 | [B-24](docs/backlog/B-24-pull-to-refresh.md) `[ ]` | Pull to refresh, by touch and by mouse | P2 | S | B-22, B-52 |
 | [B-27](docs/backlog/B-27-carousel.md) `[ ]` | Carousel | P2 | S | B-25 |
 | [B-28](docs/backlog/B-28-bottom-sheet.md) `[ ]` | Bottom sheet | P2 | S | B-12, B-25 |
