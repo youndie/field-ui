@@ -10,6 +10,12 @@ public final class io/github/youndie/field/components/ComposableSingletons$Field
 	public final fun getLambda$1800747405$io_github_youndie_field_core ()Lkotlin/jvm/functions/Function2;
 }
 
+public final class io/github/youndie/field/components/ComposableSingletons$FieldSearchKt {
+	public static final field INSTANCE Lio/github/youndie/field/components/ComposableSingletons$FieldSearchKt;
+	public fun <init> ()V
+	public final fun getLambda$-117088700$io_github_youndie_field_core ()Lkotlin/jvm/functions/Function2;
+}
+
 public final class io/github/youndie/field/components/ComposableSingletons$FieldSplitButtonKt {
 	public static final field INSTANCE Lio/github/youndie/field/components/ComposableSingletons$FieldSplitButtonKt;
 	public fun <init> ()V
@@ -135,6 +141,10 @@ public final class io/github/youndie/field/components/FieldProgressKt {
 
 public final class io/github/youndie/field/components/FieldPullToRefreshKt {
 	public static final fun FieldPullToRefresh (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class io/github/youndie/field/components/FieldSearchKt {
+	public static final fun FieldSearchBar (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ZLandroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class io/github/youndie/field/components/FieldSegmentedKt {
