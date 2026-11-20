@@ -250,6 +250,23 @@ the item named — a translated mask tile, a coarser grid, a slower timer — ar
 change the look, and neither threshold needs them. The margins are thin (0.45 against 0.5, 1.9 against
 2), so the device pass measures again ([B-57](../backlog/B-57-device-pass.md)).
 
+### 1.12a The frame's cost in the browser and on the JVM again (B-62)
+
+The wasm sample in headless Chrome at 390 × 844 (DPR 3, touch), frame work read as the sum of the
+`requestAnimationFrame` callbacks of a frame, a 1 ms busy-wait inside the same callback as the control; CPU ×2 as the
+phone proxy (mutant-ui B-119). Logs: `logs/b-62/`.
+
+| Fact | Where verified |
+|---|---|
+| The control raises the p50 by 0.7–2.2 ms for 1 ms, most near 1.0: the recorder sees a known cost | every `+ctl1` line |
+| As built at B-61, a tap's frame cost 17.4 ms p50, 19.1 p95 at CPU ×2 — over a 60 Hz frame, every other frame dropped at p95 | `2026-11-20-wasm-before.log` |
+| Of the medium's tick under taps, 1 069 of 2 294 ms was `rgbaImage`: Skiko's `installPixels` moves a `ByteArray` into its own linear memory one byte per call across the JavaScript boundary (`skia_memSetByte`). `pow` from `kotlin.math`, software `fdlibm` on wasm, took another ~0.45 s (the medium's falloff `^1.2`) | a CPU profile of the development build |
+| Copying the bytes into this module's linear memory and then into the bitmap's pixels in Skiko's memory in one block (`skiko.mjs` exports its `loadedWasm`): a tap 12.7 ms p50, 14.6 p95 at CPU ×2, no frame dropped; breathing on Navigation 7.4 → 4.9 ms. Byte-exact (`RgbaImageTest`); two page loads of one build differ by up to one level in ~10 000 px, and the two builds by no more | `2026-11-20-wasm-after.log`, `RgbaImageTest` |
+| On the JVM the B-05 bench at B-05's commit and at this branch, interleaved on a loaded Mac (load 7–9): this branch is no slower (a tap's work p95 2.24 / 2.41 against 2.62 / 2.53; breathing as a layer 0.46 / 0.43 against 0.57 / 0.49). B-05's own code reads 2.5 ms today where it read 1.90 then: the thresholds cannot be judged again on this machine while it is loaded | `2026-11-20-jvm-interleaved.log` |
+
+**Consequence 6a.** `pow` is kept: the engine is ported 1:1 (D3) and its goldens are exact on wasm through `fdlibm`;
+JavaScript's `Math.pow` differs in the last place. The phone measures the rest (B-57).
+
 ### 1.13 The static contours as numbers (B-06)
 
 `scripts/static-contours.mjs` fits every traced polyline of the 16 static artboards to a rounded

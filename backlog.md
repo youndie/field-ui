@@ -60,18 +60,17 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (6)
+## Open (5)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
 | [B-57](docs/backlog/B-57-device-pass.md) `[ ]` | Device pass: Android, iOS and a phone's browser — frame cost, insets, real widths, gestures | P1 | M | B-53 |
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
-| [B-62](docs/backlog/B-62-mac-pass-jvm-and-wasm.md) `[~]` | The Mac pass: the desktop JVM and the wasm sample at a phone's width — frame cost, layout, touch | P1 | M | B-53 |
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
 | [B-55](docs/backlog/B-55-re-vendor-the-design.md) `[ ]` | A later export of the design: a branch, a diff, every changed reference looked at | P2 | S | - |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (56)
+## Closed (57)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -139,6 +138,7 @@ picker's day cell is the one exception to the touch target.
 - [B-59](docs/backlog/B-59-unbounded-width.md) `[x]` - Chips and the split button throw under an unbounded width
 - [B-60](docs/backlog/B-60-nan-values.md) `[x]` - Progress and sliders throw on NaN
 - [B-61](docs/backlog/B-61-carousel-by-mouse.md) `[x]` - The carousel does not move under a mouse drag
+- [B-62](docs/backlog/B-62-mac-pass-jvm-and-wasm.md) `[x]` - The Mac pass: the desktop JVM and the wasm sample at a phone's width — frame cost, layout, touch
 
 **stage-4-product**
 
