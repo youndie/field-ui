@@ -380,6 +380,14 @@ records no body (`FieldLightTest`). The prototype's scene built from components 
 `paintField` over the same host state are 30 px apart, all at the rounded ends of radius-1 lines and bars,
 where the kit draws the sheets' arc and the engine its polyline even at rest.
 
+### D18. Hover changes nothing but the pointer; the focus ring is the keyboard's
+
+From B-14, by D14. The component pages draw every hover state as the resting shape with a pointer drawn over
+it (`canvas/R4-Actions.dc.html`, «Наведение»), so on a desktop the kit shows the hand cursor and changes nothing
+else. The focus ring is drawn as the pages draw it — a 2 dp stroke 3 dp outside the contour, its corner the
+radius plus 4 — for keyboard focus only: a click focuses a Compose clickable as well (a `FocusInteraction` before
+the `PressInteraction`), and the ring would follow every click. Rejected: a hover tint the design does not draw.
+
 ### D11. Documentation, code and commits in English
 
 The vendored design is in Russian and stays so; demo strings in fixtures are copied from it verbatim.
