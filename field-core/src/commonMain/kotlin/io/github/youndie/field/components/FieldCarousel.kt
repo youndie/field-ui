@@ -4,6 +4,8 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableDefaults
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -33,6 +35,9 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -47,6 +52,7 @@ import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.tokens.FieldTokens
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
@@ -164,7 +170,34 @@ public fun FieldCarousel(
             .fillMaxWidth()
             .height(HEIGHT.dp)
             .clipKeepingRing()
-            .scrollable(
+            // A mouse drag moves the row as a finger does — `scrollable` leaves a mouse to the wheel — and the row
+            // settles on the nearest item when it is let go (B-61). Seen in the initial pass, before the items and
+            // the scrollable, which would take the moves.
+            .pointerInput(scrollable, last) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    if (down.type != PointerType.Mouse) return@awaitEachGesture
+                    var travel = 0f
+                    var dragging = false
+                    while (true) {
+                        val c =
+                            awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id }
+                                ?: break
+                        if (!c.pressed) break
+                        val dx = c.position.x - c.previousPosition.x
+                        travel += dx
+                        if (!dragging && abs(travel) > viewConfiguration.touchSlop) {
+                            dragging = true
+                            settling?.cancel()
+                        }
+                        if (dragging) {
+                            c.consume()
+                            scrollable.dispatchRawDelta(dx)
+                        }
+                    }
+                    if (dragging) settle(position.roundToInt().toFloat())
+                }
+            }.scrollable(
                 scrollable,
                 Orientation.Horizontal,
                 interactionSource = drags,

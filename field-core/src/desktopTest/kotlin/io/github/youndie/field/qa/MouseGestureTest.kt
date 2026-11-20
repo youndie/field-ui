@@ -230,7 +230,6 @@ class MouseGestureTest {
             scroll.value > 100
         }
         findings.forEach { println("mouse $it") }
-        // Pinned until B-61 (F09) lets a mouse drag the carousel: fixed, this fails until its line goes too.
-        assertEquals(setOf("Carousel"), findings.map { it.substringBefore(":") }.toSet(), findings.joinToString("\n"))
+        assertEquals(emptyList(), findings, findings.joinToString("\n"))
     }
 }
