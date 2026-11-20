@@ -1,7 +1,7 @@
 ---
 id: B-26
 title: "List item in a panel, with swipe to reveal and delete"
-status: open
+status: wip
 priority: P1
 size: M
 stage: stage-2-components
