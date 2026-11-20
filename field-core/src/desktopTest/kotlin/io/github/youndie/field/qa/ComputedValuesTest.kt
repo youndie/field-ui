@@ -116,8 +116,6 @@ class ComputedValuesTest {
             }
         }
         findings.forEach { println("computed $it") }
-        // Pinned until B-60 (F04–F07) lets NaN through: a finding fixed fails this test until its line goes too.
-        val known = setOf("LinearProgress NaN", "CircularProgress NaN", "Slider NaN", "RangeSlider NaN")
-        assertEquals(known, findings.map { it.substringBefore(" | ") }.toSet(), findings.joinToString("\n"))
+        assertEquals(emptyList(), findings, findings.joinToString("\n"))
     }
 }

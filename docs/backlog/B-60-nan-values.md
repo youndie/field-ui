@@ -1,7 +1,7 @@
 ---
 id: B-60
 title: "Progress and sliders throw on NaN"
-status: open
+status: done
 priority: P2
 size: XS
 stage: stage-4-hardening
@@ -26,3 +26,10 @@ computed NaN: `current must not be NaN`, from the animation each runs towards it
 
 - AC: `ComputedValuesTest` loses these four lines and stays green; a killed mutant each.
 - Anchors: `field-core/src/commonMain/kotlin/io/github/youndie/field/components/FieldProgress.kt`, `field-core/src/commonMain/kotlin/io/github/youndie/field/components/FieldSlider.kt`, `field-core/src/desktopTest/kotlin/io/github/youndie/field/qa/ComputedValuesTest.kt`
+
+## Result (2026-11-20)
+
+- `Float.fraction()` (`FieldProgress.kt`): a value as a share of 0…1, clamped, a NaN read as 0 — the range's start. The linear and the circular progress draw and announce through it; the slider and the range slider place their knobs through it, the range's end never before its start.
+- `NanValuesTest`: `FieldLinearProgress(NaN)` and `FieldCircularProgress(NaN)` announce 0 of 0…1, `FieldSlider(NaN)` composes. `ComputedValuesTest`'s four pinned lines are gone; it now finds nothing.
+- Mutant: NaN passed through `fraction()` — fails.
+- `./gradlew check` and `make check` green on the Mac.
