@@ -74,11 +74,18 @@ const PRIMITIVES = [
 // grid's 24 px and at three times that, 4 px of ground (12 at ×3) around it.
 const ICON_FILES = readdirSync(join(ROOT, 'reference/design-system/icons')).filter((f) => f.endsWith('.svg')).sort();
 const iconName = (f) => f.replace('.svg', '').split('_').map((s) => s[0].toUpperCase() + s.slice(1)).join('');
+// B-15: the Buttons section of the Actions page, one cell per style and state, 8 px around the shape (the focus
+// ring reaches 5 px out), the light hidden. Hover and loading are not cropped: the page draws a pointer over the
+// first and a dashed outline of the breath's reach around the second, both drawing aids, not the button.
+const BUTTON_ROWS = [['Filled', 160, 132], ['Tonal', 228, 132], ['Outlined', 296, 132], ['Text', 364, 132], ['Icon', 432, 44]];
+const BUTTON_STATES = [['Rest', 232], ['Focus', 576], ['Pressed', 748], ['Disabled', 920]];
 export const REFERENCES = [
   ...ROLES.map((p) => ({ stem: `Text_${p.role}_Dark`, text: p, theme: 'Dark' })),
   ...[['Whole', 0], ['Half', 0.5]].flatMap(([name, off]) => Object.keys(THEMES).map((theme) => ({ stem: `Box_Block${name}_${theme}`, box: { off }, theme }))),
   ...SCREENS.flatMap(([name, page]) => Object.keys(THEMES).map((theme) => ({ stem: `Screen_${name}_${theme}`, page, theme }))),
   ...ICON_FILES.flatMap((file) => [1, 3].map((scale) => ({ stem: `Icon_${iconName(file)}${scale === 3 ? 'X3' : ''}_Dark`, icon: { file, scale }, theme: 'Dark' }))),
+  ...BUTTON_ROWS.flatMap(([style, y, w]) => BUTTON_STATES.flatMap(([st, x]) => Object.keys(THEMES).map((theme) =>
+    ({ stem: `FieldButton_${style}${st}_${theme}`, page: 'R4-Actions.dc.html', theme, crop: { x: x - 8, y: y - 8, w: w + 16, h: 60 }, unlit: true })))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 

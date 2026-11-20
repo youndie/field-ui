@@ -60,11 +60,10 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (40)
+## Open (39)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-15](docs/backlog/B-15-button.md) `[ ]` | Button: filled, tonal, outlined, text and icon, with loading | P1 | M | B-11, B-13, B-14 |
 | [B-17](docs/backlog/B-17-segmented-and-tabs.md) `[ ]` | Button group, segmented control and tabs: one component with a travelling bar | P1 | M | B-11, B-12, B-14 |
 | [B-19](docs/backlog/B-19-fab-and-sheet.md) `[ ]` | FAB and its expansion into a sheet | P1 | M | B-12, B-13 |
 | [B-22](docs/backlog/B-22-progress-and-loading.md) `[ ]` | Progress indicators and the loading indicator | P1 | S | B-11 |
@@ -105,7 +104,7 @@ picker's day cell is the one exception to the touch target.
 | [B-46](docs/backlog/B-46-scrollbar.md) `[ ]` | Scrollbar, desktop | P3 | XS | B-11 |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (18)
+## Closed (19)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -126,6 +125,10 @@ picker's day cell is the one exception to the touch target.
 - [B-12](docs/backlog/B-12-morph-split-merge.md) `[x]` - Morph, split and merge: size and radius tweens, and the neck between containers
 - [B-13](docs/backlog/B-13-icons.md) `[x]` - Icons: the 21 SVGs as generated vectors, held to their files
 - [B-14](docs/backlog/B-14-focus-disabled-reduced-motion.md) `[x]` - Focus ring, disabled, hover and reduced motion as one modifier contract
+
+**Each component matches its page's states in both themes and its motion at the engine's numbers**
+
+- [B-15](docs/backlog/B-15-button.md) `[x]` - Button: filled, tonal, outlined, text and icon, with loading
 
 **stage-4-product**
 

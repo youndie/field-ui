@@ -1,0 +1,284 @@
+package io.github.youndie.field.components
+
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.youndie.field.host.FieldEvent
+import io.github.youndie.field.host.LocalFieldHost
+import io.github.youndie.field.icons.FieldIcon
+import io.github.youndie.field.shape.FieldShapeKind
+import io.github.youndie.field.shape.fieldClickable
+import io.github.youndie.field.shape.fieldControlShape
+import io.github.youndie.field.shape.rememberFieldControlState
+import io.github.youndie.field.theme.FieldTheme
+import io.github.youndie.field.tokens.FieldTokens
+import kotlin.math.PI
+import kotlin.math.sin
+
+/** The four button styles of the component page (components.json `button`). */
+public enum class FieldButtonStyle {
+    /** Filled with the accent; the label on it in the ground colour. */
+    Filled,
+
+    /** A block: the surface inside the line. */
+    Tonal,
+
+    /** The ground inside the line. */
+    Outlined,
+
+    /** No shape at rest; the label in the accent. */
+    Text,
+}
+
+/** components.json `button`: 44 tall, 88 wide at least, 16 inside, a 24 dp icon; the touch target 48. */
+private const val BUTTON_HEIGHT = 44
+private const val BUTTON_MIN_WIDTH = 88
+private const val BUTTON_PADDING = 16
+private const val ICON_GAP = 8
+
+/** The loading breath (the prototype's `breath = 1 + sin(t · 5.236 − π/2)`): 0 to 2 dp and back every 1.2 s. */
+private const val BREATH_RATE = 5.236
+
+/** The loading bar (the component page): 2 dp tall, 10 dp from the sides, its bottom 5 dp above the button's. */
+private const val BAR_INSET = 10
+private const val BAR_BOTTOM = 5
+
+/**
+ * A button on the field (B-15): one of four [style]s, a label and an optional leading [icon].
+ *
+ * A press squashes the shape by `field.press` and sends a tap and a release through the field; a filled, tonal or
+ * outlined button keeps its shape under a hovering mouse, a text button shows the surface under it (the component
+ * page). [loading] makes the button a light source whose contour breathes out to 2 dp every 1.2 s while a
+ * `medium.pulse` leaves it at the same period; when loading ends, one `medium.swell` (the prototype's success).
+ * [progress], when given, draws the loading's bar at that share. The visible shape is 44 dp tall; the touch target
+ * is 48.
+ */
+@Composable
+public fun FieldButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    style: FieldButtonStyle = FieldButtonStyle.Filled,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+    progress: Float? = null,
+    icon: ImageVector? = null,
+    interactionSource: MutableInteractionSource? = null,
+) {
+    val colors = FieldTheme.colors
+    val state = rememberFieldControlState(interactionSource)
+    val pressed by state.source.collectIsPressedAsState()
+    val hovered by state.source.collectIsHoveredAsState()
+    val breath = rememberLoadingBreath(loading && enabled, state)
+    val content =
+        when {
+            !enabled -> colors.disabled
+            style == FieldButtonStyle.Filled -> colors.ground
+            style == FieldButtonStyle.Text && !pressed -> colors.accent
+            else -> colors.text
+        }
+    val kind =
+        when (style) {
+            FieldButtonStyle.Filled -> if (enabled) FieldShapeKind.Accent else FieldShapeKind.Disabled
+            FieldButtonStyle.Tonal -> FieldShapeKind.Block
+            FieldButtonStyle.Outlined -> if (enabled) FieldShapeKind.Ground else FieldShapeKind.Disabled
+            FieldButtonStyle.Text -> if (pressed) FieldShapeKind.Block else FieldShapeKind.Plain
+        }
+    val shapeVisible = style != FieldButtonStyle.Text || (enabled && (pressed || hovered))
+    TouchTarget(
+        modifier
+            .fieldClickable(state, onClick, enabled, Role.Button)
+            .semantics { if (loading) stateDescription = "Loading" },
+    ) {
+        Row(
+            Modifier
+                .height(BUTTON_HEIGHT.dp)
+                .defaultMinSize(minWidth = BUTTON_MIN_WIDTH.dp)
+                .fieldControlShape(
+                    state,
+                    enabled = enabled,
+                    kind = kind,
+                    radius = FieldTokens.Shape.RADIUS.dp,
+                    emission = if (loading) LOADING_EMISSION else null,
+                    color = if (style == FieldButtonStyle.Text && !pressed) colors.surface else null,
+                    outset = breath.dp,
+                    visible = shapeVisible,
+                ).loadingBar(
+                    if (loading &&
+                        enabled
+                    ) {
+                        progress
+                    } else {
+                        null
+                    },
+                    if (style == FieldButtonStyle.Filled) colors.ground else colors.accent,
+                ).padding(horizontal = BUTTON_PADDING.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) {
+                FieldIcon(icon, null, tint = content)
+                Spacer(Modifier.width(ICON_GAP.dp))
+            }
+            BasicText(
+                text,
+                style = FieldTheme.typography.label.copy(color = content),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/**
+ * A button that is one icon (components.json `button`, «icon»): 44 × 44 visible, 48 to touch. At rest no shape;
+ * a hovering mouse shows the surface, a press the pressed block.
+ */
+@Composable
+public fun FieldIconButton(
+    icon: ImageVector,
+    contentDescription: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+    interactionSource: MutableInteractionSource? = null,
+) {
+    val colors = FieldTheme.colors
+    val state = rememberFieldControlState(interactionSource)
+    val pressed by state.source.collectIsPressedAsState()
+    val hovered by state.source.collectIsHoveredAsState()
+    val breath = rememberLoadingBreath(loading && enabled, state)
+    TouchTarget(modifier.fieldClickable(state, onClick, enabled, Role.Button)) {
+        Box(
+            Modifier
+                .size(BUTTON_HEIGHT.dp)
+                .fieldControlShape(
+                    state,
+                    enabled = enabled,
+                    kind = if (pressed) FieldShapeKind.Block else FieldShapeKind.Plain,
+                    radius = FieldTokens.Shape.RADIUS.dp,
+                    emission = if (loading) LOADING_EMISSION else null,
+                    color = if (!pressed) colors.surface else null,
+                    outset = breath.dp,
+                    visible = enabled && (pressed || hovered || loading),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            FieldIcon(icon, contentDescription, tint = if (enabled) colors.text else colors.disabled)
+        }
+    }
+}
+
+/** The prototype's loading source: `e = max(press, loading · 0.6)`. */
+private const val LOADING_EMISSION = 0.6f
+
+/**
+ * While [loading], the breath of the contour in dp (0 under reduced motion) on the frame clock, with a
+ * `medium.pulse` from the shape's centre every 1.2 s from the start; when it ends, one `medium.swell`.
+ */
+@Composable
+private fun rememberLoadingBreath(
+    loading: Boolean,
+    state: io.github.youndie.field.shape.FieldControlState,
+): Float {
+    val host = LocalFieldHost.current
+    val reduced = FieldTheme.reducedMotion
+    var breath by remember { mutableFloatStateOf(0f) }
+    var wasLoading by remember { mutableStateOf(false) }
+    LaunchedEffect(loading, reduced, host) {
+        fun centre(): Offset? {
+            val c = state.coordinates ?: return null
+            return host?.positionOf(c, Offset(c.size.width / 2f, c.size.height / 2f))
+        }
+        if (!loading) {
+            breath = 0f
+            if (wasLoading) centre()?.let { host?.emit(FieldEvent.Swell, it.x.toDouble(), it.y.toDouble()) }
+            wasLoading = false
+            return@LaunchedEffect
+        }
+        wasLoading = true
+        val start = withFrameMillis { it }
+        var nextPulse = 0.0
+        while (true) {
+            withFrameMillis { now ->
+                val el = (now - start) / 1000.0
+                breath = if (reduced) 0f else (1 + sin(el * BREATH_RATE - PI / 2)).toFloat()
+                if (el >= nextPulse) {
+                    nextPulse += FieldTokens.Medium.PULSE_PERIOD_MS / 1000
+                    centre()?.let { host?.emit(FieldEvent.Pulse, it.x.toDouble(), it.y.toDouble()) }
+                }
+            }
+        }
+    }
+    return breath
+}
+
+/** The loading's bar, drawn over the button's fill at [progress] of its inner width; nothing when `null`. */
+private fun Modifier.loadingBar(
+    progress: Float?,
+    color: Color,
+): Modifier =
+    drawWithContent {
+        drawContent()
+        if (progress == null) return@drawWithContent
+        val inset = BAR_INSET.dp.toPx()
+        val h =
+            FieldTokens.Shape.LINE.dp
+                .toPx()
+        val w = (size.width - 2 * inset) * progress.coerceIn(0f, 1f)
+        drawRoundRect(color, Offset(inset, size.height - BAR_BOTTOM.dp.toPx() - h), Size(w, h), CornerRadius(h / 2))
+    }
+
+/**
+ * The touch target around a control's visible shape (tokens.json `touch.min`): at least 48 dp each way, the
+ * shape centred in it. A width or height the caller sets reaches the shape as its minimum, so
+ * `Modifier.width(132.dp)` widens the button itself, not only the target around it.
+ */
+@Composable
+internal fun TouchTarget(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Layout(content, modifier) { measurables, c ->
+        val touch =
+            FieldTokens.Shape.TOUCH_MIN.dp
+                .roundToPx()
+        val child = measurables.single().measure(c.copy(minHeight = 0, minWidth = c.minWidth))
+        val w = maxOf(child.width, c.minWidth, minOf(touch, c.maxWidth))
+        val h = maxOf(child.height, c.minHeight, minOf(touch, c.maxHeight))
+        layout(w, h) { child.place((w - child.width) / 2, (h - child.height) / 2) }
+    }
+}

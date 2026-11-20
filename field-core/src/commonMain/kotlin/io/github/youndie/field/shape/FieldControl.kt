@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,52 +71,91 @@ internal fun Modifier.fieldFocusRing(
     }
 
 /**
- * Everything an interactive component of the kit does with the field, in one place (research D6, D14; B-14):
+ * What the two halves of a control share: the interaction source, the pressed, hovered and focused states, where
+ * the clickable node stands (press positions are in its coordinates), and whether its focus came from a pointer.
+ */
+internal class FieldControlState(
+    val source: MutableInteractionSource,
+) {
+    var byPointer: Boolean by mutableStateOf(false)
+    var coordinates: LayoutCoordinates? by mutableStateOf(null)
+}
+
+@Composable
+internal fun rememberFieldControlState(interactionSource: MutableInteractionSource? = null): FieldControlState {
+    val source = interactionSource ?: remember { MutableInteractionSource() }
+    return remember(source) { FieldControlState(source) }
+}
+
+/**
+ * The clickable half of a control: the node the finger, the mouse and the keyboard act on, which may be larger
+ * than the shape drawn inside it (the touch target, `touch.min`). Hovered with a mouse, it shows the hand.
+ */
+internal fun Modifier.fieldClickable(
+    state: FieldControlState,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    role: Role? = Role.Button,
+): Modifier =
+    this
+        .onPlaced { state.coordinates = it }
+        .pointerInput(state) {
+            awaitPointerEventScope {
+                while (true) {
+                    val e = awaitPointerEvent(PointerEventPass.Initial)
+                    if (e.type == PointerEventType.Press) state.byPointer = true
+                }
+            }
+        }.onPreviewKeyEvent {
+            state.byPointer = false
+            false
+        }.then(if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
+        .clickable(state.source, indication = null, enabled = enabled, role = role, onClick = onClick)
+
+/**
+ * The drawn half of a control (research D6, D14, D18; B-14):
  *
  * - draws its primitive ([fieldShape]) with the press tweened over 70 ms as the engine's `held`, instantly
  *   under reduced motion; a press squashes the drawing, never the layout;
  * - sends `medium.tap` where the finger, the mouse or the key goes down and `medium.release` where it lifts;
- * - disabled, draws the disabled kind, emits no light and sends nothing, and takes no focus or click;
+ * - disabled, draws the disabled kind of a block and emits no light, sending nothing;
  * - focused from the keyboard, draws the static focus ring in the theme's focus colour; a click focuses a
- *   clickable as well, and leaves no ring;
- * - hovered with a mouse, shows the hand: the component pages draw hover with the shape unchanged and a pointer
- *   over it, so the kit changes nothing else (D14).
+ *   clickable as well, and leaves no ring.
  *
  * @param selected the engine's `s`: a selected or switched-on control is a light source
+ * @param visible `false` draws nothing and lights nothing, but keeps the events and the ring (a text button at rest)
  */
-internal fun Modifier.fieldControl(
-    onClick: () -> Unit,
+internal fun Modifier.fieldControlShape(
+    state: FieldControlState,
     enabled: Boolean = true,
-    role: Role? = Role.Button,
-    interactionSource: MutableInteractionSource? = null,
     kind: FieldShapeKind = FieldShapeKind.Block,
     radius: Dp = 2.dp,
     selected: Float = 0f,
     emission: Float? = null,
     color: Color? = null,
     edgeColor: Color? = null,
+    outset: Dp = 0.dp,
+    alpha: Float = 1f,
+    visible: Boolean = true,
 ): Modifier =
     composed {
-        val source = interactionSource ?: remember { MutableInteractionSource() }
+        val source = state.source
         val host = LocalFieldHost.current
         val reduced = FieldTheme.reducedMotion
         val pressedNow by source.collectIsPressedAsState()
         val focused by source.collectIsFocusedAsState()
         // A press focuses a clickable too; the ring is for the keyboard's focus only, so a click leaves none. A
         // pointer inside the control marks its focus as the pointer's; a key on it, or losing focus, clears that.
-        var byPointer by remember { mutableStateOf(false) }
-        LaunchedEffect(focused) { if (!focused) byPointer = false }
-        val keyboard = !byPointer
+        LaunchedEffect(focused) { if (!focused) state.byPointer = false }
         val target = if (pressedNow && enabled) 1f else 0f
         val eased by animateFloatAsState(target, tween(PRESS_MS, easing = SmoothstepEasing), label = "press")
         // Under reduced motion the engine's tween is instant (`tw` without `keep`): the press is the target itself.
         val pressed = if (reduced) target else eased
-        var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
         LaunchedEffect(source, host, enabled) {
             if (host == null || !enabled) return@LaunchedEffect
             var at: Offset? = null
             source.interactions.collect { i ->
-                val c = coordinates ?: return@collect
+                val c = state.coordinates ?: return@collect
                 when (i) {
                     is PressInteraction.Press -> {
                         val p = host.positionOf(c, i.pressPosition) ?: return@collect
@@ -133,26 +173,36 @@ internal fun Modifier.fieldControl(
         }
         val shapeKind = if (!enabled && kind == FieldShapeKind.Block) FieldShapeKind.Disabled else kind
         this
-            .onPlaced { coordinates = it }
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val e = awaitPointerEvent(PointerEventPass.Initial)
-                        if (e.type == PointerEventType.Press) byPointer = true
-                    }
-                }
-            }.onPreviewKeyEvent {
-                byPointer = false
-                false
-            }.fieldFocusRing(focused && enabled && keyboard, radius, FieldTheme.colors.focus)
+            .fieldFocusRing(focused && enabled && !state.byPointer, radius, FieldTheme.colors.focus)
             .fieldShape(
                 kind = shapeKind,
                 radius = radius,
                 selected = if (enabled) selected else 0f,
                 pressed = pressed,
                 emission = if (enabled) emission else 0f,
+                alpha = if (visible) alpha else 0f,
+                outset = outset,
                 color = color,
                 edgeColor = edgeColor,
-            ).then(if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
-            .clickable(source, indication = null, enabled = enabled, role = role, onClick = onClick)
+            )
+    }
+
+/** A control on one node: the shape and the clickable together (both halves of [fieldControlShape] and [fieldClickable]). */
+internal fun Modifier.fieldControl(
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    role: Role? = Role.Button,
+    interactionSource: MutableInteractionSource? = null,
+    kind: FieldShapeKind = FieldShapeKind.Block,
+    radius: Dp = 2.dp,
+    selected: Float = 0f,
+    emission: Float? = null,
+    color: Color? = null,
+    edgeColor: Color? = null,
+): Modifier =
+    composed {
+        val state = rememberFieldControlState(interactionSource)
+        this
+            .fieldClickable(state, onClick, enabled, role)
+            .fieldControlShape(state, enabled, kind, radius, selected, emission, color, edgeColor)
     }

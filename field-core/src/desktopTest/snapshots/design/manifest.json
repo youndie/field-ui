@@ -8,6 +8,7 @@
     "R2-D1-Settings.dc.html": "4f027e47f1a52cedbd1a2f6f74d1d8257e222194998628b3c07c5a53d48dfc56",
     "R2-D2-List.dc.html": "820b18200b32b37bd14da0710295102913264a209073f0bf176a82efdab2500f",
     "R2-D3-Form.dc.html": "4d6f14d5378ea72e4d0915b9ed4e9d5b332875b0f1fbf0c9c56fff4f7c970105",
+    "R4-Actions.dc.html": "6fdf81f0409a0da5deb5f988ad7ac90b9848329c7d6fd4fb85bb066ea82caa1d",
     "R2-Principles.dc.html": "6a9014eeb4c30c12dc26133055968dcc546cae433b2c63855743a29ae36ec91c"
   },
   "scripts": {
@@ -966,6 +967,406 @@
       "file": "wifi.svg",
       "ground": "#0B1014",
       "ink": "#ECEFF1"
+    },
+    {
+      "stem": "FieldButton_FilledRest_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "2a5a30c3c3e3c77810cf5d4be267aeb87b7cdf45a32b31f2d164323014a0aa47",
+      "x": 224,
+      "y": 152,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_FilledRest_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "9c74166deab7544638fff886f770e5d5e7947bb88b9a29ee013f20bfafe8b581",
+      "x": 224,
+      "y": 152,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_FilledFocus_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "a9884cc1442566f7fffdf8a27d3f4df115605303d1f74134ff182d019e314437",
+      "x": 568,
+      "y": 152,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_FilledFocus_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "91fe21bdedea0bd8fca40f44e41830790344132b61c4af39f575a3067eea8e38",
+      "x": 568,
+      "y": 152,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_FilledPressed_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "354f46b5bf8af3714b81f6a4e6b04a5f78f2a349bb15c55cde7052bba14492be",
+      "x": 740,
+      "y": 152,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_FilledPressed_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "6db14dcac8365a6c6a9b5bdcd764c50c6024f2ebb2ebb82b3685b8e2504dade3",
+      "x": 740,
+      "y": 152,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_FilledDisabled_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "12ae07fb02a2b3684597417caef9310788261713fac566543f7ce0bb995cdfa4",
+      "x": 912,
+      "y": 152,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_FilledDisabled_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "9af1c5bf8a95901cdac564f055c14a32c6128076d5ed653c1e90cf8c94531f47",
+      "x": 912,
+      "y": 152,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_TonalRest_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "ec31421122048933227577397524348cda9043eebb18d8f27f6ff4f63da3bb76",
+      "x": 224,
+      "y": 220,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_TonalRest_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "4506bf661ea44331e96fd77ed595ca6eee6ba3ec176f65389f04dad4cdac858e",
+      "x": 224,
+      "y": 220,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_TonalFocus_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "4316e4ffdaa6830c2fdd5939b85508edf61358527cb894e3ff867114822142a1",
+      "x": 568,
+      "y": 220,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_TonalFocus_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "5190e2455b528b2d27a88d3e267581758125e8c97dd2bf933481a4ce41a18861",
+      "x": 568,
+      "y": 220,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_TonalPressed_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "2bfd31c00e16b52fcbbf12b8df5c4b9e2a8d95379c3ed9cac897697f56907f3a",
+      "x": 740,
+      "y": 220,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_TonalPressed_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "8bf978f2c694945c10090c754e2abe6993827f487b6637cec9caae3f94f19d02",
+      "x": 740,
+      "y": 220,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_TonalDisabled_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "12ae07fb02a2b3684597417caef9310788261713fac566543f7ce0bb995cdfa4",
+      "x": 912,
+      "y": 220,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_TonalDisabled_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "9af1c5bf8a95901cdac564f055c14a32c6128076d5ed653c1e90cf8c94531f47",
+      "x": 912,
+      "y": 220,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_OutlinedRest_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "67b7bb3340c6cce55c4ee3afeb48faa0b13243e2d81524483f3104bbe82c25ae",
+      "x": 224,
+      "y": 288,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_OutlinedRest_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "6bb28cb329db925a5e1ce1049871c97c36728e34eab9c73b16ba473fecd41485",
+      "x": 224,
+      "y": 288,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_OutlinedFocus_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "00ef94ea52b5406bc159f5ba6bad6537c84492a1dc2b76222eacd439871e3370",
+      "x": 568,
+      "y": 288,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_OutlinedFocus_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "8c03ee84cf860fbd5f5f4b44c023d8d96ca2326f200d7fcf7a8846277700c1b5",
+      "x": 568,
+      "y": 288,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_OutlinedPressed_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "2bfd31c00e16b52fcbbf12b8df5c4b9e2a8d95379c3ed9cac897697f56907f3a",
+      "x": 740,
+      "y": 288,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_OutlinedPressed_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "8bf978f2c694945c10090c754e2abe6993827f487b6637cec9caae3f94f19d02",
+      "x": 740,
+      "y": 288,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_OutlinedDisabled_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "12ae07fb02a2b3684597417caef9310788261713fac566543f7ce0bb995cdfa4",
+      "x": 912,
+      "y": 288,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_OutlinedDisabled_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "9af1c5bf8a95901cdac564f055c14a32c6128076d5ed653c1e90cf8c94531f47",
+      "x": 912,
+      "y": 288,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_TextRest_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "86af77a0fab497b21db72f0ce06076f3909cda607f2232b099fa0f47bd2565f7",
+      "x": 224,
+      "y": 356,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_TextRest_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "e7b7ec2c2bd2cad9f418cb2b2dbe8797822a2815f1dd1e608908d334d48a8cb8",
+      "x": 224,
+      "y": 356,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_TextFocus_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "b34567497a24a05a5f28450cc42f1af246850e732601f2d580041bf455485d8b",
+      "x": 568,
+      "y": 356,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_TextFocus_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "a164e39385d204ee482008b5413bb564159df810894c6e9f2a1d7517496fb642",
+      "x": 568,
+      "y": 356,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_TextPressed_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "2bfd31c00e16b52fcbbf12b8df5c4b9e2a8d95379c3ed9cac897697f56907f3a",
+      "x": 740,
+      "y": 356,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_TextPressed_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "8bf978f2c694945c10090c754e2abe6993827f487b6637cec9caae3f94f19d02",
+      "x": 740,
+      "y": 356,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_TextDisabled_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "de3fabd64a520b44372b1cb49071974eb369053fdb0acbe30cd7f3d4fbe6db44",
+      "x": 912,
+      "y": 356,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_TextDisabled_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "4f24954df5da8d5034dcabbf22c064c4653b24a282cf5ea72d6c1d23e3b186aa",
+      "x": 912,
+      "y": 356,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_IconRest_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "5abee9b63086f62834962204701a16040ae5e86ddab65f59e71a00fd0bd91015",
+      "x": 224,
+      "y": 424,
+      "w": 60,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_IconRest_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "6ca01201503c5dec60d47293885c4ad1e7396dd74a5f73fbbff5beed24829256",
+      "x": 224,
+      "y": 424,
+      "w": 60,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_IconFocus_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "710e5ab5bb7ed6c4345913bc5c3d8a1fc230138e56fb45d3adc85c15df51ec91",
+      "x": 568,
+      "y": 424,
+      "w": 60,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_IconFocus_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "33e9a010c24b254be21eb1d167f3b990e29a2bf8393710d367bfdb65c657ffd5",
+      "x": 568,
+      "y": 424,
+      "w": 60,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_IconPressed_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "b441234130bb2defc5d5d83f8641487dfceb8bdb27bd2addeaa7cecfbcdabbf6",
+      "x": 740,
+      "y": 424,
+      "w": 60,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_IconPressed_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "3bfe3d70f12ca5e2fccdd05e096d89e29e54249063dd9f2850bc1dab85b0451c",
+      "x": 740,
+      "y": 424,
+      "w": 60,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_IconDisabled_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "5740778ba59b5bbe02d0b91f72e207102b1e9ca2c49fb03f8d0f1c821fd5da40",
+      "x": 912,
+      "y": 424,
+      "w": 60,
+      "h": 60
+    },
+    {
+      "stem": "FieldButton_IconDisabled_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "1794fa1caeaaf07ac027accace8cfe8da14cc809027ce21f2f15340b0456c307",
+      "x": 912,
+      "y": 424,
+      "w": 60,
+      "h": 60
     },
     {
       "stem": "Prim_Block_Dark",

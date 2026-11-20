@@ -387,6 +387,8 @@ it (`canvas/R4-Actions.dc.html`, «Наведение»), so on a desktop the ki
 else. The focus ring is drawn as the pages draw it — a 2 dp stroke 3 dp outside the contour, its corner the
 radius plus 4 — for keyboard focus only: a click focuses a Compose clickable as well (a `FocusInteraction` before
 the `PressInteraction`), and the ring would follow every click. Rejected: a hover tint the design does not draw.
+*Refined by [B-15](../backlog/B-15-button.md):* the shapeless controls — a text button, an icon button — are
+drawn hovered with the surface under them on the page, so they show it; every control with a shape keeps it.
 
 ### D11. Documentation, code and commits in English
 
