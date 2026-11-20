@@ -49,6 +49,8 @@ class FieldListBehaviourTest {
         val deletedAt: Long?,
         val after: List<FieldPrim>,
         val deleted: List<String>,
+        /** The swiped row's height 96 ms after the app was told. */
+        val regrowing: Double?,
     )
 
     /** A 120 dp swipe of «Bravo» (or [by] dp) to the left, the list removing what [onDelete] is told. */
@@ -87,13 +89,17 @@ class FieldListBehaviourTest {
             mainClock.advanceTimeBy(120)
             val flying = rows(host).getOrNull(1)?.x ?: Double.NaN
             var at: Long? = null
+            var regrowing: Double? = null
             var t = 120L
             while (t < 1200) {
                 mainClock.advanceTimeBy(16)
                 t += 16
                 if (at == null && deleted.isNotEmpty()) at = t
+                if (at != null && regrowing == null && t >= at + 96) {
+                    regrowing = host.registered.filter { it.k == "n" && it.w == 358.0 }.sortedBy { it.y }.getOrNull(1)?.h
+                }
             }
-            out = Swipe(flying, at, rows(host), deleted.toList())
+            out = Swipe(flying, at, rows(host), deleted.toList(), regrowing)
         }
         return assertNotNull(out)
     }
@@ -131,6 +137,8 @@ class FieldListBehaviourTest {
         assertEquals(listOf(20.0, 76.0, 132.0), s.after.map { it.y }, "all three again")
         assertEquals(listOf(56.0, 56.0, 56.0), s.after.map { it.h })
         assertEquals(16.0, s.after[1].x, 0.01)
+        val mid = assertNotNull(s.regrowing)
+        assertTrue(mid in 5.0..51.0, "growing back over field.merge: $mid")
     }
 
     @Test
@@ -269,5 +277,21 @@ class FieldListBehaviourTest {
             assertEquals(listOf(0.0, 0.0), rows.map { it.x }, "the disabled row did not move")
             assertEquals(listOf(48.0, 48.0), rows.map { it.h })
             assertEquals(listOf("n", "n"), rows.map { it.k }, "a disabled row keeps the panel's surface")
+        }
+
+    @Test
+    fun `rows that only delete keep the touch target too`() =
+        runComposeUiTest {
+            var state: FieldHostState? = null
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 400.dp)) {
+                        state = LocalFieldHost.current
+                        FieldList(listOf("Alpha", "Bravo"), { it }, Modifier.width(358.dp), rowHeight = 40.dp, onDelete = {}) { BasicText(it) }
+                    }
+                }
+            }
+            waitForIdle()
+            assertEquals(listOf(48.0, 48.0), assertNotNull(state).registered.filter { it.k == "n" }.map { it.h })
         }
 }
