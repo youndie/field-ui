@@ -64,7 +64,7 @@ picker's day cell is the one exception to the touch target.
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-25](docs/backlog/B-25-card-and-panel.md) `[ ]` | Card and list panel: one panel when adjacent, the neck when torn apart | P1 | M | B-11, B-12 |
+| [B-25](docs/backlog/B-25-card-and-panel.md) `[~]` | Card and list panel: one panel when adjacent, the neck when torn apart | P1 | M | B-11, B-12 |
 | [B-26](docs/backlog/B-26-list-item-swipe.md) `[ ]` | List item in a panel, with swipe to reveal and delete | P1 | M | B-25 |
 | [B-33](docs/backlog/B-33-top-app-bar.md) `[ ]` | Top app bar, regular and large | P1 | S | B-10, B-13 |
 | [B-35](docs/backlog/B-35-navigation-bar-and-rail.md) `[ ]` | Navigation bar and navigation rail | P1 | M | B-17 |

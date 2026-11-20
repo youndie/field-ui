@@ -1,7 +1,7 @@
 ---
 id: B-25
 title: "Card and list panel: one panel when adjacent, the neck when torn apart"
-status: open
+status: wip
 priority: P1
 size: M
 stage: stage-2-components
