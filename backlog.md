@@ -60,11 +60,10 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (29)
+## Open (28)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-44](docs/backlog/B-44-text-field.md) `[ ]` | Text field with error and success | P1 | M | B-09, B-14 |
 | [B-47](docs/backlog/B-47-demo-screens-and-sample.md) `[ ]` | The six demo screens rebuilt from the components, and the sample kit | P1 | M | B-17, B-25, B-35, B-39, B-44 |
 | [B-48](docs/backlog/B-48-accessibility.md) `[ ]` | Accessibility measured on the kit: contrast under light, touch targets, semantics | P1 | S | B-47 |
 | [B-53](docs/backlog/B-53-qa-pass-and-real-window.md) `[ ]` | A QA pass over the finished kit, then a real window and every gesture by mouse | P1 | M | B-47 |
@@ -94,7 +93,7 @@ picker's day cell is the one exception to the touch target.
 | [B-46](docs/backlog/B-46-scrollbar.md) `[ ]` | Scrollbar, desktop | P3 | XS | B-11 |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (29)
+## Closed (30)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -129,6 +128,7 @@ picker's day cell is the one exception to the touch target.
 - [B-37](docs/backlog/B-37-checkbox-and-radio.md) `[x]` - Checkbox (three states) and radio button
 - [B-39](docs/backlog/B-39-switch.md) `[x]` - Switch
 - [B-40](docs/backlog/B-40-slider.md) `[x]` - Slider, by touch, mouse and keyboard
+- [B-44](docs/backlog/B-44-text-field.md) `[x]` - Text field with error and success
 
 **stage-4-product**
 

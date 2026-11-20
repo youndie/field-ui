@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -89,6 +91,7 @@ internal enum class FieldShapeKind(
  * It never changes layout: the shape is the component's bounds, and a press squashes the drawing only.
  *
  * @param selected the engine's `s`, 0..1: edge toward the accent, fill toward the accent fill, a light source
+ * @param shift, exactSize the primitive's place and size inside its node where they are not whole pixels (a 1.5 dp tick)
  * @param pressed the engine's `p`, 0..1: squashes the contour by `field.press` and tints it as `s` does, faster
  * @param emission the engine's `e`: a light source's strength when it is not `max(s, p)`
  * @param followsMedium `false` for a shape the medium must not move (the engine's `med: 0`)
@@ -107,6 +110,8 @@ internal fun Modifier.fieldShape(
     insetTop: Dp? = null,
     insetBottom: Dp? = null,
     lightRadius: Float? = null,
+    shift: DpOffset = DpOffset.Zero,
+    exactSize: DpSize? = null,
 ): Modifier =
     composed {
         val host = LocalFieldHost.current
@@ -122,10 +127,10 @@ internal fun Modifier.fieldShape(
             origin?.let { o ->
                 FieldPrim(
                     k = kind.code,
-                    x = o.x.toDouble(),
-                    y = o.y.toDouble(),
-                    w = size.width.toDouble(),
-                    h = size.height.toDouble(),
+                    x = o.x.toDouble() + shift.x.value,
+                    y = o.y.toDouble() + shift.y.value,
+                    w = exactSize?.width?.value?.toDouble() ?: size.width.toDouble(),
+                    h = exactSize?.height?.value?.toDouble() ?: size.height.toDouble(),
                     r = radius.value.toDouble(),
                     s = selected.toDouble(),
                     p = pressed.toDouble(),
@@ -167,7 +172,7 @@ internal fun Modifier.fieldShape(
                             ) * density.density
                         ).toInt()
                     body.record(size = IntSize(size.width.toInt() + 2 * m, size.height.toInt() + 2 * m)) {
-                        translate(m.toFloat(), m.toFloat()) { drawShapeBody(p, g, paints, reduced) }
+                        translate(m + shift.x.toPx(), m + shift.y.toPx()) { drawShapeBody(p, g, paints, reduced) }
                     }
                     body.topLeft = IntOffset(-m, -m)
                 }
@@ -176,7 +181,7 @@ internal fun Modifier.fieldShape(
                     drawLayer(body)
                     // The light reads its own frame: a breath redraws these passes over the recorded body.
                     host?.lightFrame?.longValue
-                    drawShapeLight(p, g, host)
+                    translate(shift.x.toPx(), shift.y.toPx()) { drawShapeLight(p, g, host) }
                 }
             }
     }
