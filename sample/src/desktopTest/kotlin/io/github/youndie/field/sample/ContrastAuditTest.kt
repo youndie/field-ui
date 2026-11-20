@@ -47,7 +47,8 @@ class ContrastAuditTest {
         val disabled: Boolean,
     )
 
-    private fun SemanticsNode.walk(): Sequence<SemanticsNode> = sequenceOf(this) + children.asSequence().flatMap { it.walk() }
+    private fun SemanticsNode.walk(): Sequence<SemanticsNode> =
+        sequenceOf(this) + children.asSequence().flatMap { it.walk() }
 
     private fun luminance(argb: Int): Double {
         fun ch(c: Int): Double {
@@ -75,18 +76,28 @@ class ContrastAuditTest {
             setContent {
                 FieldTheme(mode) {
                     if (lit) {
-                        FieldHost(Modifier.fillMaxSize().testTag("screen")) { Box(Modifier.fillMaxSize()) { content() } }
+                        FieldHost(
+                            Modifier.fillMaxSize().testTag("screen"),
+                        ) { Box(Modifier.fillMaxSize()) { content() } }
                     } else {
                         Box(Modifier.fillMaxSize().testTag("screen")) { content() }
                     }
                 }
             }
             for (step in 0..16) {
-                if (step == 4) onNodeWithTag("screen").performTouchInput { down(Offset(size.width / 2, size.height / 3)) }
+                if (step ==
+                    4
+                ) {
+                    onNodeWithTag("screen").performTouchInput { down(Offset(size.width / 2, size.height / 3)) }
+                }
                 if (step == 5) onNodeWithTag("screen").performTouchInput { up() }
                 mainClock.advanceTimeBy(500)
                 val map = onNodeWithTag("screen").captureToImage().toPixelMap()
-                val nodes = onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().flatMap { it.walk().toList() }
+                val nodes =
+                    onAllNodes(
+                        androidx.compose.ui.test
+                            .isRoot(),
+                    ).fetchSemanticsNodes().flatMap { it.walk().toList() }
                 for (n in nodes) {
                     val texts = n.config.getOrNull(SemanticsProperties.Text) ?: continue
                     val text = texts.joinToString(" ") { it.text }
@@ -98,10 +109,14 @@ class ContrastAuditTest {
                     val y1 = b.bottom.toInt().coerceIn(0, map.height)
                     if (x1 - x0 < 2 || y1 - y0 < 2) continue
                     val counts = HashMap<Int, Int>()
-                    for (y in y0 until y1) for (x in x0 until x1) {
-                        val c = map[x, y]
-                        val argb = ((c.red * 255).toInt() shl 16) or ((c.green * 255).toInt() shl 8) or (c.blue * 255).toInt()
-                        counts[argb] = (counts[argb] ?: 0) + 1
+                    for (y in y0 until y1) {
+                        for (x in x0 until x1) {
+                            val c = map[x, y]
+                            val argb =
+                                ((c.red * 255).toInt() shl 16) or ((c.green * 255).toInt() shl 8) or
+                                    (c.blue * 255).toInt()
+                            counts[argb] = (counts[argb] ?: 0) + 1
+                        }
                     }
                     val ground = counts.maxBy { it.value }.key
                     val lg = luminance(ground)
@@ -139,14 +154,27 @@ class ContrastAuditTest {
         for ((screen, pairs) in all.groupBy { it.screen }) {
             val shown = pairs.filter { !it.disabled }.sortedBy { it.ratio }
             val w = shown.first()
-            println("contrast $screen worst ${"%.2f".format(w.ratio)}:1 '${w.text}'; next ${shown.drop(1).take(3).joinToString { "'${it.text}' ${"%.2f".format(it.ratio)}" }}")
+            println(
+                "contrast $screen worst ${"%.2f".format(
+                    w.ratio,
+                )}:1 '${w.text}'; next ${shown.drop(
+                    1,
+                ).take(3).joinToString { "'${it.text}' ${"%.2f".format(it.ratio)}" }}",
+            )
         }
         val under = all.filter { !it.disabled && it.ratio < 4.5 }
-        under.sortedBy { it.ratio }.forEach { println("contrast under ${it.screen} '${it.text}' ${"%.2f".format(it.ratio)}") }
+        under.sortedBy { it.ratio }.forEach {
+            println(
+                "contrast under ${it.screen} '${it.text}' ${"%.2f".format(it.ratio)}",
+            )
+        }
         // The one pair under 4.5: muted labels on a selected card's accent fill in the light theme, as the round-2
         // screens draw them, 4.35:1 — the owner's to exempt or to change in the design (B-58).
         val exempt = setOf("Battery", "Layout", "State")
         val unexpected = under.filter { !(it.text in exempt && it.screen.endsWith("Light") && it.ratio > 4.3) }
-        assertTrue(unexpected.isEmpty(), unexpected.joinToString { "${it.screen} '${it.text}' ${"%.2f".format(it.ratio)}" })
+        assertTrue(
+            unexpected.isEmpty(),
+            unexpected.joinToString { "${it.screen} '${it.text}' ${"%.2f".format(it.ratio)}" },
+        )
     }
 }

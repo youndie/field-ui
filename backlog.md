@@ -60,11 +60,10 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (7)
+## Open (6)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-48](docs/backlog/B-48-accessibility.md) `[~]` | Accessibility measured on the kit: contrast under light, touch targets, semantics | P1 | S | B-47 |
 | [B-53](docs/backlog/B-53-qa-pass-and-real-window.md) `[ ]` | A QA pass over the finished kit, then a real window and every gesture by mouse | P1 | M | B-47 |
 | [B-57](docs/backlog/B-57-device-pass.md) `[ ]` | Device pass: Android, iOS and a phone's browser — frame cost, insets, real widths, gestures | P1 | M | B-53 |
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
@@ -72,7 +71,7 @@ picker's day cell is the one exception to the touch target.
 | [B-55](docs/backlog/B-55-re-vendor-the-design.md) `[ ]` | A later export of the design: a branch, a diff, every changed reference looked at | P2 | S | - |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (51)
+## Closed (52)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -132,6 +131,10 @@ picker's day cell is the one exception to the touch target.
 **The six demo screens within the floor in both themes; the sample kit on desktop and wasm**
 
 - [B-47](docs/backlog/B-47-demo-screens-and-sample.md) `[x]` - The six demo screens rebuilt from the components, and the sample kit
+
+**Contrast and semantics measured on the kit; the QA pass triaged and fixed, its sweeps in `check`; a real window driven**
+
+- [B-48](docs/backlog/B-48-accessibility.md) `[x]` - Accessibility measured on the kit: contrast under light, touch targets, semantics
 
 **stage-4-product**
 
