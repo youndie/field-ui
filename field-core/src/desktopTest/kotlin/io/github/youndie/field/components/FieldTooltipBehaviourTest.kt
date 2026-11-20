@@ -128,7 +128,18 @@ class FieldTooltipBehaviourTest {
                 }
             }
             mainClock.autoAdvance = false
-            onRoot().performKeyInput { pressKey(Key.Tab) }
+            // Focused by a tap first: no tooltip; the keyboard's focus coming back to it later shows it.
+            onNodeWithTag("carrier").performTouchInput { click() }
+            mainClock.advanceTimeBy(600)
+            onNodeWithTag("tip").assertDoesNotExist()
+            onNodeWithTag("carrier").performKeyInput { pressKey(Key.Tab) }
+            mainClock.advanceTimeBy(300)
+            onNodeWithTag("next").assertIsFocused()
+            onNodeWithTag("next").performKeyInput {
+                keyDown(Key.ShiftLeft)
+                pressKey(Key.Tab)
+                keyUp(Key.ShiftLeft)
+            }
             mainClock.advanceTimeBy(32)
             onNodeWithTag("tip").assertExists()
             onNodeWithTag("carrier").performKeyInput { pressKey(Key.Escape) }
