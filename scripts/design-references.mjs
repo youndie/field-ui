@@ -169,6 +169,9 @@ export const REFERENCES = [
   // B-30: the dialog on R4-Containment over a phone of 390 × 224 — at rest, and with the keyboard on its confirm button.
   ...[['Rest', 232], ['Focus', 652]].flatMap(([st, x]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldDialog_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: 2308, w: 406, h: 236 }, unlit: true }))),
+  // B-32: the section header «Сеть» with its 2 dp rule, and the 1 dp divider, on R4-Containment (300 wide).
+  ...[['Header', 232, 2852, 36], ['Divider', 576, 2866, 18]].flatMap(([st, x, y, h]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldDivider_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: y - 6, w: 316, h }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 
