@@ -1,7 +1,7 @@
 ---
 id: B-24
 title: "Pull to refresh, by touch and by mouse"
-status: open
+status: wip
 priority: P2
 size: S
 stage: stage-2-components
