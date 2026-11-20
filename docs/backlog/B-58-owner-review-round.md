@@ -22,6 +22,7 @@ The owner takes part only at the end (research D16). Every choice the loop made 
 - The list ([B-26](B-26-list-item-swipe.md)): `onDelete` is called once the row has flown off and its place closed, and a kept item grows back; Delete, Backspace and a screen reader's action delete a focused row; a selected or pressed row stands over its slot as a block of its own, in the card panel too.
 - A departure ([B-26](B-26-list-item-swipe.md)): on the desktop list the page fuses the selected row with the detail panel beside it; the kit draws them as two containers.
 - The top app bar ([B-33](B-33-top-app-bar.md)): the accent line fades in over `field.morph` when content scrolls under the bar; after a navigation button the title stands 64 dp in.
+- The bars' plate (research X7, [B-35](B-35-navigation-bar-and-rail.md)): the engine lays the top bar and the navigation bar on a plate of the surface that no sheet draws; the kit follows the engine, the rail included. The navigation bar's items are tinted under a mouse as the rail's are.
 
 - AC: the owner's remarks each have an item, fixed and merged; every queued decision above has the owner's answer.
 - Anchors: `docs/research/research-architecture.md`

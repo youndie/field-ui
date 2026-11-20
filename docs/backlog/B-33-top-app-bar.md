@@ -27,4 +27,4 @@ The design draws it on `R4-Navigation` in the section «Верхняя пане�
 - References: rest, scrolled and large in both themes (6). `FieldTopAppBarTest`: 6–12 px, all in `more_vert`'s three dots (B-13 holds the icon alone at 6 px), held ±3. `FieldTopAppBarBehaviourTest`: the accent line fades in over 280 ms, mid-way at 156 ms, and is whole at once under reduced motion; the title is the one heading and a long one keeps the bar 56 tall; the navigation button is clicked; the large bar is 112.
 - Mutants: the navigation button 8 dp in, the large title at 60, buttons in the full 56, a large bar of 120, a fade without `field.morph`, the fade kept under reduced motion, no heading, a title free to wrap, the line under the accent — each fails. Dropping `maxLines = 1` alone is equivalent: an ellipsis in a 54 dp row already keeps one line.
 - `./gradlew check` and `make check` green on the Mac.
-
+- *Changed by [B-35](B-35-navigation-bar-and-rail.md):* the bar stands on the engine's plate of the surface (research X7); its parity is the icon's dots alone, 6 px.

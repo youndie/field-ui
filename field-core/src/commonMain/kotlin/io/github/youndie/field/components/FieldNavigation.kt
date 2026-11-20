@@ -1,0 +1,299 @@
+package io.github.youndie.field.components
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import io.github.youndie.field.icons.FieldIcon
+import io.github.youndie.field.shape.FieldShapeKind
+import io.github.youndie.field.shape.PRESS_MS
+import io.github.youndie.field.shape.SmoothstepEasing
+import io.github.youndie.field.shape.fieldClickable
+import io.github.youndie.field.shape.fieldControlShape
+import io.github.youndie.field.shape.fieldShape
+import io.github.youndie.field.shape.rememberFieldControlState
+import io.github.youndie.field.theme.FieldTheme
+import io.github.youndie.field.theme.hoverOverlay
+import io.github.youndie.field.theme.style
+import io.github.youndie.field.tokens.FieldTokens
+import io.github.youndie.field.tokens.FieldTypeRole
+import io.github.youndie.field.type.FieldLabel
+
+/*
+ * The navigation bar and the navigation rail (components.json `navigation-bar`, `navigation-rail`), as the medium
+ * prototype's `scene` builds the bar: a plate of the surface (research X7), a 2 dp accent line along its edge, and a
+ * 7 dp accent bar standing on it at the selected item that travels over `field.morph` and is a light source.
+ */
+
+/** One destination of a navigation bar or rail: its [label] (set in capitals) and its 24 dp [icon]. */
+@Immutable
+public class FieldNavItem(
+    public val label: String,
+    public val icon: ImageVector,
+)
+
+/** components.json `navigation-bar`, `navigation-rail`: «11 / 16 · 500 капс» — no type role of tokens.json; the tracking is the pages' 0.06 em. */
+private val NAV_LABEL = FieldTypeRole(size = 11.0, lineHeight = 16.0, weight = 500, caps = true, tracking = 0.06)
+
+/** components.json `navigation-bar`: «высота 64». */
+private const val BAR_HEIGHT = 64
+
+/** The bar's selection bar stands 8 dp in from its item's sides (the prototype's `8 + 130 · np`, 114 of 130). */
+private const val BAR_INSET = 8
+
+/** The bar's icon stands 14 dp from its top, the label 2 dp under the icon (R4-Navigation: a 58 dp column 6 dp down, centred). */
+private const val BAR_ICON_TOP = 14
+private const val BAR_LABEL_GAP = 2
+
+/** components.json `navigation-rail`: «ширина 96, пункт 72»; its items 4 dp apart from 4 dp down (R4-Navigation). */
+private const val RAIL_WIDTH = 96
+private const val RAIL_ITEM = 72
+private const val RAIL_GAP = 4
+
+/** components.json `navigation-rail`: «полоса 7 × 56», centred on its item. */
+private const val RAIL_BAR = 56
+
+/** The rail's icon 14 dp from its item's top, the label 4 dp under it (R4-Navigation: a 72 dp column, centred, gap 4). */
+private const val RAIL_ICON_TOP = 14
+private const val RAIL_LABEL_GAP = 4
+
+/** The bar's keyboard ring: 5 dp in at the sides and the bottom, 7 from the top, corner 2 (R4-Navigation, «Фокус»). */
+private const val BAR_RING_SIDE = 5
+private const val BAR_RING_TOP = 7
+
+/** The rail's keyboard ring and hover: inside the item less the line, 6 dp in for the ring, 2 dp top and bottom for the tint. */
+private const val RAIL_RING = 6
+private const val RAIL_HOVER = 2
+
+@Composable
+private fun navLabel() = style(NAV_LABEL, FieldTheme.typography.body.fontFamily!!, LocalDensity.current)
+
+/** The selection's place, eased over `field.morph`, or the selection itself under reduced motion. */
+@Composable
+private fun barPosition(selected: Int): Float {
+    val eased by animateFloatAsState(
+        selected.toFloat(),
+        tween(FieldTokens.Field.MORPH_MS.toInt(), easing = SmoothstepEasing),
+        label = "bar",
+    )
+    return if (FieldTheme.reducedMotion) selected.toFloat() else eased
+}
+
+/**
+ * A navigation bar (B-35; components.json `navigation-bar`): 64 tall, the [items] sharing its width, a 2 dp accent
+ * line along its top and a 7 dp accent bar on it over the [selected] item, travelling to a new one over 280 ms
+ * (instantly under reduced motion) and lighting its neighbours. An item is a tab: its icon and its label in 11 / 16
+ * capitals, `color.text` when selected and `color.muted` otherwise; pressed, its cell fills with the accent fill.
+ */
+@Composable
+public fun FieldNavigationBar(
+    items: List<FieldNavItem>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val pos = barPosition(selected)
+    BoxWithConstraints(modifier.fillMaxWidth().height(BAR_HEIGHT.dp).fieldShape(FieldShapeKind.Plain, radius = 0.dp)) {
+        val n = items.size.coerceAtLeast(1)
+        val w = maxWidth / n
+        items.forEachIndexed { i, item ->
+            NavItem(
+                item,
+                i == selected,
+                { onSelect(i) },
+                Modifier.offset(x = w * i).size(w, BAR_HEIGHT.dp),
+                cell = { s ->
+                    Offset(
+                        0f,
+                        FieldTokens.Shape.LINE.dp
+                            .toPx(),
+                    ) to
+                        Size(
+                            s.width,
+                            s.height -
+                                FieldTokens.Shape.LINE.dp
+                                    .toPx(),
+                        )
+                },
+                ring = { s ->
+                    Offset(BAR_RING_SIDE.dp.toPx(), BAR_RING_TOP.dp.toPx()) to
+                        Size(s.width - 2 * BAR_RING_SIDE.dp.toPx(), s.height - (BAR_RING_TOP + BAR_RING_SIDE).dp.toPx())
+                },
+                iconTop = BAR_ICON_TOP.dp,
+                labelGap = BAR_LABEL_GAP.dp,
+            )
+        }
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(FieldTokens.Shape.LINE.dp)
+                .fieldShape(FieldShapeKind.Accent, radius = 0.dp),
+        )
+        Box(
+            Modifier
+                .offset(x = w * pos + BAR_INSET.dp)
+                .size(w - (2 * BAR_INSET).dp, FieldTokens.Shape.SELECT_BAR.dp)
+                .fieldShape(FieldShapeKind.Accent, radius = 1.dp, emission = 1f),
+        )
+    }
+}
+
+/**
+ * A navigation rail for the desktop (B-35; components.json `navigation-rail`): 96 wide, items of 72 four apart from
+ * the top, a 2 dp accent line along its right edge and a 7 × 56 accent bar against it at the [selected] item,
+ * travelling over 280 ms as the bar's does. A mouse over an item tints it, as the page draws it.
+ */
+@Composable
+public fun FieldNavigationRail(
+    items: List<FieldNavItem>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val pos = barPosition(selected)
+    val pitch = RAIL_ITEM + RAIL_GAP
+    Box(
+        modifier
+            .width(RAIL_WIDTH.dp)
+            .defaultMinSize(minHeight = (RAIL_GAP + pitch * items.size).dp)
+            .fieldShape(FieldShapeKind.Plain, radius = 0.dp),
+    ) {
+        val line = FieldTokens.Shape.LINE
+        items.forEachIndexed { i, item ->
+            NavItem(
+                item,
+                i == selected,
+                { onSelect(i) },
+                Modifier.offset(y = (RAIL_GAP + pitch * i).dp).size(RAIL_WIDTH.dp, RAIL_ITEM.dp),
+                cell = { s ->
+                    Offset(0f, RAIL_HOVER.dp.toPx()) to
+                        Size(s.width - line.dp.toPx(), s.height - (2 * RAIL_HOVER).dp.toPx())
+                },
+                ring = { s ->
+                    Offset(RAIL_RING.dp.toPx(), RAIL_RING.dp.toPx()) to
+                        Size(s.width - line.dp.toPx() - (2 * RAIL_RING).dp.toPx(), s.height - (2 * RAIL_RING).dp.toPx())
+                },
+                iconTop = RAIL_ICON_TOP.dp,
+                labelGap = RAIL_LABEL_GAP.dp,
+            )
+        }
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .width(line.dp)
+                .fillMaxHeight()
+                .fieldShape(FieldShapeKind.Accent, radius = 0.dp),
+        )
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .offset(y = (RAIL_GAP + pitch * pos + (RAIL_ITEM - RAIL_BAR) / 2f).dp)
+                .size(FieldTokens.Shape.SELECT_BAR.dp, RAIL_BAR.dp)
+                .fieldShape(FieldShapeKind.Accent, radius = 1.dp, emission = 1f),
+        )
+    }
+}
+
+/**
+ * One item of a bar or a rail: a tab the pointer and the keyboard select, its [cell] filled with the accent fill
+ * while pressed and tinted under a mouse, its keyboard ring at [ring], its icon [iconTop] from its top and its label
+ * [labelGap] under the icon, centred.
+ */
+@Composable
+private fun NavItem(
+    item: FieldNavItem,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    cell: androidx.compose.ui.graphics.drawscope.DrawScope.(Size) -> Pair<Offset, Size>,
+    ring: androidx.compose.ui.graphics.drawscope.DrawScope.(Size) -> Pair<Offset, Size>,
+    iconTop: Dp,
+    labelGap: Dp,
+) {
+    val colors = FieldTheme.colors
+    val reduced = FieldTheme.reducedMotion
+    val state = rememberFieldControlState()
+    val pressedNow by state.source.collectIsPressedAsState()
+    val hovered by state.source.collectIsHoveredAsState()
+    val focused by state.source.collectIsFocusedAsState()
+    val held by animateFloatAsState(
+        if (pressedNow) 1f else 0f,
+        tween(if (reduced) 0 else PRESS_MS, easing = SmoothstepEasing),
+        label = "held",
+    )
+    val tint = hoverOverlay(FieldTheme.mode)
+    val content = if (selected) colors.text else colors.muted
+    Box(
+        modifier
+            .semantics(mergeDescendants = true) {
+                this.selected = selected
+                contentDescription = item.label
+            }.fieldClickable(state, onClick, role = Role.Tab)
+            // The taps and releases of a control, drawn by nothing: the cell and the ring are this item's own.
+            .fieldControlShape(state, radius = 0.dp, visible = false, ring = false)
+            .drawBehind {
+                val (o, s) = cell(size)
+                if (held > 0f) drawRect(colors.accentFill, o, s, alpha = held)
+                if (hovered && !pressedNow) drawRect(tint, o, s)
+            }.drawWithContent {
+                drawContent()
+                if (focused && !state.byPointer) {
+                    val (o, s) = ring(size)
+                    drawRoundRect(
+                        colors.focus,
+                        o,
+                        s,
+                        CornerRadius(
+                            FieldTokens.Shape.RADIUS.dp
+                                .toPx(),
+                        ),
+                        style =
+                            Stroke(
+                                FieldTokens.Field.FOCUS_WIDTH.dp
+                                    .toPx(),
+                            ),
+                    )
+                }
+            },
+    ) {
+        Box(Modifier.fillMaxWidth().offset(y = iconTop), contentAlignment = Alignment.TopCenter) {
+            FieldIcon(item.icon, null, tint = content)
+        }
+        FieldLabel(
+            item.label.uppercase(),
+            navLabel().copy(color = content),
+            Modifier
+                .fillMaxWidth()
+                .offset(y = iconTop + FieldTokens.Icons.GRID.dp + labelGap),
+        )
+    }
+}

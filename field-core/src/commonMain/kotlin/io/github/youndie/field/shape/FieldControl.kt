@@ -137,6 +137,7 @@ internal fun Modifier.fieldClickable(
  *
  * @param selected the engine's `s`: a selected or switched-on control is a light source
  * @param visible `false` draws nothing and lights nothing, but keeps the events and the ring (a text button at rest)
+ * @param ring `false` leaves the focus ring to the caller, who draws it where its page does
  */
 internal fun Modifier.fieldControlShape(
     state: FieldControlState,
@@ -150,6 +151,7 @@ internal fun Modifier.fieldControlShape(
     outset: Dp = 0.dp,
     alpha: Float = 1f,
     visible: Boolean = true,
+    ring: Boolean = true,
 ): Modifier =
     composed {
         val source = state.source
@@ -186,7 +188,7 @@ internal fun Modifier.fieldControlShape(
         }
         val shapeKind = if (!enabled && kind == FieldShapeKind.Block) FieldShapeKind.Disabled else kind
         this
-            .fieldFocusRing(focused && enabled && !state.byPointer, radius, FieldTheme.colors.focus)
+            .fieldFocusRing(ring && focused && enabled && !state.byPointer, radius, FieldTheme.colors.focus)
             .fieldShape(
                 kind = shapeKind,
                 radius = radius,

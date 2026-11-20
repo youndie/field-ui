@@ -55,16 +55,17 @@ class FieldTopAppBarTest {
     private companion object {
         /**
          * Pixels apart, measured 2026-11-20: all in the three dots of `more_vert`, circles of 0.75 stroked 1.5 whose
-         * anti-aliasing Skia and Chrome draw apart (B-13 holds the icon alone at 6 px); everything else is 0 px.
+         * anti-aliasing Skia and Chrome draw apart (B-13 holds the icon alone at 6 px); everything else is 0 px. The
+         * engine's plate under the bar (research X7, B-35) is 13–14 levels off the ground, under the threshold.
          */
         val KNOWN =
             mapOf(
-                "FieldTopAppBar_Rest_Dark" to 12,
+                "FieldTopAppBar_Rest_Dark" to 6,
                 "FieldTopAppBar_Rest_Light" to 6,
-                "FieldTopAppBar_Scrolled_Dark" to 12,
+                "FieldTopAppBar_Scrolled_Dark" to 6,
                 "FieldTopAppBar_Scrolled_Light" to 6,
-                "FieldTopAppBar_Large_Dark" to 12,
-                "FieldTopAppBar_Large_Light" to 8,
+                "FieldTopAppBar_Large_Dark" to 6,
+                "FieldTopAppBar_Large_Light" to 6,
             )
     }
 }

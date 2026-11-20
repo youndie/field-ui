@@ -47,7 +47,8 @@ private const val TITLE_AFTER_NAV = NAV_INSET + 48 + 12
 private const val LARGE_TITLE_TOP = 62
 
 /**
- * A top app bar (B-33; components.json `top-app-bar`): a row of 56 on the ground with a 2 dp line along its bottom,
+ * A top app bar (B-33; components.json `top-app-bar`): a row of 56 on a plate of the surface (the engine's, research
+ * X7) with a 2 dp line along its bottom,
  * the [title] in `type.title` 16 dp in, a [navigationIcon] 4 dp in from the left and [actions] at the right edge,
  * each a 48 dp button (`FieldIconButton`). [large] makes it 112 tall with the title in `type.headline` on a row of
  * its own under the buttons.
@@ -74,7 +75,8 @@ public fun FieldTopAppBar(
     )
     val accent = if (reduced) (if (scrolled) 1f else 0f) else eased
     val height = if (large) LARGE_BAR else BAR
-    Box(modifier.fillMaxWidth().height(height.dp)) {
+    // The engine lays the bar on a plate of the surface, which the medium moves and the light reaches (research X7).
+    Box(modifier.fillMaxWidth().height(height.dp).fieldShape(FieldShapeKind.Plain, radius = 0.dp)) {
         Row(Modifier.fillMaxWidth().height(ROW.dp), verticalAlignment = Alignment.CenterVertically) {
             if (navigationIcon != null) {
                 Box(Modifier.padding(start = NAV_INSET.dp)) { navigationIcon() }

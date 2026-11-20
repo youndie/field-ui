@@ -115,6 +115,10 @@ export const REFERENCES = [
   // B-33: the top app bar on R4-Navigation (390 wide) — at rest, scrolled with the accent line, large.
   ...[['Rest', 232, 160, 66], ['Scrolled', 652, 160, 66], ['Large', 232, 264, 124]].flatMap(([st, x, y, h]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldTopAppBar_${st}_${theme}`, page: 'R4-Navigation.dc.html', theme, crop: { x: x - 8, y: y - 8, w: 406, h }, unlit: true }))),
+  // B-35: the navigation bar (390 × 64) at rest, pressed, focused; the rail (96 × 160) at rest, hovered, focused.
+  ...[['BarRest', 232, 1176, 406, 76], ['BarPressed', 652, 1176, 406, 76], ['BarFocus', 232, 1288, 406, 76],
+    ['RailRest', 232, 1448, 112, 172], ['RailHover', 404, 1448, 112, 172], ['RailFocus', 576, 1448, 112, 172]].flatMap(([st, x, y, w, h]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldNavigation_${st}_${theme}`, page: 'R4-Navigation.dc.html', theme, crop: { x: x - 8, y: y - 8, w, h }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 
