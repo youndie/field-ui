@@ -1,7 +1,7 @@
 ---
 id: B-29
 title: "Side sheet, desktop"
-status: open
+status: wip
 priority: P3
 size: S
 stage: stage-2-components
