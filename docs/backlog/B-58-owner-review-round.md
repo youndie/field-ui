@@ -28,6 +28,7 @@ The owner takes part only at the end (research D16). Every choice the loop made 
 - The extended FAB and the FAB menu ([B-20](B-20-extended-fab-and-fab-menu.md)): the capsule as wide as its label (the page's 92 dp label box gives 156 for «Создать», the kit 118); collapsing over `field.morph` with the label fading over the first half; the actions fading in, as wide as the widest, closing on an action or Escape, with no scrim.
 - The badge ([B-21](B-21-badge.md)): as wide as its measured number («12» 26 here, 28 on the page, which gives about 8 dp a figure).
 - The snackbar ([B-23](B-23-snackbar.md)): it leaves the way it came; how long it stays is the app's; under reduced motion no swell.
+- Pull to refresh ([B-24](B-24-pull-to-refresh.md)): a threshold of 56 dp of pull at half the travel (to try on a phone in B-57); refreshing, the arc at 0.8 turning once a pulse period.
 
 - AC: the owner's remarks each have an item, fixed and merged; every queued decision above has the owner's answer.
 - Anchors: `docs/research/research-architecture.md`
