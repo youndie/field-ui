@@ -1,7 +1,7 @@
 ---
 id: B-45
 title: "Search bar with suggestions"
-status: open
+status: wip
 priority: P2
 size: S
 stage: stage-2-components
