@@ -145,15 +145,28 @@ internal class FieldHostState {
         wake.trySend(Unit)
     }
 
-    /** A point of [child] in the host's coordinates, dp; `null` before both are placed. */
+    /**
+     * A point of [child] in the host's coordinates, dp; `null` before both are placed. A child in a popup stands in a
+     * layout hierarchy of its own, which `localPositionOf` refuses: it is mapped through the screen instead (B-53 F08).
+     */
     fun positionOf(
         child: LayoutCoordinates,
         local: Offset = Offset.Zero,
     ): Offset? {
         val host = coordinates ?: return null
         if (!host.isAttached || !child.isAttached) return null
-        val px = host.localPositionOf(child, local)
+        val px =
+            if (root(host) === root(child)) {
+                host.localPositionOf(child, local)
+            } else {
+                host.screenToLocal(child.localToScreen(local))
+            }
         return Offset(px.x / density.density, px.y / density.density)
+    }
+
+    private fun root(c: LayoutCoordinates): LayoutCoordinates {
+        var r = c
+        while (true) r = r.parentLayoutCoordinates ?: return r
     }
 
     fun register(key: Any = Any()): FieldPrimHandle = FieldPrimHandle(this, key)
