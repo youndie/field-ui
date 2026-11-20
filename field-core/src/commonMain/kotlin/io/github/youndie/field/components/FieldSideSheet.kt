@@ -1,0 +1,222 @@
+package io.github.youndie.field.components
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import io.github.youndie.field.icons.FieldIcons
+import io.github.youndie.field.shape.FieldShapeKind
+import io.github.youndie.field.shape.SmoothstepEasing
+import io.github.youndie.field.shape.fieldShape
+import io.github.youndie.field.theme.FieldTheme
+import io.github.youndie.field.theme.style
+import io.github.youndie.field.tokens.FieldTokens
+import io.github.youndie.field.tokens.FieldTypeRole
+
+/** components.json `side-sheet`: «ширина 256–320», «заголовок 48, линейка 2, строки 48», «заголовок 18 / 24 · 500». */
+private const val WIDTH = 256
+private const val HEADER = 48
+private val TITLE_ROLE = FieldTypeRole(size = 18.0, lineHeight = 24.0, weight = 500, caps = false, tracking = 0.0)
+
+/**
+ * The page's sheet (R4-Containment, «Боковой лист»): the header 4 dp down, its title 16 dp in and the close button's
+ * shape ending 4 dp before the end; the rule 2 dp tall 52 dp down, 16 in from either side; the rows from 60 down,
+ * 4 dp apart.
+ */
+private const val HEADER_TOP = 4
+private const val PADDING = 16
+private const val CLOSE_END = 2
+private const val RULE_TOP = 52
+private const val CONTENT_TOP = 60
+private const val ROW_GAP = 4
+
+/** components.json `side-sheet`'s scrim, as the other modals': 50 % black. */
+private const val SCRIM = 0.5f
+
+/**
+ * A side sheet beside the content (B-29; components.json `side-sheet`, «рядом с содержимым»): as tall as it is given,
+ * 256 wide (the [modifier]'s width if it sets one), the surface with a 2 dp line along its start; a header of 48 with
+ * [title] in 18 / 24 · 500 and, with [onClose], a close button (`FieldStrings.close`); a 2 dp rule under it; and the
+ * [content] from 60 dp down, its rows 4 dp apart.
+ */
+@Composable
+public fun FieldSideSheet(
+    title: String,
+    modifier: Modifier = Modifier,
+    onClose: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = FieldTheme.colors
+    Box(modifier.width(WIDTH.dp).fillMaxHeight().background(colors.surface)) {
+        Box(
+            Modifier
+                .width(FieldTokens.Shape.LINE.dp)
+                .fillMaxHeight()
+                .fieldShape(FieldShapeKind.Line, radius = 0.dp),
+        )
+        SheetInside(title, onClose, content)
+    }
+}
+
+/**
+ * A modal side sheet (B-29; components.json `side-sheet`, «модальный»): fill the screen with it. Over a scrim of 50 %
+ * black, the sheet's block at the screen's end, as tall as the screen and 256 wide (the [modifier]'s width if it
+ * sets one), with [FieldSideSheet]'s header, rule and [content]; it slides in from the end over `field.morph` while
+ * [open] (designed here, research D14; at once under reduced motion). The keyboard's focus moves into it and stays;
+ * Escape, a tap on the scrim and the close button call [onDismissRequest]; when it goes, [returnFocus] takes the
+ * focus back.
+ */
+@Composable
+public fun FieldModalSideSheet(
+    open: Boolean,
+    onDismissRequest: () -> Unit,
+    title: String,
+    modifier: Modifier = Modifier,
+    returnFocus: FocusRequester? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val reduced = FieldTheme.reducedMotion
+    val eased by animateFloatAsState(
+        if (open) 1f else 0f,
+        tween(FieldTokens.Field.MORPH_MS.toInt(), easing = SmoothstepEasing),
+        label = "side-sheet",
+    )
+    val m = if (reduced) (if (open) 1f else 0f) else eased
+    if (m <= 0.004f) return
+    val first = remember { FocusRequester() }
+    LaunchedEffect(open) {
+        if (!open) return@LaunchedEffect
+        // After a frame: the holder must be attached before it can take the focus.
+        withFrameMillis { }
+        first.requestFocus()
+    }
+    DisposableEffect(returnFocus) { onDispose { returnFocus?.requestFocus() } }
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = SCRIM * m))
+            // Taps only: a clickable would also take the keyboard's focus.
+            .pointerInput(open) { if (open) detectTapGestures { onDismissRequest() } }
+            .onPreviewKeyEvent { e ->
+                if (open && e.type == KeyEventType.KeyDown && e.key == Key.Escape) {
+                    onDismissRequest()
+                    true
+                } else {
+                    false
+                }
+            },
+        contentAlignment = Alignment.TopEnd,
+    ) {
+        var w = 0
+        Box(
+            // The slide stands outermost, so the sheet's bounds, its tag's included, move with it.
+            Modifier
+                .layoutWidth { w = it }
+                .offset {
+                    androidx.compose.ui.unit
+                        .IntOffset((w * (1 - m)).toInt(), 0)
+                }.then(modifier)
+                .width(WIDTH.dp)
+                .fillMaxHeight()
+                .semantics { paneTitle = title }
+                // A tap on the sheet is the sheet's, not the scrim's.
+                .pointerInput(Unit) { detectTapGestures { } }
+                .focusProperties { onExit = { cancelFocusChange() } }
+                .focusGroup()
+                .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp),
+        ) {
+            // The focus moves in onto this, which draws nothing, so no ring shows until a key moves it on.
+            Box(Modifier.focusRequester(first).focusable())
+            SheetInside(title, onDismissRequest, content)
+        }
+    }
+}
+
+/** Remembers the measured width, read by the slide's offset in placement. */
+private fun Modifier.layoutWidth(onWidth: (Int) -> Unit): Modifier =
+    this.then(
+        Modifier.layout { m, c ->
+            val p = m.measure(c)
+            onWidth(p.width)
+            layout(p.width, p.height) { p.place(0, 0) }
+        },
+    )
+
+@Composable
+private fun SheetInside(
+    title: String,
+    onClose: (() -> Unit)?,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = FieldTheme.colors
+    val density = LocalDensity.current
+    Box(Modifier.fillMaxWidth().offset(y = HEADER_TOP.dp).height(HEADER.dp)) {
+        BasicText(
+            title,
+            Modifier
+                .align(Alignment.CenterStart)
+                .padding(start = PADDING.dp, end = (PADDING + FieldTokens.Shape.TOUCH_MIN).dp),
+            style = style(TITLE_ROLE, FieldTheme.typography.body.fontFamily!!, density).copy(color = colors.text),
+            maxLines = 1,
+        )
+        if (onClose != null) {
+            FieldIconButton(
+                FieldIcons.Close,
+                FieldTheme.strings.close,
+                onClose,
+                Modifier.align(Alignment.CenterEnd).padding(end = CLOSE_END.dp),
+            )
+        }
+    }
+    Box(
+        Modifier
+            .offset(y = RULE_TOP.dp)
+            .padding(horizontal = PADDING.dp)
+            .fillMaxWidth()
+            .height(FieldTokens.Shape.LINE.dp)
+            .fieldShape(FieldShapeKind.Line, radius = 1.dp),
+    )
+    Column(
+        Modifier.fillMaxWidth().padding(top = CONTENT_TOP.dp),
+        verticalArrangement = Arrangement.spacedBy(ROW_GAP.dp),
+        content = content,
+    )
+}

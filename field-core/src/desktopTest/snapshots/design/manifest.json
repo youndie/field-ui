@@ -4454,6 +4454,46 @@
       "h": 160
     },
     {
+      "stem": "FieldSideSheet_Modal_Dark",
+      "page": "R4-Containment.dc.html",
+      "theme": "Dark",
+      "sha": "ff55b4db127f28c5e08a799555b196dac2c33c43b2d7fbac8e873b23cdacb15a",
+      "x": 224,
+      "y": 1980,
+      "w": 512,
+      "h": 244
+    },
+    {
+      "stem": "FieldSideSheet_Modal_Light",
+      "page": "R4-Containment.dc.html",
+      "theme": "Light",
+      "sha": "45d8aeb05b33e933d3107080127018004a1e04d90a478adee2adb2c59e82b06b",
+      "x": 224,
+      "y": 1980,
+      "w": 512,
+      "h": 244
+    },
+    {
+      "stem": "FieldSideSheet_Standard_Dark",
+      "page": "R4-Containment.dc.html",
+      "theme": "Dark",
+      "sha": "ae91bb6055e7cc8ad36c088c5c76718a19e1d30ac9efd595e1060f2beaf49b78",
+      "x": 732,
+      "y": 1980,
+      "w": 516,
+      "h": 244
+    },
+    {
+      "stem": "FieldSideSheet_Standard_Light",
+      "page": "R4-Containment.dc.html",
+      "theme": "Light",
+      "sha": "e99de8aa4a44ed9854a478c5952ae41cb415468769973fc635ca6d51ffb96aaa",
+      "x": 732,
+      "y": 1980,
+      "w": 516,
+      "h": 244
+    },
+    {
       "stem": "Prim_Block_Dark",
       "page": "R2-Principles.dc.html",
       "theme": "Dark",
