@@ -119,7 +119,10 @@ class FieldFabMenuBehaviourTest {
             assertEquals(1.0, fab.s, "open, the FAB is the selected block")
             val capsules = host.registered.filter { it.h == 48.0 }
             assertEquals(1, capsules.map { it.w }.distinct().size, "every action as wide as the widest")
-            assertTrue(capsules[0].w > 168, "the widest grows past 168")
+            assertTrue(
+                capsules[0].w in 169.0..300.0,
+                "the widest grows past 168, to its content, not the screen: ${capsules[0].w}",
+            )
             onNodeWithText("Note").performClick()
             assertEquals(1, noted)
             assertEquals(false, open)
