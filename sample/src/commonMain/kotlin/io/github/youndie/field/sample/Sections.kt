@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -605,19 +606,26 @@ internal fun TextInputsSection() {
 
 @Composable
 internal fun ScreensSection() {
-    Page {
-        Group("Phone") {
-            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                Box(Modifier.size(390.dp, 844.dp)) { SettingsScreen() }
-                Box(Modifier.size(390.dp, 844.dp)) { ListScreen() }
-                Box(Modifier.size(390.dp, 844.dp)) { FormScreen() }
-            }
+    // The screens keep their own sizes, a phone's 390 × 844 and a desktop's 1280 × 800: a window narrower than
+    // them scrolls them sideways rather than squeezing them.
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(32.dp),
+    ) {
+        Group("Phone") {}
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            Box(Modifier.size(390.dp, 844.dp)) { SettingsScreen() }
+            Box(Modifier.size(390.dp, 844.dp)) { ListScreen() }
+            Box(Modifier.size(390.dp, 844.dp)) { FormScreen() }
         }
-        Spacer(Modifier.height(0.dp))
-        Box(Modifier.size(1280.dp, 800.dp)) { DesktopSettingsScreen() }
-        Box(Modifier.size(1280.dp, 800.dp)) { DesktopListScreen() }
-        Box(Modifier.size(1280.dp, 800.dp)) { DesktopFormScreen() }
+        Group("Desktop") {}
+        listOf<@Composable () -> Unit>(
+            { DesktopSettingsScreen() },
+            { DesktopListScreen() },
+            { DesktopFormScreen() },
+        ).forEach { screen ->
+            Box(Modifier.horizontalScroll(rememberScrollState())) { Box(Modifier.size(1280.dp, 800.dp)) { screen() } }
+        }
         Caption("The round-2 screens, built from the public API only.")
-        Box(Modifier.fillMaxWidth())
     }
 }
