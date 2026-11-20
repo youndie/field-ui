@@ -10,6 +10,8 @@ import androidx.compose.ui.unit.dp
 import io.github.youndie.field.DesignParity
 import io.github.youndie.field.theme.FieldMode
 import io.github.youndie.field.theme.FieldTheme
+import java.io.File
+import javax.imageio.ImageIO
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -34,6 +36,15 @@ class FieldDividerTest {
                     }
                 }
             }
+        // The count cannot tell a divider from none (the page's half-pixel line differs from both): the kit's row is
+        // the divider's colour itself, dark #32383E and light #B4B9BC.
+        for ((mode, rgb) in listOf("Dark" to 0x32383E, "Light" to 0xB4B9BC)) {
+            val act = ImageIO.read(File("build/parity/FieldDivider_Divider_${mode}_ACTUAL.png"))
+            assertTrue(
+                act.getRGB(100, 15) and 0xFFFFFF == rgb,
+                "the divider's row, $mode: ${Integer.toHexString(act.getRGB(100, 15))}",
+            )
+        }
         results.forEach { println("divider $it") }
         for (r in results) {
             val known = KNOWN[r.stem] ?: 0
