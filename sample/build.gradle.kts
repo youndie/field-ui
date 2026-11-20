@@ -34,8 +34,18 @@ kotlin {
         getByName("desktopTest").dependencies {
             implementation(kotlin("test"))
             implementation(wip.compose.ui.test)
+            // The screens' parity reads field-core's references and their manifest (B-47).
+            implementation(wip.kotlinx.serialization.json)
         }
     }
+}
+
+// The screens are compared with field-core's references: a change to them reruns the tests.
+tasks.named("desktopTest") {
+    inputs
+        .dir(rootProject.layout.projectDirectory.dir("field-core/src/desktopTest/snapshots/design"))
+        .withPropertyName("designReferences")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 compose.desktop.application {

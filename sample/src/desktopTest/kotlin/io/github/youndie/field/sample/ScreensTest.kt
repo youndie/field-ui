@@ -1,0 +1,65 @@
+package io.github.youndie.field.sample
+
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.unit.dp
+import io.github.youndie.field.sample.screens.SettingsScreen
+import io.github.youndie.field.sample.screens.SettingsWords
+import io.github.youndie.field.theme.FieldMode
+import io.github.youndie.field.theme.FieldTheme
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertTrue
+
+/** B-47: the demo screens, built from the public API, against the round-2 screens with the light hidden. */
+@OptIn(ExperimentalTestApi::class)
+class ScreensTest {
+    /** The design's words, verbatim, as only a fixture shows them (research D13). */
+    private val russianSettings =
+        SettingsWords(
+            title = "Настройки",
+            theme = "Тема",
+            themes = listOf("Светлая", "Тёмная", "Авто"),
+            network = "Сеть",
+            wifi = "Wi‑Fi",
+            bluetooth = "Bluetooth",
+            airplane = "Режим полёта",
+            notifications = "Уведомления",
+            chips = listOf("Вибрация", "Звук", "Баннеры"),
+            chipWidths = listOf(108.dp, 72.dp, 104.dp),
+            textSize = "Размер текста",
+            data = "Данные",
+            actions = listOf("Экспорт", "Импорт", "Сброс"),
+            sections = listOf("Главная", "Поиск", "Настройки"),
+        )
+
+    @Test
+    fun `the phone's settings match S1 in both themes`() {
+        val results =
+            listOf(FieldMode.Dark, FieldMode.Light).map { mode ->
+                ScreenParity.compare("ScreenUnlit_S1Settings_$mode", { mainClock.advanceTimeBy(500) }) {
+                    FieldTheme(mode) { SettingsScreen(words = russianSettings) }
+                }
+            }
+        results.forEach { println("screen $it") }
+        for (r in results) {
+            val known = KNOWN[r.stem] ?: 0
+            assertTrue(abs(r.pixels - known) <= if (known == 0) 0 else 3, "$r against its measured $known px")
+        }
+    }
+
+    private companion object {
+        /**
+         * Pixels apart, measured 2026-11-20, every one a place where the screens' sheet and the component pages the
+         * kit is held to disagree (research X8), the kit keeping its component page's:
+         * - the section headers' tracking, 0.08 em on the screen (and `type.section`), 0.06 on the divider's page;
+         * - the Data buttons' labels at 400 on the screen, the tonal button's 500 on the Actions page;
+         * - the navigation bar's icons 2 dp higher on the screen, whose labels' line is 20 where the Navigation page's is 16;
+         * - the theme tabs' labels 1 px left of the screen's segments of 119.33.
+         */
+        val KNOWN =
+            mapOf(
+                "ScreenUnlit_S1Settings_Dark" to 3094,
+                "ScreenUnlit_S1Settings_Light" to 3301,
+            )
+    }
+}

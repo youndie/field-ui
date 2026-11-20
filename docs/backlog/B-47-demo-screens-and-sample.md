@@ -22,3 +22,8 @@ Round 2 draws three screens on a phone (settings, list with details, form with v
 
 - The six screens use four components no item before this one builds, so they are blockers too: the section headers of every screen ([B-32](B-32-divider-and-section-header.md)), the notification chips of S1 and D1 ([B-38](B-38-chip.md)), the tooltip over «Сброс» on D1 ([B-31](B-31-tooltip.md)) and the detail panel's scrollbar on D2 ([B-46](B-46-scrollbar.md)). Built with private helpers instead they would break this item's own rule (only the public API). The selected row fused with the detail panel on D2 is the departure recorded by [B-26](B-26-list-item-swipe.md).
 
+
+## Iteration 1 (2026-11-20)
+
+- Done: the screens' parity in the sample's tests (`ScreenParity`, a window of the reference's size, field-core's references read in place); unlit screen references `ScreenUnlit_*` for all six (research §1.11: a screen with the light on carries up to 11 % from the light's pattern alone); the phone's settings, S1, from the public API with English words and the page's Russian in the fixture (`sample/.../screens/SettingsScreen.kt`): 3 094–3 301 px, every one a disagreement between the screens' sheet and the component pages (research X8), pinned with its cause.
+- Next: S2 (list), S3 (form), D1–D3 on the desktop, then the kit — every component grouped, the header's switches, motion without clicks, the smoke test and the test that no section shows Cyrillic.

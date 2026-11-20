@@ -83,6 +83,8 @@ export const REFERENCES = [
   ...ROLES.map((p) => ({ stem: `Text_${p.role}_Dark`, text: p, theme: 'Dark' })),
   ...[['Whole', 0], ['Half', 0.5]].flatMap(([name, off]) => Object.keys(THEMES).map((theme) => ({ stem: `Box_Block${name}_${theme}`, box: { off }, theme }))),
   ...SCREENS.flatMap(([name, page]) => Object.keys(THEMES).map((theme) => ({ stem: `Screen_${name}_${theme}`, page, theme }))),
+  // B-47: the six screens with the light hidden, which the kit's screens are compared with (research §1.11).
+  ...SCREENS.flatMap(([name, page]) => Object.keys(THEMES).map((theme) => ({ stem: `ScreenUnlit_${name}_${theme}`, page, theme, unlit: true }))),
   ...ICON_FILES.flatMap((file) => [1, 3].map((scale) => ({ stem: `Icon_${iconName(file)}${scale === 3 ? 'X3' : ''}_Dark`, icon: { file, scale }, theme: 'Dark' }))),
   ...BUTTON_ROWS.flatMap(([style, y, w]) => BUTTON_STATES.flatMap(([st, x]) => Object.keys(THEMES).map((theme) =>
     ({ stem: `FieldButton_${style}${st}_${theme}`, page: 'R4-Actions.dc.html', theme, crop: { x: x - 8, y: y - 8, w: w + 16, h: 60 }, unlit: true })))),
