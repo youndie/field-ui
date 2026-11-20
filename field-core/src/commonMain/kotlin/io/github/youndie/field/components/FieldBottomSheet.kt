@@ -1,0 +1,250 @@
+package io.github.youndie.field.components
+
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import io.github.youndie.field.shape.FieldShapeKind
+import io.github.youndie.field.shape.SmoothstepEasing
+import io.github.youndie.field.shape.fieldClickable
+import io.github.youndie.field.shape.fieldControlShape
+import io.github.youndie.field.shape.fieldShape
+import io.github.youndie.field.shape.rememberFieldControlState
+import io.github.youndie.field.theme.FieldTheme
+import io.github.youndie.field.tokens.FieldTokens
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+/** components.json `bottom-sheet`: «ручка 32 × 2 в 10 от верха, строки 48–56»; the rows start 22 from the top and end 22 above the bottom (R4-Containment). */
+private const val HANDLE_W = 32
+private const val HANDLE_TOP = 10
+private const val CONTENT_TOP = 22
+private const val CONTENT_BOTTOM = 22
+private const val ROW = 48
+
+/** A pressed row is a block 4 dp in from the sheet's sides, its text 12 more (R4-Containment, «Нажатие на пункт»). */
+private const val ROW_INSET = 4
+private const val ROW_TEXT = 12
+
+/** components.json `bottom-sheet`: «затемнение фона 50% чёрного». */
+private const val SCRIM = 0.5f
+
+/** Dragged down past a third of its height, a sheet is let go (designed here, research D14). */
+private const val DISMISS_SHARE = 1f / 3
+
+/** The content shows over the last 15 % of a growth from a source, as the FAB's sheet's does. */
+private const val CONTENT_FROM = 0.85f
+
+/**
+ * A bottom sheet (B-28; components.json `bottom-sheet`): the screen's width, as tall as its [content], over a scrim
+ * of 50 % black — fill the screen with it. It grows from [source] — a rectangle in root coordinates, as
+ * `boundsInRoot()` gives, of what opened it — with the FAB's morph over `field.morph`, its content showing over
+ * the last 15 %; without a source it comes up from the bottom edge. A handle of 32 × 2 stands 10 dp from its top.
+ * A tap on the scrim, Escape, or a drag down past a third of its height calls [onDismiss]. Under reduced motion it
+ * fades in and out over 150 ms where it stands.
+ */
+@Composable
+public fun FieldBottomSheet(
+    visible: Boolean,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    source: Rect? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val reduced = FieldTheme.reducedMotion
+    val scope = rememberCoroutineScope()
+    val m by animateFloatAsState(
+        if (visible) 1f else 0f,
+        tween(
+            if (reduced) FieldTokens.ReducedMotion.MORPH_CROSSFADE_MS.toInt() else FieldTokens.Field.MORPH_MS.toInt(),
+            easing = SmoothstepEasing,
+        ),
+        label = "sheet",
+    )
+    var drag by remember { mutableFloatStateOf(0f) }
+    // Measured in layout, read when a drag stops: no state, so the layout writes nothing it would read again.
+    val sheetHeight = remember { floatArrayOf(0f) }
+    var root by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    LaunchedEffect(visible) { if (visible) drag = 0f }
+    if (m <= 0.004f) return
+    val dragState =
+        rememberDraggableState { delta -> if (visible) drag = (drag + delta).coerceAtLeast(0f) }
+    Layout(
+        {
+            Box(
+                Modifier
+                    .background(Color.Black.copy(alpha = SCRIM * m))
+                    .clickable(remember { MutableInteractionSource() }, null, enabled = visible) { onDismiss() },
+            )
+            Box(
+                Modifier.fieldShape(
+                    FieldShapeKind.Block,
+                    radius = FieldTokens.Shape.RADIUS.dp,
+                    alpha = if (reduced) m else 1f,
+                ),
+            )
+            Column(
+                Modifier
+                    .alpha(
+                        when {
+                            reduced -> m
+                            source == null -> 1f
+                            else -> ((m - CONTENT_FROM) / (1 - CONTENT_FROM)).coerceIn(0f, 1f)
+                        },
+                    ).draggable(
+                        dragState,
+                        Orientation.Vertical,
+                        onDragStopped = {
+                            if (drag > sheetHeight[0] * DISMISS_SHARE) {
+                                onDismiss()
+                            } else {
+                                scope.launch {
+                                    animate(
+                                        drag,
+                                        0f,
+                                        animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt()),
+                                    ) { v, _ ->
+                                        drag =
+                                            v
+                                    }
+                                }
+                            }
+                        },
+                    ),
+            ) {
+                Box(Modifier.fillMaxWidth().height(CONTENT_TOP.dp)) {
+                    Box(
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = HANDLE_TOP.dp)
+                            .size(HANDLE_W.dp, FieldTokens.Shape.LINE.dp)
+                            .fieldShape(FieldShapeKind.Line, radius = 1.dp),
+                    )
+                }
+                content()
+                Spacer(Modifier.height(CONTENT_BOTTOM.dp))
+            }
+        },
+        modifier
+            .onPlaced { root = it }
+            .onPreviewKeyEvent { e ->
+                if (visible && e.type == KeyEventType.KeyDown && e.key == Key.Escape) {
+                    onDismiss()
+                    true
+                } else {
+                    false
+                }
+            },
+    ) { measurables, c ->
+        val w = c.maxWidth
+        val h = c.maxHeight
+        val column = measurables[2].measure(Constraints(minWidth = w, maxWidth = w, maxHeight = h))
+        val sh = column.height.toFloat()
+        sheetHeight[0] = sh
+        val final = Rect(0f, h - sh, w.toFloat(), h.toFloat())
+        val origin = root?.takeIf { it.isAttached }?.positionInRoot() ?: androidx.compose.ui.geometry.Offset.Zero
+        val start =
+            when {
+                reduced -> final
+                source != null -> source.translate(-origin.x, -origin.y)
+                else -> final.translate(0f, sh)
+            }
+        val cur =
+            Rect(
+                start.left + (final.left - start.left) * m,
+                start.top + (final.top - start.top) * m + drag,
+                start.right + (final.right - start.right) * m,
+                start.bottom + (final.bottom - start.bottom) * m + drag,
+            )
+        val scrim = measurables[0].measure(Constraints.fixed(w, h))
+        val shape =
+            measurables[1].measure(
+                Constraints.fixed(cur.width.roundToInt().coerceAtLeast(0), cur.height.roundToInt().coerceAtLeast(0)),
+            )
+        layout(w, h) {
+            scrim.place(0, 0)
+            shape.place(cur.left.roundToInt(), cur.top.roundToInt())
+            column.place(0, cur.top.roundToInt())
+        }
+    }
+}
+
+/**
+ * A row of a bottom sheet (B-28): 48 tall, its [text] in `type.body` 16 dp in from the sheet's side. No shape at
+ * rest; a mouse over it shows the surface and a press the pressed block, 4 dp in from the sheet's sides.
+ */
+@Composable
+public fun FieldSheetItem(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val colors = FieldTheme.colors
+    val state = rememberFieldControlState()
+    val pressed by state.source.collectIsPressedAsState()
+    val hovered by state.source.collectIsHoveredAsState()
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(ROW.dp)
+            .padding(horizontal = ROW_INSET.dp)
+            .fieldClickable(state, onClick, enabled, Role.Button)
+            .fieldControlShape(
+                state,
+                enabled = enabled,
+                kind = if (pressed) FieldShapeKind.Block else FieldShapeKind.Plain,
+                radius = FieldTokens.Shape.RADIUS.dp,
+                color = if (pressed) null else colors.surface,
+                visible = enabled && (pressed || hovered),
+            ).padding(horizontal = ROW_TEXT.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        BasicText(
+            text,
+            style = FieldTheme.typography.body.copy(color = if (enabled) colors.text else colors.disabled),
+            maxLines = 1,
+        )
+    }
+}

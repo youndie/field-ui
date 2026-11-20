@@ -163,6 +163,9 @@ export const REFERENCES = [
   // the first focused, hovered.
   ...[['Rest', 232, 1284], ['Pressed', 740, 1284], ['Focus', 232, 1452], ['Hover', 740, 1452]].flatMap(([st, x, y]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldCarousel_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: y - 8, w: 496, h: 132 }, unlit: true }))),
+  // B-28: the bottom sheet on R4-Containment, over a phone of 390 × 224 — grown, and with an item pressed.
+  ...[['Open', 232], ['Pressed', 652]].flatMap(([st, x]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldBottomSheet_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: 1660, w: 406, h: 236 }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 
