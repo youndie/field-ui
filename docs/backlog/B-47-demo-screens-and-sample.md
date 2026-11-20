@@ -42,3 +42,8 @@ Round 2 draws three screens on a phone (settings, list with details, form with v
 
 - Done: D2, the desktop's list (`DesktopListScreen`: panels of 420 with the open device a selected one-row panel, the detail panel a selected card scrolled with `FieldVerticalScrollbar`, its dividers across the rows' edges by a layer's half-pixel translation), 5 720–5 887 px, pinned with its causes: research X8, B-26's departure (the kit does not fuse the row with the panel), and the page's thumb over content that fits.
 - Next: D3, then the kit and its tests.
+
+## Iteration 5 (2026-11-20)
+
+- Done: D3, the desktop's form (`DesktopFormScreen`), 6 571–6 724 px, the form's causes as S3's and the page's second focus. All six screens are built from the public API and held: S1 3 094–3 301, S2 1 548–1 640, S3 4 040–4 227, D1 4 190–4 361, D2 5 720–5 887, D3 6 571–6 724 px, every one by causes named in `ScreensTest`.
+- Next: the kit — every component grouped as the component pages group them, the header's switches (theme, accent, reduced motion, breathing), the screens as a section, motion without clicks, the smoke test walking every section with the clock held, and the test that no section shows Cyrillic; the sample on desktop and wasm.
