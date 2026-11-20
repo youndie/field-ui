@@ -76,6 +76,49 @@ class FieldCarouselBehaviourTest {
         }
 
     @Test
+    fun `a mouse drag moves it as a finger does, and a short one settles back (B-61)`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var clicked = -1
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(480.dp, 200.dp)) {
+                        state = LocalFieldHost.current
+                        FieldCarousel(
+                            6,
+                            Modifier.width(480.dp).testTag("c"),
+                            label = { labels[it] },
+                            onClick = { clicked = it },
+                        )
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val host = assertNotNull(state)
+
+            fun drag(by: Float) =
+                onNodeWithTag("c").performMouseInput {
+                    moveTo(Offset(300f, 60f))
+                    press()
+                    repeat(30) { moveBy(Offset(by / 30, 0f)) }
+                    release()
+                }
+            // 60 of 208, under half an item: back where it was, item 0 still at the start.
+            drag(-60f)
+            mainClock.advanceTimeBy(1000)
+            assertEquals(listOf(200.0, 120.0, 80.0, 56.0), items(host).take(4).map { it.w })
+            onNodeWithContentDescription("Item 0").assertExists()
+            assertEquals(-1, clicked, "a drag is not a click")
+            // 150 of 208, past half: item 1 at the start, item 0 gone past the edge.
+            drag(-150f)
+            mainClock.advanceTimeBy(1000)
+            assertEquals(listOf(200.0, 120.0, 80.0, 56.0), items(host).map { it.w })
+            onNodeWithContentDescription("Item 0").assertDoesNotExist()
+            onNodeWithContentDescription("Item 4").assertExists()
+        }
+
+    @Test
     fun `a wheel moves it, Tab brings an item to the start, and a click acts`() =
         runComposeUiTest {
             mainClock.autoAdvance = false
