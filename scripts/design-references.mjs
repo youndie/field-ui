@@ -112,6 +112,9 @@ export const REFERENCES = [
   ...[['Rest', 224, 636, 316, 160], ['Swipe', 848, 636, 380, 170], ['Hover', 224, 844, 316, 156], ['Pressed', 568, 844, 316, 156],
     ['Selected', 912, 844, 316, 156], ['Focus', 224, 1036, 316, 156], ['Disabled', 568, 1036, 316, 156]].flatMap(([st, x, y, w, h]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldList_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x, y, w, h }, unlit: true }))),
+  // B-33: the top app bar on R4-Navigation (390 wide) — at rest, scrolled with the accent line, large.
+  ...[['Rest', 232, 160, 66], ['Scrolled', 652, 160, 66], ['Large', 232, 264, 124]].flatMap(([st, x, y, h]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldTopAppBar_${st}_${theme}`, page: 'R4-Navigation.dc.html', theme, crop: { x: x - 8, y: y - 8, w: 406, h }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 

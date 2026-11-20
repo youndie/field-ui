@@ -1,0 +1,127 @@
+package io.github.youndie.field.components
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.youndie.field.shape.FieldShapeKind
+import io.github.youndie.field.shape.SmoothstepEasing
+import io.github.youndie.field.shape.fieldShape
+import io.github.youndie.field.theme.FieldTheme
+import io.github.youndie.field.tokens.FieldTokens
+
+/** components.json `top-app-bar`: «высота 56; с крупным заголовком 112». */
+private const val BAR = 56
+private const val LARGE_BAR = 112
+
+/** The row the buttons and the title stand in: the bar above its 2 dp line (R4-Navigation: buttons at +3, 48 tall). */
+private const val ROW = BAR - 2
+
+/** components.json `top-app-bar`: «отступ 16». */
+private const val PADDING = 16
+
+/** The navigation button stands 4 dp in from the left (R4-Navigation, «Крупный заголовок»: the arrow's 48 at 236 in a bar at 232). */
+private const val NAV_INSET = 4
+
+/**
+ * The title after a navigation button: 12 dp past it (designed here, research D14 — the page draws no regular bar
+ * with one; the inset Material keeps for the same arrangement).
+ */
+private const val TITLE_AFTER_NAV = NAV_INSET + 48 + 12
+
+/** The large title's line stands 62 dp from the bar's top (R4-Navigation: its 44 dp box at +60, the 40 dp line centred). */
+private const val LARGE_TITLE_TOP = 62
+
+/**
+ * A top app bar (B-33; components.json `top-app-bar`): a row of 56 on the ground with a 2 dp line along its bottom,
+ * the [title] in `type.title` 16 dp in, a [navigationIcon] 4 dp in from the left and [actions] at the right edge,
+ * each a 48 dp button (`FieldIconButton`). [large] makes it 112 tall with the title in `type.headline` on a row of
+ * its own under the buttons.
+ *
+ * [scrolled] — content scrolled under the bar — turns the line from `color.line` to the accent over `field.morph`
+ * (designed here; at once under reduced motion). The line follows the medium as every line does.
+ */
+@Composable
+public fun FieldTopAppBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    navigationIcon: (@Composable () -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+    scrolled: Boolean = false,
+    large: Boolean = false,
+) {
+    val colors = FieldTheme.colors
+    val typography = FieldTheme.typography
+    val reduced = FieldTheme.reducedMotion
+    val eased by animateFloatAsState(
+        if (scrolled) 1f else 0f,
+        tween(FieldTokens.Field.MORPH_MS.toInt(), easing = SmoothstepEasing),
+        label = "line",
+    )
+    val accent = if (reduced) (if (scrolled) 1f else 0f) else eased
+    val height = if (large) LARGE_BAR else BAR
+    Box(modifier.fillMaxWidth().height(height.dp)) {
+        Row(Modifier.fillMaxWidth().height(ROW.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (navigationIcon != null) {
+                Box(Modifier.padding(start = NAV_INSET.dp)) { navigationIcon() }
+            }
+            Box(Modifier.weight(1f)) {
+                if (!large) {
+                    BasicText(
+                        title,
+                        Modifier
+                            .padding(
+                                start =
+                                    if (navigationIcon !=
+                                        null
+                                    ) {
+                                        (TITLE_AFTER_NAV - NAV_INSET - 48).dp
+                                    } else {
+                                        PADDING.dp
+                                    },
+                                end = 8.dp,
+                            ).semantics { heading() },
+                        style = typography.title.copy(color = colors.text),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, content = actions)
+        }
+        if (large) {
+            BasicText(
+                title,
+                Modifier
+                    .offset(y = LARGE_TITLE_TOP.dp)
+                    .padding(horizontal = PADDING.dp)
+                    .semantics { heading() },
+                style = typography.headline.copy(color = colors.text),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        // The line, and over it the accent fading in: two shapes, as the page draws one or the other.
+        val line =
+            Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .height(FieldTokens.Shape.LINE.dp)
+        if (accent < 1f) Box(line.fieldShape(FieldShapeKind.Line, radius = 1.dp))
+        if (accent > 0f) Box(line.fieldShape(FieldShapeKind.Accent, radius = 1.dp, alpha = accent))
+    }
+}
