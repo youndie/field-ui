@@ -105,6 +105,7 @@ class FieldMenuBehaviourTest {
                 FieldTheme {
                     val opener = remember { FocusRequester() }
                     Box(Modifier.size(600.dp, 500.dp)) {
+                        FieldButton("Elsewhere", {}, Modifier.testTag("elsewhere"))
                         Box(Modifier.offset(384.dp, 100.dp)) {
                             FieldButton("More", { open = true }, Modifier.focusRequester(opener).testTag("opener"))
                             FieldMenu(open, { open = false }, returnFocus = opener) {
@@ -116,7 +117,10 @@ class FieldMenuBehaviourTest {
                     }
                 }
             }
-            onNodeWithTag("opener").performClick()
+            // Opened by the app while another control holds the focus: only [returnFocus] brings it to the opener.
+            onRoot().performKeyInput { pressKey(Key.Tab) }
+            onNodeWithTag("elsewhere").assertIsFocused()
+            open = true
             waitForIdle()
             onAllNodes(isRoot()).onLast().performKeyInput { pressKey(Key.DirectionDown) }
             onNodeWithTag("a").assertIsFocused()
@@ -194,8 +198,9 @@ class FieldMenuBehaviourTest {
         }
 
     @Test
-    fun `a disabled combo field does not open`() =
+    fun `a disabled combo field does not open, and disabling an open one lets its list go`() =
         runComposeUiTest {
+            var enabled by mutableStateOf(true)
             setContent {
                 FieldTheme {
                     Box(Modifier.size(600.dp, 500.dp)) {
@@ -204,11 +209,22 @@ class FieldMenuBehaviourTest {
                             0,
                             {},
                             Modifier.width(300.dp).testTag("combo"),
-                            enabled = false,
+                            enabled = enabled,
                         )
                     }
                 }
             }
+            onNodeWithTag("combo").performClick()
+            waitForIdle()
+            onNodeWithText("Work").assertExists()
+            enabled = false
+            waitForIdle()
+            onNodeWithText("Work").assertDoesNotExist()
+            enabled = true
+            waitForIdle()
+            onNodeWithText("Work").assertDoesNotExist()
+            enabled = false
+            waitForIdle()
             onNodeWithTag("combo").performClick()
             waitForIdle()
             onNodeWithText("Work").assertDoesNotExist()

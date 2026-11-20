@@ -302,7 +302,8 @@ public fun FieldComboField(
 ) {
     var open by remember { mutableStateOf(false) }
     var width by remember { mutableStateOf(0) }
-    val anchor = remember { FocusRequester() }
+    // A field disabled while its list is open lets the list go; enabled again, it stays closed.
+    LaunchedEffect(enabled) { if (!enabled) open = false }
     val gap = with(LocalDensity.current) { (FIELD_H + LIST_GAP).dp.roundToPx() }
     ComboField(
         options.getOrNull(selected).orEmpty(),
@@ -310,16 +311,15 @@ public fun FieldComboField(
         open,
         enabled,
         { open = !open },
-        modifier.focusRequester(anchor).onSizeChanged { width = it.width },
+        modifier.onSizeChanged { width = it.width },
     ) {
         // Inside the field, so the popup stands at it.
-        if (open && enabled) {
+        if (open) {
             Popup(
                 popupPositionProvider = remember(gap) { BelowStart(gap) },
                 onDismissRequest = { open = false },
                 properties = PopupProperties(focusable = true),
             ) {
-                DisposableEffect(Unit) { onDispose { anchor.requestFocus() } }
                 PopupKeys({ open = false }) {
                     ComboList(
                         options,
