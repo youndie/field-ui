@@ -18,3 +18,4 @@ Every item before this one is verified on the desktop JVM on the Mac. The owner 
 - AC: a table of frame work per scene on each device with the control's reading; every section photographed at the device's width in both themes; findings filed and fixed or queued for the owner.
 - Anchors: `reference/design-system/canvas/R5-Medium.dc.html`, `docs/research/research-architecture.md`
 - Try pull to refresh's threshold (56 dp of pull at half the travel, [B-24](B-24-pull-to-refresh.md)) by finger on a phone.
+- Try the carousel's keylines (200 / 120 / 80 / 56, [B-27](B-27-carousel.md)) and its settling by finger on a phone.
