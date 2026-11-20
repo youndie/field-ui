@@ -1,7 +1,7 @@
 ---
 id: B-40
 title: "Slider, by touch, mouse and keyboard"
-status: open
+status: wip
 priority: P1
 size: S
 stage: stage-2-components
