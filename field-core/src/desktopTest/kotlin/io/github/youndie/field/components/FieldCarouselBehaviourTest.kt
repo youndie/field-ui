@@ -37,6 +37,7 @@ class FieldCarouselBehaviourTest {
         assertEquals(listOf(200f, 120f, 80f, 56f, 56f), (0..4).map { carouselWidth(it.toFloat()) })
         assertEquals(listOf(0f, 208f, 336f, 424f, 488f), (0..4).map { carouselStart(it.toFloat()) })
         assertEquals(56f, carouselWidth(-1f))
+        assertEquals(128f, carouselWidth(-0.5f), "half-way out, half-way to 56")
         assertEquals(-64f, carouselStart(-1f))
         assertEquals(160f, carouselWidth(0.5f))
         assertEquals(104f, carouselStart(0.5f))
