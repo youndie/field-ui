@@ -35,6 +35,7 @@ The owner takes part only at the end (research D16). Every choice the loop made 
 - The navigation drawer ([B-36](B-36-navigation-drawer.md)): its bar travels over `field.morph`; the modal one slides in from the edge, the screen less 60 within 260–300, and stays open when an item is selected.
 - The chips ([B-38](B-38-chip.md)): as wide as their label (the page's 104 / 140 are fixed boxes); the input chip's remove with a 48 dp target past the chip's end.
 - The menu and the combo field ([B-41](B-41-menu-and-combo.md)): the menu at least 200 wide, as wide as its widest item, opening above its anchor where there is no room below; the keyboard's focus moves in with no ring until an arrow moves it, Escape and a press outside let it go; no entrance motion for either; the combo field's list as wide as the field, closing on a pick, and a field disabled while open lets its list go.
+- The split button ([B-18](B-18-split-button.md)): the action is the tonal button with its label at 400, at least 116 wide and as wide as its label; its menu a list panel of the options at the button's start, 6 dp under it, as wide as the button and at least 200; the arrow is the selected block while it is open; a pick closes it, and the focused block stands over its neighbour so its ring lies over the gap.
 
 - AC: the owner's remarks each have an item, fixed and merged; every queued decision above has the owner's answer.
 - Anchors: `docs/research/research-architecture.md`
