@@ -31,6 +31,7 @@ The owner takes part only at the end (research D16). Every choice the loop made 
 - Pull to refresh ([B-24](B-24-pull-to-refresh.md)): a threshold of 56 dp of pull at half the travel (to try on a phone in B-57); refreshing, the arc at 0.8 turning once a pulse period.
 - The carousel ([B-27](B-27-carousel.md)): items move through the keylines as the row scrolls, shrinking to 56 as they leave; the row settles on the nearest item; the label fades between 120 and 80 wide; keyboard focus brings an item to the start.
 - The bottom sheet ([B-28](B-28-bottom-sheet.md)): grown from a source rectangle with the FAB's morph or up from the edge; let go by the scrim, Escape or a drag past a third; rows shapeless at rest.
+- The dialog ([B-30](B-30-dialog.md)): the focus moves in with no ring until a key moves it, stays in, and returns to the opener; no entrance motion.
 
 - AC: the owner's remarks each have an item, fixed and merged; every queued decision above has the owner's answer.
 - Anchors: `docs/research/research-architecture.md`
