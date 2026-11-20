@@ -32,3 +32,8 @@ Round 2 draws three screens on a phone (settings, list with details, form with v
 
 - Done: S2, the list (`ListScreen`: a panel of one, the open device as a selected card, a panel of three — the card panel has one row height, so the open card stands apart as its own block, as the page draws it), 1 548–1 640 px; S3, the form (`FormScreen`: four text fields, an option, a choice, Save only while valid), 4 040–4 227 px. Each pinned with its causes: research X8 (grown by the form's three) and X6. A word set at a row's end now ends at the page's fraction (`EndText`).
 - Next: D1–D3 on the desktop (1280 × 800), then the kit and its tests.
+
+## Iteration 3 (2026-11-20)
+
+- Done: D1, the desktop's settings (`DesktopSettingsScreen`: the rail, the display title, two columns of 520, Reset in a `FieldTooltipBox` — the fixture lays the tooltip where the page draws it), 4 190–4 361 px, each pinned with its cause; the rail's spacing joins research X8. The desktop's rows centre their content in the whole 56 with the divider over it, as the page draws them (`SwitchRow(over = true)`).
+- Next: D2 and D3, then the kit and its tests.

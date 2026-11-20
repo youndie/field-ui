@@ -59,6 +59,7 @@ class SettingsWords(
     val data: String = "Data",
     val actions: List<String> = listOf("Export", "Import", "Reset"),
     val sections: List<String> = listOf("Home", "Search", "Settings"),
+    val resetTip: String = "Restore the default settings",
 )
 
 /** The phone's settings (round 2, S1): its state held here, as an app's screen would hold it. */
@@ -147,24 +148,31 @@ internal fun Section(
     }
 }
 
-/** A row of 56 with a label and a switch, a 1 dp divider over it but the first. */
+/**
+ * A row of 56 with a label and a switch, a 1 dp divider over it but the first: inside the row's 56, as the phone's
+ * page draws a row's top border, or [over] it, the row's content centred in the whole 56, as the desktop's draws it.
+ */
 @Composable
 internal fun SwitchRow(
     label: String,
     checked: Boolean,
     onChange: (Boolean) -> Unit,
     first: Boolean = false,
+    over: Boolean = false,
 ) {
-    Column {
-        if (!first) FieldDivider()
-        Row(
-            Modifier.fillMaxWidth().height(if (first) 56.dp else 55.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BasicText(label, style = FieldTheme.typography.body.copy(color = FieldTheme.colors.text))
-            // The page's switch box of 52, the track centred in it.
-            Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) { FieldSwitch(checked, onChange) }
+    Box {
+        Column {
+            if (!first && !over) FieldDivider()
+            Row(
+                Modifier.fillMaxWidth().height(if (first || over) 56.dp else 55.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicText(label, style = FieldTheme.typography.body.copy(color = FieldTheme.colors.text))
+                // The page's switch box of 52, the track centred in it.
+                Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) { FieldSwitch(checked, onChange) }
+            }
         }
+        if (!first && over) FieldDivider()
     }
 }

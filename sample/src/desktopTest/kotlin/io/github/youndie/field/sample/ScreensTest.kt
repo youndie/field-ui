@@ -4,6 +4,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
+import io.github.youndie.field.sample.screens.DesktopSettingsScreen
 import io.github.youndie.field.sample.screens.Device
 import io.github.youndie.field.sample.screens.FormScreen
 import io.github.youndie.field.sample.screens.FormWords
@@ -37,7 +38,20 @@ class ScreensTest {
             data = "Данные",
             actions = listOf("Экспорт", "Импорт", "Сброс"),
             sections = listOf("Главная", "Поиск", "Настройки"),
+            resetTip = "Вернуть настройки по умолчанию",
         )
+
+    @Test
+    fun `the desktop's settings match D1 in both themes`() {
+        val results =
+            listOf(FieldMode.Dark, FieldMode.Light).map { mode ->
+                ScreenParity.compare("ScreenUnlit_D1Settings_$mode", { mainClock.advanceTimeBy(500) }) {
+                    FieldTheme(mode) { DesktopSettingsScreen(words = russianSettings, resetTipShown = true) }
+                }
+            }
+        results.forEach { println("screen $it") }
+        assertKnown(results)
+    }
 
     private val russianList =
         ListWords(
@@ -137,8 +151,11 @@ class ScreensTest {
          * - on S3, the fields' values 1 px lower (the screen's `<input>`, the component page's `<span>`), their helpers
          *   57 dp under the field's top where the text field's page puts them at 56, the fields' labels' tracking as the
          *   section's, and the empty radio filled with the surface (11 levels, under the threshold);
+         * - on the desktop, the rail's items 80 apart from 120 down, where the Navigation page's are 76 apart, which
+         *   moves the second and third items and the bar (the screen lays the rail at 116 and draws its plate and line
+         *   above it);
          * and, on S2, the last glyph of a word set at the row's end, which Chrome ends at its advance's fraction; on
-         * S3, Save disabled, the engine's disabled block (research X6).
+         * S3, Save disabled, the engine's disabled block (research X6); on D1, the page's cursor over Reset.
          */
         val KNOWN =
             mapOf(
@@ -148,6 +165,8 @@ class ScreensTest {
                 "ScreenUnlit_S2List_Light" to 1640,
                 "ScreenUnlit_S3Form_Dark" to 4227,
                 "ScreenUnlit_S3Form_Light" to 4040,
+                "ScreenUnlit_D1Settings_Dark" to 4190,
+                "ScreenUnlit_D1Settings_Light" to 4361,
             )
     }
 }
