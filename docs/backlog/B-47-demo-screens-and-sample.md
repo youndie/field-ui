@@ -1,7 +1,7 @@
 ---
 id: B-47
 title: "The six demo screens rebuilt from the components, and the sample kit"
-status: open
+status: wip
 priority: P1
 size: M
 stage: stage-3-screens
