@@ -64,7 +64,7 @@ picker's day cell is the one exception to the touch target.
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-15](docs/backlog/B-15-button.md) `[ ]` | Button: filled, tonal, outlined, text and icon, with loading | P1 | M | B-11, B-13, B-14 |
+| [B-15](docs/backlog/B-15-button.md) `[~]` | Button: filled, tonal, outlined, text and icon, with loading | P1 | M | B-11, B-13, B-14 |
 | [B-17](docs/backlog/B-17-segmented-and-tabs.md) `[ ]` | Button group, segmented control and tabs: one component with a travelling bar | P1 | M | B-11, B-12, B-14 |
 | [B-19](docs/backlog/B-19-fab-and-sheet.md) `[ ]` | FAB and its expansion into a sheet | P1 | M | B-12, B-13 |
 | [B-22](docs/backlog/B-22-progress-and-loading.md) `[ ]` | Progress indicators and the loading indicator | P1 | S | B-11 |

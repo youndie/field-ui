@@ -1,7 +1,7 @@
 ---
 id: B-15
 title: "Button: filled, tonal, outlined, text and icon, with loading"
-status: open
+status: wip
 priority: P1
 size: M
 stage: stage-2-components
