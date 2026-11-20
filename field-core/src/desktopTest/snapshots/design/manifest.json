@@ -3374,6 +3374,66 @@
       "h": 238
     },
     {
+      "stem": "FieldBadge_Number_Dark",
+      "page": "R4-Communication.dc.html",
+      "theme": "Dark",
+      "sha": "9aca7eb731d40716b573b08484686fb47f6e68923ad5462aa767294ae97aea72",
+      "x": 224,
+      "y": 166,
+      "w": 44,
+      "h": 36
+    },
+    {
+      "stem": "FieldBadge_Number_Light",
+      "page": "R4-Communication.dc.html",
+      "theme": "Light",
+      "sha": "1c30960bc4cb47128626a85fa7b7d6d51d8e52bc75686425db563d75c536c4f8",
+      "x": 224,
+      "y": 166,
+      "w": 44,
+      "h": 36
+    },
+    {
+      "stem": "FieldBadge_Dot_Dark",
+      "page": "R4-Communication.dc.html",
+      "theme": "Dark",
+      "sha": "ccb62ab363275d83327e701437c6dae7020455c8eaf9e36c8e7af0f32a281a06",
+      "x": 397,
+      "y": 171,
+      "w": 26,
+      "h": 26
+    },
+    {
+      "stem": "FieldBadge_Dot_Light",
+      "page": "R4-Communication.dc.html",
+      "theme": "Light",
+      "sha": "afe6fbd239abd4c8360175a566430fce602db58c164b599d741982df102c19ef",
+      "x": 397,
+      "y": 171,
+      "w": 26,
+      "h": 26
+    },
+    {
+      "stem": "FieldBadge_OnIcon_Dark",
+      "page": "R4-Communication.dc.html",
+      "theme": "Dark",
+      "sha": "b2ea585bf8787dcea7b5dfa5c7600f1c43f886af8fb28b26f15ad21ef95d125c",
+      "x": 568,
+      "y": 158,
+      "w": 52,
+      "h": 46
+    },
+    {
+      "stem": "FieldBadge_OnIcon_Light",
+      "page": "R4-Communication.dc.html",
+      "theme": "Light",
+      "sha": "0ed195f63eca60a9253f8fb0f97580e89270ad46e47868bedf68ac16d00c8a0a",
+      "x": 568,
+      "y": 158,
+      "w": 52,
+      "h": 46
+    },
+    {
       "stem": "Prim_Block_Dark",
       "page": "R2-Principles.dc.html",
       "theme": "Dark",

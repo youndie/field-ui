@@ -150,6 +150,9 @@ export const REFERENCES = [
     Object.keys(THEMES).map((theme) => ({ stem: `FieldExtendedFab_${st}_${theme}`, page: 'R4-Actions.dc.html', theme, crop: { x: x - 8, y: y - 8, w: 172, h: 72 }, unlit: true }))),
   ...[['Closed', 256], ['Open', 556], ['Pressed', 856]].flatMap(([st, x]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldFabMenu_${st}_${theme}`, page: 'R4-Actions.dc.html', theme, crop: { x, y: 2210, w: 184, h: 238 }, unlit: true }))),
+  // B-21: the badge on R4-Communication — a number (28 × 20 for «12»), a dot (10), and «3» on the bell.
+  ...[['Number', 224, 166, 44, 36], ['Dot', 397, 171, 26, 26], ['OnIcon', 568, 158, 52, 46]].flatMap(([st, x, y, w, h]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldBadge_${st}_${theme}`, page: 'R4-Communication.dc.html', theme, crop: { x, y, w, h }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 
