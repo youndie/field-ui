@@ -8,10 +8,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -25,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import io.github.youndie.field.theme.FieldTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 
 /** B-45: the search bar types, clears, shows its suggestions under its line while focused, and picks by key or mouse. */
 @OptIn(ExperimentalTestApi::class)
@@ -62,8 +67,14 @@ class FieldSearchBehaviourTest {
             }
             onNodeWithTag("search").assertExists()
             onNodeWithText("Search devices").assertExists()
+            mainClock.autoAdvance = false
             onNodeWithTag("search").performTextInput("Key")
-            mainClock.advanceTimeBy(400)
+            // The panel grows out of the line over `field.merge`, 200 ms: a quarter in, its second row is still hidden.
+            mainClock.advanceTimeBy(66)
+            onNodeWithText("Keyboard Bluetooth").assertIsNotDisplayed()
+            mainClock.advanceTimeBy(250)
+            onNodeWithText("Keyboard Bluetooth").assertIsDisplayed()
+            mainClock.autoAdvance = true
             waitForIdle()
             assertEquals("Key", query)
             val bar = onNodeWithTag("search").fetchSemanticsNode().boundsInWindow
@@ -106,15 +117,25 @@ class FieldSearchBehaviourTest {
             assertEquals(listOf(""), searched, "with no suggestions, Enter searches")
             onNodeWithTag("search").performTextInput("K")
             mainClock.advanceTimeBy(400)
-            onNodeWithTag("search").performKeyInput { pressKey(Key.DirectionDown) }
-            onNodeWithTag("search").performKeyInput { pressKey(Key.DirectionDown) }
-            onNodeWithTag("search").performKeyInput { pressKey(Key.DirectionDown) }
-            onNodeWithTag("search").performKeyInput { pressKey(Key.DirectionUp) }
-            onNodeWithTag("search").performKeyInput { pressKey(Key.Enter) }
-            assertEquals(listOf(2), picked, "0 → 1 → 2 → 0 → 2")
+            listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionUp, Key.Enter).forEach { k ->
+                onNodeWithTag("search").performKeyInput { pressKey(k) }
+            }
+            assertEquals(listOf(1), picked, "0 → 1 → 2 → 1")
             mainClock.advanceTimeBy(400)
             onNodeWithText("Kettle").assertDoesNotExist()
+            // A new query brings them back with the first highlighted; past the last, the highlight wraps to it.
             onNodeWithTag("search").performTextInput("e")
+            mainClock.advanceTimeBy(400)
+            onNodeWithText("Kettle").assertExists()
+            onNodeWithTag("search").performKeyInput { pressKey(Key.Enter) }
+            assertEquals(listOf(1, 0), picked, "the first, highlighted anew")
+            onNodeWithTag("search").performTextInput("t")
+            mainClock.advanceTimeBy(400)
+            listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.Enter).forEach { k ->
+                onNodeWithTag("search").performKeyInput { pressKey(k) }
+            }
+            assertEquals(listOf(1, 0, 0), picked, "0 → 1 → 2 → 0")
+            onNodeWithTag("search").performTextInput("t")
             mainClock.advanceTimeBy(400)
             onNodeWithText("Kettle").assertExists()
             onNodeWithTag("search").performKeyInput { pressKey(Key.Escape) }
@@ -122,7 +143,7 @@ class FieldSearchBehaviourTest {
             onNodeWithText("Kettle").assertDoesNotExist()
             onNodeWithTag("search").assertIsFocused()
             onNodeWithTag("search").performKeyInput { pressKey(Key.Enter) }
-            assertEquals(listOf("", "Ke"), searched, "put away, Enter searches")
+            assertEquals(listOf("", "Kett"), searched, "put away, Enter searches")
         }
 
     @Test
@@ -183,5 +204,31 @@ class FieldSearchBehaviourTest {
             enabled = false
             mainClock.advanceTimeBy(400)
             onNodeWithText("Kettle").assertDoesNotExist()
+        }
+
+    @Test
+    fun `the highlighted suggestion is tinted and the arrows move the tint`() =
+        runComposeUiTest {
+            setContent {
+                FieldTheme {
+                    Box(Modifier.size(600.dp, 500.dp)) {
+                        FieldSearchBar("K", {}, Modifier.width(300.dp).testTag("search"), suggestions = all)
+                    }
+                }
+            }
+            onNodeWithTag("search").requestFocus()
+            mainClock.advanceTimeBy(400)
+
+            // A point of each row clear of its text: 20 dp before its end, half way down.
+            fun tint(text: String): androidx.compose.ui.graphics.Color {
+                val image = onNodeWithText(text).captureToImage()
+                return image.toPixelMap()[image.width - 20, image.height / 2]
+            }
+            assertNotEquals(tint("Keyboard Bluetooth"), tint("Keyboard"), "the first highlighted")
+            assertEquals(tint("Keyboard Bluetooth"), tint("Kettle"))
+            onNodeWithTag("search").performKeyInput { pressKey(Key.DirectionDown) }
+            mainClock.advanceTimeBy(100)
+            assertNotEquals(tint("Keyboard"), tint("Keyboard Bluetooth"), "the second highlighted")
+            assertEquals(tint("Keyboard"), tint("Kettle"))
         }
 }

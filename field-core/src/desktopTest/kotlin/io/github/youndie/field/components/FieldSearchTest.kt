@@ -69,6 +69,9 @@ class FieldSearchTest {
             val known = KNOWN[r.stem] ?: 0
             assertTrue(abs(r.pixels - known) <= if (known == 0) 0 else 3, "$r against its measured $known px")
         }
+        // The highlighted suggestion's tint, 6 %, is 14 levels: under the parity's 16, so held by the fine count —
+        // 186–485 px with it (the caret, the icon, the divider under it), some 13 000 more without.
+        results.filter { it.stem.startsWith("FieldSearch_Open") }.forEach { assertTrue(it.fine < 1000, "$it") }
     }
 
     private companion object {
