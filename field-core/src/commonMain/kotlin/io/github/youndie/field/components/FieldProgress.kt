@@ -62,7 +62,7 @@ private val PERIOD_S = FieldTokens.Medium.PULSE_PERIOD_MS / 1000
  * [running] is false.
  */
 @Composable
-private fun pulsePhase(
+internal fun pulsePhase(
     running: Boolean,
     at: () -> Offset?,
 ): Float? {

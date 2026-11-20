@@ -9,10 +9,12 @@ import androidx.compose.runtime.Immutable
  * @property close the close button of a dialog, a sheet or a snackbar
  * @property clear the clear button of a text field or a search bar
  * @property delete the delete action of a list's row, for the keyboard and a screen reader
+ * @property refresh the refresh action of a pull-to-refresh, for a screen reader
  */
 @Immutable
 public class FieldStrings(
     public val close: String = "Close",
     public val clear: String = "Clear",
     public val delete: String = "Delete",
+    public val refresh: String = "Refresh",
 )

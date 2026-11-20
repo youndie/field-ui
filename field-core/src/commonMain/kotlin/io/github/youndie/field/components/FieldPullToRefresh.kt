@@ -1,0 +1,245 @@
+package io.github.youndie.field.components
+
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
+import io.github.youndie.field.host.FieldEvent
+import io.github.youndie.field.host.LocalFieldHost
+import io.github.youndie.field.shape.SmoothstepEasing
+import io.github.youndie.field.theme.FieldTheme
+import io.github.youndie.field.tokens.FieldTokens
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+
+/** components.json `pull-to-refresh`: «дуга Ø 18, линия 2 и 3.5», in the gap between the content and what is above. */
+private const val ARC = 18f
+private const val TRACK = 2f
+private const val STROKE = 3.5f
+
+/**
+ * The threshold, chosen here (research D14, B-52; to be tried on a phone in B-57): the content armed at 56 dp of
+ * pull, the pull half the finger's travel, at most 96; refreshing it stands 48 dp down (R4-Communication,
+ * «Отпущено»), the arc at 0.8 turning once a `medium.pulse` period.
+ */
+private const val THRESHOLD = 56f
+private const val RESISTANCE = 0.5f
+private const val MAX_PULL = 96f
+private const val HOLD = 48f
+private const val SPIN_SWEEP = 0.8f
+
+/** The pull wakes the medium every 14 dp, as a drag does (the swipe prototype's and the slider's `medium.wake`). */
+private const val WAKE_EVERY = 14f
+
+/**
+ * Pull to refresh (B-24; components.json `pull-to-refresh`): pulled down at its top — by a finger, a mouse or a
+ * trackpad's scroll — the [content] follows at half the travel and an arc of 18 in the gap above it fills with the
+ * accent; let go past 56 dp it calls [onRefresh] and stands 48 dp down, the arc turning with a `medium.pulse` each
+ * turn, until [refreshing] is false, when it goes back up over `field.merge`. The pull wakes the medium every 14 dp.
+ * F5 and the screen reader's [io.github.youndie.field.theme.FieldStrings.refresh] action refresh as well. Under
+ * reduced motion the content moves without easing and the arc does not turn.
+ */
+@Composable
+public fun FieldPullToRefresh(
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val host = LocalFieldHost.current
+    val reduced = FieldTheme.reducedMotion
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val refresh by rememberUpdatedState(onRefresh)
+    val isRefreshing by rememberUpdatedState(refreshing)
+    var pull by remember { mutableFloatStateOf(0f) }
+    var dragging by remember { mutableStateOf(false) }
+    var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var wokeAt by remember { mutableFloatStateOf(0f) }
+
+    fun arcAt(): Offset? =
+        coordinates?.let { c -> with(density) { host?.positionOf(c, Offset(c.size.width / 2f, (pull / 2).dp.toPx())) } }
+
+    fun settle(to: Float) {
+        scope.launch {
+            if (reduced) {
+                pull = to
+            } else {
+                animate(
+                    pull,
+                    to,
+                    animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt(), easing = SmoothstepEasing),
+                ) { v, _ ->
+                    pull =
+                        v
+                }
+            }
+        }
+    }
+
+    fun drag(dy: Float): Float {
+        if (isRefreshing) return 0f
+        val before = pull
+        pull = (pull + dy * RESISTANCE / density.density).coerceIn(0f, MAX_PULL)
+        if (abs(pull - wokeAt) > WAKE_EVERY) {
+            wokeAt = pull
+            arcAt()?.let { host?.emit(FieldEvent.Wake, it.x.toDouble(), it.y.toDouble()) }
+        }
+        return (pull - before) * density.density / RESISTANCE
+    }
+
+    fun release() {
+        dragging = false
+        wokeAt = 0f
+        if (isRefreshing) return
+        if (pull >= THRESHOLD) {
+            refresh()
+            settle(HOLD)
+        } else {
+            settle(0f)
+        }
+    }
+    LaunchedEffect(refreshing) {
+        if (!refreshing &&
+            !dragging
+        ) {
+            settle(0f)
+        } else if (refreshing && pull < HOLD) {
+            settle(HOLD)
+        }
+    }
+    val connection =
+        remember {
+            object : NestedScrollConnection {
+                // Pulled back up, the pull gives way before the content scrolls.
+                override fun onPreScroll(
+                    available: Offset,
+                    source: NestedScrollSource,
+                ): Offset = if (available.y < 0 && pull > 0f) Offset(0f, drag(available.y)) else Offset.Zero
+
+                // What the content does not take at its top becomes the pull.
+                override fun onPostScroll(
+                    consumed: Offset,
+                    available: Offset,
+                    source: NestedScrollSource,
+                ): Offset {
+                    if (available.y <= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
+                    dragging = true
+                    return Offset(0f, drag(available.y))
+                }
+
+                override suspend fun onPreFling(available: Velocity): Velocity {
+                    if (pull > 0f && !isRefreshing) release()
+                    return Velocity.Zero
+                }
+            }
+        }
+    // The spin: a pulse each turn while refreshing, as the indeterminate progress does; still under reduced motion.
+    val phase = pulsePhase(refreshing) { arcAt() }
+    val strings = FieldTheme.strings
+    Box(
+        modifier
+            .clipToBounds()
+            .onPlaced { coordinates = it }
+            .semantics {
+                customActions =
+                    listOf(
+                        CustomAccessibilityAction(strings.refresh) {
+                            refresh()
+                            true
+                        },
+                    )
+            }.onPreviewKeyEvent { e ->
+                if (e.type == KeyEventType.KeyDown && e.key == Key.F5) {
+                    refresh()
+                    true
+                } else {
+                    false
+                }
+            }.nestedScroll(connection)
+            // A mouse drags what a finger scrolls: the drag the content leaves is the pull (plakat-ui B-73).
+            .draggable(
+                rememberDraggableState { drag(it) },
+                Orientation.Vertical,
+                onDragStarted = { dragging = true },
+                onDragStopped = { release() },
+            ),
+    ) {
+        val arc = if (refreshing) SPIN_SWEEP else (pull / THRESHOLD).coerceIn(0f, 1f)
+        PullLayout(pull, arc, (phase ?: 0f) * 360f, content)
+    }
+}
+
+/** The content [pull] dp down and the arc at [arc] from [start] degrees past the top, in the gap's middle. */
+@Composable
+internal fun PullLayout(
+    pull: Float,
+    arc: Float,
+    start: Float,
+    content: @Composable () -> Unit,
+) {
+    val colors = FieldTheme.colors
+    BoxWithConstraints {
+        if (pull > 0.5f) {
+            Canvas(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = (pull / 2 - ARC / 2).dp)
+                    .size(ARC.dp),
+            ) {
+                val r = size.minDimension / 2
+                drawCircle(colors.line, r, style = Stroke(TRACK.dp.toPx()))
+                if (arc > 0.004f) {
+                    drawArc(
+                        colors.accent,
+                        -90f + start,
+                        360f * arc,
+                        false,
+                        Offset.Zero,
+                        Size(2 * r, 2 * r),
+                        style = Stroke(STROKE.dp.toPx(), cap = StrokeCap.Round),
+                    )
+                }
+            }
+        }
+        Box(Modifier.offset(y = pull.dp)) { content() }
+    }
+}
