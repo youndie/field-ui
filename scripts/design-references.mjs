@@ -119,6 +119,12 @@ export const REFERENCES = [
   ...[['BarRest', 232, 1176, 406, 76], ['BarPressed', 652, 1176, 406, 76], ['BarFocus', 232, 1288, 406, 76],
     ['RailRest', 232, 1448, 112, 172], ['RailHover', 404, 1448, 112, 172], ['RailFocus', 576, 1448, 112, 172]].flatMap(([st, x, y, w, h]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldNavigation_${st}_${theme}`, page: 'R4-Navigation.dc.html', theme, crop: { x: x - 8, y: y - 8, w, h }, unlit: true }))),
+  // B-37: the checkbox and the radio on R4-Selection, the 20 dp form on a 48 dp target with 4 dp around it — empty,
+  // selected, hovered, focused, pressed (selected), disabled (selected); the checkbox partly selected.
+  ...[['Check', 558], ['Radio', 654]].flatMap(([kind, y]) =>
+    [['Empty', 236], ['Selected', 408], ['Hover', 580], ['Focus', 752], ['Pressed', 924], ['Disabled', 1096]].flatMap(([st, x]) =>
+      Object.keys(THEMES).map((theme) => ({ stem: `FieldSelection_${kind}${st}_${theme}`, page: 'R4-Selection.dc.html', theme, crop: { x: x - 18, y: y - 18, w: 56, h: 56 }, unlit: true })))),
+  ...Object.keys(THEMES).map((theme) => ({ stem: `FieldSelection_CheckIndeterminate_${theme}`, page: 'R4-Selection.dc.html', theme, crop: { x: 218, y: 732, w: 56, h: 56 }, unlit: true })),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 
