@@ -2,6 +2,9 @@ package io.github.youndie.field.sample
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.unit.dp
+import io.github.youndie.field.sample.screens.Device
+import io.github.youndie.field.sample.screens.ListScreen
+import io.github.youndie.field.sample.screens.ListWords
 import io.github.youndie.field.sample.screens.SettingsScreen
 import io.github.youndie.field.sample.screens.SettingsWords
 import io.github.youndie.field.theme.FieldMode
@@ -32,6 +35,42 @@ class ScreensTest {
             sections = listOf("Главная", "Поиск", "Настройки"),
         )
 
+    private val russianList =
+        ListWords(
+            title = "Устройства",
+            filters = listOf("Все", "Рядом", "Мои"),
+            devices =
+                listOf(
+                    Device("Наушники", "Не подключены"),
+                    Device("Клавиатура", "Подключена", listOf("Заряд" to "80 %", "Раскладка" to "Русская")),
+                    Device("Колонка в гостиной", "Не подключена"),
+                    Device("Часы", "Не подключены"),
+                    Device("Телевизор", "Не подключён"),
+                ),
+            disconnect = "Отключить",
+            forget = "Забыть",
+            sections = listOf("Главная", "Поиск", "Настройки"),
+        )
+
+    @Test
+    fun `the phone's list matches S2 in both themes`() {
+        val results =
+            listOf(FieldMode.Dark, FieldMode.Light).map { mode ->
+                ScreenParity.compare("ScreenUnlit_S2List_$mode", { mainClock.advanceTimeBy(500) }) {
+                    FieldTheme(mode) { ListScreen(words = russianList) }
+                }
+            }
+        results.forEach { println("screen $it") }
+        assertKnown(results)
+    }
+
+    private fun assertKnown(results: List<ScreenParity.Result>) {
+        for (r in results) {
+            val known = KNOWN[r.stem] ?: 0
+            assertTrue(abs(r.pixels - known) <= if (known == 0) 0 else 3, "$r against its measured $known px")
+        }
+    }
+
     @Test
     fun `the phone's settings match S1 in both themes`() {
         val results =
@@ -54,12 +93,15 @@ class ScreensTest {
          * - the section headers' tracking, 0.08 em on the screen (and `type.section`), 0.06 on the divider's page;
          * - the Data buttons' labels at 400 on the screen, the tonal button's 500 on the Actions page;
          * - the navigation bar's icons 2 dp higher on the screen, whose labels' line is 20 where the Navigation page's is 16;
-         * - the theme tabs' labels 1 px left of the screen's segments of 119.33.
+         * - the tabs' labels 1 px left of the screen's segments of 119.33;
+         * and, on S2, the last glyph of a word set at the row's end, which Chrome ends at its advance's fraction.
          */
         val KNOWN =
             mapOf(
                 "ScreenUnlit_S1Settings_Dark" to 3094,
                 "ScreenUnlit_S1Settings_Light" to 3301,
+                "ScreenUnlit_S2List_Dark" to 1548,
+                "ScreenUnlit_S2List_Light" to 1640,
             )
     }
 }
