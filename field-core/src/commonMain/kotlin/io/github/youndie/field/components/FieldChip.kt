@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
@@ -151,7 +152,7 @@ public fun FieldInputChip(
             Box(Modifier.width(REMOVE.dp).height(HEIGHT.dp), contentAlignment = Alignment.Center) {
                 Box(
                     Modifier
-                        .size(FieldTokens.Shape.TOUCH_MIN.dp)
+                        .requiredSize(FieldTokens.Shape.TOUCH_MIN.dp)
                         .semantics(mergeDescendants = true) {}
                         .fieldClickable(remove, onRemove, enabled, Role.Button)
                         .fieldControlShape(remove, enabled = enabled, radius = 2.dp, visible = false),

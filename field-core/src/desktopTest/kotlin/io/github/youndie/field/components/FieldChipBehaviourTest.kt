@@ -14,6 +14,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -72,6 +73,8 @@ class FieldChipBehaviourTest {
         runComposeUiTest {
             var removed = 0
             setContent { FieldTheme { FieldInputChip("Keyboard", { removed++ }, Modifier.testTag("c")) } }
+            onNodeWithContentDescription("Clear").assertHeightIsEqualTo(48.dp)
+            onNodeWithContentDescription("Clear").assertWidthIsEqualTo(48.dp)
             onNodeWithContentDescription("Clear").performClick()
             assertEquals(1, removed)
             onNodeWithTag("c").assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
@@ -101,7 +104,7 @@ class FieldChipBehaviourTest {
                     .filter { it.h == 34.0 }
                     .sortedBy { it.x }
                     .map { it.w }
-            assertTrue(widths[0] < 60, "«Hi» and 12 either side: ${widths[0]}")
+            assertTrue(widths[0] in 30.0..41.0, "«Hi» (about 14) and 12 either side: ${widths[0]}")
             assertTrue(widths[1] > widths[0] + 30, "an icon and a longer label: ${widths[1]}")
         }
 }
