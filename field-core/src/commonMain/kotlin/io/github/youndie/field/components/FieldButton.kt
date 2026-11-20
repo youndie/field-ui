@@ -1,6 +1,7 @@
 package io.github.youndie.field.components
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -15,9 +16,11 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -38,8 +41,10 @@ import io.github.youndie.field.icons.FieldIcon
 import io.github.youndie.field.shape.FieldShapeKind
 import io.github.youndie.field.shape.fieldClickable
 import io.github.youndie.field.shape.fieldControlShape
+import io.github.youndie.field.shape.fieldFocusRing
 import io.github.youndie.field.shape.rememberFieldControlState
 import io.github.youndie.field.theme.FieldTheme
+import io.github.youndie.field.theme.hoverOverlay
 import io.github.youndie.field.tokens.FieldTokens
 import io.github.youndie.field.type.FieldLabel
 import kotlin.math.PI
@@ -59,6 +64,13 @@ public enum class FieldButtonStyle {
     /** No shape at rest; the label in the accent. */
     Text,
 }
+
+/**
+ * Inside a bar or a toolbar (B-34), an icon button on the bar's surface: a mouse over it tints its shape with the
+ * pages' `--press` at 8 %, and the keyboard's ring stands on the shape's edge (R4-Navigation, «Наведение», «Фокус»).
+ */
+internal val LocalFieldBar = staticCompositionLocalOf { false }
+private const val BAR_HOVER = 0.08f
 
 /** components.json `button`: 44 tall, 88 wide at least, 16 inside, a 24 dp icon; the touch target 48. */
 private const val BUTTON_HEIGHT = 44
@@ -200,6 +212,9 @@ public fun FieldIconButton(
     val pressed by state.source.collectIsPressedAsState()
     val hovered by state.source.collectIsHoveredAsState()
     val breath = rememberLoadingBreath(loading && enabled, state)
+    val inBar = LocalFieldBar.current
+    val focused by state.source.collectIsFocusedAsState()
+    val tint = hoverOverlay(FieldTheme.mode, BAR_HOVER)
     TouchTarget(modifier.fieldClickable(state, onClick, enabled, Role.Button)) {
         Box(
             Modifier
@@ -212,7 +227,22 @@ public fun FieldIconButton(
                     emission = if (loading) LOADING_EMISSION else null,
                     color = if (!pressed) colors.surface else null,
                     outset = breath.dp,
-                    visible = enabled && (pressed || hovered || loading),
+                    // On a bar's surface the surface would not show: there a mouse tints it instead.
+                    visible = enabled && (pressed || (hovered && !inBar) || loading),
+                    ring = !inBar,
+                ).then(
+                    if (inBar) {
+                        Modifier
+                            .drawBehind { if (enabled && hovered && !pressed) drawRect(tint) }
+                            .fieldFocusRing(
+                                focused && enabled && !state.byPointer,
+                                FieldTokens.Shape.RADIUS.dp,
+                                colors.focus,
+                                inset = 0.dp,
+                            )
+                    } else {
+                        Modifier
+                    },
                 ),
             contentAlignment = Alignment.Center,
         ) {
