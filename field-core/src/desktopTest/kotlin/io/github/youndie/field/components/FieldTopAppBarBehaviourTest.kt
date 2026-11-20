@@ -87,6 +87,7 @@ class FieldTopAppBarBehaviourTest {
                 1,
                 onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).fetchSemanticsNodes().size,
             )
+            onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).assertHeightIsEqualTo(28.dp)
             onNodeWithContentDescription("Back").performClick()
             assertEquals(1, back)
         }
