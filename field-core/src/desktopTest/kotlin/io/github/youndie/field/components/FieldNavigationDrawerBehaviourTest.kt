@@ -105,6 +105,8 @@ class FieldNavigationDrawerBehaviourTest {
             assertEquals(1, dismissed, "an item does not let it go")
             onRoot().performKeyInput { pressKey(Key.Escape) }
             assertEquals(2, dismissed)
+            w = 330
+            drawer.assertWidthIsEqualTo(270.dp)
             w = 300
             drawer.assertWidthIsEqualTo(260.dp)
         }
