@@ -189,6 +189,12 @@ public final class io/github/youndie/field/components/FieldTextFieldStatus : jav
 	public static fun values ()[Lio/github/youndie/field/components/FieldTextFieldStatus;
 }
 
+public final class io/github/youndie/field/components/FieldTooltipKt {
+	public static final fun FieldPlainTooltip (Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun FieldRichTooltip (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+	public static final fun FieldTooltipBox (Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class io/github/youndie/field/components/FieldTopAppBarKt {
 	public static final fun FieldTopAppBar (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;ZZLandroidx/compose/runtime/Composer;II)V
 }

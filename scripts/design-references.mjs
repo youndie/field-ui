@@ -202,6 +202,9 @@ export const REFERENCES = [
   // B-29: the side sheet on R4-Containment — modal, over a window under its scrim, and standard, beside the content.
   ...[['Modal', 232, 504], ['Standard', 740, 508]].flatMap(([st, x, w]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldSideSheet_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: 1980, w: w + 8, h: 244 }, unlit: true }))),
+  // B-31: the tooltip on R4-Containment — plain (256 × 32) by its carrier, and rich (256 wide) with a title and an action.
+  ...[['Plain', 232], ['Rich', 576]].flatMap(([st, x]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldTooltip_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: 2628, w: 272, h: 132 }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 
