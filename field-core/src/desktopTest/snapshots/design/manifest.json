@@ -2653,6 +2653,146 @@
       "h": 56
     },
     {
+      "stem": "FieldSlider_Rest_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "a4c2781fc36b61df91c1e8c4de4e1a81d3afd46ca46a50dade9fe06461fd4d03",
+      "x": 208,
+      "y": 876,
+      "w": 348,
+      "h": 56
+    },
+    {
+      "stem": "FieldSlider_Rest_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "940b3ec670f5980382d9166a80e98cfb786344977ad7071bfb70aba2cbb724a0",
+      "x": 208,
+      "y": 876,
+      "w": 348,
+      "h": 56
+    },
+    {
+      "stem": "FieldSlider_Hover_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "aeeeef5672d3d77dc918d8f0805abf08f30f6d4b772e362dce52de9ca1643c5f",
+      "x": 552,
+      "y": 876,
+      "w": 348,
+      "h": 56
+    },
+    {
+      "stem": "FieldSlider_Hover_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "0aec592ac304e0b111d95db392d8d0ce735eaeb0cf6beafe029eca699de82285",
+      "x": 552,
+      "y": 876,
+      "w": 348,
+      "h": 56
+    },
+    {
+      "stem": "FieldSlider_Focus_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "97453b75aa03453758da988df00dba9fe26bce1a6b8222c621d1fb2416e53e15",
+      "x": 896,
+      "y": 876,
+      "w": 348,
+      "h": 56
+    },
+    {
+      "stem": "FieldSlider_Focus_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "1bd40b22438c67da0f2700e154c1ae2c00f49cce6ce7985702b8cb0aa27cf26d",
+      "x": 896,
+      "y": 876,
+      "w": 348,
+      "h": 56
+    },
+    {
+      "stem": "FieldSlider_Grabbed_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "fb117b9977d14abc0b21b9cdc94b48278ffbc11ed28e550b3cbbcf1a9fbf2afc",
+      "x": 208,
+      "y": 972,
+      "w": 348,
+      "h": 56
+    },
+    {
+      "stem": "FieldSlider_Grabbed_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "cf0bd3b4f818d538e95a9f6c1e470ade66cbeabdb2b7817061ef0f8b9b9f5011",
+      "x": 208,
+      "y": 972,
+      "w": 348,
+      "h": 56
+    },
+    {
+      "stem": "FieldSlider_Disabled_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "af4bed6666e6f2f86e07e9af78615c2c7366630a0b65ffb8f7c0f729b90970f4",
+      "x": 552,
+      "y": 972,
+      "w": 348,
+      "h": 56
+    },
+    {
+      "stem": "FieldSlider_Disabled_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "b87ef488fd20b0e9f5ec3608ef5ba3f65e7ff48189f08ac2cecde537c3d510af",
+      "x": 552,
+      "y": 972,
+      "w": 348,
+      "h": 56
+    },
+    {
+      "stem": "FieldSlider_Range_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "3ea501a6c2657765f29aa5bb007bfd562094f4d1af29cf3c7d07298463f2c062",
+      "x": 208,
+      "y": 1068,
+      "w": 348,
+      "h": 56
+    },
+    {
+      "stem": "FieldSlider_Range_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "89f048b6dfd761eac47e2930142cd086708b5974fbb13d7088352b12109a9829",
+      "x": 208,
+      "y": 1068,
+      "w": 348,
+      "h": 56
+    },
+    {
+      "stem": "FieldSlider_RangeGrabbed_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "dde17baba3ec9fd6fc0bf14ee210507d623cb269ea1e139e84afeaca32a40cf8",
+      "x": 552,
+      "y": 1068,
+      "w": 348,
+      "h": 56
+    },
+    {
+      "stem": "FieldSlider_RangeGrabbed_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "f324072606255300c318df5845deb7dfb83c318fc4d95c9f9e3e9852b3000946",
+      "x": 552,
+      "y": 1068,
+      "w": 348,
+      "h": 56
+    },
+    {
       "stem": "Prim_Block_Dark",
       "page": "R2-Principles.dc.html",
       "theme": "Dark",
