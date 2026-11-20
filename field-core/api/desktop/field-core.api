@@ -4,6 +4,12 @@ public final class io/github/youndie/field/components/ComposableSingletons$Field
 	public final fun getLambda$1327374650$io_github_youndie_field_core ()Lkotlin/jvm/functions/Function4;
 }
 
+public final class io/github/youndie/field/components/ComposableSingletons$FieldMenuKt {
+	public static final field INSTANCE Lio/github/youndie/field/components/ComposableSingletons$FieldMenuKt;
+	public fun <init> ()V
+	public final fun getLambda$1800747405$io_github_youndie_field_core ()Lkotlin/jvm/functions/Function2;
+}
+
 public final class io/github/youndie/field/components/ComposableSingletons$FieldTopAppBarKt {
 	public static final field INSTANCE Lio/github/youndie/field/components/ComposableSingletons$FieldTopAppBarKt;
 	public fun <init> ()V
@@ -90,6 +96,12 @@ public final class io/github/youndie/field/components/FieldFabMenuKt {
 
 public final class io/github/youndie/field/components/FieldListKt {
 	public static final fun FieldList-_-WMjBM (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;FLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class io/github/youndie/field/components/FieldMenuKt {
+	public static final fun FieldComboField (Ljava/util/List;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZLandroidx/compose/runtime/Composer;II)V
+	public static final fun FieldMenu (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/focus/FocusRequester;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun FieldMenuItem (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
 }
 
 public final class io/github/youndie/field/components/FieldNavItem {
