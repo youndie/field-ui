@@ -1,7 +1,7 @@
 ---
 id: B-19
 title: "FAB and its expansion into a sheet"
-status: open
+status: wip
 priority: P1
 size: M
 stage: stage-2-components

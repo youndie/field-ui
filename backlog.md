@@ -64,7 +64,7 @@ picker's day cell is the one exception to the touch target.
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-19](docs/backlog/B-19-fab-and-sheet.md) `[ ]` | FAB and its expansion into a sheet | P1 | M | B-12, B-13 |
+| [B-19](docs/backlog/B-19-fab-and-sheet.md) `[~]` | FAB and its expansion into a sheet | P1 | M | B-12, B-13 |
 | [B-22](docs/backlog/B-22-progress-and-loading.md) `[ ]` | Progress indicators and the loading indicator | P1 | S | B-11 |
 | [B-25](docs/backlog/B-25-card-and-panel.md) `[ ]` | Card and list panel: one panel when adjacent, the neck when torn apart | P1 | M | B-11, B-12 |
 | [B-26](docs/backlog/B-26-list-item-swipe.md) `[ ]` | List item in a panel, with swipe to reveal and delete | P1 | M | B-25 |
