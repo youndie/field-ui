@@ -21,6 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -103,7 +105,16 @@ fun FormScreen(
         FieldTextField(words.portValue, {}, Modifier.offset(y = 372.dp), label = words.port, enabled = false)
         // The page's option: its box 24 dp at the start, the label 14 after it (38 in); the checkbox's target of 48 round it.
         Row(Modifier.offset(y = 456.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.offset(x = (-12).dp)) { FieldCheckbox(auto, { auto = it }) }
+            Box(Modifier.offset(x = (-12).dp)) {
+                FieldCheckbox(
+                    auto,
+                    { auto = it },
+                    Modifier.semantics {
+                        contentDescription =
+                            words.autoConnect
+                    },
+                )
+            }
             BasicText(
                 words.autoConnect,
                 Modifier.offset(x = (-10).dp),
@@ -133,7 +144,16 @@ private fun Choice(
     width: Dp = 140.dp,
 ) {
     Row(modifier.width(width).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.offset(x = (-12).dp)) { FieldRadio(selected, onSelect) }
+        Box(Modifier.offset(x = (-12).dp)) {
+            FieldRadio(
+                selected,
+                onSelect,
+                Modifier.semantics {
+                    contentDescription =
+                        label
+                },
+            )
+        }
         BasicText(
             label,
             Modifier.offset(x = (-12).dp),

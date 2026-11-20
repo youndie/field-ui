@@ -20,6 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.components.FieldSegmented
 import io.github.youndie.field.components.FieldSwitch
@@ -114,6 +116,7 @@ private fun Toggle(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         BasicText(label, style = FieldTheme.typography.label.copy(color = FieldTheme.colors.text))
-        FieldSwitch(checked, onChange)
+        // The label beside it is a text of its own: the switch is named by it.
+        FieldSwitch(checked, onChange, Modifier.semantics { contentDescription = label })
     }
 }

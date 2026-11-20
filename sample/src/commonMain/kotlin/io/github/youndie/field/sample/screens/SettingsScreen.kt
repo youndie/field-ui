@@ -25,6 +25,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.components.FieldButton
@@ -170,7 +172,16 @@ internal fun SwitchRow(
             ) {
                 BasicText(label, style = FieldTheme.typography.body.copy(color = FieldTheme.colors.text))
                 // The page's switch box of 52, the track centred in it.
-                Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) { FieldSwitch(checked, onChange) }
+                Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) {
+                    FieldSwitch(
+                        checked,
+                        onChange,
+                        Modifier.semantics {
+                            contentDescription =
+                                label
+                        },
+                    )
+                }
             }
         }
         if (!first && over) FieldDivider()

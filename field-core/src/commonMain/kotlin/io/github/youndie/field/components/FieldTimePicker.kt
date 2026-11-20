@@ -91,6 +91,9 @@ private const val COLON_W = 20
 private const val BAR_TOP = 244
 private const val BAR = 44
 
+/** The bar's buttons reach 2 dp over and under its 44, to a target of 48 (B-48). */
+private const val TARGET_OVERFLOW = 2
+
 /** The keyboard's ring stands 6 dp round a drum (R4-Selection, «Фокус на минутах»). */
 private const val RING_OUT = 6
 
@@ -165,8 +168,14 @@ internal fun TimePickerImpl(
             FieldLabel(":", style(COLON_ROLE, family, density).copy(color = colors.text), Modifier.width(COLON_W.dp))
         }
         Row(Modifier.offset(y = BAR_TOP.dp).fillMaxWidth().height(BAR.dp)) {
-            DialogButton(strings.cancel, FontWeight.Normal, onDismiss, Modifier.weight(1f))
-            DialogButton(strings.ok, FontWeight.Medium, onConfirm, Modifier.weight(1f))
+            DialogButton(
+                strings.cancel,
+                FontWeight.Normal,
+                onDismiss,
+                Modifier.weight(1f),
+                overflow = TARGET_OVERFLOW.dp,
+            )
+            DialogButton(strings.ok, FontWeight.Medium, onConfirm, Modifier.weight(1f), overflow = TARGET_OVERFLOW.dp)
         }
     }
 }

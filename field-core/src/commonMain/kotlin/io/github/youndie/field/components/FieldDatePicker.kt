@@ -60,6 +60,9 @@ private const val CELL_H = 38
 private const val HEADER = 80
 private const val BAR = 44
 
+/** The bar's buttons reach 2 dp over and under its 44, to a target of 48 (B-48). */
+private const val TARGET_OVERFLOW = 2
+
 /**
  * The page's picker (R4-Selection, «Выбор даты»), from its top: the title 14 down, the headline 36, the accent line
  * 80; the month's row 90, 40 tall, its buttons' centres 252 and 296 dp in; the weekdays 134, 24 tall; the grid of six
@@ -303,8 +306,14 @@ private fun DatePickerImpl(
             )
         }
         Row(Modifier.offset(y = BAR_TOP.dp).fillMaxWidth().height(BAR.dp)) {
-            DialogButton(strings.cancel, FontWeight.Normal, onDismiss, Modifier.weight(1f))
-            DialogButton(strings.ok, FontWeight.Medium, onConfirm, Modifier.weight(1f))
+            DialogButton(
+                strings.cancel,
+                FontWeight.Normal,
+                onDismiss,
+                Modifier.weight(1f),
+                overflow = TARGET_OVERFLOW.dp,
+            )
+            DialogButton(strings.ok, FontWeight.Medium, onConfirm, Modifier.weight(1f), overflow = TARGET_OVERFLOW.dp)
         }
     }
 }
