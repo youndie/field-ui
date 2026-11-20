@@ -33,8 +33,8 @@ The wasm production build in headless Chrome over CDP (`logs/b-62/cdp-driver.mjs
 | F01 | kit, wasm | A tap's frame 17.4 ms p50, 19.1 p95 at CPU ×2: `rgbaImage` copied the light into Skia one byte per JavaScript call, 47 % of the medium's tick | block copy into Skiko's memory: 12.7 / 14.6 ms, no frame dropped; `RgbaImageTest` byte for byte (mutant: the last row not copied — killed) |
 | F02 | kit | An input chip narrower than its words drew the label under its remove ("Key" over the cross at 390) | the end set aside before the label is measured, the label ends in an ellipsis; `FieldChipBehaviourTest` (mutant: no reserve — killed) |
 | F03 | sample | At 390 the header squeezed the accent bar to nothing and the switches' labels to a letter a line; the section tabs cut every title; cards, chips and the date pickers ran past the edge; the side sheet's caption stood under its edge | a three-line header below 840, section tabs that scroll, lines that wrap, the caption inset; `SampleAppTest` at 390 (mutant: the compact header off — killed) |
-| F04 | sample | A bottom sheet's or dialog's scrim covers the section, not the header: the sample places its overlays in the section's page, on the desktop too | not fixed: queued in [B-58](B-58-owner-review-round.md) |
-| F05 | kit, wasm | `pow` from `kotlin.math` is software `fdlibm` on wasm, ~0.45 s of 2.3 s of the medium's tick | kept (D3: the goldens are exact through it); research §1.12a |
+| F04 | sample | A bottom sheet's or dialog's scrim covers the section, not the header: the sample places its overlays in the section's page, on the desktop too | lifted to the window's root in [B-63](B-63-wasm-frame-and-sample-overlays.md) |
+| F05 | kit, wasm | `pow` from `kotlin.math` is software `fdlibm` on wasm, ~0.45 s of 2.3 s of the medium's tick | kept (D3), computed once per impulse and node in [B-63](B-63-wasm-frame-and-sample-overlays.md) |
 
 - **Frame work** (`logs/b-62/2026-11-20-wasm-after.log`, CPU ×2): Actions idle (a looping progress, 60 fps) 3.2 p50 /
   10.4 p95; a tap 12.7 / 14.6; Selection idle 7.3 / 8.3; Navigation breathing (20 fps) 4.9 / 5.6. The control raises

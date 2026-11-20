@@ -2,15 +2,18 @@ package io.github.youndie.field.sample
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
@@ -109,6 +112,27 @@ class SampleAppTest {
                     ?.invoke(layouts)
                 assertTrue(layouts.isNotEmpty() && layouts.none { it.hasVisualOverflow }, "${section.title} cut")
             }
+        }
+
+    @Test
+    fun `a bottom sheet's scrim covers the header too (B-62 F04)`() =
+        runSkikoComposeUiTest(window, Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample(initialSection = SampleSection.Containment) }
+            mainClock.advanceTimeBy(600)
+
+            fun headerLuma(): Double {
+                val px = onNodeWithTag("sample-root").captureToImage().toPixelMap()
+                var sum = 0.0
+                // The header's band, left of the switches: the name and the ground around it.
+                for (y in 4 until 60) for (x in 4 until 380) px[x, y].let { sum += it.red + it.green + it.blue }
+                return sum / (56 * 376)
+            }
+            val before = headerLuma()
+            onNodeWithText("Bottom sheet").performSemanticsAction(SemanticsActions.OnClick)
+            repeat(8) { mainClock.advanceTimeBy(100) }
+            val after = headerLuma()
+            assertTrue(after < before * 0.8, "header luma $before → $after")
         }
 
     @Test

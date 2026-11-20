@@ -26,12 +26,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -120,13 +122,23 @@ private fun Page(
     overlays: @Composable BoxScope.() -> Unit = {},
     groups: @Composable ColumnScope.() -> Unit,
 ) {
+    val slot = LocalOverlaySlot.current
     Box(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(32.dp),
             content = groups,
         )
-        overlays()
+        if (slot == null) overlays()
+    }
+    if (slot != null) {
+        // Handed to the window's root while the page is shown; taken back when another section replaces it.
+        val current by rememberUpdatedState(overlays)
+        DisposableEffect(slot) {
+            val content: @Composable BoxScope.() -> Unit = { current() }
+            slot.content = content
+            onDispose { if (slot.content === content) slot.content = null }
+        }
     }
 }
 

@@ -48,7 +48,7 @@ The owner takes part only at the end (research D16). Every choice the loop made 
 - The carousel by mouse ([B-61](B-61-carousel-by-mouse.md)): a drag with the primary button moves the row past the touch slop and settles it on the nearest item on release, as a finger does; the wheel still scrolls it, and a drag is not a click.
 - A chip narrower than its words ([B-62](B-62-mac-pass-jvm-and-wasm.md) F02): the label ends in an ellipsis before the remove, the chip keeps the width it is given.
 - The sample at a phone's width ([B-62](B-62-mac-pass-jvm-and-wasm.md) F03): below 840 wide the header takes three lines (name; theme and accent; the two switches) and the section tabs, 128 wide each, scroll sideways.
-- The sample's overlays ([B-62](B-62-mac-pass-jvm-and-wasm.md) F04): a bottom sheet's or a dialog's scrim covers the section, not the header, because the sample places them in the section's page; lifting them to the window's root is a change to the sample, not the kit.
+- The sample's overlays ([B-62](B-62-mac-pass-jvm-and-wasm.md) F04, lifted in [B-63](B-63-wasm-frame-and-sample-overlays.md)): a section's dialog and sheets now open over the whole window, their scrim over the header too.
 
 - AC: the owner's remarks each have an item, fixed and merged; every queued decision above has the owner's answer.
 - Anchors: `docs/research/research-architecture.md`

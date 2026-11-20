@@ -1,0 +1,91 @@
+# B-63: the B-05 bench at main before B-63 (3361f92) and at this branch, interleaved, 2026-11-20 16:28, load 2.63 3.36 4.61
+
+## run 1, base
+B-05 frame bench, build 3361f92, Mac OS X 27.0.1 aarch64, Java 25.0.4.1, 8 CPUs
+| Scenario | frames | medium p50 | light p50 | images p50 | compute p50 | compute p95 | record p50 | record p95 | work p95 | raster p50 | raster p95 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| breathe | 160 | 0.000 | 0.130 | 0.053 | 0.192 | 0.241 | 0.142 | 0.260 | 0.494 | 8.131 | 8.523 |
+| breathe-light-layer | 160 | 0.000 | 0.128 | 0.047 | 0.179 | 0.235 | 0.063 | 0.139 | 0.377 | 7.864 | 8.096 |
+| tap | 480 | 1.016 | 0.209 | 0.063 | 1.298 | 1.443 | 0.201 | 0.285 | 1.704 | 10.340 | 10.827 |
+| wake | 480 | 0.417 | 0.197 | 0.063 | 0.686 | 0.781 | 0.189 | 0.242 | 1.006 | 10.121 | 10.733 |
+| swell | 480 | 0.246 | 0.225 | 0.066 | 0.555 | 0.880 | 0.202 | 0.287 | 1.148 | 10.931 | 14.191 |
+| control | 480 | 1.022 | 0.219 | 0.057 | 2.309 | 2.460 | 0.190 | 0.240 | 2.680 | 10.430 | 10.930 |
+control: work p95 rose by 0.976 ms over tap for a 1.000 ms busy wait — the harness sees it
+verdict: breathe p95 0.494 ms against 0.5 — green
+verdict: breathe-light-layer p95 0.377 ms against 0.5 — green
+verdict: worst wave p95 1.704 ms against 2 — green
+
+## run 1, b63
+B-05 frame bench, build abb1de8, Mac OS X 27.0.1 aarch64, Java 25.0.4.1, 8 CPUs
+| Scenario | frames | medium p50 | light p50 | images p50 | compute p50 | compute p95 | record p50 | record p95 | work p95 | raster p50 | raster p95 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| breathe | 160 | 0.000 | 0.088 | 0.046 | 0.138 | 0.194 | 0.123 | 0.228 | 0.414 | 8.060 | 8.335 |
+| breathe-light-layer | 160 | 0.000 | 0.087 | 0.035 | 0.124 | 0.164 | 0.053 | 0.103 | 0.264 | 7.815 | 8.020 |
+| tap | 480 | 0.289 | 0.155 | 0.061 | 0.518 | 0.642 | 0.195 | 0.264 | 0.869 | 10.350 | 10.846 |
+| wake | 480 | 0.188 | 0.152 | 0.052 | 0.399 | 0.461 | 0.176 | 0.215 | 0.668 | 10.063 | 10.539 |
+| swell | 480 | 0.069 | 0.171 | 0.052 | 0.303 | 0.404 | 0.172 | 0.218 | 0.622 | 10.588 | 11.308 |
+| control | 480 | 0.294 | 0.176 | 0.060 | 1.542 | 1.722 | 0.191 | 0.281 | 2.040 | 10.535 | 12.751 |
+control: work p95 rose by 1.171 ms over tap for a 1.000 ms busy wait — the harness sees it
+verdict: breathe p95 0.414 ms against 0.5 — green
+verdict: breathe-light-layer p95 0.264 ms against 0.5 — green
+verdict: worst wave p95 0.869 ms against 2 — green
+
+## run 2, base
+B-05 frame bench, build 3361f92, Mac OS X 27.0.1 aarch64, Java 25.0.4.1, 8 CPUs
+| Scenario | frames | medium p50 | light p50 | images p50 | compute p50 | compute p95 | record p50 | record p95 | work p95 | raster p50 | raster p95 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| breathe | 160 | 0.000 | 0.133 | 0.054 | 0.197 | 0.258 | 0.141 | 0.266 | 0.519 | 8.203 | 9.717 |
+| breathe-light-layer | 160 | 0.000 | 0.125 | 0.036 | 0.162 | 0.209 | 0.057 | 0.106 | 0.306 | 7.816 | 8.027 |
+| tap | 480 | 1.022 | 0.207 | 0.059 | 1.297 | 1.434 | 0.196 | 0.272 | 1.677 | 10.342 | 10.867 |
+| wake | 480 | 0.415 | 0.194 | 0.057 | 0.675 | 0.751 | 0.178 | 0.243 | 0.982 | 10.057 | 10.378 |
+| swell | 480 | 0.234 | 0.214 | 0.054 | 0.512 | 0.749 | 0.170 | 0.207 | 0.934 | 10.625 | 11.096 |
+| control | 480 | 1.014 | 0.215 | 0.052 | 2.289 | 2.438 | 0.172 | 0.229 | 2.643 | 10.345 | 10.807 |
+control: work p95 rose by 0.966 ms over tap for a 1.000 ms busy wait — the harness sees it
+verdict: breathe p95 0.519 ms against 0.5 — red
+verdict: breathe-light-layer p95 0.306 ms against 0.5 — green
+verdict: worst wave p95 1.677 ms against 2 — green
+
+## run 2, b63
+B-05 frame bench, build abb1de8, Mac OS X 27.0.1 aarch64, Java 25.0.4.1, 8 CPUs
+| Scenario | frames | medium p50 | light p50 | images p50 | compute p50 | compute p95 | record p50 | record p95 | work p95 | raster p50 | raster p95 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| breathe | 160 | 0.000 | 0.089 | 0.046 | 0.140 | 0.181 | 0.125 | 0.224 | 0.408 | 8.060 | 8.338 |
+| breathe-light-layer | 160 | 0.000 | 0.089 | 0.038 | 0.131 | 0.174 | 0.059 | 0.111 | 0.286 | 7.842 | 8.353 |
+| tap | 480 | 0.289 | 0.156 | 0.061 | 0.516 | 0.647 | 0.194 | 0.265 | 0.878 | 10.346 | 10.705 |
+| wake | 480 | 0.189 | 0.152 | 0.049 | 0.395 | 0.466 | 0.170 | 0.217 | 0.685 | 10.057 | 10.521 |
+| swell | 480 | 0.069 | 0.171 | 0.053 | 0.301 | 0.391 | 0.168 | 0.214 | 0.622 | 10.626 | 11.216 |
+| control | 480 | 0.286 | 0.171 | 0.052 | 1.515 | 1.652 | 0.168 | 0.215 | 1.843 | 10.329 | 10.610 |
+control: work p95 rose by 0.965 ms over tap for a 1.000 ms busy wait — the harness sees it
+verdict: breathe p95 0.408 ms against 0.5 — green
+verdict: breathe-light-layer p95 0.286 ms against 0.5 — green
+verdict: worst wave p95 0.878 ms against 2 — green
+
+## run 3, base
+B-05 frame bench, build 3361f92, Mac OS X 27.0.1 aarch64, Java 25.0.4.1, 8 CPUs
+| Scenario | frames | medium p50 | light p50 | images p50 | compute p50 | compute p95 | record p50 | record p95 | work p95 | raster p50 | raster p95 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| breathe | 160 | 0.000 | 0.130 | 0.049 | 0.189 | 0.253 | 0.133 | 0.259 | 0.507 | 8.096 | 9.377 |
+| breathe-light-layer | 160 | 0.000 | 0.126 | 0.035 | 0.163 | 0.222 | 0.054 | 0.116 | 0.334 | 7.814 | 8.024 |
+| tap | 480 | 1.015 | 0.209 | 0.061 | 1.296 | 1.439 | 0.194 | 0.254 | 1.680 | 10.349 | 10.848 |
+| wake | 480 | 0.416 | 0.197 | 0.055 | 0.679 | 0.759 | 0.177 | 0.245 | 1.000 | 10.066 | 10.572 |
+| swell | 480 | 0.233 | 0.214 | 0.052 | 0.505 | 0.751 | 0.165 | 0.203 | 0.934 | 10.538 | 10.994 |
+| control | 480 | 1.014 | 0.217 | 0.052 | 2.292 | 2.452 | 0.173 | 0.228 | 2.659 | 10.350 | 10.749 |
+control: work p95 rose by 0.979 ms over tap for a 1.000 ms busy wait — the harness sees it
+verdict: breathe p95 0.507 ms against 0.5 — red
+verdict: breathe-light-layer p95 0.334 ms against 0.5 — green
+verdict: worst wave p95 1.680 ms against 2 — green
+
+## run 3, b63
+B-05 frame bench, build abb1de8, Mac OS X 27.0.1 aarch64, Java 25.0.4.1, 8 CPUs
+| Scenario | frames | medium p50 | light p50 | images p50 | compute p50 | compute p95 | record p50 | record p95 | work p95 | raster p50 | raster p95 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| breathe | 160 | 0.000 | 0.090 | 0.048 | 0.145 | 0.191 | 0.131 | 0.236 | 0.445 | 8.170 | 8.434 |
+| breathe-light-layer | 160 | 0.000 | 0.088 | 0.036 | 0.127 | 0.171 | 0.055 | 0.114 | 0.297 | 7.821 | 8.037 |
+| tap | 480 | 0.289 | 0.157 | 0.060 | 0.519 | 0.645 | 0.194 | 0.267 | 0.877 | 10.343 | 10.850 |
+| wake | 480 | 0.187 | 0.152 | 0.052 | 0.394 | 0.461 | 0.171 | 0.215 | 0.681 | 10.042 | 10.349 |
+| swell | 480 | 0.069 | 0.170 | 0.049 | 0.297 | 0.381 | 0.169 | 0.209 | 0.599 | 10.592 | 11.293 |
+| control | 480 | 0.287 | 0.171 | 0.052 | 1.516 | 1.653 | 0.172 | 0.212 | 1.836 | 10.338 | 10.755 |
+control: work p95 rose by 0.958 ms over tap for a 1.000 ms busy wait — the harness sees it
+verdict: breathe p95 0.445 ms against 0.5 — green
+verdict: breathe-light-layer p95 0.297 ms against 0.5 — green
+verdict: worst wave p95 0.877 ms against 2 — green

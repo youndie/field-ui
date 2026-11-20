@@ -70,7 +70,7 @@ picker's day cell is the one exception to the touch target.
 | [B-55](docs/backlog/B-55-re-vendor-the-design.md) `[ ]` | A later export of the design: a branch, a diff, every changed reference looked at | P2 | S | - |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (57)
+## Closed (58)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -139,6 +139,7 @@ picker's day cell is the one exception to the touch target.
 - [B-60](docs/backlog/B-60-nan-values.md) `[x]` - Progress and sliders throw on NaN
 - [B-61](docs/backlog/B-61-carousel-by-mouse.md) `[x]` - The carousel does not move under a mouse drag
 - [B-62](docs/backlog/B-62-mac-pass-jvm-and-wasm.md) `[x]` - The Mac pass: the desktop JVM and the wasm sample at a phone's width — frame cost, layout, touch
+- [B-63](docs/backlog/B-63-wasm-frame-and-sample-overlays.md) `[x]` - The frame's cost after the Mac pass: the medium, the still contours, the light's levels; the sample's overlays
 
 **stage-4-product**
 

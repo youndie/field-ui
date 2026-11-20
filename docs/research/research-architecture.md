@@ -264,8 +264,11 @@ phone proxy (mutant-ui B-119). Logs: `logs/b-62/`.
 | Copying the bytes into this module's linear memory and then into the bitmap's pixels in Skiko's memory in one block (`skiko.mjs` exports its `loadedWasm`): a tap 12.7 ms p50, 14.6 p95 at CPU ×2, no frame dropped; breathing on Navigation 7.4 → 4.9 ms. Byte-exact (`RgbaImageTest`); two page loads of one build differ by up to one level in ~10 000 px, and the two builds by no more | `2026-11-20-wasm-after.log`, `RgbaImageTest` |
 | On the JVM the B-05 bench at B-05's commit and at this branch, interleaved on a loaded Mac (load 7–9): this branch is no slower (a tap's work p95 2.24 / 2.41 against 2.62 / 2.53; breathing as a layer 0.46 / 0.43 against 0.57 / 0.49). B-05's own code reads 2.5 ms today where it read 1.90 then: the thresholds cannot be judged again on this machine while it is loaded | `2026-11-20-jvm-interleaved.log` |
 
+| B-63 kept what each frame computed again with the same result — an impulse's per-node distance, falloff and near term; a still contour where the wave has not reached; the sources' light levels while they stand still: a tap 8.0 / 8.8 ms at CPU ×2 in the browser; on the JVM, interleaved with `main` before it on a quiet Mac, a tap's work p95 1.68–1.70 → 0.87–0.88 ms and the whole-scene breath 0.49–0.52 → 0.41–0.45 ms, so all three B-05 thresholds are green | `logs/b-63/` |
+
 **Consequence 6a.** `pow` is kept: the engine is ported 1:1 (D3) and its goldens are exact on wasm through `fdlibm`;
-JavaScript's `Math.pow` differs in the last place. The phone measures the rest (B-57).
+JavaScript's `Math.pow` differs in the last place. B-63 takes it out of the frame instead, by computing it once per
+impulse and node. The phone measures the rest (B-57).
 
 ### 1.13 The static contours as numbers (B-06)
 

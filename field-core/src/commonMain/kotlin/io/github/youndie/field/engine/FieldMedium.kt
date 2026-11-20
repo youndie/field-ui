@@ -91,10 +91,63 @@ internal class FieldMedium(
     /** Drops every impulse: the engine under reduced motion keeps none. */
     fun clear() {
         impulses.clear()
+        cache.clear()
     }
 
     /** Each node's sum before it is clamped and stored, in the engine's order over impulses. */
     private val sums = DoubleArray(gridWidth * gridHeight)
+
+    /**
+     * What a node keeps of an impulse for the impulse's whole life (B-63): an impulse never moves and never changes its
+     * reach, so each node's `r - r0`, its falloff `(1 - r / reach)^1.2` and its `exp(-lr²)` are the same every frame.
+     * They are computed here once, by the same expressions the frame used, and the frame reads them: the values are
+     * the engine's to the bit, without a `pow`, a `sqrt` and an `exp` per node per frame.
+     */
+    private class Reached(
+        val index: IntArray,
+        val fromR0: DoubleArray,
+        val falloff: DoubleArray,
+        val near: DoubleArray,
+    )
+
+    private val cache = HashMap<FieldImpulse, Reached>()
+
+    /** The nodes within [im]'s reach plus a wavelength, which the engine also skips beyond. */
+    private fun reached(im: FieldImpulse): Reached {
+        val gw = gridWidth
+        val limit = im.reach + im.lam
+        val i0 = maxOf(0, floor((im.x - limit) / CELL).toInt())
+        val i1 = minOf(gw - 1, ceil((im.x + limit) / CELL).toInt())
+        val j0 = maxOf(0, floor((im.y - limit) / CELL).toInt())
+        val j1 = minOf(gridHeight - 1, ceil((im.y + limit) / CELL).toInt())
+        val cap = maxOf(0, (i1 - i0 + 1) * (j1 - j0 + 1))
+        val index = IntArray(cap)
+        val fromR0 = DoubleArray(cap)
+        val falloff = DoubleArray(cap)
+        val near = DoubleArray(cap)
+        var k = 0
+        for (j in j0..j1) {
+            val dy = j * CELL - im.y
+            var i = j * gw + i0
+            for (ii in i0..i1) {
+                val dx = ii * CELL - im.x
+                val r = sqrt(dx * dx + dy * dy)
+                if (r <= limit) {
+                    index[k] = i
+                    fromR0[k] = r - WAVE_R0
+                    val rr = r / im.reach
+                    falloff[k] = if (rr < 1) (1 - rr).pow(FALLOFF_POWER) else 0.0
+                    if (im.local) {
+                        val lr = r / (im.lam * LOCAL_RADIUS)
+                        near[k] = exp(-lr * lr)
+                    }
+                    k++
+                }
+                i++
+            }
+        }
+        return Reached(index.copyOf(k), fromR0.copyOf(k), falloff.copyOf(k), near.copyOf(k))
+    }
 
     /**
      * The engine's `fillGrid(t)`. Each impulse visits only the nodes within its reach plus a wavelength, which
@@ -110,7 +163,6 @@ internal class FieldMedium(
             return
         }
         waving = true
-        val gw = gridWidth
         sums.fill(0.0)
         for (q in 0 until n) {
             val im = impulses[q]
@@ -121,33 +173,21 @@ internal class FieldMedium(
             // right as the engine evaluates them: the leading products are the impulse's own.
             val gain = im.sign * im.amp * att
             val localGain = LOCAL_SHARE * exp(-age / WAVE_DAMP) * cos(TWO_PI * age / WAVE_PERIOD)
-            val limit = im.reach + im.lam
-            val i0 = maxOf(0, floor((im.x - limit) / CELL).toInt())
-            val i1 = minOf(gw - 1, ceil((im.x + limit) / CELL).toInt())
-            val j0 = maxOf(0, floor((im.y - limit) / CELL).toInt())
-            val j1 = minOf(gridHeight - 1, ceil((im.y + limit) / CELL).toInt())
-            for (j in j0..j1) {
-                val dy = j * CELL - im.y
-                var i = j * gw + i0
-                for (ii in i0..i1) {
-                    val dx = ii * CELL - im.x
-                    val r = sqrt(dx * dx + dy * dy)
-                    if (r <= limit) {
-                        val u = (r - WAVE_R0 - im.speed * age) / im.lam
-                        val ring = cos(TWO_PI * u) * exp(-u * u * RING_ENVELOPE)
-                        val rr = r / im.reach
-                        val f = if (rr < 1) (1 - rr).pow(FALLOFF_POWER) else 0.0
-                        var v = ring * f
-                        if (im.local) {
-                            val lr = r / (im.lam * LOCAL_RADIUS)
-                            v -= localGain * exp(-lr * lr)
-                        }
-                        sums[i] += gain * v
-                    }
-                    i++
-                }
+            val speedAge = im.speed * age
+            val nodes = cache.getOrPut(im) { reached(im) }
+            val index = nodes.index
+            val fromR0 = nodes.fromR0
+            val falloff = nodes.falloff
+            val near = nodes.near
+            for (k in index.indices) {
+                val u = (fromR0[k] - speedAge) / im.lam
+                val ring = cos(TWO_PI * u) * exp(-u * u * RING_ENVELOPE)
+                var v = ring * falloff[k]
+                if (im.local) v -= localGain * near[k]
+                sums[index[k]] += gain * v
             }
         }
+        if (cache.size > n) cache.keys.retainAll(impulses.toSet())
         for (i in grid.indices) {
             val m = sums[i]
             grid[i] =
@@ -161,6 +201,28 @@ internal class FieldMedium(
                     }
                 ).toFloat()
         }
+    }
+
+    /**
+     * Whether [med] reads exactly 0 everywhere in the box from ([x0], [y0]) to ([x1], [y1]): every grid node a
+     * bilinear read there can touch holds 0 (B-63). A contour drawn there is the still polyline, frame after frame.
+     */
+    fun quiet(
+        x0: Double,
+        y0: Double,
+        x1: Double,
+        y1: Double,
+    ): Boolean {
+        if (!waving) return true
+        val i0 = (x0.coerceIn(0.0, width) / CELL).toInt()
+        val i1 = minOf(gridWidth - 1, (x1.coerceIn(0.0, width) / CELL).toInt() + 1)
+        val j0 = (y0.coerceIn(0.0, height) / CELL).toInt()
+        val j1 = minOf(gridHeight - 1, (y1.coerceIn(0.0, height) / CELL).toInt() + 1)
+        for (j in j0..j1) {
+            val row = j * gridWidth
+            for (i in i0..i1) if (grid[row + i] != 0f) return false
+        }
+        return true
     }
 
     /** The engine's `med(x, y)`: the grid read bilinearly, 0 when nothing waves. */
