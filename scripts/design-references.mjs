@@ -189,6 +189,11 @@ export const REFERENCES = [
     Object.keys(THEMES).map((theme) => ({ stem: `FieldMenu_${st}_${theme}`, page: 'R4-Selection.dc.html', theme, crop: { x: x - 8, y: 1252, w: 216, h: 160 }, unlit: true }))),
   ...[['Rest', 232, 1456, 66], ['Hover', 576, 1456, 66], ['Focus', 920, 1456, 66], ['Open', 232, 1560, 214], ['Disabled', 576, 1560, 66]].flatMap(([st, x, y, h]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldCombo_${st}_${theme}`, page: 'R4-Selection.dc.html', theme, crop: { x: x - 8, y: y - 8, w: 316, h }, unlit: true }))),
+  // B-18: the split button on R4-Actions (an action of 116 and an arrow of 44, 4 apart, 44 tall) — at rest, the arrow
+  // hovered, focused, pressed, disabled, the arrow pressed; open, with its menu 6 dp under it.
+  ...[['Rest', 232, 1036], ['Hover', 432, 1036], ['Focus', 632, 1036], ['Pressed', 832, 1036], ['Disabled', 1032, 1036], ['ArrowPressed', 232, 1128]].flatMap(([st, x, y]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldSplit_${st}_${theme}`, page: 'R4-Actions.dc.html', theme, crop: { x: x - 8, y: y - 8, w: 180, h: 60 }, unlit: true }))),
+  ...Object.keys(THEMES).map((theme) => ({ stem: `FieldSplit_Open_${theme}`, page: 'R4-Actions.dc.html', theme, crop: { x: 484, y: 1120, w: 216, h: 160 }, unlit: true })),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 

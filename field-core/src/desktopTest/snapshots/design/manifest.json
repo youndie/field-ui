@@ -4194,6 +4194,146 @@
       "h": 66
     },
     {
+      "stem": "FieldSplit_Rest_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "73315a2d1f2696ae10c49a938657ab081b0537a48639fc30afd9acd200a9b867",
+      "x": 224,
+      "y": 1028,
+      "w": 180,
+      "h": 60
+    },
+    {
+      "stem": "FieldSplit_Rest_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "5ae1e21437db9dafcbef4d385a807208550fdb6e79b75c2aa64f9872ef6a50bb",
+      "x": 224,
+      "y": 1028,
+      "w": 180,
+      "h": 60
+    },
+    {
+      "stem": "FieldSplit_Hover_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "f16bcd618dc73b3676d1d423b58c8f6c34b0fa7167a28e4ebacd0da0dce7a2f9",
+      "x": 424,
+      "y": 1028,
+      "w": 180,
+      "h": 60
+    },
+    {
+      "stem": "FieldSplit_Hover_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "92f0871cf21f420170419b26c013130f4db3d485cb1b69b17c3f7bb28e1eafbd",
+      "x": 424,
+      "y": 1028,
+      "w": 180,
+      "h": 60
+    },
+    {
+      "stem": "FieldSplit_Focus_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "0db9ef11f6a9acfbfa636da23b526c70f4adbaefcee70594021c63acbd0ebca8",
+      "x": 624,
+      "y": 1028,
+      "w": 180,
+      "h": 60
+    },
+    {
+      "stem": "FieldSplit_Focus_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "7fa81717a494142df78f8f3e80d5d0c35927dfd70df50a81216bfc2a47077c6d",
+      "x": 624,
+      "y": 1028,
+      "w": 180,
+      "h": 60
+    },
+    {
+      "stem": "FieldSplit_Pressed_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "d7f30369c919ff869a824d559b1e24a1a9364b1dda841a83065eb15e669467a9",
+      "x": 824,
+      "y": 1028,
+      "w": 180,
+      "h": 60
+    },
+    {
+      "stem": "FieldSplit_Pressed_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "e8c8ea2320ed9be75de1438604ba5002f8576a5996ce64382c3ae2f81c59d3ef",
+      "x": 824,
+      "y": 1028,
+      "w": 180,
+      "h": 60
+    },
+    {
+      "stem": "FieldSplit_Disabled_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "50f2e2d936917c52c45724eb9046dadb95711ed9af19227e58cdd0e03a824dc6",
+      "x": 1024,
+      "y": 1028,
+      "w": 180,
+      "h": 60
+    },
+    {
+      "stem": "FieldSplit_Disabled_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "c0676349634ba962cd9798a11d077d5597c54497365ae57375521d4f0831bb80",
+      "x": 1024,
+      "y": 1028,
+      "w": 180,
+      "h": 60
+    },
+    {
+      "stem": "FieldSplit_ArrowPressed_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "afa0cdb6a6dee2775691e1957cd2cda0c5780cde417dcd8a3a089d25b9e3ce98",
+      "x": 224,
+      "y": 1120,
+      "w": 180,
+      "h": 60
+    },
+    {
+      "stem": "FieldSplit_ArrowPressed_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "54686716a7c7a8e5b23653763001a88556d787762f0984e60fc0341c684532df",
+      "x": 224,
+      "y": 1120,
+      "w": 180,
+      "h": 60
+    },
+    {
+      "stem": "FieldSplit_Open_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "d96a6e4278b7a700375107879d7d08c3c10732f2eaede1c431761ac530a87bab",
+      "x": 484,
+      "y": 1120,
+      "w": 216,
+      "h": 160
+    },
+    {
+      "stem": "FieldSplit_Open_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "ea7eb9a3302442f0585f3ae69b2fb1397ae918c3d7c22cb022e8bf5285c01703",
+      "x": 484,
+      "y": 1120,
+      "w": 216,
+      "h": 160
+    },
+    {
       "stem": "Prim_Block_Dark",
       "page": "R2-Principles.dc.html",
       "theme": "Dark",
