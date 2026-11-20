@@ -1,7 +1,7 @@
 ---
 id: B-32
 title: "Divider and section header"
-status: open
+status: wip
 priority: P2
 size: XS
 stage: stage-2-components
