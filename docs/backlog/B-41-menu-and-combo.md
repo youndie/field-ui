@@ -1,7 +1,7 @@
 ---
 id: B-41
 title: "Menu and the combo field"
-status: open
+status: wip
 priority: P2
 size: S
 stage: stage-2-components
