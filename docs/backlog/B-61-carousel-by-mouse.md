@@ -1,7 +1,7 @@
 ---
 id: B-61
 title: "The carousel does not move under a mouse drag"
-status: open
+status: wip
 priority: P2
 size: S
 stage: stage-4-hardening
