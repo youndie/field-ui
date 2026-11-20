@@ -1,0 +1,467 @@
+package io.github.youndie.field.components
+
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
+import io.github.youndie.field.icons.FieldIcon
+import io.github.youndie.field.icons.FieldIcons
+import io.github.youndie.field.shape.FieldShapeKind
+import io.github.youndie.field.shape.fieldClickable
+import io.github.youndie.field.shape.fieldControlShape
+import io.github.youndie.field.shape.fieldShape
+import io.github.youndie.field.shape.rememberFieldControlState
+import io.github.youndie.field.theme.FieldTheme
+import io.github.youndie.field.theme.hoverOverlay
+import io.github.youndie.field.theme.style
+import io.github.youndie.field.tokens.FieldTokens
+import io.github.youndie.field.tokens.FieldTypeRole
+
+/** components.json `menu`: «ширина от 200, пункт 48», radius 2, «отступ 16». */
+private const val MENU_MIN = 200
+private const val ITEM = 48
+private const val PADDING = 16
+
+/**
+ * An item's own rectangle stands 2 dp in and 2 dp down in its row of 48: a hovered item is tinted there, a pressed
+ * one is a block 2 more in, and the keyboard's ring stands 4 inside it (R4-Selection, «Меню»).
+ */
+private const val ROW_SHIFT = 2
+private const val PRESS_INSET = 2
+private const val RING_INSET = 4
+
+/** A menu's hovered item takes the pages' `--press` at 9 % (R4-Selection), where a list's row takes 6 %. */
+private const val HOVER = 0.09f
+
+/** The menu stands 4 dp over its anchor's bottom, its end at the anchor's end (R4-Selection: 1260 under a 48 at 1216). */
+private const val OVER_ANCHOR = 4
+
+/**
+ * A menu (B-41; components.json `menu`): a block at least 200 wide of [content] — [FieldMenuItem]s, 48 tall — that
+ * opens in a popup from its anchor, the layout it is placed in: its end at the anchor's end, its top 4 dp over the
+ * anchor's bottom, or above it where there is no room. The keyboard's focus moves into it; the arrow keys move along
+ * its items; Escape and a press outside call [onDismissRequest], and [returnFocus] — the anchor's — takes the focus
+ * back when it closes.
+ */
+@Composable
+public fun FieldMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    returnFocus: FocusRequester? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    if (!expanded) return
+    val over = with(LocalDensity.current) { OVER_ANCHOR.dp.roundToPx() }
+    Popup(
+        popupPositionProvider = remember(over) { AnchorEnd(over) },
+        onDismissRequest = onDismissRequest,
+        properties = PopupProperties(focusable = true),
+    ) {
+        DisposableEffect(returnFocus) { onDispose { returnFocus?.requestFocus() } }
+        PopupKeys(onDismissRequest) { MenuPanel(modifier, content = content) }
+    }
+}
+
+/**
+ * The keyboard in a popup: its focus moves in, onto a holder that draws nothing, so no ring shows until a key moves
+ * it on; Escape lets the popup go; the arrow keys move along its items.
+ */
+@Composable
+private fun PopupKeys(
+    onDismissRequest: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val holder = remember { FocusRequester() }
+    // After a frame: the holder must be attached before it can take the focus.
+    LaunchedEffect(Unit) {
+        withFrameMillis { }
+        holder.requestFocus()
+    }
+    Box(Modifier.menuKeys(onDismissRequest)) {
+        Box(Modifier.focusRequester(holder).focusable())
+        content()
+    }
+}
+
+@Composable
+private fun Modifier.menuKeys(onDismissRequest: () -> Unit): Modifier {
+    val focus = LocalFocusManager.current
+    return onPreviewKeyEvent { e ->
+        if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+        when (e.key) {
+            Key.Escape -> {
+                onDismissRequest()
+                true
+            }
+
+            Key.DirectionDown -> {
+                focus.moveFocus(FocusDirection.Next)
+            }
+
+            Key.DirectionUp -> {
+                focus.moveFocus(FocusDirection.Previous)
+            }
+
+            else -> {
+                false
+            }
+        }
+    }
+}
+
+/** A popup at its anchor's end, [over] px over its bottom, or above it where it does not fit below. */
+private class AnchorEnd(
+    val over: Int,
+) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val x =
+            (anchorBounds.right - popupContentSize.width).coerceIn(
+                0,
+                (windowSize.width - popupContentSize.width).coerceAtLeast(0),
+            )
+        val below = anchorBounds.bottom - over
+        val y =
+            if (below + popupContentSize.height <=
+                windowSize.height
+            ) {
+                below
+            } else {
+                (anchorBounds.top + over - popupContentSize.height).coerceAtLeast(0)
+            }
+        return IntOffset(x, y)
+    }
+}
+
+/** The menu's block and its items, without the popup: for [FieldMenu] and its tests. */
+@Composable
+internal fun MenuPanel(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier
+            .widthIn(min = MENU_MIN.dp)
+            .width(androidx.compose.foundation.layout.IntrinsicSize.Max)
+            .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp),
+        content = content,
+    )
+}
+
+/**
+ * An item of a [FieldMenu] (B-41): 48 tall, its [text] in `type.body` 16 dp in. Hovered by a mouse it is tinted,
+ * pressed it is a block, focused from the keyboard it has the ring; not [enabled], its text is `color.disabled`.
+ */
+@Composable
+public fun FieldMenuItem(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val colors = FieldTheme.colors
+    val state = rememberFieldControlState()
+    val pressed by state.source.collectIsPressedAsState()
+    val hovered by state.source.collectIsHoveredAsState()
+    val focused by state.source.collectIsFocusedAsState()
+    val tint = hoverOverlay(FieldTheme.mode, HOVER)
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(ITEM.dp)
+            .drawBehind {
+                if (enabled && hovered && !pressed) {
+                    val s = ROW_SHIFT.dp.toPx()
+                    drawRect(tint, Offset(s, s), Size(size.width - 2 * s, size.height))
+                }
+            }.drawWithContent {
+                drawContent()
+                if (focused && enabled && !state.byPointer) {
+                    val s = (ROW_SHIFT + RING_INSET).dp.toPx()
+                    val top = (ROW_SHIFT + RING_INSET).dp.toPx()
+                    drawRoundRect(
+                        colors.focus,
+                        Offset(s, top),
+                        Size(size.width - 2 * s, size.height - 2 * RING_INSET.dp.toPx()),
+                        CornerRadius(
+                            FieldTokens.Shape.RADIUS.dp
+                                .toPx(),
+                        ),
+                        style =
+                            Stroke(
+                                FieldTokens.Field.FOCUS_WIDTH.dp
+                                    .toPx(),
+                            ),
+                    )
+                }
+            }.fieldClickable(state, onClick, enabled, Role.Button),
+    ) {
+        Box(
+            Modifier
+                .offset(y = ROW_SHIFT.dp)
+                .fillMaxSize()
+                .padding(horizontal = (ROW_SHIFT + PRESS_INSET).dp)
+                .fieldControlShape(
+                    state,
+                    enabled = enabled,
+                    kind = if (pressed) FieldShapeKind.Block else FieldShapeKind.Plain,
+                    radius = FieldTokens.Shape.RADIUS.dp,
+                    color = if (pressed) null else colors.surface,
+                    visible = pressed,
+                    ring = false,
+                ),
+        )
+        BasicText(
+            text,
+            Modifier.align(Alignment.CenterStart).padding(start = PADDING.dp, end = PADDING.dp),
+            style = FieldTheme.typography.body.copy(color = if (enabled) colors.text else colors.disabled),
+            maxLines = 1,
+        )
+    }
+}
+
+/** The combo field's numbers, the text field's (B-44): its label row, value row, line and the 4 dp the value stands in. */
+private const val VALUE_TOP = 20
+private const val VALUE_H = 28
+private const val FIELD_H = 52
+private const val INSET = 4
+private val LABEL = FieldTypeRole(size = 12.0, lineHeight = 16.0, weight = 700, caps = true, tracking = 0.06)
+
+/** The list opens 6 dp under the field's line (R4-Selection: the line ends at 1612, the list starts at 1618). */
+private const val LIST_GAP = 6
+
+/**
+ * A combo field (B-41; components.json `menu`, «поле со списком: линия с засечками и стрелкой»): a text field's
+ * label, value, line and ticks with the arrow 4 dp from the right, which opens the [options] in a list panel under the
+ * line, as wide as the field, the [selected] one marked with the check; picking one calls [onSelect] and closes it.
+ * Open, the line is the accent; the keyboard's ring stands round the value and the line. Disabled, the line and the
+ * text are `color.disabled`.
+ */
+@Composable
+public fun FieldComboField(
+    options: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    enabled: Boolean = true,
+) {
+    var open by remember { mutableStateOf(false) }
+    var width by remember { mutableStateOf(0) }
+    // A field disabled while its list is open lets the list go; enabled again, it stays closed.
+    LaunchedEffect(enabled) { if (!enabled) open = false }
+    val gap = with(LocalDensity.current) { (FIELD_H + LIST_GAP).dp.roundToPx() }
+    ComboField(
+        options.getOrNull(selected).orEmpty(),
+        label,
+        open,
+        enabled,
+        { open = !open },
+        modifier.onSizeChanged { width = it.width },
+    ) {
+        // Inside the field, so the popup stands at it.
+        if (open) {
+            Popup(
+                popupPositionProvider = remember(gap) { BelowStart(gap) },
+                onDismissRequest = { open = false },
+                properties = PopupProperties(focusable = true),
+            ) {
+                PopupKeys({ open = false }) {
+                    ComboList(
+                        options,
+                        selected,
+                        { i ->
+                            onSelect(i)
+                            open = false
+                        },
+                        width = with(LocalDensity.current) { width.toDp() },
+                    )
+                }
+            }
+        }
+    }
+}
+
+private class BelowStart(
+    val gap: Int,
+) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset = IntOffset(anchorBounds.left, anchorBounds.top + gap)
+}
+
+/** The combo field itself, without its popup: for [FieldComboField] and its tests. */
+@Composable
+internal fun ComboField(
+    value: String,
+    label: String?,
+    open: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    popup: @Composable () -> Unit = {},
+) {
+    val colors = FieldTheme.colors
+    val density = LocalDensity.current
+    val state = rememberFieldControlState()
+    val focused by state.source.collectIsFocusedAsState()
+    val line =
+        if (!enabled) {
+            colors.disabled
+        } else if (open) {
+            colors.accent
+        } else {
+            colors.line
+        }
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(FIELD_H.dp)
+            .drawWithContent {
+                drawContent()
+                // The ring stands round the value and the line, 4 dp out (R4-Selection, «Фокус»).
+                if (focused && enabled && !state.byPointer) {
+                    val out = 4.dp.toPx()
+                    drawRoundRect(
+                        colors.focus,
+                        Offset(-out, VALUE_TOP.dp.toPx() - out),
+                        Size(size.width + 2 * out, size.height - VALUE_TOP.dp.toPx() + 2 * out),
+                        CornerRadius(
+                            FieldTokens.Shape.RADIUS.dp
+                                .toPx(),
+                        ),
+                        style =
+                            Stroke(
+                                FieldTokens.Field.FOCUS_WIDTH.dp
+                                    .toPx(),
+                            ),
+                    )
+                }
+            }.fieldClickable(state, onClick, enabled, Role.DropdownList)
+            .fieldControlShape(state, enabled = enabled, radius = 0.dp, visible = false, ring = false),
+    ) {
+        if (label != null) {
+            BasicText(
+                label.uppercase(),
+                style = style(LABEL, FieldTheme.typography.body.fontFamily!!, density).copy(color = colors.muted),
+                maxLines = 1,
+            )
+        }
+        Box(
+            Modifier
+                .offset(y = VALUE_TOP.dp)
+                .fillMaxWidth()
+                .height(VALUE_H.dp)
+                .padding(start = INSET.dp, end = (INSET + 24 + INSET).dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            BasicText(
+                value,
+                style = FieldTheme.typography.body.copy(color = if (enabled) colors.text else colors.disabled),
+                maxLines = 1,
+            )
+        }
+        Box(Modifier.align(Alignment.TopEnd).offset(x = (-INSET).dp, y = (VALUE_TOP + (VALUE_H - 24) / 2).dp)) {
+            FieldIcon(
+                FieldIcons.ExpandMore,
+                null,
+                tint =
+                    when {
+                        !enabled -> colors.disabled
+                        open -> colors.accent
+                        else -> colors.muted
+                    },
+            )
+        }
+        FieldUnderline(line)
+        popup()
+    }
+}
+
+/** The combo field's list: its options in a list panel, the selected one marked with the check 16 dp from the right. */
+@Composable
+internal fun ComboList(
+    options: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    width: Dp? = null,
+) {
+    val colors = FieldTheme.colors
+    FieldList(
+        options.indices.toList(),
+        { it },
+        modifier.then(if (width != null) Modifier.width(width) else Modifier),
+        rowHeight = ITEM.dp,
+        onClick = { onSelect(it) },
+    ) { i ->
+        Box(Modifier.fillMaxWidth()) {
+            BasicText(
+                options[i],
+                Modifier.align(Alignment.CenterStart),
+                style = FieldTheme.typography.body.copy(color = colors.text, fontWeight = FontWeight.Normal),
+                maxLines = 1,
+            )
+            if (i == selected) {
+                Box(Modifier.align(Alignment.CenterEnd)) { FieldIcon(FieldIcons.Check, null, tint = colors.accent) }
+            }
+        }
+    }
+}

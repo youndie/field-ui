@@ -34,6 +34,7 @@ The owner takes part only at the end (research D16). Every choice the loop made 
 - The dialog ([B-30](B-30-dialog.md)): the focus moves in with no ring until a key moves it, stays in, and returns to the opener; no entrance motion.
 - The navigation drawer ([B-36](B-36-navigation-drawer.md)): its bar travels over `field.morph`; the modal one slides in from the edge, the screen less 60 within 260–300, and stays open when an item is selected.
 - The chips ([B-38](B-38-chip.md)): as wide as their label (the page's 104 / 140 are fixed boxes); the input chip's remove with a 48 dp target past the chip's end.
+- The menu and the combo field ([B-41](B-41-menu-and-combo.md)): the menu at least 200 wide, as wide as its widest item, opening above its anchor where there is no room below; the keyboard's focus moves in with no ring until an arrow moves it, Escape and a press outside let it go; no entrance motion for either; the combo field's list as wide as the field, closing on a pick, and a field disabled while open lets its list go.
 
 - AC: the owner's remarks each have an item, fixed and merged; every queued decision above has the owner's answer.
 - Anchors: `docs/research/research-architecture.md`

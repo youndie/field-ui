@@ -183,6 +183,12 @@ export const REFERENCES = [
     ['Pressed', 920, 167, 104], ['Disabled', 1092, 167, 104], ['Assist', 232, 263, 140], ['Filter', 404, 263, 140],
     ['Input', 576, 263, 140], ['Suggestion', 748, 263, 140]].flatMap(([st, x, y, w]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldChip_${st}_${theme}`, page: 'R4-Selection.dc.html', theme, crop: { x: x - 8, y: y - 8, w: w + 16, h: 46 }, unlit: true }))),
+  // B-41: the menu on R4-Selection (200 × 144 under its anchor) — an item hovered, pressed (the last disabled),
+  // focused; the combo field (300 wide) closed, hovered, focused, open with its list, disabled.
+  ...[['Hover', 232], ['Pressed', 562], ['Focus', 892]].flatMap(([st, x]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldMenu_${st}_${theme}`, page: 'R4-Selection.dc.html', theme, crop: { x: x - 8, y: 1252, w: 216, h: 160 }, unlit: true }))),
+  ...[['Rest', 232, 1456, 66], ['Hover', 576, 1456, 66], ['Focus', 920, 1456, 66], ['Open', 232, 1560, 214], ['Disabled', 576, 1560, 66]].flatMap(([st, x, y, h]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldCombo_${st}_${theme}`, page: 'R4-Selection.dc.html', theme, crop: { x: x - 8, y: y - 8, w: 316, h }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 

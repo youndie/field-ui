@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
@@ -209,35 +211,7 @@ public fun FieldTextField(
                             }
                         }
                     }
-                    // The prototype's `add('l', X, fy + 50, PW, 2, 1)` and its two ticks at fy + 45, 1.5 × 6, radius 0.5.
-                    Box(
-                        Modifier
-                            .offset(y = LINE_TOP.dp)
-                            .fillMaxWidth()
-                            .height(2.dp)
-                            .fieldShape(FieldShapeKind.Line, radius = 1.dp, color = lineColour),
-                    )
-                    // The ticks are 1.5 wide, so their nodes are 2 and the primitive stands at its fraction inside.
-                    val tick = DpSize(TICK_W.dp, TICK_H.dp)
-                    Box(
-                        Modifier
-                            .offset(y = TICK_TOP.dp)
-                            .size(2.dp, TICK_H.dp)
-                            .fieldShape(FieldShapeKind.Line, radius = 0.5.dp, color = lineColour, exactSize = tick),
-                    )
-                    Box(
-                        Modifier
-                            .align(Alignment.TopEnd)
-                            .offset(y = TICK_TOP.dp)
-                            .size(2.dp, TICK_H.dp)
-                            .fieldShape(
-                                FieldShapeKind.Line,
-                                radius = 0.5.dp,
-                                color = lineColour,
-                                shift = DpOffset((2 - TICK_W).dp, 0.dp),
-                                exactSize = tick,
-                            ),
-                    )
+                    FieldUnderline(lineColour)
                 }
                 if (helper != null) {
                     BasicText(
@@ -258,5 +232,41 @@ public fun FieldTextField(
                 }
             }
         },
+    )
+}
+
+/**
+ * The line of a field and its ticks, in a box whose top is the field's: the prototype's `add('l', X, fy + 50, PW, 2,
+ * 1)` and its two ticks at fy + 45, 1.5 × 6, radius 0.5 — for the text field and the combo field (B-41).
+ */
+@Composable
+internal fun BoxScope.FieldUnderline(colour: Color) {
+    Box(
+        Modifier
+            .offset(y = LINE_TOP.dp)
+            .fillMaxWidth()
+            .height(2.dp)
+            .fieldShape(FieldShapeKind.Line, radius = 1.dp, color = colour),
+    )
+    // The ticks are 1.5 wide, so their nodes are 2 and the primitive stands at its fraction inside.
+    val tick = DpSize(TICK_W.dp, TICK_H.dp)
+    Box(
+        Modifier
+            .offset(y = TICK_TOP.dp)
+            .size(2.dp, TICK_H.dp)
+            .fieldShape(FieldShapeKind.Line, radius = 0.5.dp, color = colour, exactSize = tick),
+    )
+    Box(
+        Modifier
+            .align(Alignment.TopEnd)
+            .offset(y = TICK_TOP.dp)
+            .size(2.dp, TICK_H.dp)
+            .fieldShape(
+                FieldShapeKind.Line,
+                radius = 0.5.dp,
+                color = colour,
+                shift = DpOffset((2 - TICK_W).dp, 0.dp),
+                exactSize = tick,
+            ),
     )
 }

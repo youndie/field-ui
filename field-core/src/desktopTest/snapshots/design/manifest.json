@@ -4034,6 +4034,166 @@
       "h": 46
     },
     {
+      "stem": "FieldMenu_Hover_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "1481b23f0b366b2d56cd7e8510366ec5c5a85e310f99cae04cc3210dc8d08046",
+      "x": 224,
+      "y": 1252,
+      "w": 216,
+      "h": 160
+    },
+    {
+      "stem": "FieldMenu_Hover_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "384b90fa1fa0663d37ed21332d3d39ddd3d2e3fe6c1178deaf5931d85858536e",
+      "x": 224,
+      "y": 1252,
+      "w": 216,
+      "h": 160
+    },
+    {
+      "stem": "FieldMenu_Pressed_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "434f23993184b477d9a098105fb2cf1e7fe7672c8deb404f55ea2bef67833da9",
+      "x": 554,
+      "y": 1252,
+      "w": 216,
+      "h": 160
+    },
+    {
+      "stem": "FieldMenu_Pressed_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "e2a7ac776d1c7ece37ad5c3de47bca9acf7668d0ad8d34c62f95dcfacd3885a4",
+      "x": 554,
+      "y": 1252,
+      "w": 216,
+      "h": 160
+    },
+    {
+      "stem": "FieldMenu_Focus_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "00119c57169867698ebffa4cbea0a9ee98d89246795b9db642efaad4a0d3408b",
+      "x": 884,
+      "y": 1252,
+      "w": 216,
+      "h": 160
+    },
+    {
+      "stem": "FieldMenu_Focus_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "a9cb559669fda97d5c8e6b881daefd01f7b007f823e55a7e2f76a9c028dbcd2f",
+      "x": 884,
+      "y": 1252,
+      "w": 216,
+      "h": 160
+    },
+    {
+      "stem": "FieldCombo_Rest_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "0eb10d670ef21b46cc11765137656622ad0074817f625fc47c3010d0c59a40eb",
+      "x": 224,
+      "y": 1448,
+      "w": 316,
+      "h": 66
+    },
+    {
+      "stem": "FieldCombo_Rest_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "cb72014e8226aab742a785287e3386059aca89e8e8ed76573fc08ecf2d031931",
+      "x": 224,
+      "y": 1448,
+      "w": 316,
+      "h": 66
+    },
+    {
+      "stem": "FieldCombo_Hover_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "e63e44aaa0bcb90380457332a8a0ef2297ab2059dba165b1188691f991cc250f",
+      "x": 568,
+      "y": 1448,
+      "w": 316,
+      "h": 66
+    },
+    {
+      "stem": "FieldCombo_Hover_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "44a1996f71bee7f8e0da75f9479337229d83af8ef6fcae1e3c01d567273a40d9",
+      "x": 568,
+      "y": 1448,
+      "w": 316,
+      "h": 66
+    },
+    {
+      "stem": "FieldCombo_Focus_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "155a726ebf8335abdf1f33637eb2adb6a5bb599966ff1cab73f9595f9c939a1d",
+      "x": 912,
+      "y": 1448,
+      "w": 316,
+      "h": 66
+    },
+    {
+      "stem": "FieldCombo_Focus_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "97fba9dc9773014e089330e8e618bce78afc2b78bfd056b55cef0119762f9f69",
+      "x": 912,
+      "y": 1448,
+      "w": 316,
+      "h": 66
+    },
+    {
+      "stem": "FieldCombo_Open_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "4dbec89df2fc11f2c24f367da312218100f522a5720b5e2ac6750a28b31200de",
+      "x": 224,
+      "y": 1552,
+      "w": 316,
+      "h": 214
+    },
+    {
+      "stem": "FieldCombo_Open_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "bd934c1e1c6dd1a0e4c745710fb54742e89ad1283bbf4e9a32ac2a34386c03b3",
+      "x": 224,
+      "y": 1552,
+      "w": 316,
+      "h": 214
+    },
+    {
+      "stem": "FieldCombo_Disabled_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "437695ad2038c7d1d88a85ba025c45f2447f9e13f484f61194f6cbb6fab6d8ae",
+      "x": 568,
+      "y": 1552,
+      "w": 316,
+      "h": 66
+    },
+    {
+      "stem": "FieldCombo_Disabled_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "dd8306fc3762703f74dab24d21c7666562ef36fc0a9991c28f8498b8804b8cad",
+      "x": 568,
+      "y": 1552,
+      "w": 316,
+      "h": 66
+    },
+    {
       "stem": "Prim_Block_Dark",
       "page": "R2-Principles.dc.html",
       "theme": "Dark",

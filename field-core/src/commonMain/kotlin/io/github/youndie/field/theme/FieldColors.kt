@@ -97,15 +97,9 @@ public class FieldColors internal constructor(
 
 /**
  * A row hovered by a mouse in a panel: the pages' `--press` (white in the dark theme, black in the light one) at
- * `fill-opacity: 0.06` over the row (R4-Containment, «Наведение, desktop»). Not a token.
+ * `fill-opacity: 0.06` over the row (R4-Containment, «Наведение, desktop»); a menu's item takes 0.09 (R4-Selection). Not a token.
  */
-internal fun hoverOverlay(mode: FieldMode): Color =
-    (
-        if (mode ==
-            FieldMode.Dark
-        ) {
-            Color.White
-        } else {
-            Color.Black
-        }
-    ).copy(alpha = 0.06f)
+internal fun hoverOverlay(
+    mode: FieldMode,
+    alpha: Float = 0.06f,
+): Color = (if (mode == FieldMode.Dark) Color.White else Color.Black).copy(alpha = alpha)
