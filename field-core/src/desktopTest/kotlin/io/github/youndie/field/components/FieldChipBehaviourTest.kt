@@ -1,0 +1,107 @@
+package io.github.youndie.field.components
+
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import io.github.youndie.field.host.FieldHost
+import io.github.youndie.field.host.FieldHostState
+import io.github.youndie.field.host.LocalFieldHost
+import io.github.youndie.field.icons.FieldIcons
+import io.github.youndie.field.theme.FieldTheme
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/** B-38: chips toggle and light, an input chip removes, and a chip is as wide as its label. */
+@OptIn(ExperimentalTestApi::class)
+class FieldChipBehaviourTest {
+    @Test
+    fun `a chip toggles by click and Space, says so, and lights over 160 ms`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var on by mutableStateOf(false)
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 100.dp)) {
+                        state = LocalFieldHost.current
+                        FieldFilterChip(on, { on = !on }, "Nearby", Modifier.testTag("c"))
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val host = assertNotNull(state)
+
+            fun block() = host.registered.single { it.h == 34.0 }
+            onNodeWithTag("c").performClick()
+            mainClock.advanceTimeBy(96)
+            assertEquals(true, on)
+            assertTrue(block().s!! in 0.1..0.9, "turning: ${block().s}")
+            mainClock.advanceTimeBy(200)
+            assertEquals(1.0, block().s)
+            onNodeWithTag("c").assertIsSelected()
+            onNodeWithTag("c").requestFocus()
+            onNodeWithTag("c").performKeyInput { pressKey(Key.Spacebar) }
+            mainClock.advanceTimeBy(32)
+            assertEquals(false, on)
+            onNodeWithTag("c").assertHeightIsEqualTo(48.dp)
+        }
+
+    @Test
+    fun `an input chip's remove acts, and the chip without onClick does not`() =
+        runComposeUiTest {
+            var removed = 0
+            setContent { FieldTheme { FieldInputChip("Keyboard", { removed++ }, Modifier.testTag("c")) } }
+            onNodeWithContentDescription("Clear").performClick()
+            assertEquals(1, removed)
+            onNodeWithTag("c").assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
+        }
+
+    @Test
+    fun `a chip is as wide as its label, an assist chip acts`() =
+        runComposeUiTest {
+            var state: FieldHostState? = null
+            var assisted = 0
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 100.dp)) {
+                        state = LocalFieldHost.current
+                        Row {
+                            FieldSuggestionChip("Hi", {})
+                            FieldAssistChip("Remind", FieldIcons.Notifications, { assisted++ }, Modifier.testTag("a"))
+                        }
+                    }
+                }
+            }
+            onNodeWithTag("a").performClick()
+            assertEquals(1, assisted)
+            val widths =
+                assertNotNull(state)
+                    .registered
+                    .filter { it.h == 34.0 }
+                    .sortedBy { it.x }
+                    .map { it.w }
+            assertTrue(widths[0] < 60, "«Hi» and 12 either side: ${widths[0]}")
+            assertTrue(widths[1] > widths[0] + 30, "an icon and a longer label: ${widths[1]}")
+        }
+}

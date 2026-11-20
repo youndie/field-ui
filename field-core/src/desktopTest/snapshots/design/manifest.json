@@ -3834,6 +3834,206 @@
       "h": 278
     },
     {
+      "stem": "FieldChip_Rest_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "fb988086a10111a864e19d62d3df95568f52ecc39b0fabf1e4ae5fc32d424734",
+      "x": 224,
+      "y": 159,
+      "w": 120,
+      "h": 46
+    },
+    {
+      "stem": "FieldChip_Rest_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "b4403d17dac0032a3794d9eb94bbf759115f63a46f2ff2fb65fc18907928259e",
+      "x": 224,
+      "y": 159,
+      "w": 120,
+      "h": 46
+    },
+    {
+      "stem": "FieldChip_Selected_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "988d67807043c47ecdbb5dd00eef09535013ccb59f32fdfc5f3e4817bce1570b",
+      "x": 396,
+      "y": 159,
+      "w": 120,
+      "h": 46
+    },
+    {
+      "stem": "FieldChip_Selected_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "05af5fedff0fca42bbece853f4e04b9ee3d9636e04fce6e185900255cdafdf60",
+      "x": 396,
+      "y": 159,
+      "w": 120,
+      "h": 46
+    },
+    {
+      "stem": "FieldChip_Hover_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "b893e327565786d65ea6cecfcae7b7ce06f07f4ea8f09c8906d9e0bbdae855d9",
+      "x": 568,
+      "y": 159,
+      "w": 120,
+      "h": 46
+    },
+    {
+      "stem": "FieldChip_Hover_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "099e85f62ce0919b3a39e3aedd339b72169edcf29bf515e002e6b578701028dc",
+      "x": 568,
+      "y": 159,
+      "w": 120,
+      "h": 46
+    },
+    {
+      "stem": "FieldChip_Focus_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "ce7f8f950658582f4b635bdfa9a651b94f8b7e069fa5a99c2b6ac03ca2184b17",
+      "x": 740,
+      "y": 159,
+      "w": 120,
+      "h": 46
+    },
+    {
+      "stem": "FieldChip_Focus_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "e552551686bac8c1bcbb4e512e883bd5ca9931ca2c95815ec3e169a757148ed1",
+      "x": 740,
+      "y": 159,
+      "w": 120,
+      "h": 46
+    },
+    {
+      "stem": "FieldChip_Pressed_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "c5c8927aeeab793a332b0c1ca6db638998514eaf912a104ef3d6681f4048b32c",
+      "x": 912,
+      "y": 159,
+      "w": 120,
+      "h": 46
+    },
+    {
+      "stem": "FieldChip_Pressed_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "965c5815973cfb0b4a2827e02f5cc91b44219a7a92c426d2938b02348651c582",
+      "x": 912,
+      "y": 159,
+      "w": 120,
+      "h": 46
+    },
+    {
+      "stem": "FieldChip_Disabled_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "ad8fedd6b210c142262b4f24a5848f48b4d2679f04fee66503e27add7545c77b",
+      "x": 1084,
+      "y": 159,
+      "w": 120,
+      "h": 46
+    },
+    {
+      "stem": "FieldChip_Disabled_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "beeb4f61845655ffb7820a45a2c4b05b576fd53648b044e70065ff6312a34a0d",
+      "x": 1084,
+      "y": 159,
+      "w": 120,
+      "h": 46
+    },
+    {
+      "stem": "FieldChip_Assist_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "ba696f5eb486ac7159b77fd710a405ed236bff0b471ec06d325dae90b55e63a3",
+      "x": 224,
+      "y": 255,
+      "w": 156,
+      "h": 46
+    },
+    {
+      "stem": "FieldChip_Assist_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "e326ba91ff7cc52fd8dcdf8adf060bc44a446119cffaecb29fbc4190f660914d",
+      "x": 224,
+      "y": 255,
+      "w": 156,
+      "h": 46
+    },
+    {
+      "stem": "FieldChip_Filter_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "3f507c2ff2cd03e87cb91667654e219325a5335f4b1951ccb95570c8768f3a11",
+      "x": 396,
+      "y": 255,
+      "w": 156,
+      "h": 46
+    },
+    {
+      "stem": "FieldChip_Filter_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "e456c35097af41364349ab9d2f538da901b5b1015e81dab0b258702379a4090d",
+      "x": 396,
+      "y": 255,
+      "w": 156,
+      "h": 46
+    },
+    {
+      "stem": "FieldChip_Input_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "7619aada784036aec4d20c7a3cc0ffd1d80e07a145224a54668a0aacbbd4bd07",
+      "x": 568,
+      "y": 255,
+      "w": 156,
+      "h": 46
+    },
+    {
+      "stem": "FieldChip_Input_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "e4ef41621bf8348e8c0135b312d80e89177f347bd7ea5c937b11efebf2ca4b7e",
+      "x": 568,
+      "y": 255,
+      "w": 156,
+      "h": 46
+    },
+    {
+      "stem": "FieldChip_Suggestion_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "f6ec33addedc5703adab7f0bc919b61334a4f1c45ac086103eb071be5f86f6bc",
+      "x": 740,
+      "y": 255,
+      "w": 156,
+      "h": 46
+    },
+    {
+      "stem": "FieldChip_Suggestion_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "7ccccf49db1db1ad6e513f08d15d7d69622d885f23fc89b95ba3c338e9ac3f20",
+      "x": 740,
+      "y": 255,
+      "w": 156,
+      "h": 46
+    },
+    {
       "stem": "Prim_Block_Dark",
       "page": "R2-Principles.dc.html",
       "theme": "Dark",
