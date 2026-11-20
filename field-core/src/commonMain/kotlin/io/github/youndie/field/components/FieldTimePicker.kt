@@ -71,8 +71,8 @@ private val TITLE_ROLE = FieldTypeRole(size = 12.0, lineHeight = 16.0, weight = 
 
 /**
  * The page's picker (R4-Selection, «Выбор времени»), from its top-left: the title 16 in and 14 down; the hours drum
- * 70 in and the minutes 178, each 80 × 160 from 58 down; in a drum the value's box of 56 centred 80 down, its
- * neighbours' of 40 60 above and below it, the lines 48 and 110 down; the colon 154 in, 20 × 56 at 108; the bar 244.
+ * 70 in and the minutes 178, each 80 × 160 from 58 down; in a drum the value centred 80 down, its neighbours 60
+ * above and below it, the lines 48 and 110 down; the colon 154 in, 20 × 56 at 108; the bar 244.
  */
 private const val PADDING = 16
 private const val TITLE_TOP = 14
@@ -81,7 +81,6 @@ private const val MINUTES_X = 178
 private const val DRUM_TOP = 58
 private const val DRUM_H = 160
 private const val VALUE_H = 56
-private const val NEIGHBOUR_H = 40
 private const val STEP = 60
 private const val CENTRE = 80
 private const val LINE_ABOVE = 48
@@ -295,7 +294,8 @@ private fun Drum(
             for (k in -2..2) {
                 val v = (value + k).mod(count)
                 val big = k == 0
-                val boxH = if (big) VALUE_H else NEIGHBOUR_H
+                // Every value centred on its place: the page's boxes of 56 and 40 centre their text alike.
+                val boxH = VALUE_H
                 val centre = CENTRE + STEP * k + shown
                 Box(
                     Modifier.offset(y = (centre - boxH / 2f).dp).size(DRUM_W.dp, boxH.dp),

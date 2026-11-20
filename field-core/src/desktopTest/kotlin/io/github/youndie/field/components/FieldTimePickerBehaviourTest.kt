@@ -107,6 +107,9 @@ class FieldTimePickerBehaviourTest {
                 scroll(1f)
             }
             assertEquals(0, hour, "23 wraps to 0")
+            waitForIdle()
+            onNodeWithText("23").assertExists()
+            onNodeWithText("-1").assertDoesNotExist()
             onNodeWithContentDescription("Hours").performMouseInput {
                 moveTo(center)
                 scroll(-1f)
