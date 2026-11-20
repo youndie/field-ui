@@ -1,7 +1,7 @@
 ---
 id: B-30
 title: "Dialog"
-status: open
+status: wip
 priority: P2
 size: S
 stage: stage-2-components
