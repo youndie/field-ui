@@ -1,7 +1,7 @@
 ---
 id: B-22
 title: "Progress indicators and the loading indicator"
-status: wip
+status: done
 priority: P1
 size: S
 stage: stage-2-components
@@ -18,3 +18,11 @@ The design draws it on `R4-Communication` in the section «Индикаторы 
 
 - AC: each state above matches its reference in both themes; the touch target is at least `touch.min` unless research names the exception; every interaction works with touch, mouse and keyboard.
 - Anchors: `reference/design-system/canvas/R4-Communication.dc.html`, `reference/design-system/components.json`
+
+## Result (2026-11-20)
+
+- Public `FieldLinearProgress(progress: Float?, modifier)`, `FieldCircularProgress(progress: Float?, modifier)`, `FieldLoadingIndicator(modifier)` in `field-core/src/commonMain/kotlin/io/github/youndie/field/components/FieldProgress.kt`; a new primitive kind `s` (a light source that draws nothing, the prototype's `add('s', …)`) for the ring's head.
+- Numbers chosen here (research D14): indeterminate, a segment of 32 % (where the page draws it) runs the track, or a third of the ring turns, once every `medium.pulse` period with a pulse at each start; the loading indicator's breath a sine from its widest at the pulse; still, under reduced motion, at the page's places.
+- References: linear 60 %, indeterminate, circular 60 %, the loading dot small and wide, both themes (10). `FieldProgressTest`: 2–25 px, all anti-aliasing at rounded ends and arcs (the page's ring is 61.7 %), held ±3. Behaviour: the fill follows progress with its 8 dp head the source; an indeterminate bar pulses every 1.2 s; the dot breathes 16 → 12 over half a period with emission 0.6; nothing moves or is sent under reduced motion.
+- Mutants: a dark head, the segment at the track's start, a dot that does not breathe, pulses under reduced motion, an arc of 3.5 — each fails.
+- `./gradlew check` and `make check` green on the Mac.
