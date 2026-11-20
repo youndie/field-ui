@@ -1,7 +1,7 @@
 ---
 id: B-27
 title: "Carousel"
-status: open
+status: wip
 priority: P2
 size: S
 stage: stage-2-components
