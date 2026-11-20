@@ -25,6 +25,7 @@ The owner takes part only at the end (research D16). Every choice the loop made 
 - The bars' plate (research X7, [B-35](B-35-navigation-bar-and-rail.md)): the engine lays the top bar and the navigation bar on a plate of the surface that no sheet draws; the kit follows the engine, the rail included. The navigation bar's items are tinted under a mouse as the rail's are.
 - The slider ([B-40](B-40-slider.md)): the press moves the knob at once but the drag waits for the horizontal slop (a slider in a scrolling column keeps the scroll); keys move 1 % or a step, Page keys 10 %; the range's knobs stop at each other.
 - The text field ([B-44](B-44-text-field.md)): focus turns the line to the accent over 160 ms; the label keeps the page's tracking of 0.06 em rather than `type.section`'s 0.08; Compose's caret is the line's height at the glyph's end, not the page's 22 dp two past it.
+- The extended FAB and the FAB menu ([B-20](B-20-extended-fab-and-fab-menu.md)): the capsule as wide as its label (the page's 92 dp label box gives 156 for «Создать», the kit 118); collapsing over `field.morph` with the label fading over the first half; the actions fading in, as wide as the widest, closing on an action or Escape, with no scrim.
 
 - AC: the owner's remarks each have an item, fixed and merged; every queued decision above has the owner's answer.
 - Anchors: `docs/research/research-architecture.md`
