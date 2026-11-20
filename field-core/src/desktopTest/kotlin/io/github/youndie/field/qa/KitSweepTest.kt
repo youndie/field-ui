@@ -122,11 +122,7 @@ class KitSweepTest {
         }
         findings.forEach { println("sweep $it") }
         // Pinned until their items fix them: a finding fixed fails this test until its line goes too.
-        val known =
-            listOf("Chip", "SuggestionChip", "SplitButton")
-                .flatMap { n ->
-                    listOf("hscroll", "both scroll").map { c -> "$n | $c" }
-                }.toSet() // B-59 (F01–F03): an unbounded width
+        val known = emptySet<String>()
         val seen = findings.map { it.split(" | ").take(2).joinToString(" | ") }.toSet()
         assertEquals(known, seen, findings.joinToString("\n"))
     }
