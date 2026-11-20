@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,11 +16,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -64,61 +67,79 @@ fun FieldUiSample(
     var section by remember { mutableIntStateOf(initialSection.ordinal) }
     FieldTheme(mode, accent, reducedMotion = reduced, breathe = breathe) {
         val colors = FieldTheme.colors
+        val overlay = remember { OverlaySlot() }
         FieldHost(Modifier.fillMaxSize().background(colors.ground).testTag("sample-root")) {
-            Column(Modifier.fillMaxSize()) {
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    // A phone's width (B-62): the switches on lines of their own, the sections scrolled sideways.
-                    val compact = maxWidth < COMPACT_BELOW
-                    Column {
-                        Header(
-                            compact,
-                            mode,
-                            { mode = it },
-                            accent,
-                            { accent = it },
-                            reduced,
-                            { reduced = it },
-                            breathe,
-                        ) {
-                            breathe = it
-                        }
-                        val titles = SampleSection.entries.map { it.title }
-                        if (compact) {
-                            Box(
-                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("section-tabs"),
-                            ) {
-                                FieldTabs(
-                                    titles,
-                                    section,
-                                    { section = it },
-                                    Modifier.padding(horizontal = 16.dp).width(COMPACT_TAB * titles.size),
-                                )
+            CompositionLocalProvider(LocalOverlaySlot provides overlay) {
+                Box(Modifier.fillMaxSize()) {
+                    Column(Modifier.fillMaxSize()) {
+                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            // A phone's width (B-62): the switches on lines of their own, the sections scrolled sideways.
+                            val compact = maxWidth < COMPACT_BELOW
+                            Column {
+                                Header(
+                                    compact,
+                                    mode,
+                                    { mode = it },
+                                    accent,
+                                    { accent = it },
+                                    reduced,
+                                    { reduced = it },
+                                    breathe,
+                                ) {
+                                    breathe = it
+                                }
+                                val titles = SampleSection.entries.map { it.title }
+                                if (compact) {
+                                    Box(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(
+                                                rememberScrollState(),
+                                            ).testTag("section-tabs"),
+                                    ) {
+                                        FieldTabs(
+                                            titles,
+                                            section,
+                                            { section = it },
+                                            Modifier.padding(horizontal = 16.dp).width(COMPACT_TAB * titles.size),
+                                        )
+                                    }
+                                } else {
+                                    FieldTabs(
+                                        titles,
+                                        section,
+                                        { section = it },
+                                        Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                                    )
+                                }
                             }
-                        } else {
-                            FieldTabs(
-                                titles,
-                                section,
-                                { section = it },
-                                Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                            )
+                        }
+                        Box(Modifier.fillMaxSize().testTag("section-${SampleSection.entries[section].name}")) {
+                            when (SampleSection.entries[section]) {
+                                SampleSection.Actions -> ActionsSection()
+                                SampleSection.Communication -> CommunicationSection()
+                                SampleSection.Containment -> ContainmentSection()
+                                SampleSection.Navigation -> NavigationSection()
+                                SampleSection.Selection -> SelectionSection()
+                                SampleSection.TextInputs -> TextInputsSection()
+                                SampleSection.Screens -> ScreensSection()
+                            }
                         }
                     }
-                }
-                Box(Modifier.fillMaxSize().testTag("section-${SampleSection.entries[section].name}")) {
-                    when (SampleSection.entries[section]) {
-                        SampleSection.Actions -> ActionsSection()
-                        SampleSection.Communication -> CommunicationSection()
-                        SampleSection.Containment -> ContainmentSection()
-                        SampleSection.Navigation -> NavigationSection()
-                        SampleSection.Selection -> SelectionSection()
-                        SampleSection.TextInputs -> TextInputsSection()
-                        SampleSection.Screens -> ScreensSection()
-                    }
+                    // A section's overlays over the whole window, the header included (B-62 F04).
+                    overlay.content?.invoke(this)
                 }
             }
         }
     }
 }
+
+/** Where a section's page puts its overlays: the window's root, so a scrim covers the header too (B-62 F04). */
+internal class OverlaySlot {
+    var content: (@Composable BoxScope.() -> Unit)? by mutableStateOf(null)
+}
+
+internal val LocalOverlaySlot = staticCompositionLocalOf<OverlaySlot?> { null }
 
 /** Below this width the header takes three lines and the sections scroll sideways (B-62). */
 private val COMPACT_BELOW = 840.dp
