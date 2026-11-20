@@ -60,11 +60,10 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (35)
+## Open (34)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-26](docs/backlog/B-26-list-item-swipe.md) `[~]` | List item in a panel, with swipe to reveal and delete | P1 | M | B-25 |
 | [B-33](docs/backlog/B-33-top-app-bar.md) `[ ]` | Top app bar, regular and large | P1 | S | B-10, B-13 |
 | [B-35](docs/backlog/B-35-navigation-bar-and-rail.md) `[ ]` | Navigation bar and navigation rail | P1 | M | B-17 |
 | [B-37](docs/backlog/B-37-checkbox-and-radio.md) `[ ]` | Checkbox (three states) and radio button | P1 | S | B-11, B-13 |
@@ -100,7 +99,7 @@ picker's day cell is the one exception to the touch target.
 | [B-46](docs/backlog/B-46-scrollbar.md) `[ ]` | Scrollbar, desktop | P3 | XS | B-11 |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (23)
+## Closed (24)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -129,6 +128,7 @@ picker's day cell is the one exception to the touch target.
 - [B-19](docs/backlog/B-19-fab-and-sheet.md) `[x]` - FAB and its expansion into a sheet
 - [B-22](docs/backlog/B-22-progress-and-loading.md) `[x]` - Progress indicators and the loading indicator
 - [B-25](docs/backlog/B-25-card-and-panel.md) `[x]` - Card and list panel: one panel when adjacent, the neck when torn apart
+- [B-26](docs/backlog/B-26-list-item-swipe.md) `[x]` - List item in a panel, with swipe to reveal and delete
 
 **stage-4-product**
 
