@@ -37,3 +37,8 @@ Round 2 draws three screens on a phone (settings, list with details, form with v
 
 - Done: D1, the desktop's settings (`DesktopSettingsScreen`: the rail, the display title, two columns of 520, Reset in a `FieldTooltipBox` — the fixture lays the tooltip where the page draws it), 4 190–4 361 px, each pinned with its cause; the rail's spacing joins research X8. The desktop's rows centre their content in the whole 56 with the divider over it, as the page draws them (`SwitchRow(over = true)`).
 - Next: D2 and D3, then the kit and its tests.
+
+## Iteration 4 (2026-11-20)
+
+- Done: D2, the desktop's list (`DesktopListScreen`: panels of 420 with the open device a selected one-row panel, the detail panel a selected card scrolled with `FieldVerticalScrollbar`, its dividers across the rows' edges by a layer's half-pixel translation), 5 720–5 887 px, pinned with its causes: research X8, B-26's departure (the kit does not fuse the row with the panel), and the page's thumb over content that fits.
+- Next: D3, then the kit and its tests.

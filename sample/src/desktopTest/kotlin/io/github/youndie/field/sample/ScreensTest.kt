@@ -4,6 +4,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
+import io.github.youndie.field.sample.screens.DesktopListScreen
+import io.github.youndie.field.sample.screens.DesktopListWords
 import io.github.youndie.field.sample.screens.DesktopSettingsScreen
 import io.github.youndie.field.sample.screens.Device
 import io.github.youndie.field.sample.screens.FormScreen
@@ -118,6 +120,43 @@ class ScreensTest {
         assertKnown(results)
     }
 
+    @Test
+    fun `the desktop's list matches D2 in both themes`() {
+        val words =
+            DesktopListWords(
+                ListWords(
+                    title = "Устройства",
+                    filters = listOf("Все", "Рядом", "Мои"),
+                    devices =
+                        listOf(
+                            Device("Наушники", "Не подключены"),
+                            Device("Мышь", "Не подключена"),
+                            Device(
+                                "Клавиатура",
+                                "Подключена",
+                                listOf("Состояние" to "Подключена", "Заряд" to "80 %", "Раскладка" to "Русская"),
+                            ),
+                            Device("Колонка в гостиной", "Не подключена"),
+                            Device("Часы", "Не подключены"),
+                            Device("Телевизор", "Не подключён"),
+                            Device("Принтер", "Не подключён"),
+                            Device("Геймпад", "Не подключён"),
+                        ),
+                    disconnect = "Отключить",
+                    forget = "Забыть",
+                    sections = listOf("Главная", "Поиск", "Настройки"),
+                ),
+            )
+        val results =
+            listOf(FieldMode.Dark, FieldMode.Light).map { mode ->
+                ScreenParity.compare("ScreenUnlit_D2List_$mode", { mainClock.advanceTimeBy(500) }) {
+                    FieldTheme(mode) { DesktopListScreen(words = words) }
+                }
+            }
+        results.forEach { println("screen $it") }
+        assertKnown(results)
+    }
+
     private fun assertKnown(results: List<ScreenParity.Result>) {
         for (r in results) {
             val known = KNOWN[r.stem] ?: 0
@@ -155,7 +194,9 @@ class ScreensTest {
          *   moves the second and third items and the bar (the screen lays the rail at 116 and draws its plate and line
          *   above it);
          * and, on S2, the last glyph of a word set at the row's end, which Chrome ends at its advance's fraction; on
-         * S3, Save disabled, the engine's disabled block (research X6); on D1, the page's cursor over Reset.
+         * S3, Save disabled, the engine's disabled block (research X6); on D1, the page's cursor over Reset; on D2, the
+         * neck that fuses the selected row with the detail panel (the departure recorded by B-26) and the scrollbar's
+         * thumb the page draws over a panel with nothing to scroll (the kit shows none while the content fits).
          */
         val KNOWN =
             mapOf(
@@ -167,6 +208,8 @@ class ScreensTest {
                 "ScreenUnlit_S3Form_Light" to 4040,
                 "ScreenUnlit_D1Settings_Dark" to 4190,
                 "ScreenUnlit_D1Settings_Light" to 4361,
+                "ScreenUnlit_D2List_Dark" to 5720,
+                "ScreenUnlit_D2List_Light" to 5887,
             )
     }
 }
