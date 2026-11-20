@@ -3,16 +3,11 @@ package io.github.youndie.field.components
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,7 +28,6 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldEvent
 import io.github.youndie.field.host.LocalFieldHost
@@ -44,6 +38,7 @@ import io.github.youndie.field.shape.fieldControlShape
 import io.github.youndie.field.shape.rememberFieldControlState
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.tokens.FieldTokens
+import io.github.youndie.field.type.FieldLabel
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -122,10 +117,9 @@ public fun FieldButton(
             .fieldClickable(state, onClick, enabled, Role.Button)
             .semantics { if (loading) stateDescription = "Loading" },
     ) {
-        Row(
+        ButtonContent(
             Modifier
                 .height(BUTTON_HEIGHT.dp)
-                .defaultMinSize(minWidth = BUTTON_MIN_WIDTH.dp)
                 .fieldControlShape(
                     state,
                     enabled = enabled,
@@ -143,21 +137,17 @@ public fun FieldButton(
                     } else {
                         null
                     },
-                    if (style == FieldButtonStyle.Filled) colors.ground else colors.accent,
-                ).padding(horizontal = BUTTON_PADDING.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
+                    if (style ==
+                        FieldButtonStyle.Filled
+                    ) {
+                        colors.ground
+                    } else {
+                        colors.accent
+                    },
+                ),
+            icon = icon?.let { { FieldIcon(it, null, tint = content) } },
         ) {
-            if (icon != null) {
-                FieldIcon(icon, null, tint = content)
-                Spacer(Modifier.width(ICON_GAP.dp))
-            }
-            BasicText(
-                text,
-                style = FieldTheme.typography.label.copy(color = content),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            FieldLabel(text, FieldTheme.typography.label.copy(color = content))
         }
     }
 }
@@ -280,5 +270,51 @@ internal fun TouchTarget(
         val w = maxOf(child.width, c.minWidth, minOf(touch, c.maxWidth))
         val h = maxOf(child.height, c.minHeight, minOf(touch, c.maxHeight))
         layout(w, h) { child.place((w - child.width) / 2, (h - child.height) / 2) }
+    }
+}
+
+/**
+ * A button's inside: `button.inner` 16 dp from the sides, an optional icon 8 dp before the label, at least 88 dp
+ * wide or as wide as the caller asks. The label is given exactly the width left, so it centres itself at the
+ * fractional x the page puts it at (`FieldLabel`).
+ */
+@Composable
+private fun ButtonContent(
+    modifier: Modifier,
+    icon: (@Composable () -> Unit)?,
+    label: @Composable () -> Unit,
+) {
+    Layout(
+        {
+            icon?.invoke()
+            label()
+        },
+        modifier,
+    ) { measurables, c ->
+        val pad = BUTTON_PADDING.dp.roundToPx()
+        val gap = ICON_GAP.dp.roundToPx()
+        val iconPlaceable =
+            if (measurables.size ==
+                2
+            ) {
+                measurables[0].measure(c.copy(minWidth = 0, minHeight = 0))
+            } else {
+                null
+            }
+        val labelMeasurable = measurables.last()
+        val lead = iconPlaceable?.let { it.width + gap } ?: 0
+        val textWidth = labelMeasurable.maxIntrinsicWidth(c.maxHeight)
+        val w =
+            maxOf(c.minWidth, BUTTON_MIN_WIDTH.dp.roundToPx(), minOf(c.maxWidth, 2 * pad + lead + textWidth))
+        val labelWidth = (w - 2 * pad - lead).coerceAtLeast(0)
+        val h = c.maxHeight.takeIf { c.hasBoundedHeight } ?: BUTTON_HEIGHT.dp.roundToPx()
+        val labelPlaceable =
+            labelMeasurable.measure(
+                c.copy(minWidth = labelWidth, maxWidth = labelWidth, minHeight = 0),
+            )
+        layout(w, h) {
+            iconPlaceable?.place(pad, (h - iconPlaceable.height) / 2)
+            labelPlaceable.place(pad + lead, (h - labelPlaceable.height) / 2)
+        }
     }
 }

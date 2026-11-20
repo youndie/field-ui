@@ -13,6 +13,12 @@ public final class io/github/youndie/field/components/FieldButtonStyle : java/la
 	public static fun values ()[Lio/github/youndie/field/components/FieldButtonStyle;
 }
 
+public final class io/github/youndie/field/components/FieldSegmentedKt {
+	public static final fun FieldButtonGroup-rQDUwuM (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLandroidx/compose/ui/unit/Dp;Landroidx/compose/runtime/Composer;II)V
+	public static final fun FieldSegmented (Ljava/util/List;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
+	public static final fun FieldTabs (Ljava/util/List;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
+}
+
 public final class io/github/youndie/field/host/FieldHostKt {
 	public static final fun FieldHost (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }

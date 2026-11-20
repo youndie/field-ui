@@ -55,6 +55,14 @@ internal object DesignParity {
     fun compare(
         stem: String,
         content: @Composable () -> Unit,
+    ): Result = compareActing(stem, {}, content)
+
+    /** [compare], with [act] run on the test before the capture: a press, a key. */
+    @ExperimentalTestApi
+    fun compareActing(
+        stem: String,
+        act: androidx.compose.ui.test.ComposeUiTest.() -> Unit,
+        content: @Composable () -> Unit,
     ): Result {
         val ref = reference(stem)
         val w = ref["w"]!!.jsonPrimitive.int
@@ -67,6 +75,8 @@ internal object DesignParity {
                     Box(Modifier.size(w.dp, h.dp).testTag("parity")) { content() }
                 }
             }
+            act()
+            waitForIdle()
             val shot = onNodeWithTag("parity").captureToImage()
             val actual = shot.toPixelMap()
             val diff = java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB)
