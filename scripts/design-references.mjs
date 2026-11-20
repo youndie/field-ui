@@ -107,6 +107,11 @@ export const REFERENCES = [
     ['PanelJoined', 232, 304, 316, 106], ['PanelTearing', 576, 304, 316, 106], ['PanelSeparated', 920, 304, 316, 106],
     ['Dragged', 226, 452, 332, 104], ['Focus', 576, 452, 316, 104], ['Disabled', 920, 452, 316, 104]].flatMap(([st, x, y, w, h]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldCard_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: y - 8, w, h }, unlit: true }))),
+  // B-26: the list on R4-Containment — three rows of 48 at rest; the middle one swiped 64 dp left with the trash under
+  // it; hovered with a mouse, pressed, selected, focused from the keyboard, disabled.
+  ...[['Rest', 224, 636, 316, 160], ['Swipe', 848, 636, 380, 170], ['Hover', 224, 844, 316, 156], ['Pressed', 568, 844, 316, 156],
+    ['Selected', 912, 844, 316, 156], ['Focus', 224, 1036, 316, 156], ['Disabled', 568, 1036, 316, 156]].flatMap(([st, x, y, w, h]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldList_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x, y, w, h }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 

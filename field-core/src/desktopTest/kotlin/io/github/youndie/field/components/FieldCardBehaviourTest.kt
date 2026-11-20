@@ -41,11 +41,13 @@ import kotlin.test.assertTrue
 class FieldCardBehaviourTest {
     private val names = listOf("Alpha", "Bravo", "Charlie")
 
+    /** The rows' prims by place; a standing row's own block over its slot's (the one lit, or pressed). */
     private fun rows(host: FieldHostState): List<FieldPrim> =
         host.registered
-            .filter {
-                it.k == "n" && it.h == 56.0
-            }.sortedBy { it.y }
+            .filter { it.k == "n" && it.h == 56.0 }
+            .groupBy { it.y }
+            .map { (_, at) -> at.maxBy { (it.s ?: 0.0) + (it.p ?: 0.0) + (it.it ?: 0.0) } }
+            .sortedBy { it.y }
 
     private class Drag(
         val torn: List<FieldPrim>,
@@ -184,7 +186,7 @@ class FieldCardBehaviourTest {
         }
 
     @Test
-    fun `rows join without the edge between them and a selected row lights with a resting reach`() =
+    fun `rows join without the edge between them and a selected row stands apart lit with a resting reach`() =
         runComposeUiTest {
             var state: FieldHostState? = null
             setContent {
@@ -202,7 +204,8 @@ class FieldCardBehaviourTest {
             }
             waitForIdle()
             val (a, b, c) = rows(assertNotNull(state))
-            assertEquals(listOf(1.5, 0.0, 0.0), listOf(a.it, b.it, c.it))
+            // The selected row stands as a block of its own over its slot, its edges drawn (B-26: the list page's «Выбрана»).
+            assertEquals(listOf(1.5, 0.0, 1.5), listOf(a.it, b.it, c.it))
             assertEquals(listOf(0.0, 0.0, 1.5), listOf(a.ib, b.ib, c.ib))
             assertEquals(listOf(0.0, 0.0, 1.0), listOf(a.s, b.s, c.s))
             assertEquals(1.0, c.lr!!, 1e-9)

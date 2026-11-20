@@ -52,6 +52,8 @@ internal class SwipeRow(
     val apart: Double? = null,
     /** The row lights as a selected one (`s` 1) whatever its drag; its reach still grows only with the drag. Not the engine's: B-25. */
     val selected: Boolean = false,
+    /** The row's press, 0..1 (`p`): it squashes and tints as a pressed block does. Not the engine's: B-26. */
+    val pressed: Double = 0.0,
 )
 
 /**
@@ -76,6 +78,7 @@ internal fun swipeList(
         val y: Double,
         val h: Double,
         val selected: Boolean,
+        val pressed: Double,
     )
     val out = ArrayList<FieldPrim>()
     val live = ArrayList<Live>()
@@ -96,7 +99,7 @@ internal fun swipeList(
         val y = acc + gap
         val h = rowHeight * hf
         acc = y + h + gap
-        live += Live(r.dx, gap, y, h, r.selected)
+        live += Live(r.dx, gap, y, h, r.selected, r.pressed)
     }
     val under = live.firstOrNull { abs(it.dx) > 1 }
     if (under != null) {
@@ -129,6 +132,7 @@ internal fun swipeList(
                 r.h,
                 2.0,
                 s = if (r.selected) 1.0 else sel,
+                p = if (r.pressed > 0) r.pressed else null,
                 lr = 1 + 0.4 * sel,
                 it = if (jt) 0.0 else EDGE_WIDTH,
                 ib = if (jb) 0.0 else EDGE_WIDTH,
