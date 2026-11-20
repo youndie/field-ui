@@ -96,7 +96,12 @@ class FieldListBehaviourTest {
                 t += 16
                 if (at == null && deleted.isNotEmpty()) at = t
                 if (at != null && regrowing == null && t >= at + 96) {
-                    regrowing = host.registered.filter { it.k == "n" && it.w == 358.0 }.sortedBy { it.y }.getOrNull(1)?.h
+                    regrowing =
+                        host.registered
+                            .filter { it.k == "n" && it.w == 358.0 }
+                            .sortedBy { it.y }
+                            .getOrNull(1)
+                            ?.h
                 }
             }
             out = Swipe(flying, at, rows(host), deleted.toList(), regrowing)
@@ -287,7 +292,13 @@ class FieldListBehaviourTest {
                 FieldTheme {
                     FieldHost(Modifier.size(390.dp, 400.dp)) {
                         state = LocalFieldHost.current
-                        FieldList(listOf("Alpha", "Bravo"), { it }, Modifier.width(358.dp), rowHeight = 40.dp, onDelete = {}) { BasicText(it) }
+                        FieldList(
+                            listOf("Alpha", "Bravo"),
+                            { it },
+                            Modifier.width(358.dp),
+                            rowHeight = 40.dp,
+                            onDelete = {},
+                        ) { BasicText(it) }
                     }
                 }
             }
