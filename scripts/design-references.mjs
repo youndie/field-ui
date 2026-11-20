@@ -194,6 +194,11 @@ export const REFERENCES = [
   ...[['Rest', 232, 1036], ['Hover', 432, 1036], ['Focus', 632, 1036], ['Pressed', 832, 1036], ['Disabled', 1032, 1036], ['ArrowPressed', 232, 1128]].flatMap(([st, x, y]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldSplit_${st}_${theme}`, page: 'R4-Actions.dc.html', theme, crop: { x: x - 8, y: y - 8, w: 180, h: 60 }, unlit: true }))),
   ...Object.keys(THEMES).map((theme) => ({ stem: `FieldSplit_Open_${theme}`, page: 'R4-Actions.dc.html', theme, crop: { x: 484, y: 1120, w: 216, h: 160 }, unlit: true })),
+  // B-45: the search bar on R4-TextInputs (300 wide, 48 tall) — empty, hovered, focused, with a query, disabled; open,
+  // with its suggestions grown out of the line.
+  ...[['Empty', 232, 568], ['Hover', 576, 568], ['Focus', 920, 568], ['Query', 232, 672], ['Disabled', 576, 672]].flatMap(([st, x, y]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldSearch_${st}_${theme}`, page: 'R4-TextInputs.dc.html', theme, crop: { x: x - 8, y: y - 4, w: 324, h: 64 }, unlit: true }))),
+  ...Object.keys(THEMES).map((theme) => ({ stem: `FieldSearch_Open_${theme}`, page: 'R4-TextInputs.dc.html', theme, crop: { x: 224, y: 772, w: 324, h: 160 }, unlit: true })),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 

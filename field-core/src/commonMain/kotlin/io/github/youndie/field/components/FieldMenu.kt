@@ -435,6 +435,9 @@ internal fun ComboField(
     }
 }
 
+/** An options list: the list's panel, hover tint and dividers, with no swipe to delete. */
+private val OPTION_PANEL = PanelStyle(disabledBlock = false, hoverTint = true, deletes = false)
+
 /** The combo field's list: its options in a list panel, the selected one marked with the check 16 dp from the right. */
 @Composable
 internal fun ComboList(
@@ -443,14 +446,22 @@ internal fun ComboList(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     width: Dp? = null,
+    highlighted: Int = -1,
 ) {
     val colors = FieldTheme.colors
-    FieldList(
-        options.indices.toList(),
-        { it },
-        modifier.then(if (width != null) Modifier.width(width) else Modifier),
+    // A list panel whose rows do not drag: options, not items.
+    SwipePanel(
+        keys = options.indices.toList(),
         rowHeight = ITEM.dp,
-        onClick = { onSelect(it) },
+        modifier = modifier.then(if (width != null) Modifier.width(width) else Modifier),
+        style = OPTION_PANEL,
+        selected = { false },
+        separated = { false },
+        enabled = { true },
+        draggable = false,
+        onClick = onSelect,
+        onDelete = null,
+        highlighted = { it == highlighted },
     ) { i ->
         Box(Modifier.fillMaxWidth()) {
             BasicText(
