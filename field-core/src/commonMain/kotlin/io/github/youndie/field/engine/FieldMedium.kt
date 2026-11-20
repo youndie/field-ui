@@ -203,6 +203,28 @@ internal class FieldMedium(
         }
     }
 
+    /**
+     * Whether [med] reads exactly 0 everywhere in the box from ([x0], [y0]) to ([x1], [y1]): every grid node a
+     * bilinear read there can touch holds 0 (B-63). A contour drawn there is the still polyline, frame after frame.
+     */
+    fun quiet(
+        x0: Double,
+        y0: Double,
+        x1: Double,
+        y1: Double,
+    ): Boolean {
+        if (!waving) return true
+        val i0 = (x0.coerceIn(0.0, width) / CELL).toInt()
+        val i1 = minOf(gridWidth - 1, (x1.coerceIn(0.0, width) / CELL).toInt() + 1)
+        val j0 = (y0.coerceIn(0.0, height) / CELL).toInt()
+        val j1 = minOf(gridHeight - 1, (y1.coerceIn(0.0, height) / CELL).toInt() + 1)
+        for (j in j0..j1) {
+            val row = j * gridWidth
+            for (i in i0..i1) if (grid[row + i] != 0f) return false
+        }
+        return true
+    }
+
     /** The engine's `med(x, y)`: the grid read bilinearly, 0 when nothing waves. */
     fun med(
         px: Double,

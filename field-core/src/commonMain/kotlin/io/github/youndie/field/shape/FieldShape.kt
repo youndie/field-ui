@@ -123,6 +123,7 @@ internal fun Modifier.fieldShape(
         DisposableEffect(handle) { onDispose { handle?.dispose() } }
         var origin by remember { mutableStateOf<Offset?>(null) }
         var size by remember { mutableStateOf(Size.Zero) }
+        val still = remember { StillGeometry() }
         val prim =
             origin?.let { o ->
                 FieldPrim(
@@ -156,7 +157,7 @@ internal fun Modifier.fieldShape(
                 // The cache reads the wave frame: the contour is rebuilt and re-recorded when the medium moves it,
                 // never when only the light breathes (research D17).
                 host?.waveFrame?.longValue
-                val g = p?.let { shapeGeometry(it, host) }
+                val g = p?.let { still.of(it, host) }
                 val body = obtainGraphicsLayer()
                 if (p != null && g != null) {
                     FieldShapeStats.bodyRecords++
@@ -186,9 +187,47 @@ internal fun Modifier.fieldShape(
             }
     }
 
+/**
+ * A shape's contour kept while the medium waves but not under it (B-63): where [FieldMedium.quiet] holds over the
+ * shape and a medium's swell beyond it, the contour is the still polyline, the same frame after frame, so it is built
+ * once and read back until the shape moves or the wave reaches it.
+ */
+internal class StillGeometry {
+    private var key: List<Any?>? = null
+    private var geometry: ShapeGeometry? = null
+
+    fun of(
+        p: FieldPrim,
+        host: FieldHostState?,
+    ): ShapeGeometry {
+        val medium = host?.medium
+        if (medium == null || !medium.waving || p.med == 0.0) {
+            key = null
+            return shapeGeometry(p, host)
+        }
+        val base = (p.o ?: 0.0) - FieldEngineConstants.PRESS * (p.p ?: 0.0)
+        val m = kotlin.math.abs(base) + 1.0
+        if (!medium.quiet(p.x - m, p.y - m, p.x + p.w + m, p.y + p.h + m)) {
+            key = null
+            return shapeGeometry(p, host)
+        }
+        val k = listOf(p.k, p.x, p.y, p.w, p.h, p.r, p.o, p.p, p.it, p.ib)
+        val kept = geometry
+        if (k == key && kept != null) {
+            FieldShapeStats.stillReuses++
+            return kept
+        }
+        return shapeGeometry(p, host).also {
+            key = k
+            geometry = it
+        }
+    }
+}
+
 /** Counts kept for tests: how often a shape's body was recorded (research D17: never on a breath). */
 internal object FieldShapeStats {
     var bodyRecords: Long = 0
+    var stillReuses: Long = 0
 }
 
 /** The fill and edge colours of a block kind, as the engine's `layer` mixes them. */
