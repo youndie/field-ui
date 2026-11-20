@@ -143,6 +143,13 @@ export const REFERENCES = [
   ...[['Label', 804, 132], ['Icon', 896, 44]].flatMap(([kind, y, w]) =>
     [['Off', 232], ['On', 404], ['Hover', 576], ['Focus', 748], ['Pressed', 920], ['Disabled', 1092]].flatMap(([st, x]) =>
       Object.keys(THEMES).map((theme) => ({ stem: `FieldToggle_${kind}${st}_${theme}`, page: 'R4-Actions.dc.html', theme, crop: { x: x - 8, y: y - 8, w: w + 16, h: 60 }, unlit: true })))),
+  // B-20: the extended FAB on R4-Actions (156 × 56) — at rest, hovered, focused, pressed, disabled, half collapsed,
+  // collapsed; the FAB menu closed, open, and open with an action pressed, in a crop 8 dp round the open menu.
+  ...[['Rest', 232, 1950], ['Hover', 428, 1950], ['Focus', 624, 1950], ['Pressed', 820, 1950], ['Disabled', 1016, 1950],
+    ['Half', 232, 2062], ['Collapsed', 428, 2062]].flatMap(([st, x, y]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldExtendedFab_${st}_${theme}`, page: 'R4-Actions.dc.html', theme, crop: { x: x - 8, y: y - 8, w: 172, h: 72 }, unlit: true }))),
+  ...[['Closed', 256], ['Open', 556], ['Pressed', 856]].flatMap(([st, x]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldFabMenu_${st}_${theme}`, page: 'R4-Actions.dc.html', theme, crop: { x, y: 2210, w: 184, h: 238 }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 
