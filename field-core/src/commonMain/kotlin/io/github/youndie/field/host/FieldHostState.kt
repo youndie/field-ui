@@ -16,7 +16,9 @@ import io.github.youndie.field.theme.FieldColors
 import io.github.youndie.field.theme.FieldMode
 import io.github.youndie.field.tokens.FieldTokens
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.min
 
 /**
@@ -197,7 +199,17 @@ internal class FieldHostState {
             if (pending.isNotEmpty() || medium.live.isNotEmpty()) {
                 withFrameMillis { tick(it) }
             } else if (breathing()) {
-                delay(BREATH_STEP_MS)
+                // The next breath, or sooner: an impulse sent meanwhile must not wait for it (B-14 found a tap
+                // during breathing held up to 50 ms).
+                coroutineScope {
+                    val timer =
+                        launch {
+                            delay(BREATH_STEP_MS)
+                            wake.trySend(Unit)
+                        }
+                    wake.receive()
+                    timer.cancel()
+                }
                 withFrameMillis { tick(it) }
             } else {
                 // Asleep. The next frame after a wake-up starts the breathing clock afresh, as the engine's does.
