@@ -60,7 +60,7 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (28)
+## Open (27)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -69,7 +69,6 @@ picker's day cell is the one exception to the touch target.
 | [B-53](docs/backlog/B-53-qa-pass-and-real-window.md) `[ ]` | A QA pass over the finished kit, then a real window and every gesture by mouse | P1 | M | B-47 |
 | [B-57](docs/backlog/B-57-device-pass.md) `[ ]` | Device pass: Android, iOS and a phone's browser — frame cost, insets, real widths, gestures | P1 | M | B-53 |
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
-| [B-16](docs/backlog/B-16-toggle-button.md) `[ ]` | Toggle button, with a label and icon-only | P2 | S | B-15 |
 | [B-18](docs/backlog/B-18-split-button.md) `[ ]` | Split button: action and arrow, menu under it | P2 | S | B-15, B-41 |
 | [B-20](docs/backlog/B-20-extended-fab-and-fab-menu.md) `[ ]` | Extended FAB and the FAB menu | P2 | S | B-19 |
 | [B-21](docs/backlog/B-21-badge.md) `[ ]` | Badge: number and dot | P2 | XS | B-10 |
@@ -93,7 +92,7 @@ picker's day cell is the one exception to the touch target.
 | [B-46](docs/backlog/B-46-scrollbar.md) `[ ]` | Scrollbar, desktop | P3 | XS | B-11 |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (30)
+## Closed (31)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -118,6 +117,7 @@ picker's day cell is the one exception to the touch target.
 **Each component matches its page's states in both themes and its motion at the engine's numbers**
 
 - [B-15](docs/backlog/B-15-button.md) `[x]` - Button: filled, tonal, outlined, text and icon, with loading
+- [B-16](docs/backlog/B-16-toggle-button.md) `[x]` - Toggle button, with a label and icon-only
 - [B-17](docs/backlog/B-17-segmented-and-tabs.md) `[x]` - Button group, segmented control and tabs: one component with a travelling bar
 - [B-19](docs/backlog/B-19-fab-and-sheet.md) `[x]` - FAB and its expansion into a sheet
 - [B-22](docs/backlog/B-22-progress-and-loading.md) `[x]` - Progress indicators and the loading indicator

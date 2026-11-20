@@ -2934,6 +2934,246 @@
       "h": 80
     },
     {
+      "stem": "FieldToggle_LabelOff_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "1535a4ee5c5e9fbc6be8bb263f2f76ed68c71f397177d931f3a1964dff9edafb",
+      "x": 224,
+      "y": 796,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldToggle_LabelOff_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "e63266eba611b4f6a8d4de5451b8e1c28d4593305b3639247197e22f54a0738e",
+      "x": 224,
+      "y": 796,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldToggle_LabelOn_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "801891044850cbdaabb4a82d34df4586a904c46172356496b4a41b2401bb7851",
+      "x": 396,
+      "y": 796,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldToggle_LabelOn_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "ca359a1ac54d84bdd3f5f6aacfd58d8d4cc0a2808ed1ef1b2e87a651e0e3b827",
+      "x": 396,
+      "y": 796,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldToggle_LabelHover_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "198da94906a45cbeaf20a5483956b7af81dd1613d306c6e80a3f54fc7aafb7c0",
+      "x": 568,
+      "y": 796,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldToggle_LabelHover_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "6e1ea3245ef2221691860b797709bbd6d7d0e7e94db647cd04755836c93c01ec",
+      "x": 568,
+      "y": 796,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldToggle_LabelFocus_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "96dc770a35913f9965dd80cd0b6908a75873d7ef33ae8c4b0fd919f2764c410e",
+      "x": 740,
+      "y": 796,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldToggle_LabelFocus_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "a98f1c97c8e8190bdffb6ab5147f1613caca085bfc09a817d31355fa793ceefe",
+      "x": 740,
+      "y": 796,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldToggle_LabelPressed_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "c81c22da9fb1d96862f45102b171761d48d83b187fd090ada91aa7e3e8a1fd1c",
+      "x": 912,
+      "y": 796,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldToggle_LabelPressed_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "54254b8830ef0514145a224705d71bee2083afeaaf6892b79cdb19d6d0a33549",
+      "x": 912,
+      "y": 796,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldToggle_LabelDisabled_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "c50d8b9da232ceab1c58bc4fe58532d86378281565686e642f47c87b66e04902",
+      "x": 1084,
+      "y": 796,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldToggle_LabelDisabled_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "597b9c65afabd952074576c9b1b89592b34b4b56c5e14190d2d8775f5be946bb",
+      "x": 1084,
+      "y": 796,
+      "w": 148,
+      "h": 60
+    },
+    {
+      "stem": "FieldToggle_IconOff_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "e02eced803f1306c7778d9ab7506f48d07bcfb1de8eb3d63918e65dead1a8621",
+      "x": 224,
+      "y": 888,
+      "w": 60,
+      "h": 60
+    },
+    {
+      "stem": "FieldToggle_IconOff_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "6fc509421cd9f53c68f7eb2bfeea48fef8b894af3579229ec550108982be882e",
+      "x": 224,
+      "y": 888,
+      "w": 60,
+      "h": 60
+    },
+    {
+      "stem": "FieldToggle_IconOn_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "e5eef7a98da0509e1bb53fcaf7aabdc4d01a799442f5e89a57ec42c3fe5eeef3",
+      "x": 396,
+      "y": 888,
+      "w": 60,
+      "h": 60
+    },
+    {
+      "stem": "FieldToggle_IconOn_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "569afc2f45d3a18ee5a56ce24d7677bfc9b9579789723cbf030495243db78ff8",
+      "x": 396,
+      "y": 888,
+      "w": 60,
+      "h": 60
+    },
+    {
+      "stem": "FieldToggle_IconHover_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "c162007572168d928aeed5a4e75c3f598091527629c6997f42b29aa35d517a36",
+      "x": 568,
+      "y": 888,
+      "w": 60,
+      "h": 60
+    },
+    {
+      "stem": "FieldToggle_IconHover_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "059b9864ca6575749a1039243f6f6e1f7ea2899621d178e92ac01c9e8de01e48",
+      "x": 568,
+      "y": 888,
+      "w": 60,
+      "h": 60
+    },
+    {
+      "stem": "FieldToggle_IconFocus_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "41f13ae16f9b2946e2f78aca238df38e71ce07b457eb620469d31cce8878f244",
+      "x": 740,
+      "y": 888,
+      "w": 60,
+      "h": 60
+    },
+    {
+      "stem": "FieldToggle_IconFocus_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "f03204984f4be8818bfa716f6ce005119207b5565fe64d865fdffbcd7509eed0",
+      "x": 740,
+      "y": 888,
+      "w": 60,
+      "h": 60
+    },
+    {
+      "stem": "FieldToggle_IconPressed_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "25e3c74288583264ddd3d12d41f5b82d91439dd5562deaeabd856d27fdf96569",
+      "x": 912,
+      "y": 888,
+      "w": 60,
+      "h": 60
+    },
+    {
+      "stem": "FieldToggle_IconPressed_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "e98e09741cdd700f476c29acf581b26f0b83ca81b486f225523fa9076043ffea",
+      "x": 912,
+      "y": 888,
+      "w": 60,
+      "h": 60
+    },
+    {
+      "stem": "FieldToggle_IconDisabled_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "d849c364b2dc7e66df7c06cee6b26d6b5dfdfdb0a9dcc873e0ef1e7c34daa08b",
+      "x": 1084,
+      "y": 888,
+      "w": 60,
+      "h": 60
+    },
+    {
+      "stem": "FieldToggle_IconDisabled_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "fc3ea4e969a827741141b9f9de9ff1d2abe1313e33760b770c695527bb604e5e",
+      "x": 1084,
+      "y": 888,
+      "w": 60,
+      "h": 60
+    },
+    {
       "stem": "Prim_Block_Dark",
       "page": "R2-Principles.dc.html",
       "theme": "Dark",

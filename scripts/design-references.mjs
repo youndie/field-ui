@@ -138,6 +138,11 @@ export const REFERENCES = [
   ...[['Empty', 232, 160, 80], ['Focus', 576, 160, 80], ['Filled', 920, 160, 80], ['Error', 232, 280, 84], ['Success', 576, 280, 84],
     ['Disabled', 920, 280, 84], ['Hover', 232, 400, 80]].flatMap(([st, x, y, h]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldTextField_${st}_${theme}`, page: 'R4-TextInputs.dc.html', theme, crop: { x: x - 8, y: y - 8, w: 316, h }, unlit: true }))),
+  // B-16: the toggle button on R4-Actions — with a label (132 × 44) and an icon (44) — off, on, hovered, focused (on),
+  // pressed (off), disabled (off).
+  ...[['Label', 804, 132], ['Icon', 896, 44]].flatMap(([kind, y, w]) =>
+    [['Off', 232], ['On', 404], ['Hover', 576], ['Focus', 748], ['Pressed', 920], ['Disabled', 1092]].flatMap(([st, x]) =>
+      Object.keys(THEMES).map((theme) => ({ stem: `FieldToggle_${kind}${st}_${theme}`, page: 'R4-Actions.dc.html', theme, crop: { x: x - 8, y: y - 8, w: w + 16, h: 60 }, unlit: true })))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 
