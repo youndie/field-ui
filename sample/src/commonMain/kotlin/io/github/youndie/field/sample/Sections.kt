@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -140,11 +142,14 @@ private fun Group(
     }
 }
 
+/** A line of controls that wraps where the window is narrower than it, as on a phone (B-62). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Line(content: @Composable () -> Unit) {
-    Row(
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) { content() }
 }
 
@@ -373,7 +378,8 @@ internal fun ContainmentSection() {
         Group("Side sheet") {
             Box(Modifier.size(720.dp, 260.dp)) {
                 FieldSideSheet("Filters", Modifier.align(Alignment.TopEnd), onClose = {}) {
-                    Caption("Beside the content")
+                    // The sheet's rows carry their own inset, as its title's 16.
+                    Box(Modifier.padding(horizontal = 16.dp)) { Caption("Beside the content") }
                 }
             }
         }
@@ -529,7 +535,7 @@ internal fun SelectionSection() {
             var hour by remember { mutableIntStateOf(10) }
             var minute by remember { mutableIntStateOf(30) }
             val today = FieldDate(2026, 11, 19)
-            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            Line {
                 FieldDatePicker(day, { day = it }, today, {}, {})
                 FieldDateRangePicker(start, end, { a, b ->
                     start = a

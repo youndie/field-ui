@@ -1,14 +1,19 @@
 package io.github.youndie.field.sample
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import io.github.youndie.field.theme.FieldMode
 import kotlin.test.Test
@@ -50,6 +55,60 @@ class SampleAppTest {
             mainClock.advanceTimeBy(300)
             onNodeWithText("Breathing").assertIsDisplayed()
             onNodeWithTag("sample-root").assertIsDisplayed()
+        }
+
+    @Test
+    fun `at a phone's width the header fits and every section is reached (B-62)`() =
+        runSkikoComposeUiTest(Size(390f, 844f), Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample() }
+            mainClock.advanceTimeBy(100)
+            // Every control of the header stands inside the window, the switches at their 44.
+            for (name in listOf("Reduced motion", "Breathing")) {
+                val b = onNode(hasContentDescription(name)).fetchSemanticsNode().boundsInRoot
+                assertTrue(b.left >= 0f && b.right <= 390f && b.width >= 40f, "$name at $b")
+            }
+            for (word in listOf("Dark", "Light", "Cyan", "Amber", "Violet")) {
+                val b = onNodeWithText(word, ignoreCase = true).fetchSemanticsNode().boundsInRoot
+                assertTrue(b.left >= 0f && b.right <= 390f && b.width > 20f, "$word at $b")
+            }
+            for (section in SampleSection.entries) {
+                // Past the window's edge the row is swiped by finger, as on a phone, until the tab is whole.
+                // Its place, not `boundsInRoot`, which clips a tab past the edge to nothing.
+                fun tabSpan(): ClosedFloatingPointRange<Float> {
+                    val n = onNodeWithText(section.title, ignoreCase = true).fetchSemanticsNode()
+                    return n.positionInRoot.x..(n.positionInRoot.x + n.size.width)
+                }
+                repeat(6) {
+                    val over = tabSpan().endInclusive - 390f
+                    if (over > 0f) {
+                        // Dragged by what lies past the edge and held before lifting, so the row does not fling on.
+                        val by = minOf(over + 16f, 300f)
+                        onNodeWithTag("section-tabs").performTouchInput {
+                            down(Offset(right - 20f, centerY))
+                            repeat(10) { moveBy(Offset(-by / 10f, 0f)) }
+                            advanceEventTime(300)
+                            up()
+                        }
+                        // Past the fling: a tap on a moving row stops it instead of choosing.
+                        repeat(24) { mainClock.advanceTimeBy(125) }
+                    }
+                }
+                val span = tabSpan()
+                assertTrue(span.start >= 0f && span.endInclusive <= 390f, "${section.title} reached at $span")
+                onNodeWithText(section.title, ignoreCase = true).performClick()
+                repeat(4) { mainClock.advanceTimeBy(250) }
+                onNodeWithTag("section-${section.name}").assertIsDisplayed()
+                // A section's title is shown whole, not cut to an ellipsis.
+                val layouts = mutableListOf<TextLayoutResult>()
+                onNodeWithText(section.title, ignoreCase = true, useUnmergedTree = true)
+                    .fetchSemanticsNode()
+                    .config
+                    .getOrNull(SemanticsActions.GetTextLayoutResult)
+                    ?.action
+                    ?.invoke(layouts)
+                assertTrue(layouts.isNotEmpty() && layouts.none { it.hasVisualOverflow }, "${section.title} cut")
+            }
         }
 
     @Test

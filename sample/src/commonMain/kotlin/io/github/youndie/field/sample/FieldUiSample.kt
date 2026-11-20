@@ -1,8 +1,10 @@
 package io.github.youndie.field.sample
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -63,34 +66,44 @@ fun FieldUiSample(
         val colors = FieldTheme.colors
         FieldHost(Modifier.fillMaxSize().background(colors.ground).testTag("sample-root")) {
             Column(Modifier.fillMaxSize()) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(24.dp),
-                ) {
-                    BasicText("field-ui", style = FieldTheme.typography.title.copy(color = colors.text))
-                    Spacer(Modifier.weight(1f))
-                    FieldSegmented(
-                        listOf("Dark", "Light"),
-                        mode.ordinal,
-                        { mode = FieldMode.entries[it] },
-                        Modifier.width(200.dp),
-                    )
-                    FieldSegmented(
-                        listOf("Cyan", "Amber", "Violet"),
-                        accent.ordinal,
-                        { accent = FieldAccent.entries[it] },
-                        Modifier.width(300.dp),
-                    )
-                    Toggle("Reduced motion", reduced) { reduced = it }
-                    Toggle("Breathing", breathe) { breathe = it }
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    // A phone's width (B-62): the switches on lines of their own, the sections scrolled sideways.
+                    val compact = maxWidth < COMPACT_BELOW
+                    Column {
+                        Header(
+                            compact,
+                            mode,
+                            { mode = it },
+                            accent,
+                            { accent = it },
+                            reduced,
+                            { reduced = it },
+                            breathe,
+                        ) {
+                            breathe = it
+                        }
+                        val titles = SampleSection.entries.map { it.title }
+                        if (compact) {
+                            Box(
+                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("section-tabs"),
+                            ) {
+                                FieldTabs(
+                                    titles,
+                                    section,
+                                    { section = it },
+                                    Modifier.padding(horizontal = 16.dp).width(COMPACT_TAB * titles.size),
+                                )
+                            }
+                        } else {
+                            FieldTabs(
+                                titles,
+                                section,
+                                { section = it },
+                                Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                            )
+                        }
+                    }
                 }
-                FieldTabs(
-                    SampleSection.entries.map { it.title },
-                    section,
-                    { section = it },
-                    Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                )
                 Box(Modifier.fillMaxSize().testTag("section-${SampleSection.entries[section].name}")) {
                     when (SampleSection.entries[section]) {
                         SampleSection.Actions -> ActionsSection()
@@ -103,6 +116,64 @@ fun FieldUiSample(
                     }
                 }
             }
+        }
+    }
+}
+
+/** Below this width the header takes three lines and the sections scroll sideways (B-62). */
+private val COMPACT_BELOW = 840.dp
+
+/** A section's tab on a phone: wide enough for "Communication" in the label style. */
+private val COMPACT_TAB = 128.dp
+
+/** The sample's header: its name, the theme, the accent, reduced motion and the light's breathing. */
+@Composable
+private fun Header(
+    compact: Boolean,
+    mode: FieldMode,
+    onMode: (FieldMode) -> Unit,
+    accent: FieldAccent,
+    onAccent: (FieldAccent) -> Unit,
+    reduced: Boolean,
+    onReduced: (Boolean) -> Unit,
+    breathe: Boolean,
+    onBreathe: (Boolean) -> Unit,
+) {
+    val colors = FieldTheme.colors
+    val title = @Composable { BasicText("field-ui", style = FieldTheme.typography.title.copy(color = colors.text)) }
+    val modes = @Composable { m: Modifier ->
+        FieldSegmented(listOf("Dark", "Light"), mode.ordinal, { onMode(FieldMode.entries[it]) }, m)
+    }
+    val accents = @Composable { m: Modifier ->
+        FieldSegmented(listOf("Cyan", "Amber", "Violet"), accent.ordinal, { onAccent(FieldAccent.entries[it]) }, m)
+    }
+    if (compact) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            title()
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                modes(Modifier.weight(2f))
+                accents(Modifier.weight(3f))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Toggle("Reduced motion", reduced, onReduced)
+                Toggle("Breathing", breathe, onBreathe)
+            }
+        }
+    } else {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            title()
+            Spacer(Modifier.weight(1f))
+            modes(Modifier.width(200.dp))
+            accents(Modifier.width(300.dp))
+            Toggle("Reduced motion", reduced, onReduced)
+            Toggle("Breathing", breathe, onBreathe)
         }
     }
 }
