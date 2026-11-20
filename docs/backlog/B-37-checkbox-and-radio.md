@@ -1,7 +1,7 @@
 ---
 id: B-37
 title: "Checkbox (three states) and radio button"
-status: open
+status: wip
 priority: P1
 size: S
 stage: stage-2-components
