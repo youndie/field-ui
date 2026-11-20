@@ -68,7 +68,7 @@ picker's day cell is the one exception to the touch target.
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
 | [B-55](docs/backlog/B-55-re-vendor-the-design.md) `[ ]` | A later export of the design: a branch, a diff, every changed reference looked at | P2 | S | - |
-| [B-60](docs/backlog/B-60-nan-values.md) `[ ]` | Progress and sliders throw on NaN | P2 | XS | B-53 |
+| [B-60](docs/backlog/B-60-nan-values.md) `[~]` | Progress and sliders throw on NaN | P2 | XS | B-53 |
 | [B-61](docs/backlog/B-61-carousel-by-mouse.md) `[ ]` | The carousel does not move under a mouse drag | P2 | S | B-53 |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 

@@ -1,7 +1,7 @@
 ---
 id: B-60
 title: "Progress and sliders throw on NaN"
-status: open
+status: wip
 priority: P2
 size: XS
 stage: stage-4-hardening
