@@ -20,6 +20,8 @@ import io.github.youndie.field.DesignParity
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.theme.FieldMode
 import io.github.youndie.field.theme.FieldTheme
+import java.io.File
+import javax.imageio.ImageIO
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -71,6 +73,23 @@ class FieldNavigationTest {
         for (r in results) {
             val known = KNOWN[r.stem] ?: 0
             assertTrue(abs(r.pixels - known) <= if (known == 0) 0 else 3, "$r against its measured $known px")
+        }
+        // The hover tint is 6 %, under the threshold: held to the page's pixels where it starts, 2 dp into the second
+        // item (8 + 4 + 76 + 2), and just above, beside the icon and the label.
+        for (mode in listOf("Dark", "Light")) {
+            val ref = ImageIO.read(File("src/desktopTest/snapshots/design/FieldNavigation_RailHover_$mode.png"))
+            val act = ImageIO.read(File("build/parity/FieldNavigation_RailHover_${mode}_ACTUAL.png"))
+            for (y in listOf(8 + 4 + 76 + 1, 8 + 4 + 76 + 3)) {
+                val e = ref.getRGB(20, y)
+                val a = act.getRGB(20, y)
+                for (shift in listOf(0, 8, 16)) {
+                    val d = abs((e shr shift and 0xFF) - (a shr shift and 0xFF))
+                    assertTrue(
+                        d <= 2,
+                        "rail hover $mode at y $y: page ${Integer.toHexString(e)}, kit ${Integer.toHexString(a)}",
+                    )
+                }
+            }
         }
     }
 
