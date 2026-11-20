@@ -1,7 +1,7 @@
 ---
 id: B-47
 title: "The six demo screens rebuilt from the components, and the sample kit"
-status: wip
+status: done
 priority: P1
 size: M
 stage: stage-3-screens
@@ -47,3 +47,12 @@ Round 2 draws three screens on a phone (settings, list with details, form with v
 
 - Done: D3, the desktop's form (`DesktopFormScreen`), 6 571–6 724 px, the form's causes as S3's and the page's second focus. All six screens are built from the public API and held: S1 3 094–3 301, S2 1 548–1 640, S3 4 040–4 227, D1 4 190–4 361, D2 5 720–5 887, D3 6 571–6 724 px, every one by causes named in `ScreensTest`.
 - Next: the kit — every component grouped as the component pages group them, the header's switches (theme, accent, reduced motion, breathing), the screens as a section, motion without clicks, the smoke test walking every section with the clock held, and the test that no section shows Cyrillic; the sample on desktop and wasm.
+
+## Result (2026-11-20)
+
+- The sample kit (`sample/src/commonMain/kotlin/io/github/youndie/field/sample/`): `FieldUiSample` — a header that switches the theme, the accent, reduced motion and the light's breathing; the sections as tabs, as the component pages group the components (Actions, Communication, Containment, Navigation, Selection, Text inputs) and the six screens; every component through the public API only, in English, on one medium (`FieldHost` at the root). Motion shows without a click: a looping determinate progress, an indeterminate one, a loading button whose breath pulses the medium. Overlays — the dialog, the bottom sheet, the modal drawer, the modal side sheet, the FAB menu — open from buttons.
+- The six screens (`screens/`): S1–S3 on the phone, D1–D3 on the desktop, each with its words as a parameter, English by default, the design's Russian only in the fixtures. Held against the round-2 screens with the light hidden (`ScreenUnlit_*`, research §1.11) by `ScreensTest` in a window of the reference's size: S1 3 094–3 301, S2 1 548–1 640, S3 4 040–4 227, D1 4 190–4 361, D2 5 720–5 887, D3 6 571–6 724 px, every one by causes named there — the screens' sheet against the component pages (research X8, queued in [B-58](B-58-owner-review-round.md)), the engine's disabled block (X6), B-26's departure, and what only the page draws (a cursor, a thumb over content that fits, a second focus).
+- `SampleAppTest`: every section composes in both themes with the clock held (the kit's motion never rests, so waiting for idle with the clock running never ends); the header switches the theme; no section shows Cyrillic in a text, an edited text or a description. Mutants — a Russian label, a Russian description, a section that throws — each fail.
+- The sample runs on the desktop (`./gradlew :sample:run`) and in the browser (`:sample:wasmJsBrowserDistribution`, served and opened in Chrome: every section draws; the console shows only Kotlin/Wasm's notice on `wasmExports`). There the screens, wider than the window, first squeezed the third phone to a sliver; they now scroll sideways.
+- Rejected, as the item says: screens drawn with private helpers — where the kit has no component for a part (the rail's plate above its items, a row's divider across its edge), the screens draw it with the theme's colours and public modifiers.
+- `./gradlew check` and `make check` green on the Mac.
