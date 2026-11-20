@@ -176,6 +176,13 @@ class FieldSliderBehaviourTest {
             assertEquals(0.3f, v.endInclusive, 1e-4f, "the right knob stops at the left one")
             onNodeWithTag("r").performTouchInput { click(Offset(15f, 24f)) }
             assertEquals(0.05f, v.start, 1e-4f, "the nearer one, the left")
+            onNodeWithTag("r").performTouchInput {
+                down(Offset(15f, 24f))
+                moveBy(Offset(250f, 0f))
+                up()
+            }
+            assertEquals(0.3f, v.start, 1e-4f, "the left knob stops at the right one")
+            assertEquals(0.3f, v.endInclusive, 1e-4f)
         }
 
     @Test

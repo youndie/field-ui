@@ -60,6 +60,24 @@ class FieldSliderTest {
                     }
                 }
             }
+        // Focused from the keyboard, then grabbed by a finger: the ring goes, and it draws as the page's grabbed knob.
+        val regrabbed =
+            listOf(FieldMode.Dark, FieldMode.Light).map { mode ->
+                DesignParity.compareActing("FieldSlider_Grabbed_$mode", {
+                    onRoot().performKeyInput { pressKey(Key.Tab) }
+                    onNodeWithTag("slider").performTouchInput { down(Offset(180f, 24f)) }
+                    mainClock.advanceTimeBy(200)
+                    waitForIdle()
+                }) {
+                    FieldTheme(mode) {
+                        Box(Modifier.fillMaxSize().background(FieldTheme.colors.ground)) {
+                            var v by remember { mutableFloatStateOf(0.6f) }
+                            FieldSlider(v, { v = it }, Modifier.offset(24.dp, 4.dp).width(300.dp).testTag("slider"))
+                        }
+                    }
+                }
+            }
+        for (r in regrabbed) assertTrue(abs(r.pixels - KNOWN.getValue(r.stem)) <= 3, "regrabbed $r")
         results.forEach { println("slider $it") }
         for (r in results) {
             val known = KNOWN[r.stem] ?: 0
