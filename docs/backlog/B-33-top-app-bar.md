@@ -1,7 +1,7 @@
 ---
 id: B-33
 title: "Top app bar, regular and large"
-status: open
+status: wip
 priority: P1
 size: S
 stage: stage-2-components
