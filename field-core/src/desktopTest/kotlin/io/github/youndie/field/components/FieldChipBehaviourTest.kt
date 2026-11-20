@@ -107,4 +107,35 @@ class FieldChipBehaviourTest {
             assertTrue(widths[0] in 30.0..41.0, "«Hi» (about 14) and 12 either side: ${widths[0]}")
             assertTrue(widths[1] > widths[0] + 30, "an icon and a longer label: ${widths[1]}")
         }
+
+    @Test
+    fun `a chip narrower than its words keeps its remove clear of the label (B-62)`() =
+        runComposeUiTest {
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(300.dp, 200.dp)) {
+                        Row(Modifier.size(72.dp, 48.dp)) {
+                            FieldInputChip("Keyboard and mouse", {}, Modifier.testTag("chip"))
+                        }
+                    }
+                }
+            }
+            val chip = onNodeWithTag("chip").fetchSemanticsNode().boundsInRoot
+            val label =
+                onNode(
+                    SemanticsMatcher.expectValue(
+                        androidx.compose.ui.semantics.SemanticsProperties.Text,
+                        listOf(
+                            androidx.compose.ui.text
+                                .AnnotatedString("Keyboard and mouse"),
+                        ),
+                    ),
+                ).fetchSemanticsNode().boundsInRoot
+            assertEquals(72f, chip.width, "the chip takes the width it is given")
+            assertTrue(
+                label.right <= chip.right - 36f + 0.5f,
+                "label ends at ${label.right}, the remove starts at ${chip.right - 36f}",
+            )
+            onNodeWithContentDescription("Clear").assertExists()
+        }
 }
