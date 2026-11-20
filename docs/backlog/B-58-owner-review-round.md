@@ -46,6 +46,9 @@ The owner takes part only at the end (research D16). Every choice the loop made 
 - The screens against the component pages (research X8, [B-47](B-47-demo-screens-and-sample.md)): the section label's tracking (0.08 on the screens and in `type.section`, 0.06 on the divider's page), a tonal button's label weight (400 on the screens, 500 on the Actions page), the navigation bar's label line (20 on the screens, 16 on the Navigation page); the kit keeps the component pages'.
 - Contrast ([B-48](B-48-accessibility.md)): `color.muted` on a selected card's `accentFill` in the light theme is 4.35:1, under 4.5, as the round-2 screens set the detail labels on the open device (S2, D2); an exemption, or a change to the design (a darker muted on the fill, or the text colour there). Every other text on the lit screens is 4.63:1 or more, the light lowering none.
 - The carousel by mouse ([B-61](B-61-carousel-by-mouse.md)): a drag with the primary button moves the row past the touch slop and settles it on the nearest item on release, as a finger does; the wheel still scrolls it, and a drag is not a click.
+- A chip narrower than its words ([B-62](B-62-mac-pass-jvm-and-wasm.md) F02): the label ends in an ellipsis before the remove, the chip keeps the width it is given.
+- The sample at a phone's width ([B-62](B-62-mac-pass-jvm-and-wasm.md) F03): below 840 wide the header takes three lines (name; theme and accent; the two switches) and the section tabs, 128 wide each, scroll sideways.
+- The sample's overlays ([B-62](B-62-mac-pass-jvm-and-wasm.md) F04): a bottom sheet's or a dialog's scrim covers the section, not the header, because the sample places them in the section's page; lifting them to the window's root is a change to the sample, not the kit.
 
 - AC: the owner's remarks each have an item, fixed and merged; every queued decision above has the owner's answer.
 - Anchors: `docs/research/research-architecture.md`

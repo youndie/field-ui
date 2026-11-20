@@ -23,8 +23,11 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.icons.FieldIcon
 import io.github.youndie.field.icons.FieldIcons
@@ -265,12 +268,30 @@ private fun ChipImpl(
                     } else {
                         Spacer(Modifier.width(PADDING.dp))
                     }
-                    BasicText(label, style = style, maxLines = 1)
-                    Spacer(Modifier.width((if (trailing != null) REMOVE else PADDING).dp))
+                    ChipLabel(label, style, (if (trailing != null) REMOVE else PADDING).dp)
                 }
                 // The remove stands at the chip's end, whatever its width.
                 if (trailing != null) Box(Modifier.align(Alignment.CenterEnd)) { trailing() }
             }
         }
+    }
+}
+
+/**
+ * The label of a chip laid out from its start, with [end] kept after it: the end is set aside before the label is
+ * measured, so a chip narrower than its words ends the label in an ellipsis instead of drawing it under the remove
+ * (B-62). Unbounded, the label takes its own width and the end follows, as a spacer after it did.
+ */
+@Composable
+private fun ChipLabel(
+    label: String,
+    style: TextStyle,
+    end: Dp,
+) {
+    Layout({ BasicText(label, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis) }) { m, c ->
+        val reserve = end.roundToPx()
+        val max = if (c.hasBoundedWidth) (c.maxWidth - reserve).coerceAtLeast(0) else Constraints.Infinity
+        val p = m.single().measure(Constraints(maxWidth = max, maxHeight = c.maxHeight))
+        layout(p.width + reserve, p.height) { p.place(0, 0) }
     }
 }
