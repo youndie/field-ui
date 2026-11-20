@@ -39,11 +39,13 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.shape.FieldShapeKind
 import io.github.youndie.field.shape.fieldClickable
@@ -206,41 +208,56 @@ internal fun DialogButton(
     weight: FontWeight,
     onClick: () -> Unit,
     modifier: Modifier,
+    overflow: Dp = 0.dp,
 ) {
     val colors = FieldTheme.colors
     val state = rememberFieldControlState()
     val pressed by state.source.collectIsPressedAsState()
     val hovered by state.source.collectIsHoveredAsState()
     val focused by state.source.collectIsFocusedAsState()
+    // The target reaches [overflow] over and under the button's cell, the cell's drawing staying where it is: the
+    // pickers' bar of 44 keeps the page's look on a target of 48 (B-48).
     Box(
         modifier
             .fillMaxSize()
-            .fieldFocusRing(
-                focused && !state.byPointer,
-                FieldTokens.Shape.RADIUS.dp,
-                colors.focus,
-                inset = RING_INSET.dp,
-            ).fieldClickable(state, onClick, true, Role.Button),
-        contentAlignment = Alignment.Center,
+            .layout { m, c ->
+                val o = overflow.roundToPx()
+                val h = c.maxHeight + 2 * o
+                val p = m.measure(c.copy(minHeight = h, maxHeight = h))
+                layout(p.width, c.maxHeight) { p.place(0, -o) }
+            }.fieldClickable(state, onClick, true, Role.Button),
     ) {
         Box(
             Modifier
                 .fillMaxSize()
-                .padding(PRESS_INSET.dp)
-                .fieldControlShape(
-                    state,
-                    kind = if (pressed) FieldShapeKind.Block else FieldShapeKind.Plain,
-                    radius = FieldTokens.Shape.RADIUS.dp,
-                    color = if (pressed) null else colors.surface,
-                    visible = pressed || hovered,
-                    ring = false,
+                .padding(vertical = overflow)
+                .fieldFocusRing(
+                    focused && !state.byPointer,
+                    FieldTokens.Shape.RADIUS.dp,
+                    colors.focus,
+                    inset = RING_INSET.dp,
                 ),
-        )
-        // Centred at Chrome's fractional x (research D19).
-        FieldLabel(
-            label,
-            FieldTheme.typography.label.copy(color = colors.text, fontWeight = weight),
-            Modifier.fillMaxWidth(),
-        )
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(PRESS_INSET.dp)
+                    .fieldControlShape(
+                        state,
+                        kind = if (pressed) FieldShapeKind.Block else FieldShapeKind.Plain,
+                        radius = FieldTokens.Shape.RADIUS.dp,
+                        color = if (pressed) null else colors.surface,
+                        visible = pressed || hovered,
+                        ring = false,
+                    ),
+            )
+            // Centred at Chrome's fractional x (research D19).
+            FieldLabel(
+                label,
+                FieldTheme.typography.label.copy(color = colors.text, fontWeight = weight),
+                Modifier.fillMaxWidth(),
+            )
+        }
     }
 }

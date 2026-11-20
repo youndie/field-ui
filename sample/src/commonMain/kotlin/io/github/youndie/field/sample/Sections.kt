@@ -33,6 +33,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -320,7 +322,7 @@ internal fun ContainmentSection() {
         FieldModalSideSheet(side, { side = false }, "Filters") {
             var near by remember { mutableStateOf(true) }
             Row(Modifier.height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-                FieldCheckbox(near, { near = it })
+                FieldCheckbox(near, { near = it }, Modifier.semantics { contentDescription = "Only nearby" })
                 BasicText(
                     "Only nearby",
                     style =
@@ -468,21 +470,22 @@ internal fun SelectionSection() {
             var tri by remember { mutableStateOf(ToggleableState.Indeterminate) }
             var r by remember { mutableIntStateOf(0) }
             Line {
-                FieldCheckbox(a, { a = it })
-                FieldTriStateCheckbox(tri, {
-                    tri =
-                        if (tri == ToggleableState.On) ToggleableState.Off else ToggleableState.On
-                })
-                FieldCheckbox(false, null, enabled = false)
-                FieldRadio(r == 0, { r = 0 })
-                FieldRadio(r == 1, { r = 1 })
+                FieldCheckbox(a, { a = it }, Modifier.semantics { contentDescription = "Remember me" })
+                FieldTriStateCheckbox(
+                    tri,
+                    { tri = if (tri == ToggleableState.On) ToggleableState.Off else ToggleableState.On },
+                    Modifier.semantics { contentDescription = "Select all" },
+                )
+                FieldCheckbox(false, null, Modifier.semantics { contentDescription = "Not available" }, enabled = false)
+                FieldRadio(r == 0, { r = 0 }, Modifier.semantics { contentDescription = "2.4 GHz" })
+                FieldRadio(r == 1, { r = 1 }, Modifier.semantics { contentDescription = "5 GHz" })
             }
         }
         Group("Switch") {
             var s by remember { mutableStateOf(true) }
             Line {
-                FieldSwitch(s, { s = it })
-                FieldSwitch(false, null, enabled = false)
+                FieldSwitch(s, { s = it }, Modifier.semantics { contentDescription = "Wi-Fi" })
+                FieldSwitch(false, null, Modifier.semantics { contentDescription = "Airplane mode" }, enabled = false)
             }
         }
         Group("Chips") {

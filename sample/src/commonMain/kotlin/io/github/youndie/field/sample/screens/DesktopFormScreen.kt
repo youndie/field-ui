@@ -19,6 +19,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.components.FieldButton
@@ -89,7 +91,16 @@ fun DesktopFormScreen(
         )
         // The option as the phone's: the box 24 dp at the start, the label 38 in.
         Row(Modifier.offset(128.dp, 312.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.offset(x = (-12).dp)) { FieldCheckbox(auto, { auto = it }) }
+            Box(Modifier.offset(x = (-12).dp)) {
+                FieldCheckbox(
+                    auto,
+                    { auto = it },
+                    Modifier.semantics {
+                        contentDescription =
+                            words.autoConnect
+                    },
+                )
+            }
             BasicText(
                 words.autoConnect,
                 Modifier.offset(x = (-10).dp),
@@ -102,7 +113,16 @@ fun DesktopFormScreen(
                 Modifier.offset((128 + 150 * i).dp, 418.dp).width(140.dp).height(48.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.offset(x = (-12).dp)) { FieldRadio(band == i, { band = i }) }
+                Box(Modifier.offset(x = (-12).dp)) {
+                    FieldRadio(
+                        band == i,
+                        { band = i },
+                        Modifier.semantics {
+                            contentDescription =
+                                label
+                        },
+                    )
+                }
                 BasicText(
                     label,
                     Modifier.offset(x = (-12).dp),
