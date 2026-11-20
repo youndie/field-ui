@@ -18,6 +18,12 @@ public final class io/github/youndie/field/components/FieldFabKt {
 	public static final fun FieldFabSheet-F4y8cZ0 (ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;FLandroidx/compose/ui/Modifier;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class io/github/youndie/field/components/FieldProgressKt {
+	public static final fun FieldCircularProgress (Ljava/lang/Float;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun FieldLinearProgress (Ljava/lang/Float;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun FieldLoadingIndicator (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class io/github/youndie/field/components/FieldSegmentedKt {
 	public static final fun FieldButtonGroup-rQDUwuM (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLandroidx/compose/ui/unit/Dp;Landroidx/compose/runtime/Composer;II)V
 	public static final fun FieldSegmented (Ljava/util/List;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V

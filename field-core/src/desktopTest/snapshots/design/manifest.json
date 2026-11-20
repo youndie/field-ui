@@ -9,6 +9,7 @@
     "R2-D2-List.dc.html": "820b18200b32b37bd14da0710295102913264a209073f0bf176a82efdab2500f",
     "R2-D3-Form.dc.html": "4d6f14d5378ea72e4d0915b9ed4e9d5b332875b0f1fbf0c9c56fff4f7c970105",
     "R4-Actions.dc.html": "6fdf81f0409a0da5deb5f988ad7ac90b9848329c7d6fd4fb85bb066ea82caa1d",
+    "R4-Communication.dc.html": "cb12899d8351db7a86ddba7703cbf4d3e657fed365d15cab83776431ddec8869",
     "R2-Principles.dc.html": "6a9014eeb4c30c12dc26133055968dcc546cae433b2c63855743a29ae36ec91c"
   },
   "scripts": {
@@ -1667,6 +1668,106 @@
       "y": 1602,
       "w": 176,
       "h": 112
+    },
+    {
+      "stem": "FieldProgress_Linear60_Dark",
+      "page": "R4-Communication.dc.html",
+      "theme": "Dark",
+      "sha": "2805a26a4a673509cdca5bafd08bf6d5f9c467817a7d050685476d01f1dc938a",
+      "x": 224,
+      "y": 318,
+      "w": 316,
+      "h": 20
+    },
+    {
+      "stem": "FieldProgress_Linear60_Light",
+      "page": "R4-Communication.dc.html",
+      "theme": "Light",
+      "sha": "052558596ca7754cbbf9d306fcc6870c615eae6455a7d9b6320d499e91303c7e",
+      "x": 224,
+      "y": 318,
+      "w": 316,
+      "h": 20
+    },
+    {
+      "stem": "FieldProgress_LinearIndeterminate_Dark",
+      "page": "R4-Communication.dc.html",
+      "theme": "Dark",
+      "sha": "e483819ad04579c2ec765c184a411497b0c94ff37da6f38263df9133158a15af",
+      "x": 568,
+      "y": 318,
+      "w": 316,
+      "h": 20
+    },
+    {
+      "stem": "FieldProgress_LinearIndeterminate_Light",
+      "page": "R4-Communication.dc.html",
+      "theme": "Light",
+      "sha": "69664bcdce6ed048521c274b9d1f2f36fe97b0815afad6314c085877d7a3abf6",
+      "x": 568,
+      "y": 318,
+      "w": 316,
+      "h": 20
+    },
+    {
+      "stem": "FieldProgress_Circular60_Dark",
+      "page": "R4-Communication.dc.html",
+      "theme": "Dark",
+      "sha": "ffb08de9c79c2ea66215e6acd7c618b212f885f71d34b2dd8e535d2fdb733875",
+      "x": 920,
+      "y": 304,
+      "w": 48,
+      "h": 48
+    },
+    {
+      "stem": "FieldProgress_Circular60_Light",
+      "page": "R4-Communication.dc.html",
+      "theme": "Light",
+      "sha": "a4438d9db98bb5fc07fb1d155d68055e707e0b706d06eb2ac83a716713cdda58",
+      "x": 920,
+      "y": 304,
+      "w": 48,
+      "h": 48
+    },
+    {
+      "stem": "FieldProgress_LoadingSmall_Dark",
+      "page": "R4-Communication.dc.html",
+      "theme": "Dark",
+      "sha": "2bb6903911631245cdece694fde4e56d8ac9fb046d1efef56fb21fd02589515d",
+      "x": 230,
+      "y": 446,
+      "w": 52,
+      "h": 52
+    },
+    {
+      "stem": "FieldProgress_LoadingSmall_Light",
+      "page": "R4-Communication.dc.html",
+      "theme": "Light",
+      "sha": "5c3a2172f95ac4c4e52f806d88a57843e3eeafc1568abea040e571b69327699b",
+      "x": 230,
+      "y": 446,
+      "w": 52,
+      "h": 52
+    },
+    {
+      "stem": "FieldProgress_LoadingWide_Dark",
+      "page": "R4-Communication.dc.html",
+      "theme": "Dark",
+      "sha": "30d72068eba45e8d420a4be338496782b4e03afb4e7da68bc1e766353eea14f8",
+      "x": 490,
+      "y": 446,
+      "w": 52,
+      "h": 52
+    },
+    {
+      "stem": "FieldProgress_LoadingWide_Light",
+      "page": "R4-Communication.dc.html",
+      "theme": "Light",
+      "sha": "14295fd20fd79dd924447f757da9d49978fbbf0ff9fc8d2688bd74e4a725814e",
+      "x": 490,
+      "y": 446,
+      "w": 52,
+      "h": 52
     },
     {
       "stem": "Prim_Block_Dark",

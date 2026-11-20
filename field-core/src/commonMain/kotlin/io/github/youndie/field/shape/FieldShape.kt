@@ -74,6 +74,9 @@ internal enum class FieldShapeKind(
 
     /** `c`: a flat rectangle in its own colour, which neither the medium nor the light touches (a pressed cell). */
     Flat("c"),
+
+    /** `s`: a light source that draws nothing (the progress ring's head, the prototype's `add('s', …)`). */
+    Source("s"),
 }
 
 /**
