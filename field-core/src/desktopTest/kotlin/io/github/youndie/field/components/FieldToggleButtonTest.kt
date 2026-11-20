@@ -20,6 +20,8 @@ import io.github.youndie.field.DesignParity
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.theme.FieldMode
 import io.github.youndie.field.theme.FieldTheme
+import java.io.File
+import javax.imageio.ImageIO
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -80,6 +82,20 @@ class FieldToggleButtonTest {
                     }
                 }
             }
+        // The hovered icon toggle shows the surface, 13–14 levels off the ground and under the threshold: held to the
+        // page's pixel inside the shape, clear of the icon.
+        for (mode in listOf("Dark", "Light")) {
+            val ref = ImageIO.read(File("src/desktopTest/snapshots/design/FieldToggle_IconHover_$mode.png"))
+            val act = ImageIO.read(File("build/parity/FieldToggle_IconHover_${mode}_ACTUAL.png"))
+            val e = ref.getRGB(12, 12)
+            val k = act.getRGB(12, 12)
+            for (shift in listOf(0, 8, 16)) {
+                assertTrue(
+                    abs((e shr shift and 0xFF) - (k shr shift and 0xFF)) <= 2,
+                    "hover surface $mode: page ${Integer.toHexString(e)}, kit ${Integer.toHexString(k)}",
+                )
+            }
+        }
         results.forEach { println("toggle $it") }
         for (r in results) {
             val known = KNOWN[r.stem] ?: 0
