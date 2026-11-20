@@ -216,6 +216,9 @@ export const REFERENCES = [
   // unavailable; and a range.
   ...[['Single', 232], ['Range', 740]].flatMap(([st, x]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldDatePicker_${st}_${theme}`, page: 'R4-Selection.dc.html', theme, crop: { x: x - 8, y: 1852, w: 344, h: 450 }, unlit: true }))),
+  // B-43: the time picker on R4-Selection (328 × 288) — at rest, the hours mid-scroll (14 dp down), the minutes focused.
+  ...[['Rest', 232], ['Scrolling', 576], ['Focus', 920]].flatMap(([st, x]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldTimePicker_${st}_${theme}`, page: 'R4-Selection.dc.html', theme, crop: { x: x - 8, y: 2868, w: 344, h: 302 }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 
