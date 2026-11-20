@@ -3714,6 +3714,126 @@
       "h": 18
     },
     {
+      "stem": "FieldDrawer_Rest_Dark",
+      "page": "R4-Navigation.dc.html",
+      "theme": "Dark",
+      "sha": "f14ef631b2557ce701218a22ae331d8460de8f8de8a379bc8364990345600f8f",
+      "x": 224,
+      "y": 1696,
+      "w": 316,
+      "h": 278
+    },
+    {
+      "stem": "FieldDrawer_Rest_Light",
+      "page": "R4-Navigation.dc.html",
+      "theme": "Light",
+      "sha": "7662d895941cfeb497df3bda35a369f9d38f2d9321684c29674d62850d40544f",
+      "x": 224,
+      "y": 1696,
+      "w": 316,
+      "h": 278
+    },
+    {
+      "stem": "FieldDrawer_Hover_Dark",
+      "page": "R4-Navigation.dc.html",
+      "theme": "Dark",
+      "sha": "4f33e76bd0ecc23eec4b38bdbdaaabaf4b13472bd1cf755ede4e9d166208931d",
+      "x": 568,
+      "y": 1696,
+      "w": 316,
+      "h": 278
+    },
+    {
+      "stem": "FieldDrawer_Hover_Light",
+      "page": "R4-Navigation.dc.html",
+      "theme": "Light",
+      "sha": "9f448cc38591309558dd9cad4550ebff8133cec90fa9341cb291299a0db2f26c",
+      "x": 568,
+      "y": 1696,
+      "w": 316,
+      "h": 278
+    },
+    {
+      "stem": "FieldDrawer_Pressed_Dark",
+      "page": "R4-Navigation.dc.html",
+      "theme": "Dark",
+      "sha": "34b3cc7284070b562ecedbec73193130a4ab7fb8d4d2f1672d966bfe22f2639e",
+      "x": 912,
+      "y": 1696,
+      "w": 316,
+      "h": 278
+    },
+    {
+      "stem": "FieldDrawer_Pressed_Light",
+      "page": "R4-Navigation.dc.html",
+      "theme": "Light",
+      "sha": "9a69b475143ae3aef56560697d16137531a555538d00ccb5bac668620c0f0fac",
+      "x": 912,
+      "y": 1696,
+      "w": 316,
+      "h": 278
+    },
+    {
+      "stem": "FieldDrawer_Focus_Dark",
+      "page": "R4-Navigation.dc.html",
+      "theme": "Dark",
+      "sha": "90f56458e283a5586a67eaef668556c37bb7aa53675872e6e91f0fd3908a03d6",
+      "x": 224,
+      "y": 2008,
+      "w": 316,
+      "h": 278
+    },
+    {
+      "stem": "FieldDrawer_Focus_Light",
+      "page": "R4-Navigation.dc.html",
+      "theme": "Light",
+      "sha": "b503510e3e6f68242e3a5ab59b6ca67b66f1e84b8ec534a3108fd5a24665a6ab",
+      "x": 224,
+      "y": 2008,
+      "w": 316,
+      "h": 278
+    },
+    {
+      "stem": "FieldDrawer_Second_Dark",
+      "page": "R4-Navigation.dc.html",
+      "theme": "Dark",
+      "sha": "cb6a85f5da3193cd78fcca261ab236ce162fa32fc2f1b25913385bad4e17abe5",
+      "x": 568,
+      "y": 2008,
+      "w": 316,
+      "h": 278
+    },
+    {
+      "stem": "FieldDrawer_Second_Light",
+      "page": "R4-Navigation.dc.html",
+      "theme": "Light",
+      "sha": "247898c005a711670dcb72e5aac3f7d9888165ebd0909d19ab2fc62d419e1077",
+      "x": 568,
+      "y": 2008,
+      "w": 316,
+      "h": 278
+    },
+    {
+      "stem": "FieldDrawer_Narrow_Dark",
+      "page": "R4-Navigation.dc.html",
+      "theme": "Dark",
+      "sha": "6dd872fe7c7f648a4efe1274a4bf20acebe5296e91e62996127fd429e1fc8a49",
+      "x": 912,
+      "y": 2008,
+      "w": 276,
+      "h": 278
+    },
+    {
+      "stem": "FieldDrawer_Narrow_Light",
+      "page": "R4-Navigation.dc.html",
+      "theme": "Light",
+      "sha": "e300335f1aab257b748e963be34b6690bf802c5ce4472e8f13d79e1a83a3bd65",
+      "x": 912,
+      "y": 2008,
+      "w": 276,
+      "h": 278
+    },
+    {
       "stem": "Prim_Block_Dark",
       "page": "R2-Principles.dc.html",
       "theme": "Dark",

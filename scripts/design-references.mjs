@@ -172,6 +172,11 @@ export const REFERENCES = [
   // B-32: the section header «Сеть» with its 2 dp rule, and the 1 dp divider, on R4-Containment (300 wide).
   ...[['Header', 232, 2852, 36], ['Divider', 576, 2866, 18]].flatMap(([st, x, y, h]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldDivider_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: y - 6, w: 316, h }, unlit: true }))),
+  // B-36: the navigation drawer on R4-Navigation (300 × 264) — the first item selected, the second hovered, pressed,
+  // focused; and the two drawers of the second row.
+  ...[['Rest', 232, 1704, 316], ['Hover', 576, 1704, 316], ['Pressed', 920, 1704, 316], ['Focus', 232, 2016, 316],
+    ['Second', 576, 2016, 316], ['Narrow', 920, 2016, 276]].flatMap(([st, x, y, w]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldDrawer_${st}_${theme}`, page: 'R4-Navigation.dc.html', theme, crop: { x: x - 8, y: y - 8, w, h: 278 }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 

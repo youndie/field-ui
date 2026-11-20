@@ -1,0 +1,111 @@
+package io.github.youndie.field.components
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import io.github.youndie.field.host.FieldHost
+import io.github.youndie.field.host.FieldHostState
+import io.github.youndie.field.host.LocalFieldHost
+import io.github.youndie.field.icons.FieldIcons
+import io.github.youndie.field.theme.FieldTheme
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/** B-36: items are tabs the pointer and the keyboard select, the bar travels, the modal is let go by scrim and Escape. */
+@OptIn(ExperimentalTestApi::class)
+class FieldNavigationDrawerBehaviourTest {
+    private val items =
+        listOf(
+            FieldNavItem("Home", FieldIcons.Home),
+            FieldNavItem("Search", FieldIcons.Search),
+            FieldNavItem("Settings", FieldIcons.Tune),
+        )
+
+    @Test
+    fun `a click and Enter select, the bar travels to the selected item, a disabled one does not act`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var selected by mutableIntStateOf(0)
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 400.dp)) {
+                        state = LocalFieldHost.current
+                        FieldNavigationDrawer(items, selected, { selected = it }, title = "Sections", enabled = {
+                            it !=
+                                2
+                        })
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val host = assertNotNull(state)
+
+            fun bar() = host.registered.single { it.k == "a" && it.e == 1.0 }
+            assertEquals(44.0 + 4, bar().y, 0.5)
+            onNodeWithText("Search").performClick()
+            mainClock.advanceTimeBy(140)
+            assertEquals(1, selected)
+            assertTrue(bar().y in 50.0..98.0, "travelling: ${bar().y}")
+            mainClock.advanceTimeBy(300)
+            assertEquals(44.0 + 52 + 4, bar().y, 0.5)
+            val tabs = onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+            tabs[1].assertIsSelected()
+            tabs[2].assertIsNotEnabled()
+            tabs[0].requestFocus()
+            tabs[0].performKeyInput { pressKey(Key.Enter) }
+            mainClock.advanceTimeBy(32)
+            assertEquals(0, selected)
+        }
+
+    @Test
+    fun `the modal is 300 wide on a phone, 260 at least, and a tap on the scrim and Escape let it go`() =
+        runComposeUiTest {
+            var w by mutableStateOf(390)
+            var dismissed = 0
+            setContent {
+                FieldTheme {
+                    Box(Modifier.size(w.dp, 600.dp).testTag("screen")) {
+                        FieldModalNavigationDrawer(true, { dismissed++ }, items, 0, {}, title = "Sections")
+                    }
+                }
+            }
+            val drawer = onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))[0]
+            drawer.assertWidthIsEqualTo(300.dp)
+            onNodeWithTag("screen").performTouchInput { click(Offset(360f, 300f)) }
+            assertEquals(1, dismissed)
+            onNodeWithText("Home").performClick()
+            assertEquals(1, dismissed, "an item does not let it go")
+            onRoot().performKeyInput { pressKey(Key.Escape) }
+            assertEquals(2, dismissed)
+            w = 300
+            drawer.assertWidthIsEqualTo(260.dp)
+        }
+}

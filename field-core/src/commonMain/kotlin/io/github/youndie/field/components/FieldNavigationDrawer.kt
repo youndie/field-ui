@@ -1,0 +1,259 @@
+package io.github.youndie.field.components
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import io.github.youndie.field.engine.FieldEngineConstants
+import io.github.youndie.field.icons.FieldIcon
+import io.github.youndie.field.shape.FieldShapeKind
+import io.github.youndie.field.shape.SmoothstepEasing
+import io.github.youndie.field.shape.fieldClickable
+import io.github.youndie.field.shape.fieldControlShape
+import io.github.youndie.field.shape.fieldFocusRing
+import io.github.youndie.field.shape.fieldShape
+import io.github.youndie.field.shape.rememberFieldControlState
+import io.github.youndie.field.theme.FieldTheme
+import io.github.youndie.field.theme.hoverOverlay
+import io.github.youndie.field.tokens.FieldTokens
+
+/** components.json `navigation-drawer`: «ширина 300, модальная 260–300», «пункт 48 с шагом 52, полоса 7 × 40, значок 24». */
+private const val WIDTH = 300
+private const val MODAL_MIN = 260
+private const val ITEM = 48
+private const val STEP = 52
+private const val BAR = 40
+
+/** The page's drawer: a section header 12 from the top and 16 in, items from 44, 16 below the last (R4-Navigation). */
+private const val PADDING = 16
+private const val HEADER_TOP = 12
+private const val ITEMS_TOP = 44
+private const val BOTTOM = 16
+
+/** An item's icon 16 dp in, its label 40 after it; a pressed item a block 4 dp in; the ring 6 dp in at the sides, 4 at top and bottom. */
+private const val LABEL_START = 56
+private const val PRESS_INSET = 4
+private const val RING_SIDE = 6
+private const val RING_TOP = 4
+
+/** A modal drawer leaves 60 dp of the screen beside it, as the page's 260 on its 320 (R4-Navigation, «Модальная»), within 260–300. */
+private const val MODAL_LEAVES = 60
+
+/** components.json `navigation-drawer`'s scrim, as the other modals': 50 % black. */
+private const val SCRIM = 0.5f
+
+/**
+ * A navigation drawer (B-36; components.json `navigation-drawer`): a block 300 wide (the [modifier]'s width if it
+ * sets one), its [title] a section header, and the [items] 48 tall 52 apart, each its icon 16 dp in and its label in
+ * `type.label` 56 dp in — the [selected] one in the text colour at 500 with a 7 × 40 accent bar on the drawer's left
+ * edge that lights its neighbours and travels over `field.morph`, the others muted at 400, an item not [enabled] in
+ * `color.disabled`. A mouse over an item tints it, a press is a block 4 dp in.
+ */
+@Composable
+public fun FieldNavigationDrawer(
+    items: List<FieldNavItem>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    enabled: (Int) -> Boolean = { true },
+) {
+    val reduced = FieldTheme.reducedMotion
+    val eased by animateFloatAsState(
+        selected.toFloat(),
+        tween(FieldTokens.Field.MORPH_MS.toInt(), easing = SmoothstepEasing),
+        label = "bar",
+    )
+    val pos = if (reduced) selected.toFloat() else eased
+    Box(
+        modifier
+            .width(WIDTH.dp)
+            .height((ITEMS_TOP + STEP * items.size - (STEP - ITEM) + BOTTOM).dp)
+            .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp),
+    ) {
+        if (title != null) {
+            FieldSectionHeader(title, Modifier.padding(start = PADDING.dp, end = PADDING.dp, top = HEADER_TOP.dp))
+        }
+        items.forEachIndexed { i, item ->
+            DrawerItem(
+                item,
+                i == selected,
+                enabled(i),
+                { onSelect(i) },
+                Modifier.offset(y = (ITEMS_TOP + STEP * i).dp),
+            )
+        }
+        Box(
+            Modifier
+                .offset(y = (ITEMS_TOP + STEP * pos + (ITEM - BAR) / 2f).dp)
+                .size(FieldTokens.Shape.SELECT_BAR.dp, BAR.dp)
+                .fieldShape(FieldShapeKind.Accent, radius = 1.dp, emission = 1f),
+        )
+    }
+}
+
+@Composable
+private fun DrawerItem(
+    item: FieldNavItem,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
+    val colors = FieldTheme.colors
+    val state = rememberFieldControlState()
+    val pressed by state.source.collectIsPressedAsState()
+    val hovered by state.source.collectIsHoveredAsState()
+    val focused by state.source.collectIsFocusedAsState()
+    val tint = hoverOverlay(FieldTheme.mode)
+    val content =
+        when {
+            !enabled -> colors.disabled
+            selected || pressed -> colors.text
+            else -> colors.muted
+        }
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(ITEM.dp)
+            .semantics(mergeDescendants = true) { this.selected = selected }
+            .drawBehind {
+                // Hovered: the page's 6 % over the item inside the drawer's edges.
+                if (enabled && hovered && !pressed) {
+                    val ew =
+                        FieldEngineConstants.EDGE_WIDTH
+                            .toFloat()
+                            .dp
+                            .toPx()
+                    drawRect(tint, Offset(ew, 0f), Size(size.width - 2 * ew, size.height))
+                }
+            }.fieldClickable(state, onClick, enabled, Role.Tab),
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = PRESS_INSET.dp)
+                .fieldControlShape(
+                    state,
+                    enabled = enabled,
+                    kind = if (pressed) FieldShapeKind.Block else FieldShapeKind.Plain,
+                    radius = FieldTokens.Shape.RADIUS.dp,
+                    color = if (pressed) null else colors.surface,
+                    visible = pressed,
+                    ring = false,
+                ),
+        )
+        // The keyboard's ring: 6 dp in at the sides, 4 at top and bottom, corner 2 (R4-Navigation, «Фокус»).
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = RING_SIDE.dp, vertical = RING_TOP.dp)
+                .fieldFocusRing(
+                    focused && enabled && !state.byPointer,
+                    FieldTokens.Shape.RADIUS.dp,
+                    colors.focus,
+                    inset = 0.dp,
+                ),
+        )
+        Box(Modifier.fillMaxSize().padding(start = PADDING.dp), contentAlignment = Alignment.CenterStart) {
+            FieldIcon(item.icon, null, tint = content)
+        }
+        Box(Modifier.fillMaxSize().padding(start = LABEL_START.dp), contentAlignment = Alignment.CenterStart) {
+            BasicText(
+                item.label,
+                style =
+                    FieldTheme.typography.label.copy(
+                        color = content,
+                        fontWeight = if (selected && enabled) FontWeight.Medium else FontWeight.Normal,
+                    ),
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/**
+ * A modal navigation drawer (B-36): over a scrim of 50 % black, [FieldNavigationDrawer] at the start, as wide as the
+ * screen less 60 within 260–300, sliding in from the edge over `field.morph` while [open] (designed here, research
+ * D14; at once under reduced motion). A tap on the scrim and Escape call [onDismiss]; selecting an item does not
+ * close it, the app does.
+ */
+@Composable
+public fun FieldModalNavigationDrawer(
+    open: Boolean,
+    onDismiss: () -> Unit,
+    items: List<FieldNavItem>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    enabled: (Int) -> Boolean = { true },
+) {
+    val reduced = FieldTheme.reducedMotion
+    val eased by animateFloatAsState(
+        if (open) 1f else 0f,
+        tween(FieldTokens.Field.MORPH_MS.toInt(), easing = SmoothstepEasing),
+        label = "drawer",
+    )
+    val m = if (reduced) (if (open) 1f else 0f) else eased
+    if (m <= 0.004f) return
+    BoxWithConstraints(
+        modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = SCRIM * m))
+            .pointerInput(open) { if (open) detectTapGestures { onDismiss() } }
+            .onPreviewKeyEvent { e ->
+                if (open && e.type == KeyEventType.KeyDown && e.key == Key.Escape) {
+                    onDismiss()
+                    true
+                } else {
+                    false
+                }
+            },
+    ) {
+        val w = (maxWidth - MODAL_LEAVES.dp).coerceIn(MODAL_MIN.dp, WIDTH.dp)
+        FieldNavigationDrawer(
+            items,
+            selected,
+            onSelect,
+            Modifier
+                .offset(x = -w * (1 - m))
+                .width(w)
+                .pointerInput(Unit) { detectTapGestures { } },
+            title,
+            enabled,
+        )
+    }
+}
