@@ -3174,6 +3174,206 @@
       "h": 60
     },
     {
+      "stem": "FieldExtendedFab_Rest_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "0b6274eb4a9a30e67a4aeb8aca067aa81a2b7bcc928403c2fab9dd5485162afc",
+      "x": 224,
+      "y": 1942,
+      "w": 172,
+      "h": 72
+    },
+    {
+      "stem": "FieldExtendedFab_Rest_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "c90b0a3e8e8ff91e2ec391d456d26c1eb66b70a1844ea875b89ca3cf34795a5a",
+      "x": 224,
+      "y": 1942,
+      "w": 172,
+      "h": 72
+    },
+    {
+      "stem": "FieldExtendedFab_Hover_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "613243d49bd5f0f68cbf6c54f314db1ebd945701f6e1b92293c4c0ae87af9fc7",
+      "x": 420,
+      "y": 1942,
+      "w": 172,
+      "h": 72
+    },
+    {
+      "stem": "FieldExtendedFab_Hover_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "6b17de01c8f2fb5b94ec7378a26343baee390cdeebb3898c4ced252bc052f0fb",
+      "x": 420,
+      "y": 1942,
+      "w": 172,
+      "h": 72
+    },
+    {
+      "stem": "FieldExtendedFab_Focus_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "ff722996ca366c23a7b2cdef2f1617f2cfd6d9378cc66a5586178dac435347c4",
+      "x": 616,
+      "y": 1942,
+      "w": 172,
+      "h": 72
+    },
+    {
+      "stem": "FieldExtendedFab_Focus_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "dd7ecdf28a96c3a9a5466f21ff04cf3794c2932b142e048e9937a42cfe643b8f",
+      "x": 616,
+      "y": 1942,
+      "w": 172,
+      "h": 72
+    },
+    {
+      "stem": "FieldExtendedFab_Pressed_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "edf024ea8b00c214e594f21d8f1189309c743117e06816bd7227b83c8321d840",
+      "x": 812,
+      "y": 1942,
+      "w": 172,
+      "h": 72
+    },
+    {
+      "stem": "FieldExtendedFab_Pressed_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "c2ea6f11bf65e1bec70ef8d49db36665c0b224c9146dc64a053b02eb4478bcf3",
+      "x": 812,
+      "y": 1942,
+      "w": 172,
+      "h": 72
+    },
+    {
+      "stem": "FieldExtendedFab_Disabled_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "1de55b0dba9c77b7758f1bfaa2c6f885c57ea94a14b598585416bf01889f9469",
+      "x": 1008,
+      "y": 1942,
+      "w": 172,
+      "h": 72
+    },
+    {
+      "stem": "FieldExtendedFab_Disabled_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "5a96d139c9d828a9aae7023e8c16c1fd7805a0c9395bed5e932d8fd1e9683584",
+      "x": 1008,
+      "y": 1942,
+      "w": 172,
+      "h": 72
+    },
+    {
+      "stem": "FieldExtendedFab_Half_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "da52d48d57b2ca2ddfbd514030c5bde6aad7821510051d63ef1fc351475e77dc",
+      "x": 224,
+      "y": 2054,
+      "w": 172,
+      "h": 72
+    },
+    {
+      "stem": "FieldExtendedFab_Half_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "01ec3c593da4263ae2878e2e7c66c59b46c527d0a4e459430fbd32d7668e7534",
+      "x": 224,
+      "y": 2054,
+      "w": 172,
+      "h": 72
+    },
+    {
+      "stem": "FieldExtendedFab_Collapsed_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "86d6357df30a53cde9ac572589a73133b400419f9042f4d21a64ef0bc55bd1bc",
+      "x": 420,
+      "y": 2054,
+      "w": 172,
+      "h": 72
+    },
+    {
+      "stem": "FieldExtendedFab_Collapsed_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "9cf1269d19f62dde655f88ce994f7bd404036ea10679e4755b383a3bea08f7a6",
+      "x": 420,
+      "y": 2054,
+      "w": 172,
+      "h": 72
+    },
+    {
+      "stem": "FieldFabMenu_Closed_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "ad91e2a1030454bfc98ffc03bc673be7b6753d483a8628313cb9b54bcfb3f5d4",
+      "x": 256,
+      "y": 2210,
+      "w": 184,
+      "h": 238
+    },
+    {
+      "stem": "FieldFabMenu_Closed_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "3003fed999e4b1488cd0d9a1c33c01f3c1db5451a0a50cfeb9a651b8c038266c",
+      "x": 256,
+      "y": 2210,
+      "w": 184,
+      "h": 238
+    },
+    {
+      "stem": "FieldFabMenu_Open_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "9fb4a7b319073fedc61c6f9d6f3b72d9bcb61a95dc974e3e83f5ce17a5a1388a",
+      "x": 556,
+      "y": 2210,
+      "w": 184,
+      "h": 238
+    },
+    {
+      "stem": "FieldFabMenu_Open_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "db6123d0aed958a6abfe1d5eb028d3a2347c394a21df92716a66014df2d89517",
+      "x": 556,
+      "y": 2210,
+      "w": 184,
+      "h": 238
+    },
+    {
+      "stem": "FieldFabMenu_Pressed_Dark",
+      "page": "R4-Actions.dc.html",
+      "theme": "Dark",
+      "sha": "efb9d44743a42a99904cb28c7c85f7818a0bbbcd59b9cbd96c6d4ab988039e34",
+      "x": 856,
+      "y": 2210,
+      "w": 184,
+      "h": 238
+    },
+    {
+      "stem": "FieldFabMenu_Pressed_Light",
+      "page": "R4-Actions.dc.html",
+      "theme": "Light",
+      "sha": "e7094ebf05269f108f96003f7950f1f3c35bdb968fad0a31160efeaaefd0c918",
+      "x": 856,
+      "y": 2210,
+      "w": 184,
+      "h": 238
+    },
+    {
       "stem": "Prim_Block_Dark",
       "page": "R2-Principles.dc.html",
       "theme": "Dark",
