@@ -95,6 +95,23 @@ public fun FieldButton(
     icon: ImageVector? = null,
     interactionSource: MutableInteractionSource? = null,
 ) {
+    ButtonImpl(text, onClick, modifier, style, enabled, loading, progress, icon, interactionSource)
+}
+
+/** [FieldButton], with the label's [weight] where a component sets its own (the split button's action: 400). */
+@Composable
+internal fun ButtonImpl(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    style: FieldButtonStyle = FieldButtonStyle.Filled,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+    progress: Float? = null,
+    icon: ImageVector? = null,
+    interactionSource: MutableInteractionSource? = null,
+    weight: FontWeight? = null,
+) {
     val colors = FieldTheme.colors
     val state = rememberFieldControlState(interactionSource)
     val pressed by state.source.collectIsPressedAsState()
@@ -150,7 +167,7 @@ public fun FieldButton(
                 ),
             icon = icon?.let { { FieldIcon(it, null, tint = content) } },
         ) {
-            FieldLabel(text, FieldTheme.typography.label.copy(color = content))
+            FieldLabel(text, FieldTheme.typography.label.let { it.copy(color = content, fontWeight = weight ?: it.fontWeight) })
         }
     }
 }

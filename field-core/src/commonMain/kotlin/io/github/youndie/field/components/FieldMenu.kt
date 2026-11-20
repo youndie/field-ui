@@ -117,7 +117,7 @@ public fun FieldMenu(
  * it on; Escape lets the popup go; the arrow keys move along its items.
  */
 @Composable
-private fun PopupKeys(
+internal fun PopupKeys(
     onDismissRequest: () -> Unit,
     content: @Composable () -> Unit,
 ) {
