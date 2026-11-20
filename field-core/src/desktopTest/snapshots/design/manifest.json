@@ -2533,6 +2533,126 @@
       "h": 56
     },
     {
+      "stem": "FieldSwitch_Off_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "3be72f9dbeb76b217339ebc5f8936234bc255a4b901ab1086f417ad742f3222c",
+      "x": 230,
+      "y": 396,
+      "w": 56,
+      "h": 56
+    },
+    {
+      "stem": "FieldSwitch_Off_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "696b8906dc861b20739e37bd43efcb78d0364df52889693a487b9ba6509597b7",
+      "x": 230,
+      "y": 396,
+      "w": 56,
+      "h": 56
+    },
+    {
+      "stem": "FieldSwitch_On_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "5aa14076aeaebfbdbd32e79f949c346850c04209abc997cff146d8691eaf447c",
+      "x": 402,
+      "y": 396,
+      "w": 56,
+      "h": 56
+    },
+    {
+      "stem": "FieldSwitch_On_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "ffd4af5f135b40026ae8a569dce8711f2b844bb0174e0b801268231bbd631c25",
+      "x": 402,
+      "y": 396,
+      "w": 56,
+      "h": 56
+    },
+    {
+      "stem": "FieldSwitch_Hover_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "7f150774c9f26725fee3b543a9217a8107ad3ffdfc386310df96ecab2215bfb2",
+      "x": 574,
+      "y": 396,
+      "w": 56,
+      "h": 56
+    },
+    {
+      "stem": "FieldSwitch_Hover_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "88802cb3355079c8a62a33f18b493e8730cf2a82f66a7d69015a825aeea7920c",
+      "x": 574,
+      "y": 396,
+      "w": 56,
+      "h": 56
+    },
+    {
+      "stem": "FieldSwitch_Focus_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "c9546db686e088434fe79c1573ff5d8c9c7a42941c631da00e670f469292db3c",
+      "x": 746,
+      "y": 396,
+      "w": 56,
+      "h": 56
+    },
+    {
+      "stem": "FieldSwitch_Focus_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "707c7fab752a0d6fe86503d2cc18fcefa24b84738d26e8e8b1b4860f41448c11",
+      "x": 746,
+      "y": 396,
+      "w": 56,
+      "h": 56
+    },
+    {
+      "stem": "FieldSwitch_Pressed_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "a1e82cfb8861e0ec9a862a4e6d5022b5c9b917bf8a39badd88d00d9e38e70e6a",
+      "x": 918,
+      "y": 396,
+      "w": 56,
+      "h": 56
+    },
+    {
+      "stem": "FieldSwitch_Pressed_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "d126557da50eddc44a39ddee5af46c171a11d966facfc34f0b3b7d0e9f8f2729",
+      "x": 918,
+      "y": 396,
+      "w": 56,
+      "h": 56
+    },
+    {
+      "stem": "FieldSwitch_Disabled_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "8a42f0b1838e1b145d32d3dddc8663fca7c1aaeb3de15baae24d21443f5ed169",
+      "x": 1090,
+      "y": 396,
+      "w": 56,
+      "h": 56
+    },
+    {
+      "stem": "FieldSwitch_Disabled_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "85c164eb8fb0f1df31ae1e12ddacef33dd9ffee10dc141225e1251b58d328e44",
+      "x": 1090,
+      "y": 396,
+      "w": 56,
+      "h": 56
+    },
+    {
       "stem": "Prim_Block_Dark",
       "page": "R2-Principles.dc.html",
       "theme": "Dark",

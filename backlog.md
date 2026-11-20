@@ -60,11 +60,10 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (31)
+## Open (30)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-39](docs/backlog/B-39-switch.md) `[ ]` | Switch | P1 | S | B-11 |
 | [B-40](docs/backlog/B-40-slider.md) `[ ]` | Slider, by touch, mouse and keyboard | P1 | S | B-11 |
 | [B-44](docs/backlog/B-44-text-field.md) `[ ]` | Text field with error and success | P1 | M | B-09, B-14 |
 | [B-47](docs/backlog/B-47-demo-screens-and-sample.md) `[ ]` | The six demo screens rebuilt from the components, and the sample kit | P1 | M | B-17, B-25, B-35, B-39, B-44 |
@@ -96,7 +95,7 @@ picker's day cell is the one exception to the touch target.
 | [B-46](docs/backlog/B-46-scrollbar.md) `[ ]` | Scrollbar, desktop | P3 | XS | B-11 |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (27)
+## Closed (28)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -129,6 +128,7 @@ picker's day cell is the one exception to the touch target.
 - [B-33](docs/backlog/B-33-top-app-bar.md) `[x]` - Top app bar, regular and large
 - [B-35](docs/backlog/B-35-navigation-bar-and-rail.md) `[x]` - Navigation bar and navigation rail
 - [B-37](docs/backlog/B-37-checkbox-and-radio.md) `[x]` - Checkbox (three states) and radio button
+- [B-39](docs/backlog/B-39-switch.md) `[x]` - Switch
 
 **stage-4-product**
 

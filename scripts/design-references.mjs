@@ -125,6 +125,10 @@ export const REFERENCES = [
     [['Empty', 236], ['Selected', 408], ['Hover', 580], ['Focus', 752], ['Pressed', 924], ['Disabled', 1096]].flatMap(([st, x]) =>
       Object.keys(THEMES).map((theme) => ({ stem: `FieldSelection_${kind}${st}_${theme}`, page: 'R4-Selection.dc.html', theme, crop: { x: x - 18, y: y - 18, w: 56, h: 56 }, unlit: true })))),
   ...Object.keys(THEMES).map((theme) => ({ stem: `FieldSelection_CheckIndeterminate_${theme}`, page: 'R4-Selection.dc.html', theme, crop: { x: 218, y: 732, w: 56, h: 56 }, unlit: true })),
+  // B-39: the switch on R4-Selection, its 44 × 22 track on a 48 dp target with 4 dp around — off, on, hovered,
+  // focused (on), pressed (on), disabled (off).
+  ...[['Off', 236], ['On', 408], ['Hover', 580], ['Focus', 752], ['Pressed', 924], ['Disabled', 1096]].flatMap(([st, x]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldSwitch_${st}_${theme}`, page: 'R4-Selection.dc.html', theme, crop: { x: x - 6, y: 396, w: 56, h: 56 }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 
