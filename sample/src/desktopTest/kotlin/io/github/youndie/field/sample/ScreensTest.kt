@@ -1,8 +1,12 @@
 package io.github.youndie.field.sample
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.sample.screens.Device
+import io.github.youndie.field.sample.screens.FormScreen
+import io.github.youndie.field.sample.screens.FormWords
 import io.github.youndie.field.sample.screens.ListScreen
 import io.github.youndie.field.sample.screens.ListWords
 import io.github.youndie.field.sample.screens.SettingsScreen
@@ -64,6 +68,42 @@ class ScreensTest {
         assertKnown(results)
     }
 
+    private val russianForm =
+        FormWords(
+            title = "Новая сеть",
+            name = "Имя сети",
+            nameValue = "Дом",
+            nameFree = "Имя свободно",
+            password = "Пароль",
+            passwordValue = "секрет",
+            passwordShort = "Не короче 8 символов",
+            proxy = "Прокси",
+            proxyValue = "192.168.",
+            optional = "Необязательно",
+            port = "Порт",
+            portValue = "8080",
+            autoConnect = "Подключаться автоматически",
+            band = "Частота",
+            bands = listOf("2,4 ГГц", "5 ГГц"),
+            cancel = "Отмена",
+            save = "Сохранить",
+        )
+
+    @Test
+    fun `the phone's form matches S3 in both themes`() {
+        val results =
+            listOf(FieldMode.Dark, FieldMode.Light).map { mode ->
+                ScreenParity.compare("ScreenUnlit_S3Form_$mode", {
+                    onNodeWithTag("proxy").requestFocus()
+                    mainClock.advanceTimeBy(500)
+                }) {
+                    FieldTheme(mode) { FormScreen(words = russianForm) }
+                }
+            }
+        results.forEach { println("screen $it") }
+        assertKnown(results)
+    }
+
     private fun assertKnown(results: List<ScreenParity.Result>) {
         for (r in results) {
             val known = KNOWN[r.stem] ?: 0
@@ -94,7 +134,11 @@ class ScreensTest {
          * - the Data buttons' labels at 400 on the screen, the tonal button's 500 on the Actions page;
          * - the navigation bar's icons 2 dp higher on the screen, whose labels' line is 20 where the Navigation page's is 16;
          * - the tabs' labels 1 px left of the screen's segments of 119.33;
-         * and, on S2, the last glyph of a word set at the row's end, which Chrome ends at its advance's fraction.
+         * - on S3, the fields' values 1 px lower (the screen's `<input>`, the component page's `<span>`), their helpers
+         *   57 dp under the field's top where the text field's page puts them at 56, the fields' labels' tracking as the
+         *   section's, and the empty radio filled with the surface (11 levels, under the threshold);
+         * and, on S2, the last glyph of a word set at the row's end, which Chrome ends at its advance's fraction; on
+         * S3, Save disabled, the engine's disabled block (research X6).
          */
         val KNOWN =
             mapOf(
@@ -102,6 +146,8 @@ class ScreensTest {
                 "ScreenUnlit_S1Settings_Light" to 3301,
                 "ScreenUnlit_S2List_Dark" to 1548,
                 "ScreenUnlit_S2List_Light" to 1640,
+                "ScreenUnlit_S3Form_Dark" to 4227,
+                "ScreenUnlit_S3Form_Light" to 4040,
             )
     }
 }

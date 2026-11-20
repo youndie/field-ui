@@ -27,3 +27,8 @@ Round 2 draws three screens on a phone (settings, list with details, form with v
 
 - Done: the screens' parity in the sample's tests (`ScreenParity`, a window of the reference's size, field-core's references read in place); unlit screen references `ScreenUnlit_*` for all six (research §1.11: a screen with the light on carries up to 11 % from the light's pattern alone); the phone's settings, S1, from the public API with English words and the page's Russian in the fixture (`sample/.../screens/SettingsScreen.kt`): 3 094–3 301 px, every one a disagreement between the screens' sheet and the component pages (research X8), pinned with its cause.
 - Next: S2 (list), S3 (form), D1–D3 on the desktop, then the kit — every component grouped, the header's switches, motion without clicks, the smoke test and the test that no section shows Cyrillic.
+
+## Iteration 2 (2026-11-20)
+
+- Done: S2, the list (`ListScreen`: a panel of one, the open device as a selected card, a panel of three — the card panel has one row height, so the open card stands apart as its own block, as the page draws it), 1 548–1 640 px; S3, the form (`FormScreen`: four text fields, an option, a choice, Save only while valid), 4 040–4 227 px. Each pinned with its causes: research X8 (grown by the form's three) and X6. A word set at a row's end now ends at the page's fraction (`EndText`).
+- Next: D1–D3 on the desktop (1280 × 800), then the kit and its tests.
