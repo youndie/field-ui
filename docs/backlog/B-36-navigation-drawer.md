@@ -1,7 +1,7 @@
 ---
 id: B-36
 title: "Navigation drawer, standard and modal"
-status: open
+status: wip
 priority: P2
 size: S
 stage: stage-2-components
