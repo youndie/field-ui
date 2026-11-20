@@ -26,7 +26,7 @@ import kotlin.math.sqrt
  * What the light reads of a primitive: its rectangle and radius, and the engine's `e` (emission; when
  * absent, the larger of `s` selected and `p` pressed), `al` (alpha) and `lr` (a reach factor).
  */
-internal class LightPrim(
+internal data class LightPrim(
     val x: Double,
     val y: Double,
     val w: Double,
@@ -79,6 +79,27 @@ internal class FieldLight(
         val lw = lightWidth
         val lh = lightHeight
         val l = level
+        // The sources' levels depend on the sources alone: kept while they stand still, as they do through a breath
+        // and a wave that moves nothing (B-63). Recomputed, they would be the same floats.
+        if (prims != levelsOf) {
+            levelsOf = prims
+            levelsLit = levels(prims, q, lw, lh, l)
+        }
+        lit = levelsLit
+        mask(ct, medium, q, lw, lh, l)
+    }
+
+    private var levelsOf: List<LightPrim>? = null
+    private var levelsLit = false
+
+    /** Each source's level on the grid, the brightest kept per cell; whether any source emitted. */
+    private fun levels(
+        prims: List<LightPrim>,
+        q: Double,
+        lw: Int,
+        lh: Int,
+        l: FloatArray,
+    ): Boolean {
         l.fill(0f)
         var any = false
         for (p in prims) {
@@ -125,7 +146,18 @@ internal class FieldLight(
                 }
             }
         }
-        lit = any
+        return any
+    }
+
+    /** The cloud mask over the levels, raised by the wave, written as the two images' alpha. */
+    private fun mask(
+        ct: Double,
+        medium: FieldMedium,
+        q: Double,
+        lw: Int,
+        lh: Int,
+        l: FloatArray,
+    ) {
         val lo = CLOUD_FLOOR
         val bq = BREATH_DEPTH * sin(ct * BREATH_RATE)
         val wave = medium.waving
