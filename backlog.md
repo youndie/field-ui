@@ -71,7 +71,7 @@ picker's day cell is the one exception to the touch target.
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
 | [B-55](docs/backlog/B-55-re-vendor-the-design.md) `[ ]` | A later export of the design: a branch, a diff, every changed reference looked at | P2 | S | - |
-| [B-42](docs/backlog/B-42-date-picker.md) `[ ]` | Date picker | P3 | M | B-15, B-52 |
+| [B-42](docs/backlog/B-42-date-picker.md) `[~]` | Date picker | P3 | M | B-15, B-52 |
 | [B-43](docs/backlog/B-43-time-picker.md) `[ ]` | Time picker | P3 | M | B-11 |
 | [B-46](docs/backlog/B-46-scrollbar.md) `[ ]` | Scrollbar, desktop | P3 | XS | B-11 |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
