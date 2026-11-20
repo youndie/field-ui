@@ -10,6 +10,7 @@
     "R2-D3-Form.dc.html": "4d6f14d5378ea72e4d0915b9ed4e9d5b332875b0f1fbf0c9c56fff4f7c970105",
     "R4-Actions.dc.html": "6fdf81f0409a0da5deb5f988ad7ac90b9848329c7d6fd4fb85bb066ea82caa1d",
     "R4-Communication.dc.html": "cb12899d8351db7a86ddba7703cbf4d3e657fed365d15cab83776431ddec8869",
+    "R4-Containment.dc.html": "c0a8fe30f053c0c0bbe71ee12faf89b463da0c5f0d5e7d2ef841b52043a3a29c",
     "R2-Principles.dc.html": "6a9014eeb4c30c12dc26133055968dcc546cae433b2c63855743a29ae36ec91c"
   },
   "scripts": {
@@ -1768,6 +1769,186 @@
       "y": 446,
       "w": 52,
       "h": 52
+    },
+    {
+      "stem": "FieldCard_Rest_Dark",
+      "page": "R4-Containment.dc.html",
+      "theme": "Dark",
+      "sha": "053e4fb6ee33b0b46637c105d528f3744a458f58a9318dee3448b35d50738d23",
+      "x": 224,
+      "y": 152,
+      "w": 316,
+      "h": 104
+    },
+    {
+      "stem": "FieldCard_Rest_Light",
+      "page": "R4-Containment.dc.html",
+      "theme": "Light",
+      "sha": "b5196bc489c83077ace5dca6045311c62d3f60241a8aac6e2caebb16451fbf1f",
+      "x": 224,
+      "y": 152,
+      "w": 316,
+      "h": 104
+    },
+    {
+      "stem": "FieldCard_Hover_Dark",
+      "page": "R4-Containment.dc.html",
+      "theme": "Dark",
+      "sha": "d6db3e4990666657486ade878553ce41393ffbbb137c5cf043bf0a8681047dfb",
+      "x": 568,
+      "y": 152,
+      "w": 316,
+      "h": 104
+    },
+    {
+      "stem": "FieldCard_Hover_Light",
+      "page": "R4-Containment.dc.html",
+      "theme": "Light",
+      "sha": "f9f7ea7f7d7bc842badcd755ca92468f995e718019807b63ef9348051203a61f",
+      "x": 568,
+      "y": 152,
+      "w": 316,
+      "h": 104
+    },
+    {
+      "stem": "FieldCard_Selected_Dark",
+      "page": "R4-Containment.dc.html",
+      "theme": "Dark",
+      "sha": "3db49352edc9bcdee8d1cb602143df75de17f2dfe80539870f62b151f88ffc04",
+      "x": 912,
+      "y": 152,
+      "w": 316,
+      "h": 104
+    },
+    {
+      "stem": "FieldCard_Selected_Light",
+      "page": "R4-Containment.dc.html",
+      "theme": "Light",
+      "sha": "aa0b70a7363ce8e72c5249d72d6a6e689dc6fa1e1e83c28c9d2fcb66563d7240",
+      "x": 912,
+      "y": 152,
+      "w": 316,
+      "h": 104
+    },
+    {
+      "stem": "FieldCard_PanelJoined_Dark",
+      "page": "R4-Containment.dc.html",
+      "theme": "Dark",
+      "sha": "1faed284774f1802bb81fb611c08181cd711fa80e15d7f004c55d34e5ac1e4b8",
+      "x": 224,
+      "y": 296,
+      "w": 316,
+      "h": 106
+    },
+    {
+      "stem": "FieldCard_PanelJoined_Light",
+      "page": "R4-Containment.dc.html",
+      "theme": "Light",
+      "sha": "7ac1eed00bbb80bdbe2fe51509e6f228751bdba537a204bb89cbcf84e9468414",
+      "x": 224,
+      "y": 296,
+      "w": 316,
+      "h": 106
+    },
+    {
+      "stem": "FieldCard_PanelTearing_Dark",
+      "page": "R4-Containment.dc.html",
+      "theme": "Dark",
+      "sha": "3b05a83b4c29101098373e53c89aed603a7f18f41aea3bd6a1de12139d27eef4",
+      "x": 568,
+      "y": 296,
+      "w": 316,
+      "h": 106
+    },
+    {
+      "stem": "FieldCard_PanelTearing_Light",
+      "page": "R4-Containment.dc.html",
+      "theme": "Light",
+      "sha": "418d62101aec1611b71e31eb0a2eb544d17284946d1ce581cb9983a80e241a12",
+      "x": 568,
+      "y": 296,
+      "w": 316,
+      "h": 106
+    },
+    {
+      "stem": "FieldCard_PanelSeparated_Dark",
+      "page": "R4-Containment.dc.html",
+      "theme": "Dark",
+      "sha": "6fdc8410aa81113b7d588842661bdd6c626ff4dfc1dd466299b17853d2948e01",
+      "x": 912,
+      "y": 296,
+      "w": 316,
+      "h": 106
+    },
+    {
+      "stem": "FieldCard_PanelSeparated_Light",
+      "page": "R4-Containment.dc.html",
+      "theme": "Light",
+      "sha": "5e3d9e416b993af96b6bb51510f32a40f62c97eee42af4ddf3912002fe1c06cc",
+      "x": 912,
+      "y": 296,
+      "w": 316,
+      "h": 106
+    },
+    {
+      "stem": "FieldCard_Dragged_Dark",
+      "page": "R4-Containment.dc.html",
+      "theme": "Dark",
+      "sha": "a5462c0d0a6bf8e622853e6b6cb7b134018d1ee8b936b4e319faee28841237d0",
+      "x": 218,
+      "y": 444,
+      "w": 332,
+      "h": 104
+    },
+    {
+      "stem": "FieldCard_Dragged_Light",
+      "page": "R4-Containment.dc.html",
+      "theme": "Light",
+      "sha": "04c26d58b496c64e4281a16075b32441228516f84b04592cead82abc3d4fadfc",
+      "x": 218,
+      "y": 444,
+      "w": 332,
+      "h": 104
+    },
+    {
+      "stem": "FieldCard_Focus_Dark",
+      "page": "R4-Containment.dc.html",
+      "theme": "Dark",
+      "sha": "4492fe818178a9624d5331e85022229c1e9bebbb05508f59e9e92daa899a20d3",
+      "x": 568,
+      "y": 444,
+      "w": 316,
+      "h": 104
+    },
+    {
+      "stem": "FieldCard_Focus_Light",
+      "page": "R4-Containment.dc.html",
+      "theme": "Light",
+      "sha": "40aae9beca2a7ef5ab83d703c71f95fbf84ca80ce2181d5ad2940011d51f7876",
+      "x": 568,
+      "y": 444,
+      "w": 316,
+      "h": 104
+    },
+    {
+      "stem": "FieldCard_Disabled_Dark",
+      "page": "R4-Containment.dc.html",
+      "theme": "Dark",
+      "sha": "f69df199931f09c2912d684cac3ade57882f7ee1d4a2c76ea73a8e7693656316",
+      "x": 912,
+      "y": 444,
+      "w": 316,
+      "h": 104
+    },
+    {
+      "stem": "FieldCard_Disabled_Light",
+      "page": "R4-Containment.dc.html",
+      "theme": "Light",
+      "sha": "e4f07a3d61a75237b3f0ac7b114051fc2f3c0b846073bb2e951f37aa74055194",
+      "x": 912,
+      "y": 444,
+      "w": 316,
+      "h": 104
     },
     {
       "stem": "Prim_Block_Dark",

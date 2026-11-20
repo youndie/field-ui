@@ -18,6 +18,7 @@ import io.github.youndie.field.engine.FieldEngineConstants
 import io.github.youndie.field.engine.FieldLight
 import io.github.youndie.field.engine.FieldMedium
 import io.github.youndie.field.engine.FieldPrim
+import io.github.youndie.field.engine.Paints
 import io.github.youndie.field.engine.Rgb
 import io.github.youndie.field.engine.contourPoints
 import io.github.youndie.field.engine.neckCommands
@@ -350,20 +351,7 @@ private fun DrawScope.layer(
             }
 
             "neck" -> {
-                if (!lightOnly) {
-                    // The engine draws the bridge in the edge colour, then its fill inset by edge.width where it is wide enough.
-                    drawPath(neckPath(p.xl!!, p.xr!!, p.y0!!, p.y1!!, p.f!!), (p.ecol ?: paints.edge).color(), alpha)
-                    if (p.xr - p.xl > 2 * ew + 0.5) {
-                        drawPath(
-                            neckPath(p.xl + ew, p.xr - ew, p.y0 - ew - 0.3, p.y1 + ew + 0.3, p.f),
-                            (
-                                p.col
-                                    ?: paints.fill
-                            ).color(),
-                            alpha,
-                        )
-                    }
-                }
+                if (!lightOnly) drawNeck(p, paints, alpha)
             }
 
             "arc" -> {
@@ -419,6 +407,27 @@ private fun DrawScope.layer(
             }
         val colour = (p.col ?: paints.accent).mix(lift, if (red) c.BRIGHT * (p.p ?: 0.0) else 0.0)
         drawPath(o, colour.color(), alpha)
+    }
+}
+
+/** The theme's colours as the paints a container's prims are mixed in ([io.github.youndie.field.engine.swipeList], [io.github.youndie.field.engine.fabMorph]). */
+internal fun FieldColors.containerPaints(): Paints =
+    Paints(fill = surface.rgb(), edge = line.rgb(), accent = accent.rgb(), accentDim = accentFill.rgb())
+
+/** A `neck` prim as the engine draws it: the bridge in the edge colour, then its fill inset by `edge.width` where it is wide enough. */
+internal fun DrawScope.drawNeck(
+    p: FieldPrim,
+    paints: FieldPaints,
+    alpha: Float = 1f,
+) {
+    val ew = FieldEngineConstants.EDGE_WIDTH
+    drawPath(neckPath(p.xl!!, p.xr!!, p.y0!!, p.y1!!, p.f!!), (p.ecol ?: paints.edge).color(), alpha)
+    if (p.xr - p.xl > 2 * ew + 0.5) {
+        drawPath(
+            neckPath(p.xl + ew, p.xr - ew, p.y0 - ew - 0.3, p.y1 + ew + 0.3, p.f),
+            (p.col ?: paints.fill).color(),
+            alpha,
+        )
     }
 }
 

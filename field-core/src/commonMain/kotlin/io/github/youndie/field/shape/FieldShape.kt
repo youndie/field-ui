@@ -106,6 +106,7 @@ internal fun Modifier.fieldShape(
     edgeColor: Color? = null,
     insetTop: Dp? = null,
     insetBottom: Dp? = null,
+    lightRadius: Float? = null,
 ): Modifier =
     composed {
         val host = LocalFieldHost.current
@@ -136,6 +137,7 @@ internal fun Modifier.fieldShape(
                     ecol = edgeColor?.rgb(),
                     it = insetTop?.value?.toDouble(),
                     ib = insetBottom?.value?.toDouble(),
+                    lr = lightRadius?.toDouble(),
                 )
             }
         SideEffect { if (prim != null) handle?.update(prim) }

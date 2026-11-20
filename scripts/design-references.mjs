@@ -101,6 +101,12 @@ export const REFERENCES = [
   ...[['Linear60', 224, 318, 316, 20], ['LinearIndeterminate', 568, 318, 316, 20], ['Circular60', 920, 304, 48, 48],
     ['LoadingSmall', 230, 446, 52, 52], ['LoadingWide', 490, 446, 52, 52]].flatMap(([name, x, y, w, h]) => Object.keys(THEMES).map((theme) =>
     ({ stem: `FieldProgress_${name}_${theme}`, page: 'R4-Communication.dc.html', theme, crop: { x, y, w, h }, unlit: true }))),
+  // B-25: the card on R4-Containment — one card (300 × 88) at rest, hovered, selected; two rows of 44 grown into a
+  // panel, tearing with a neck, separated by card.gap; a card dragged (lifted 10 right, 4 down), focused, disabled.
+  ...[['Rest', 232, 160, 316, 104], ['Hover', 576, 160, 316, 104], ['Selected', 920, 160, 316, 104],
+    ['PanelJoined', 232, 304, 316, 106], ['PanelTearing', 576, 304, 316, 106], ['PanelSeparated', 920, 304, 316, 106],
+    ['Dragged', 226, 452, 332, 104], ['Focus', 576, 452, 316, 104], ['Disabled', 920, 452, 316, 104]].flatMap(([st, x, y, w, h]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldCard_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: y - 8, w, h }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 
