@@ -73,6 +73,19 @@ public final class io/github/youndie/field/components/FieldSwitchKt {
 	public static final fun FieldSwitch (ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLandroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class io/github/youndie/field/components/FieldTextFieldKt {
+	public static final fun FieldTextField (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lio/github/youndie/field/components/FieldTextFieldStatus;ZZLandroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/KeyboardActions;Landroidx/compose/ui/text/input/VisualTransformation;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class io/github/youndie/field/components/FieldTextFieldStatus : java/lang/Enum {
+	public static final field Error Lio/github/youndie/field/components/FieldTextFieldStatus;
+	public static final field Neutral Lio/github/youndie/field/components/FieldTextFieldStatus;
+	public static final field Success Lio/github/youndie/field/components/FieldTextFieldStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lio/github/youndie/field/components/FieldTextFieldStatus;
+	public static fun values ()[Lio/github/youndie/field/components/FieldTextFieldStatus;
+}
+
 public final class io/github/youndie/field/components/FieldTopAppBarKt {
 	public static final fun FieldTopAppBar (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;ZZLandroidx/compose/runtime/Composer;II)V
 }

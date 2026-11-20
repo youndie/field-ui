@@ -134,6 +134,10 @@ export const REFERENCES = [
   ...[['Rest', 232, 880], ['Hover', 576, 880], ['Focus', 920, 880], ['Grabbed', 232, 976], ['Disabled', 576, 976],
     ['Range', 232, 1072], ['RangeGrabbed', 576, 1072]].flatMap(([st, x, y]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldSlider_${st}_${theme}`, page: 'R4-Selection.dc.html', theme, crop: { x: x - 24, y: y - 4, w: 348, h: 56 }, unlit: true }))),
+  // B-44: the text field on R4-TextInputs (300 wide) — empty, focused, filled; with an error, a success, disabled; hovered.
+  ...[['Empty', 232, 160, 80], ['Focus', 576, 160, 80], ['Filled', 920, 160, 80], ['Error', 232, 280, 84], ['Success', 576, 280, 84],
+    ['Disabled', 920, 280, 84], ['Hover', 232, 400, 80]].flatMap(([st, x, y, h]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldTextField_${st}_${theme}`, page: 'R4-TextInputs.dc.html', theme, crop: { x: x - 8, y: y - 8, w: 316, h }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 
