@@ -1,7 +1,7 @@
 ---
 id: B-17
 title: "Button group, segmented control and tabs: one component with a travelling bar"
-status: open
+status: wip
 priority: P1
 size: M
 stage: stage-2-components
