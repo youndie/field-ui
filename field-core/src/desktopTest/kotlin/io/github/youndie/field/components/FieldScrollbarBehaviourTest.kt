@@ -1,0 +1,177 @@
+package io.github.youndie.field.components
+
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import io.github.youndie.field.host.FieldHost
+import io.github.youndie.field.host.FieldHostState
+import io.github.youndie.field.host.LocalFieldHost
+import io.github.youndie.field.theme.FieldTheme
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/** B-46: the thumb's length and place follow the content, it widens under a mouse, a drag scrolls, the track pages. */
+@OptIn(ExperimentalTestApi::class)
+class FieldScrollbarBehaviourTest {
+    private var line = Color.Unspecified
+    private var accent = Color.Unspecified
+    private var ground = Color.Unspecified
+
+    private fun Color.near(o: Color) =
+        abs(red - o.red) < 0.03f && abs(green - o.green) < 0.03f && abs(blue - o.blue) < 0.03f
+
+    /** The rows of the bar's column [x] in [c]'s colour. */
+    private fun androidx.compose.ui.test.ComposeUiTest.rows(
+        x: Int,
+        c: Color,
+    ): List<Int> {
+        val map = onNodeWithTag("bar").captureToImage().toPixelMap()
+        return (0 until map.height).filter { map[x, it].near(c) }
+    }
+
+    private fun content(
+        scroll: ScrollState,
+        contentHeight: Int = 1000,
+    ): @androidx.compose.runtime.Composable () -> Unit =
+        {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                FieldTheme {
+                    line = FieldTheme.colors.line
+                    accent = FieldTheme.colors.accent
+                    ground = FieldTheme.colors.ground
+                    Row(Modifier.size(300.dp, 200.dp)) {
+                        Column(Modifier.width(200.dp).fillMaxHeight().verticalScroll(scroll)) {
+                            Box(Modifier.height(contentHeight.dp))
+                        }
+                        FieldVerticalScrollbar(scroll, Modifier.testTag("bar"))
+                    }
+                }
+            }
+        }
+
+    @Test
+    fun `the thumb is the share that shows, where it shows, 4 wide at rest and 8 under a mouse`() =
+        runComposeUiTest {
+            val scroll = ScrollState(0)
+            setContent(content(scroll))
+            waitForIdle()
+            assertEquals(8, onNodeWithTag("bar").fetchSemanticsNode().size.width, "8 dp wide")
+            assertEquals((0 until 40).toList(), rows(1, line), "200 of 1000: 40 of 200, at the top")
+            assertTrue(rows(6, line).isEmpty(), "4 wide at rest")
+            mainClock.autoAdvance = true
+            kotlinx.coroutines.runBlocking { scroll.scrollTo(400) }
+            waitForIdle()
+            assertEquals((80 until 120).toList(), rows(1, line), "400 of 800: half the room of 160")
+            onNodeWithTag("bar").performMouseInput { moveTo(Offset(4f, 100f)) }
+            waitForIdle()
+            assertEquals((80 until 120).toList(), rows(6, line), "8 wide under a mouse")
+        }
+
+    @Test
+    fun `dragging the thumb scrolls, accent while grabbed, and a press beside it pages`() =
+        runComposeUiTest {
+            val scroll = ScrollState(0)
+            setContent(content(scroll))
+            waitForIdle()
+            onNodeWithTag("bar").performTouchInput {
+                down(Offset(4f, 20f))
+                moveBy(Offset(0f, 20f))
+                moveBy(Offset(0f, 40f))
+            }
+            waitForIdle()
+            assertTrue(rows(1, accent).isNotEmpty(), "the accent while grabbed")
+            onNodeWithTag("bar").performTouchInput { up() }
+            waitForIdle()
+            // 60 of the room's 160 past the slop's start: 40 dp of drag counts once the slop is crossed.
+            assertTrue(scroll.value in 190..310, "${scroll.value}")
+            assertTrue(rows(1, accent).isEmpty(), "let go, the line again")
+            val before = scroll.value
+            onNodeWithTag("bar").performTouchInput { click(Offset(4f, 195f)) }
+            waitForIdle()
+            assertEquals(before + 200, scroll.value, "a page towards the press")
+            onNodeWithTag("bar").performTouchInput { click(Offset(4f, 2f)) }
+            waitForIdle()
+            assertEquals(before, scroll.value, "and back")
+        }
+
+    @Test
+    fun `nothing shows while the content fits`() =
+        runComposeUiTest {
+            val scroll = ScrollState(0)
+            setContent(content(scroll, contentHeight = 150))
+            waitForIdle()
+            assertTrue(rows(1, line).isEmpty())
+        }
+
+    @Test
+    fun `a lazy column's thumb follows its items`() =
+        runComposeUiTest {
+            val list = LazyListState()
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                    FieldTheme {
+                        line = FieldTheme.colors.line
+                        Row(Modifier.size(300.dp, 200.dp)) {
+                            LazyColumn(Modifier.width(200.dp).fillMaxHeight(), state = list) {
+                                items(50) { Box(Modifier.height(40.dp)) }
+                            }
+                            FieldVerticalScrollbar(list, Modifier.testTag("bar"))
+                        }
+                    }
+                }
+            }
+            waitForIdle()
+            assertEquals((0 until 24).toList(), rows(1, line), "200 of 2000 is 20: the least, 24")
+            kotlinx.coroutines.runBlocking { list.scrollToItem(10, 20) }
+            waitForIdle()
+            // 420 of 1800 scrolled, of a room of 176.
+            assertEquals((41 until 65).toList(), rows(1, line), "an item's own offset counts")
+            kotlinx.coroutines.runBlocking { list.scrollToItem(45) }
+            waitForIdle()
+            assertEquals((176 until 200).toList(), rows(1, line), "at the end")
+        }
+
+    @Test
+    fun `grabbed, the thumb is a light source`() =
+        runComposeUiTest {
+            var state: FieldHostState? = null
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(100.dp, 200.dp)) {
+                        state = LocalFieldHost.current
+                        ScrollbarThumb(false, true, Modifier, 100.dp)
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(64)
+            val host = assertNotNull(state)
+            assertEquals(1.0, host.registered.single { it.k == "a" }.e, "an emitting accent")
+        }
+}
