@@ -219,6 +219,8 @@ export const REFERENCES = [
   // B-43: the time picker on R4-Selection (328 × 288) — at rest, the hours mid-scroll (14 dp down), the minutes focused.
   ...[['Rest', 232], ['Scrolling', 576], ['Focus', 920]].flatMap(([st, x]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldTimePicker_${st}_${theme}`, page: 'R4-Selection.dc.html', theme, crop: { x: x - 8, y: 2868, w: 344, h: 302 }, unlit: true }))),
+  // B-46: the scrollbar on R4-Navigation — at rest, hovered, grabbed — in its row of 160.
+  ...Object.keys(THEMES).map((theme) => ({ stem: `FieldScrollbar_Row_${theme}`, page: 'R4-Navigation.dc.html', theme, crop: { x: 224, y: 2608, w: 200, h: 172 }, unlit: true })),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 

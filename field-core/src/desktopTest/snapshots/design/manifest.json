@@ -4814,6 +4814,26 @@
       "h": 302
     },
     {
+      "stem": "FieldScrollbar_Row_Dark",
+      "page": "R4-Navigation.dc.html",
+      "theme": "Dark",
+      "sha": "4d7b655a74570829f73e0ef2fb48bc1c03ba10ece0a620dfb802b7fe2c8c6935",
+      "x": 224,
+      "y": 2608,
+      "w": 200,
+      "h": 172
+    },
+    {
+      "stem": "FieldScrollbar_Row_Light",
+      "page": "R4-Navigation.dc.html",
+      "theme": "Light",
+      "sha": "df66d35f7289be68c19975a58341580dcc9029c369c8c6b51d529ee783757c17",
+      "x": 224,
+      "y": 2608,
+      "w": 200,
+      "h": 172
+    },
+    {
       "stem": "Prim_Block_Dark",
       "page": "R2-Principles.dc.html",
       "theme": "Dark",
