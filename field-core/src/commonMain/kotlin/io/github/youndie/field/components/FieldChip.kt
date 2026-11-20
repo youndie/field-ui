@@ -232,11 +232,15 @@ private fun ChipImpl(
                         m.single().measure(
                             Constraints(
                                 minWidth = (c.minWidth - pad).coerceAtLeast(0),
+                                // An unbounded width stays unbounded: less the padding it is no width at all (B-59).
                                 maxWidth =
-                                    (
-                                        c.maxWidth -
-                                            pad
-                                    ).coerceAtLeast(0),
+                                    if (c.hasBoundedWidth) {
+                                        (c.maxWidth - pad).coerceAtLeast(
+                                            0,
+                                        )
+                                    } else {
+                                        Constraints.Infinity
+                                    },
                             ),
                         )
                     layout(p.width + pad, p.height) { p.place(pad / 2, 0) }

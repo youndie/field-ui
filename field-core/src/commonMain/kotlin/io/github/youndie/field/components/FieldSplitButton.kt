@@ -183,7 +183,18 @@ private fun SplitLayout(
         val arrowShape = ARROW.dp.roundToPx()
         val a =
             m[0].measure(
-                Constraints(maxWidth = (c.maxWidth - gap - arrowShape).coerceAtLeast(0), maxHeight = c.maxHeight),
+                Constraints(
+                    // An unbounded width stays unbounded: less the arrow it is no width at all (B-59).
+                    maxWidth =
+                        if (c.hasBoundedWidth) {
+                            (c.maxWidth - gap - arrowShape).coerceAtLeast(
+                                0,
+                            )
+                        } else {
+                            Constraints.Infinity
+                        },
+                    maxHeight = c.maxHeight,
+                ),
             )
         val b = m[1].measure(Constraints(maxHeight = c.maxHeight))
         val rest = m.drop(2).map { it.measure(Constraints()) }
