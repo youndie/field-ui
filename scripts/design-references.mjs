@@ -86,6 +86,11 @@ export const REFERENCES = [
   ...ICON_FILES.flatMap((file) => [1, 3].map((scale) => ({ stem: `Icon_${iconName(file)}${scale === 3 ? 'X3' : ''}_Dark`, icon: { file, scale }, theme: 'Dark' }))),
   ...BUTTON_ROWS.flatMap(([style, y, w]) => BUTTON_STATES.flatMap(([st, x]) => Object.keys(THEMES).map((theme) =>
     ({ stem: `FieldButton_${style}${st}_${theme}`, page: 'R4-Actions.dc.html', theme, crop: { x: x - 8, y: y - 8, w: w + 16, h: 60 }, unlit: true })))),
+  // B-17: the segmented control (320 wide, 48 tall) and the group of three buttons (96 each, 8 apart).
+  ...[['Rest', 232, 1370], ['Focus', 920, 1370], ['Pressed', 232, 1466], ['Disabled', 920, 1466]].flatMap(([st, x, y]) => Object.keys(THEMES).map((theme) =>
+    ({ stem: `FieldSegmented_${st}_${theme}`, page: 'R4-Actions.dc.html', theme, crop: { x: x - 8, y: y - 8, w: 336, h: 64 }, unlit: true }))),
+  ...[['Rest', 232, 572], ['Pressed', 576, 572], ['Disabled', 920, 572], ['Focus', 576, 664]].flatMap(([st, x, y]) => Object.keys(THEMES).map((theme) =>
+    ({ stem: `FieldButtonGroup_${st}_${theme}`, page: 'R4-Actions.dc.html', theme, crop: { x: x - 8, y: y - 8, w: 320, h: 60 }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 

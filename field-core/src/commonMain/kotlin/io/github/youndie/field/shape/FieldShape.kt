@@ -71,6 +71,9 @@ internal enum class FieldShapeKind(
 
     /** `v`: a divider, a flat rectangle the medium does not move. */
     Divider("v"),
+
+    /** `c`: a flat rectangle in its own colour, which neither the medium nor the light touches (a pressed cell). */
+    Flat("c"),
 }
 
 /**
@@ -289,7 +292,7 @@ internal fun shapeGeometry(
             ShapeGeometry(contour(p.x, p.y, p.w, p.h, p.r, p.h <= 8 || p.w <= 8), null)
         }
 
-        "v" -> {
+        "v", "c" -> {
             ShapeGeometry(Path().apply { addRect(Rect(0f, 0f, p.w.toFloat(), p.h.toFloat())) }, null)
         }
 
@@ -312,6 +315,10 @@ internal fun DrawScope.drawShapeBody(
         when (p.k) {
             "v" -> {
                 drawPath(g.outer, paints.divider.color(), alpha)
+            }
+
+            "c" -> {
+                p.col?.let { drawPath(g.outer, it.color(), alpha) }
             }
 
             "n", "o", "x" -> {
