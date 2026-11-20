@@ -1,7 +1,7 @@
 ---
 id: B-38
 title: "Chips: assist, filter, input, suggestion"
-status: open
+status: wip
 priority: P2
 size: S
 stage: stage-2-components
