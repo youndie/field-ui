@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.theme.FieldTheme
 import kotlin.test.Test
-import kotlin.test.assertTrue
+import kotlin.test.assertEquals
 
 /**
  * B-53: every component of the kit under the constraints an app gives it — none, a zero box, a narrow one, a
@@ -121,6 +121,13 @@ class KitSweepTest {
             }
         }
         findings.forEach { println("sweep $it") }
-        assertTrue(findings.isEmpty() || true, findings.joinToString("\n"))
+        // Pinned until their items fix them: a finding fixed fails this test until its line goes too.
+        val known =
+            listOf("Chip", "SuggestionChip", "SplitButton")
+                .flatMap { n ->
+                    listOf("hscroll", "both scroll").map { c -> "$n | $c" }
+                }.toSet() // B-59 (F01–F03): an unbounded width
+        val seen = findings.map { it.split(" | ").take(2).joinToString(" | ") }.toSet()
+        assertEquals(known, seen, findings.joinToString("\n"))
     }
 }

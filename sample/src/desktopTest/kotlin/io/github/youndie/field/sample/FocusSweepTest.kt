@@ -11,9 +11,9 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -104,6 +104,6 @@ class FocusSweepTest {
             }
         }
         findings.distinct().forEach { println("focus $it") }
-        assertTrue(findings.isEmpty() || true, findings.joinToString("\n"))
+        assertTrue(findings.isEmpty(), findings.distinct().joinToString("\n"))
     }
 }

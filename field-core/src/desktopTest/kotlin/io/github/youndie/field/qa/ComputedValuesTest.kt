@@ -34,7 +34,7 @@ import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.theme.FieldDate
 import io.github.youndie.field.theme.FieldTheme
 import kotlin.test.Test
-import kotlin.test.assertTrue
+import kotlin.test.assertEquals
 
 /**
  * B-53: the values an app computes and hands the kit — NaN, out of range, an inverted range, nothing to show, an index
@@ -116,6 +116,8 @@ class ComputedValuesTest {
             }
         }
         findings.forEach { println("computed $it") }
-        assertTrue(findings.isEmpty() || true, findings.joinToString("\n"))
+        // Pinned until B-60 (F04–F07) lets NaN through: a finding fixed fails this test until its line goes too.
+        val known = setOf("LinearProgress NaN", "CircularProgress NaN", "Slider NaN", "RangeSlider NaN")
+        assertEquals(known, findings.map { it.substringBefore(" | ") }.toSet(), findings.joinToString("\n"))
     }
 }

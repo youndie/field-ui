@@ -38,7 +38,7 @@ import io.github.youndie.field.components.FieldVerticalScrollbar
 import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.theme.FieldTheme
 import kotlin.test.Test
-import kotlin.test.assertTrue
+import kotlin.test.assertEquals
 
 /**
  * B-53: every gesture of the kit by mouse — a drag with the primary button, as on a desktop or in a browser, where a
@@ -230,6 +230,7 @@ class MouseGestureTest {
             scroll.value > 100
         }
         findings.forEach { println("mouse $it") }
-        assertTrue(findings.isEmpty() || true, findings.joinToString("\n"))
+        // Pinned until B-61 (F09) lets a mouse drag the carousel: fixed, this fails until its line goes too.
+        assertEquals(setOf("Carousel"), findings.map { it.substringBefore(":") }.toSet(), findings.joinToString("\n"))
     }
 }
