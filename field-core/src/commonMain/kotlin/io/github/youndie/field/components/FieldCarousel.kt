@@ -1,0 +1,251 @@
+package io.github.youndie.field.components
+
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.ScrollableDefaults
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.youndie.field.shape.SmoothstepEasing
+import io.github.youndie.field.shape.fieldClickable
+import io.github.youndie.field.shape.fieldControlShape
+import io.github.youndie.field.shape.rememberFieldControlState
+import io.github.youndie.field.theme.FieldTheme
+import io.github.youndie.field.tokens.FieldTokens
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlin.math.floor
+import kotlin.math.roundToInt
+
+/** components.json `carousel`: «высота 120; ширины 200 / 120 / 80 / 56, зазор 8», «подпись в 12 от края». */
+private const val HEIGHT = 120
+private val WIDTHS = floatArrayOf(200f, 120f, 80f, 56f)
+private const val GAP = 8
+private const val LABEL_INSET = 12
+private const val LABEL_HEIGHT = 24
+
+/**
+ * The label shows on an item 120 wide and is gone at 80, fading between (designed here, research D14: the page
+ * labels the 200 and the 120, not the 80 or the 56).
+ */
+private const val LABEL_FULL = 120f
+private const val LABEL_GONE = 80f
+
+/** The width of an item at slot [t]: the keylines 200, 120, 80, 56 from the start, 56 past them, shrinking to 56 as it leaves. */
+internal fun carouselWidth(t: Float): Float =
+    when {
+        t <= -1f -> {
+            WIDTHS.last()
+        }
+
+        t < 0f -> {
+            WIDTHS[0] + (WIDTHS[0] - WIDTHS.last()) * t
+        }
+
+        t >= WIDTHS.size - 1 -> {
+            WIDTHS.last()
+        }
+
+        else -> {
+            val i = floor(t).toInt()
+            WIDTHS[i] + (WIDTHS[i + 1] - WIDTHS[i]) * (t - i)
+        }
+    }
+
+/** Where an item at slot [t] starts: each keyline the previous one's start plus its width and the gap. */
+internal fun carouselStart(t: Float): Float {
+    val pitch = WIDTHS.last() + GAP
+    if (t < 0f) return pitch * t
+    var x = 0f
+    var k = 0
+    while (k + 1 <= t && k < WIDTHS.size - 1) {
+        x += WIDTHS[k] + GAP
+        k++
+    }
+    val rest = t - k
+    return x + (if (k < WIDTHS.size - 1) WIDTHS[k] + GAP else pitch) * rest
+}
+
+/**
+ * A carousel (B-27; components.json `carousel`): a row of [count] blocks 120 tall that stand at the keylines the
+ * page draws — 200, 120, 80 and 56 wide, 8 apart — and move through them as the row is scrolled by a finger, a
+ * mouse drag or a wheel: an item grows as it nears the start and shrinks to 56 as it leaves, and a let-go row
+ * settles on the nearest item over `field.merge`. Each item's [label] stands 12 dp in from its bottom left in
+ * `type.label`, fading out between 120 and 80 wide; [content] draws inside the block, clipped to it. With [onClick]
+ * the items are buttons: a press squashes one, the keyboard's ring stands round it, and focus brings it to the start.
+ */
+@Composable
+public fun FieldCarousel(
+    count: Int,
+    modifier: Modifier = Modifier,
+    label: (Int) -> String? = { null },
+    onClick: ((Int) -> Unit)? = null,
+    content: @Composable BoxScope.(index: Int) -> Unit = {},
+) {
+    val density = LocalDensity.current
+    val reduced = FieldTheme.reducedMotion
+    val scope = rememberCoroutineScope()
+    var position by remember { mutableFloatStateOf(0f) }
+    val last = (count - 1).coerceAtLeast(0).toFloat()
+    val pitchPx = with(density) { (WIDTHS[0] + GAP).dp.toPx() }
+    val drags = remember { MutableInteractionSource() }
+    val dragged by drags.collectIsDraggedAsState()
+    val scrollable =
+        rememberScrollableState { delta ->
+            val before = position
+            position = (position - delta / pitchPx).coerceIn(0f, last)
+            (before - position) * pitchPx
+        }
+
+    var settling by remember { mutableStateOf<Job?>(null) }
+
+    // One settle at a time: a newer target replaces the one under way.
+    fun settle(to: Float) {
+        settling?.cancel()
+        settling =
+            scope.launch {
+                val target = to.coerceIn(0f, last)
+                if (reduced) {
+                    position = target
+                } else {
+                    animate(
+                        position,
+                        target,
+                        animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt(), easing = SmoothstepEasing),
+                    ) { v, _ ->
+                        position = v
+                    }
+                }
+            }
+    }
+    // Let go, the row settles on the nearest item.
+    LaunchedEffect(dragged, scrollable.isScrollInProgress) {
+        if (!dragged && !scrollable.isScrollInProgress &&
+            position != position.roundToInt().toFloat()
+        ) {
+            settle(position.roundToInt().toFloat())
+        }
+    }
+    BoxWithConstraints(
+        modifier
+            .fillMaxWidth()
+            .height(HEIGHT.dp)
+            .clipKeepingRing()
+            .scrollable(
+                scrollable,
+                Orientation.Horizontal,
+                interactionSource = drags,
+                flingBehavior = ScrollableDefaults.flingBehavior(),
+            ),
+    ) {
+        for (i in 0 until count) {
+            val t = i - position
+            val w = carouselWidth(t)
+            val x = carouselStart(t)
+            if (x > maxWidth.value || x + w < 0f) continue
+            CarouselItem(
+                i,
+                w,
+                x,
+                label(i),
+                onClick,
+                onFocused = { settle(i.toFloat()) },
+                content = content,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CarouselItem(
+    index: Int,
+    width: Float,
+    x: Float,
+    label: String?,
+    onClick: ((Int) -> Unit)?,
+    onFocused: () -> Unit,
+    content: @Composable BoxScope.(Int) -> Unit,
+) {
+    val colors = FieldTheme.colors
+    val state = rememberFieldControlState()
+    Box(
+        Modifier
+            .offset(x = x.dp)
+            .size(width.dp, HEIGHT.dp)
+            .semantics { if (label != null) contentDescription = label }
+            // Focus from the keyboard brings the item to the start; a press focuses it too, and leaves it where it is.
+            .onFocusChanged { if (it.isFocused && !state.byPointer) onFocused() }
+            .then(
+                if (onClick !=
+                    null
+                ) {
+                    Modifier.fieldClickable(state, { onClick(index) }, true, Role.Button)
+                } else {
+                    Modifier
+                },
+            ).fieldControlShape(state, radius = FieldTokens.Shape.RADIUS.dp)
+            .clipToBounds(),
+    ) {
+        Box(Modifier.fillMaxSize()) { content(index) }
+        if (label != null) {
+            val shown = ((width - LABEL_GONE) / (LABEL_FULL - LABEL_GONE)).coerceIn(0f, 1f)
+            if (shown > 0f) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = LABEL_INSET.dp, end = LABEL_INSET.dp, bottom = LABEL_INSET.dp)
+                        .height(LABEL_HEIGHT.dp)
+                        .alpha(shown),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    BasicText(
+                        label,
+                        style = FieldTheme.typography.label.copy(color = colors.text),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Clipped to its bounds but for the keyboard's ring, which stands outside an item at the row's edge. */
+private fun Modifier.clipKeepingRing(): Modifier =
+    drawWithContent {
+        val out = (FieldTokens.Field.FOCUS_OFFSET + FieldTokens.Field.FOCUS_WIDTH).dp.toPx()
+        clipRect(-out, -out, size.width + out, size.height + out) { this@drawWithContent.drawContent() }
+    }

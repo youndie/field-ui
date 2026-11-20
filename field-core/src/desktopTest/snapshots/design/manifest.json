@@ -3514,6 +3514,86 @@
       "h": 146
     },
     {
+      "stem": "FieldCarousel_Rest_Dark",
+      "page": "R4-Containment.dc.html",
+      "theme": "Dark",
+      "sha": "56e7b606a5980f0a2da9b9879362e9844bf999a8e4b808aa236a890e00dbc601",
+      "x": 224,
+      "y": 1276,
+      "w": 496,
+      "h": 132
+    },
+    {
+      "stem": "FieldCarousel_Rest_Light",
+      "page": "R4-Containment.dc.html",
+      "theme": "Light",
+      "sha": "5db8fd4be0f47e514d6bc7891fa008e244510a2ad64fb9b8037ce393e0681af3",
+      "x": 224,
+      "y": 1276,
+      "w": 496,
+      "h": 132
+    },
+    {
+      "stem": "FieldCarousel_Pressed_Dark",
+      "page": "R4-Containment.dc.html",
+      "theme": "Dark",
+      "sha": "a4ca06b8a4314f5415a5c554c107d4fac0467f0602dc17d52a88bbcc4144e719",
+      "x": 732,
+      "y": 1276,
+      "w": 496,
+      "h": 132
+    },
+    {
+      "stem": "FieldCarousel_Pressed_Light",
+      "page": "R4-Containment.dc.html",
+      "theme": "Light",
+      "sha": "4517f5a3b463a82856885528a2b816ec928a36edccefbd98c3cfe03db53d59a8",
+      "x": 732,
+      "y": 1276,
+      "w": 496,
+      "h": 132
+    },
+    {
+      "stem": "FieldCarousel_Focus_Dark",
+      "page": "R4-Containment.dc.html",
+      "theme": "Dark",
+      "sha": "92efd4cc6a1e312241b29ac7bb3f7956df159a52e82fa4f491c50c3bc533bcb1",
+      "x": 224,
+      "y": 1444,
+      "w": 496,
+      "h": 132
+    },
+    {
+      "stem": "FieldCarousel_Focus_Light",
+      "page": "R4-Containment.dc.html",
+      "theme": "Light",
+      "sha": "fd7995190c10a96ca6d71bdc629775491533faf3ea0e37ab2f771df3dba23c77",
+      "x": 224,
+      "y": 1444,
+      "w": 496,
+      "h": 132
+    },
+    {
+      "stem": "FieldCarousel_Hover_Dark",
+      "page": "R4-Containment.dc.html",
+      "theme": "Dark",
+      "sha": "96057132e78ed906e0b57d5e8d0c9e28a28120dc13b17d07db82311b2e0e73a8",
+      "x": 732,
+      "y": 1444,
+      "w": 496,
+      "h": 132
+    },
+    {
+      "stem": "FieldCarousel_Hover_Light",
+      "page": "R4-Containment.dc.html",
+      "theme": "Light",
+      "sha": "efae041847edbed0400511aeafc3a28a7a1afedeec6f91ba4eabaf281b67b028",
+      "x": 732,
+      "y": 1444,
+      "w": 496,
+      "h": 132
+    },
+    {
       "stem": "Prim_Block_Dark",
       "page": "R2-Principles.dc.html",
       "theme": "Dark",
