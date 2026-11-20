@@ -159,6 +159,10 @@ export const REFERENCES = [
   // B-24: pull to refresh on R4-Communication, under the header's line — pulled 32 dp, and refreshing at 48.
   ...[['Pulling', 232], ['Refreshing', 576]].flatMap(([st, x]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldPull_${st}_${theme}`, page: 'R4-Communication.dc.html', theme, crop: { x: x - 8, y: 632, w: 316, h: 146 }, unlit: true }))),
+  // B-27: the carousel on R4-Containment — four items at the keylines 200 / 120 / 80 / 56: at rest, the second pressed,
+  // the first focused, hovered.
+  ...[['Rest', 232, 1284], ['Pressed', 740, 1284], ['Focus', 232, 1452], ['Hover', 740, 1452]].flatMap(([st, x, y]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldCarousel_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: y - 8, w: 496, h: 132 }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 

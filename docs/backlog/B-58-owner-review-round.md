@@ -29,6 +29,7 @@ The owner takes part only at the end (research D16). Every choice the loop made 
 - The badge ([B-21](B-21-badge.md)): as wide as its measured number («12» 26 here, 28 on the page, which gives about 8 dp a figure).
 - The snackbar ([B-23](B-23-snackbar.md)): it leaves the way it came; how long it stays is the app's; under reduced motion no swell.
 - Pull to refresh ([B-24](B-24-pull-to-refresh.md)): a threshold of 56 dp of pull at half the travel (to try on a phone in B-57); refreshing, the arc at 0.8 turning once a pulse period.
+- The carousel ([B-27](B-27-carousel.md)): items move through the keylines as the row scrolls, shrinking to 56 as they leave; the row settles on the nearest item; the label fades between 120 and 80 wide; keyboard focus brings an item to the start.
 
 - AC: the owner's remarks each have an item, fixed and merged; every queued decision above has the owner's answer.
 - Anchors: `docs/research/research-architecture.md`

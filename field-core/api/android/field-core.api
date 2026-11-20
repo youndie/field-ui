@@ -1,3 +1,9 @@
+public final class io/github/youndie/field/components/ComposableSingletons$FieldCarouselKt {
+	public static final field INSTANCE Lio/github/youndie/field/components/ComposableSingletons$FieldCarouselKt;
+	public fun <init> ()V
+	public final fun getLambda$1327374650$io_github_youndie_field_core ()Lkotlin/jvm/functions/Function4;
+}
+
 public final class io/github/youndie/field/components/ComposableSingletons$FieldTopAppBarKt {
 	public static final field INSTANCE Lio/github/youndie/field/components/ComposableSingletons$FieldTopAppBarKt;
 	public fun <init> ()V
@@ -30,6 +36,10 @@ public final class io/github/youndie/field/components/FieldCardKt {
 	public static final fun FieldCard (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;ZZLandroidx/compose/foundation/interaction/MutableInteractionSource;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun FieldCard (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ZZLandroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
 	public static final fun FieldCardPanel-dsL6K2w (ILandroidx/compose/ui/Modifier;FLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class io/github/youndie/field/components/FieldCarouselKt {
+	public static final fun FieldCarousel (ILandroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class io/github/youndie/field/components/FieldCheckboxKt {
