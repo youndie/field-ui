@@ -4714,6 +4714,46 @@
       "h": 230
     },
     {
+      "stem": "FieldDatePicker_Single_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "34fc05ca8b24372bc5e79de90e91cd2e4771d5d6c80b095ed0b7f87bc10454cb",
+      "x": 224,
+      "y": 1852,
+      "w": 344,
+      "h": 450
+    },
+    {
+      "stem": "FieldDatePicker_Single_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "755afc6fae82ef2c5099410e4b91a305d9f6cf10827f652e5d4d4703a2a7d5f6",
+      "x": 224,
+      "y": 1852,
+      "w": 344,
+      "h": 450
+    },
+    {
+      "stem": "FieldDatePicker_Range_Dark",
+      "page": "R4-Selection.dc.html",
+      "theme": "Dark",
+      "sha": "00a2cddf37e69205814e1042bf04eeaff1079f4e4bcea8e7bdf47e158b254913",
+      "x": 732,
+      "y": 1852,
+      "w": 344,
+      "h": 450
+    },
+    {
+      "stem": "FieldDatePicker_Range_Light",
+      "page": "R4-Selection.dc.html",
+      "theme": "Light",
+      "sha": "fe224efdf1e5febea8b985b49c12f81f69cc3bf68f3f92a1f03ebac17ffe9988",
+      "x": 732,
+      "y": 1852,
+      "w": 344,
+      "h": 450
+    },
+    {
       "stem": "Prim_Block_Dark",
       "page": "R2-Principles.dc.html",
       "theme": "Dark",
