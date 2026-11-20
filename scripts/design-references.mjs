@@ -91,6 +91,12 @@ export const REFERENCES = [
     ({ stem: `FieldSegmented_${st}_${theme}`, page: 'R4-Actions.dc.html', theme, crop: { x: x - 8, y: y - 8, w: 336, h: 64 }, unlit: true }))),
   ...[['Rest', 232, 572], ['Pressed', 576, 572], ['Disabled', 920, 572], ['Focus', 576, 664]].flatMap(([st, x, y]) => Object.keys(THEMES).map((theme) =>
     ({ stem: `FieldButtonGroup_${st}_${theme}`, page: 'R4-Actions.dc.html', theme, crop: { x: x - 8, y: y - 8, w: 320, h: 60 }, unlit: true }))),
+  // B-19: the FAB (56) at rest, pressed, focused and disabled; its morph into a sheet at 33 %, 66 % and done, which
+  // the page draws inside a 160 × 96 box.
+  ...[['Rest', 232, 1630], ['Pressed', 576, 1630], ['Focus', 232, 1774], ['Disabled', 404, 1774]].flatMap(([st, x, y]) => Object.keys(THEMES).map((theme) =>
+    ({ stem: `FieldFab_${st}_${theme}`, page: 'R4-Actions.dc.html', theme, crop: { x: x - 8, y: y - 8, w: 72, h: 72 }, unlit: true }))),
+  ...[['33', 748], ['66', 920], ['100', 1092]].flatMap(([m, x]) => Object.keys(THEMES).map((theme) =>
+    ({ stem: `FieldFab_Morph${m}_${theme}`, page: 'R4-Actions.dc.html', theme, crop: { x: x - 8, y: 1602, w: 176, h: 112 }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 
