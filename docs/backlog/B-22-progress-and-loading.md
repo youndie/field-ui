@@ -1,7 +1,7 @@
 ---
 id: B-22
 title: "Progress indicators and the loading indicator"
-status: open
+status: wip
 priority: P1
 size: S
 stage: stage-2-components
