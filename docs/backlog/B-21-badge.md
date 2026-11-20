@@ -1,7 +1,7 @@
 ---
 id: B-21
 title: "Badge: number and dot"
-status: open
+status: wip
 priority: P2
 size: XS
 stage: stage-2-components
