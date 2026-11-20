@@ -159,6 +159,7 @@ internal fun SwipePanel(
     draggable: Boolean,
     onClick: ((Int) -> Unit)?,
     onDelete: ((Int) -> Unit)?,
+    highlighted: (Int) -> Boolean = { false },
     row: @Composable BoxScope.(index: Int) -> Unit,
 ) {
     val reduced = FieldTheme.reducedMotion
@@ -300,7 +301,7 @@ internal fun SwipePanel(
                         }
                     }
                 }
-                RowLook(held, on && hovered && !pressedNow, on && focused && !s.control.byPointer)
+                RowLook(held, on && (hovered || highlighted(i)) && !pressedNow, on && focused && !s.control.byPointer)
             }
         }
     val rows =

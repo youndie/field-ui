@@ -4334,6 +4334,126 @@
       "h": 160
     },
     {
+      "stem": "FieldSearch_Empty_Dark",
+      "page": "R4-TextInputs.dc.html",
+      "theme": "Dark",
+      "sha": "4a72418d499bdfc4e7d2ebb57ccea3ca25340240b600c5b5aab27eaccc0bd2bb",
+      "x": 224,
+      "y": 564,
+      "w": 324,
+      "h": 64
+    },
+    {
+      "stem": "FieldSearch_Empty_Light",
+      "page": "R4-TextInputs.dc.html",
+      "theme": "Light",
+      "sha": "5970b94c79c51fa3b44ed4370b0214caf94f221a9cf8d3db32747935ea87604c",
+      "x": 224,
+      "y": 564,
+      "w": 324,
+      "h": 64
+    },
+    {
+      "stem": "FieldSearch_Hover_Dark",
+      "page": "R4-TextInputs.dc.html",
+      "theme": "Dark",
+      "sha": "f9441e9be00cdce7d866c319a73250876ff6a782e2cd33e9024ea711d2cce0c0",
+      "x": 568,
+      "y": 564,
+      "w": 324,
+      "h": 64
+    },
+    {
+      "stem": "FieldSearch_Hover_Light",
+      "page": "R4-TextInputs.dc.html",
+      "theme": "Light",
+      "sha": "085e2387baf79937a3c9ab3a2836f5fb130fe2a3ece7cea90a363b187d5707e6",
+      "x": 568,
+      "y": 564,
+      "w": 324,
+      "h": 64
+    },
+    {
+      "stem": "FieldSearch_Focus_Dark",
+      "page": "R4-TextInputs.dc.html",
+      "theme": "Dark",
+      "sha": "c14e786cbbfdab19d075ef0608ca98434adad5dcc275cc94b240b0636cb3bb68",
+      "x": 912,
+      "y": 564,
+      "w": 324,
+      "h": 64
+    },
+    {
+      "stem": "FieldSearch_Focus_Light",
+      "page": "R4-TextInputs.dc.html",
+      "theme": "Light",
+      "sha": "ab17a2eb67bcae2731715f0ff4fe1676088e188935de51082ca5290d4b11980c",
+      "x": 912,
+      "y": 564,
+      "w": 324,
+      "h": 64
+    },
+    {
+      "stem": "FieldSearch_Query_Dark",
+      "page": "R4-TextInputs.dc.html",
+      "theme": "Dark",
+      "sha": "eb26ab2a74e9d67f19de4cb7926df7287885cfc7e66684aff3f1c347863324ed",
+      "x": 224,
+      "y": 668,
+      "w": 324,
+      "h": 64
+    },
+    {
+      "stem": "FieldSearch_Query_Light",
+      "page": "R4-TextInputs.dc.html",
+      "theme": "Light",
+      "sha": "76571b82932080dec6abcdd96e764789026a15d1aae1f613451b7ff65c2674db",
+      "x": 224,
+      "y": 668,
+      "w": 324,
+      "h": 64
+    },
+    {
+      "stem": "FieldSearch_Disabled_Dark",
+      "page": "R4-TextInputs.dc.html",
+      "theme": "Dark",
+      "sha": "f328a5a8cd83457e4af1962a0475166e432c016f6a092878c7e51b8c4629b0e8",
+      "x": 568,
+      "y": 668,
+      "w": 324,
+      "h": 64
+    },
+    {
+      "stem": "FieldSearch_Disabled_Light",
+      "page": "R4-TextInputs.dc.html",
+      "theme": "Light",
+      "sha": "faea5838643c81d3613ab5064175a0f158ebaee42483d46ad4c9d39eae4f5887",
+      "x": 568,
+      "y": 668,
+      "w": 324,
+      "h": 64
+    },
+    {
+      "stem": "FieldSearch_Open_Dark",
+      "page": "R4-TextInputs.dc.html",
+      "theme": "Dark",
+      "sha": "3798a84d1cbbcd5cccf34b06e0fbb59b44dab2808a17fe300cbd82896f25be13",
+      "x": 224,
+      "y": 772,
+      "w": 324,
+      "h": 160
+    },
+    {
+      "stem": "FieldSearch_Open_Light",
+      "page": "R4-TextInputs.dc.html",
+      "theme": "Light",
+      "sha": "a08db3dda307871d67bb38f81aadcf95e0547d7c71fbd2e5262fc80fecacffd2",
+      "x": 224,
+      "y": 772,
+      "w": 324,
+      "h": 160
+    },
+    {
       "stem": "Prim_Block_Dark",
       "page": "R2-Principles.dc.html",
       "theme": "Dark",

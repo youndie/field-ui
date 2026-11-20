@@ -43,12 +43,17 @@ internal object DesignParity {
     /** A `#RRGGBB` as a colour. */
     fun hex(s: String): Color = Color(0xFF000000 or s.removePrefix("#").toLong(16))
 
+    /**
+     * [pixels] apart by more than 16 levels in a channel, the parity's measure; [fine] apart by more than 3, which
+     * sees a tint under that threshold (a 6 % hover is 14 levels).
+     */
     class Result(
         val stem: String,
         val pixels: Int,
         val percent: Double,
+        val fine: Int = 0,
     ) {
-        override fun toString(): String = "$stem: ${"%.3f".format(percent)} %, $pixels px"
+        override fun toString(): String = "$stem: ${"%.3f".format(percent)} %, $pixels px (fine $fine)"
     }
 
     @OptIn(ExperimentalTestApi::class)
@@ -69,6 +74,7 @@ internal object DesignParity {
         val h = ref["h"]!!.jsonPrimitive.int
         val bitmap = Bitmap.makeFromImage(Image.makeFromEncoded(File(dir, "$stem.png").readBytes()))
         var differ = 0
+        var fine = 0
         runComposeUiTest {
             setContent {
                 CompositionLocalProvider(LocalDensity provides Density(1f)) {
@@ -91,6 +97,7 @@ internal object DesignParity {
                             abs((a.blue * 255).toInt() - (c and 0xFF)),
                         )
                     if (m > 16) differ++
+                    if (m > 3) fine++
                     diff.setRGB(x, y, if (m > 16) 0xFF2020 else (c and 0xFFFFFF).let { (it shr 2) and 0x3F3F3F })
                 }
             }
@@ -98,6 +105,6 @@ internal object DesignParity {
             ImageIO.write(shot.toAwtImage(), "png", File("build/parity/${stem}_ACTUAL.png"))
             ImageIO.write(diff, "png", File("build/parity/${stem}_DIFF.png"))
         }
-        return Result(stem, differ, 100.0 * differ / (w * h))
+        return Result(stem, differ, 100.0 * differ / (w * h), fine)
     }
 }
