@@ -97,6 +97,10 @@ export const REFERENCES = [
     ({ stem: `FieldFab_${st}_${theme}`, page: 'R4-Actions.dc.html', theme, crop: { x: x - 8, y: y - 8, w: 72, h: 72 }, unlit: true }))),
   ...[['33', 748], ['66', 920], ['100', 1092]].flatMap(([m, x]) => Object.keys(THEMES).map((theme) =>
     ({ stem: `FieldFab_Morph${m}_${theme}`, page: 'R4-Actions.dc.html', theme, crop: { x: x - 8, y: 1602, w: 176, h: 112 }, unlit: true }))),
+  // B-22: the progress indicators and the loading indicator of the Communication page.
+  ...[['Linear60', 224, 318, 316, 20], ['LinearIndeterminate', 568, 318, 316, 20], ['Circular60', 920, 304, 48, 48],
+    ['LoadingSmall', 230, 446, 52, 52], ['LoadingWide', 490, 446, 52, 52]].flatMap(([name, x, y, w, h]) => Object.keys(THEMES).map((theme) =>
+    ({ stem: `FieldProgress_${name}_${theme}`, page: 'R4-Communication.dc.html', theme, crop: { x, y, w, h }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 
