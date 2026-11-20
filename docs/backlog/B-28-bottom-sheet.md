@@ -1,7 +1,7 @@
 ---
 id: B-28
 title: "Bottom sheet"
-status: open
+status: wip
 priority: P2
 size: S
 stage: stage-2-components
