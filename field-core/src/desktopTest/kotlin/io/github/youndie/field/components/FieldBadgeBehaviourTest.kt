@@ -37,7 +37,7 @@ class FieldBadgeBehaviourTest {
                             FieldBadge("3", Modifier.testTag("one"))
                             FieldBadge("1280", Modifier.testTag("many"))
                             FieldBadge(modifier = Modifier.testTag("dot"))
-                            FieldBadgedBox({ FieldBadge("5", compact = true) }, Modifier.testTag("bell")) {
+                            FieldBadgedBox({ FieldBadge("1280", compact = true) }, Modifier.testTag("bell")) {
                                 FieldIcon(FieldIcons.Notifications, "Bell")
                             }
                         }
