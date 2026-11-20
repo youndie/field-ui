@@ -1,0 +1,259 @@
+package io.github.youndie.field.components
+
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
+import io.github.youndie.field.shape.FieldShapeKind
+import io.github.youndie.field.shape.fieldClickable
+import io.github.youndie.field.shape.fieldShape
+import io.github.youndie.field.shape.rememberFieldControlState
+import io.github.youndie.field.theme.FieldTheme
+import io.github.youndie.field.theme.style
+import io.github.youndie.field.tokens.FieldTokens
+import io.github.youndie.field.tokens.FieldTypeRole
+import io.github.youndie.field.type.FieldLabel
+import kotlinx.coroutines.delay
+
+/** components.json `tooltip`: «простая: высота 32; с заголовком: ширина 256», «отступ 12 или 16», «13 / 18». */
+private const val PLAIN_H = 32
+private const val RICH_W = 256
+private const val PLAIN_PADDING = 12
+private const val RICH_PADDING = 16
+private val TEXT_ROLE = FieldTypeRole(size = 13.0, lineHeight = 18.0, weight = 400, caps = false, tracking = 0.0)
+
+/**
+ * The page's rich tooltip (R4-Containment, «Подсказка»): the title's line of 24 10 dp down, the text centred in at
+ * least 40 right under it, the action's line of 40 2 dp under the text, 4 dp to the bottom.
+ */
+private const val RICH_TOP = 10
+private const val TITLE_H = 24
+private const val TEXT_H = 40
+private const val ACTION_GAP = 2
+private const val ACTION_H = 40
+private const val RICH_BOTTOM = 4
+
+/** A plain tooltip is at most as wide as a rich one (designed here, research D14). */
+private const val PLAIN_MAX = RICH_W
+
+/**
+ * Designed here (research D14): a tooltip shows 500 ms after a mouse comes over its carrier, at once when the
+ * keyboard's focus reaches it or a finger holds it; it stands 4 dp above the carrier, centred, or below it where
+ * there is no room; it goes 150 ms after the mouse leaves both — time to cross to a rich tooltip's action.
+ */
+private const val SHOW_MS = 500L
+private const val HIDE_MS = 150L
+private const val GAP = 4
+
+/**
+ * A plain tooltip (B-31; components.json `tooltip`): the block, 32 tall, its [text] in 13 / 18 centred 12 dp in from
+ * either side, as wide as the text and at most 256 (or as the [modifier] makes it). Put it in a [FieldTooltipBox].
+ */
+@Composable
+public fun FieldPlainTooltip(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    val colors = FieldTheme.colors
+    val density = LocalDensity.current
+    Layout(
+        {
+            // Centred in its minimum width at the fraction the page centres it at (research D19).
+            FieldLabel(
+                text,
+                style(TEXT_ROLE, FieldTheme.typography.body.fontFamily!!, density).copy(color = colors.text),
+            )
+        },
+        modifier
+            .widthIn(max = PLAIN_MAX.dp)
+            .height(PLAIN_H.dp)
+            .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp)
+            .padding(horizontal = PLAIN_PADDING.dp),
+    ) { m, c ->
+        val p = m.single().measure(Constraints(minWidth = c.minWidth, maxWidth = c.maxWidth))
+        layout(p.width, c.maxHeight) { p.place(0, (c.maxHeight - p.height) / 2) }
+    }
+}
+
+/**
+ * A rich tooltip (B-31; components.json `tooltip`, «с заголовком»): the block, 256 wide, 16 dp in: its [title] in
+ * 14 / 20 · 500, its [text] in 13 / 18 muted, and, with [action], the action's label in 14 / 20 · 500 in the accent
+ * on a line of 40 — a target of 48 — calling [onAction]. Put it in a [FieldTooltipBox].
+ */
+@Composable
+public fun FieldRichTooltip(
+    title: String,
+    text: String,
+    modifier: Modifier = Modifier,
+    action: String? = null,
+    onAction: () -> Unit = {},
+) {
+    val colors = FieldTheme.colors
+    val density = LocalDensity.current
+    val family = FieldTheme.typography.body.fontFamily!!
+    Column(
+        modifier
+            .width(RICH_W.dp)
+            .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp)
+            .padding(start = RICH_PADDING.dp, end = RICH_PADDING.dp, top = RICH_TOP.dp, bottom = RICH_BOTTOM.dp),
+    ) {
+        Box(Modifier.height(TITLE_H.dp), contentAlignment = Alignment.CenterStart) {
+            BasicText(
+                title,
+                style = FieldTheme.typography.label.copy(color = colors.text, fontWeight = FontWeight.Medium),
+                maxLines = 1,
+            )
+        }
+        Box(Modifier.heightIn(min = TEXT_H.dp), contentAlignment = Alignment.CenterStart) {
+            BasicText(text, style = style(TEXT_ROLE, family, density).copy(color = colors.muted))
+        }
+        if (action != null) {
+            val state = rememberFieldControlState()
+            // The page's line of 40; the target reaches 4 dp over and under it, to 48.
+            Box(Modifier.padding(top = ACTION_GAP.dp).height(ACTION_H.dp), contentAlignment = Alignment.CenterStart) {
+                Box(
+                    Modifier
+                        .requiredHeight(FieldTokens.Shape.TOUCH_MIN.dp)
+                        .widthIn(min = FieldTokens.Shape.TOUCH_MIN.dp)
+                        .semantics(mergeDescendants = true) {}
+                        .fieldClickable(state, onAction, true, Role.Button),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    BasicText(
+                        action,
+                        style = FieldTheme.typography.label.copy(color = colors.accent, fontWeight = FontWeight.Medium),
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A carrier and its [tooltip] (B-31): the tooltip shows 500 ms after a mouse comes over the [content], at once when
+ * the keyboard's focus reaches it or a finger holds it, in a popup 4 dp above it, centred on it, or below where
+ * there is no room above; it goes 150 ms after the mouse leaves the carrier and the tooltip, when the focus leaves,
+ * on Escape, or on a tap elsewhere.
+ */
+@Composable
+public fun FieldTooltipBox(
+    tooltip: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val carrier = remember { MutableInteractionSource() }
+    val tip = remember { MutableInteractionSource() }
+    val overCarrier by carrier.collectIsHoveredAsState()
+    val overTip by tip.collectIsHoveredAsState()
+    var focused by remember { mutableStateOf(false) }
+    var held by remember { mutableStateOf(false) }
+    var shown by remember { mutableStateOf(false) }
+    var dismissed by remember { mutableStateOf(false) }
+    val over = overCarrier || overTip
+    LaunchedEffect(over, focused, held) {
+        if (!over && !focused) dismissed = false
+        when {
+            held || focused -> {
+                shown = true
+            }
+
+            over && !shown -> {
+                delay(SHOW_MS)
+                shown = true
+            }
+
+            !over -> {
+                delay(HIDE_MS)
+                shown = false
+            }
+        }
+    }
+    val gap = with(LocalDensity.current) { GAP.dp.roundToPx() }
+    Box(
+        modifier
+            .hoverable(carrier)
+            .onFocusChanged {
+                focused = it.hasFocus
+                if (!it.hasFocus) held = false
+            }.onPreviewKeyEvent { e ->
+                if (shown && e.type == KeyEventType.KeyDown && e.key == Key.Escape) {
+                    dismissed = true
+                    true
+                } else {
+                    false
+                }
+            }.pointerInput(Unit) { detectTapGestures(onLongPress = { held = true }) },
+    ) {
+        content()
+        if (shown && !dismissed) {
+            Popup(
+                popupPositionProvider = remember(gap) { AboveCentre(gap) },
+                onDismissRequest = {
+                    held = false
+                    dismissed = true
+                },
+                properties = PopupProperties(focusable = false),
+            ) {
+                Box(Modifier.hoverable(tip)) { tooltip() }
+            }
+        }
+    }
+}
+
+/** A popup centred on its anchor, [gap] px above it, or below it where it does not fit above. */
+private class AboveCentre(
+    val gap: Int,
+) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val x =
+            (anchorBounds.left + (anchorBounds.width - popupContentSize.width) / 2)
+                .coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
+        val above = anchorBounds.top - gap - popupContentSize.height
+        val y = if (above >= 0) above else anchorBounds.bottom + gap
+        return IntOffset(x, y)
+    }
+}
