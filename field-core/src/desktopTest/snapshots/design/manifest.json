@@ -3474,6 +3474,46 @@
       "h": 60
     },
     {
+      "stem": "FieldPull_Pulling_Dark",
+      "page": "R4-Communication.dc.html",
+      "theme": "Dark",
+      "sha": "43947aa05b0f3e254ea318aa0f451e8e406805ce48b42710970f6afc33dce7b9",
+      "x": 224,
+      "y": 632,
+      "w": 316,
+      "h": 146
+    },
+    {
+      "stem": "FieldPull_Pulling_Light",
+      "page": "R4-Communication.dc.html",
+      "theme": "Light",
+      "sha": "b1b63639832426f9adad735d2e6d83cc2ddb151a9813b2247ac6c1c308bbaa8f",
+      "x": 224,
+      "y": 632,
+      "w": 316,
+      "h": 146
+    },
+    {
+      "stem": "FieldPull_Refreshing_Dark",
+      "page": "R4-Communication.dc.html",
+      "theme": "Dark",
+      "sha": "84a8d244736d7f064ef3003d9150b581c690b155402148053a654f5df4b6ecf9",
+      "x": 568,
+      "y": 632,
+      "w": 316,
+      "h": 146
+    },
+    {
+      "stem": "FieldPull_Refreshing_Light",
+      "page": "R4-Communication.dc.html",
+      "theme": "Light",
+      "sha": "62f1ce61979fe9703d17b1b1f102a3a0a269afe24a90eb0910d7203aecd8eca6",
+      "x": 568,
+      "y": 632,
+      "w": 316,
+      "h": 146
+    },
+    {
       "stem": "Prim_Block_Dark",
       "page": "R2-Principles.dc.html",
       "theme": "Dark",

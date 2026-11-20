@@ -156,6 +156,9 @@ export const REFERENCES = [
   // B-23: the snackbar on R4-Communication (480 × 48) — a message, and a message with an action.
   ...[['Message', 232], ['Action', 748]].flatMap(([st, x]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldSnackbar_${st}_${theme}`, page: 'R4-Communication.dc.html', theme, crop: { x: x - 8, y: 864, w: 496, h: 60 }, unlit: true }))),
+  // B-24: pull to refresh on R4-Communication, under the header's line — pulled 32 dp, and refreshing at 48.
+  ...[['Pulling', 232], ['Refreshing', 576]].flatMap(([st, x]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldPull_${st}_${theme}`, page: 'R4-Communication.dc.html', theme, crop: { x: x - 8, y: 632, w: 316, h: 146 }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 
