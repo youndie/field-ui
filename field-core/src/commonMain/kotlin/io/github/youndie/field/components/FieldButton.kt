@@ -28,6 +28,9 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldEvent
 import io.github.youndie.field.host.LocalFieldHost
@@ -188,6 +191,106 @@ public fun FieldIconButton(
             contentAlignment = Alignment.Center,
         ) {
             FieldIcon(icon, contentDescription, tint = if (enabled) colors.text else colors.disabled)
+        }
+    }
+}
+
+/**
+ * A toggle button with a label (B-16; components.json `toggle-button`): a button of 44 whose block is the tonal
+ * one while off — the line round the surface, its label in `type.label` at weight 400 — and the selected one while
+ * [checked] — the accent edge and fill, a light source, its label at 500, as the page sets them. A press squashes
+ * it; the touch target is 48.
+ */
+@Composable
+public fun FieldToggleButton(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    text: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    icon: ImageVector? = null,
+    interactionSource: MutableInteractionSource? = null,
+) {
+    val colors = FieldTheme.colors
+    val state = rememberFieldControlState(interactionSource)
+    val content = if (enabled) colors.text else colors.disabled
+    TouchTarget(
+        modifier
+            .semantics { toggleableState = ToggleableState(checked) }
+            .fieldClickable(state, { onCheckedChange(!checked) }, enabled, Role.Checkbox),
+    ) {
+        ButtonContent(
+            Modifier
+                .height(BUTTON_HEIGHT.dp)
+                .fieldControlShape(
+                    state,
+                    enabled = enabled,
+                    kind = FieldShapeKind.Block,
+                    radius = FieldTokens.Shape.RADIUS.dp,
+                    selected = if (checked) 1f else 0f,
+                ),
+            icon = icon?.let { { FieldIcon(it, null, tint = content) } },
+        ) {
+            FieldLabel(
+                text,
+                FieldTheme.typography.label.copy(
+                    color = content,
+                    fontWeight = if (checked && enabled) FontWeight.Medium else FontWeight.Normal,
+                ),
+            )
+        }
+    }
+}
+
+/**
+ * A toggle button that is one icon (B-16): 44 × 44 on a 48 dp target. Off, no shape at rest — a hovering mouse
+ * shows the surface, a press the pressed block — and the icon in `color.muted`; [checked], the selected block, a
+ * light source, with the icon in the text colour. Disabled, the disabled block, as the page draws it.
+ */
+@Composable
+public fun FieldIconToggleButton(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    icon: ImageVector,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    interactionSource: MutableInteractionSource? = null,
+) {
+    val colors = FieldTheme.colors
+    val state = rememberFieldControlState(interactionSource)
+    val pressed by state.source.collectIsPressedAsState()
+    val hovered by state.source.collectIsHoveredAsState()
+    val shaped = !enabled || checked || pressed
+    TouchTarget(
+        modifier
+            .semantics { toggleableState = ToggleableState(checked) }
+            .fieldClickable(state, { onCheckedChange(!checked) }, enabled, Role.Checkbox),
+    ) {
+        Box(
+            Modifier
+                .size(BUTTON_HEIGHT.dp)
+                .fieldControlShape(
+                    state,
+                    enabled = enabled,
+                    kind = if (shaped) FieldShapeKind.Block else FieldShapeKind.Plain,
+                    radius = FieldTokens.Shape.RADIUS.dp,
+                    selected = if (checked) 1f else 0f,
+                    color = if (shaped) null else colors.surface,
+                    visible = shaped || hovered,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            FieldIcon(
+                icon,
+                contentDescription,
+                tint =
+                    when {
+                        !enabled -> colors.disabled
+                        checked || pressed -> colors.text
+                        else -> colors.muted
+                    },
+            )
         }
     }
 }
