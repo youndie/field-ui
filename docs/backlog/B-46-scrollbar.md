@@ -1,7 +1,7 @@
 ---
 id: B-46
 title: "Scrollbar, desktop"
-status: open
+status: wip
 priority: P3
 size: XS
 stage: stage-2-components
