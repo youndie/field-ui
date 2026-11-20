@@ -60,11 +60,10 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (38)
+## Open (37)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-19](docs/backlog/B-19-fab-and-sheet.md) `[~]` | FAB and its expansion into a sheet | P1 | M | B-12, B-13 |
 | [B-22](docs/backlog/B-22-progress-and-loading.md) `[ ]` | Progress indicators and the loading indicator | P1 | S | B-11 |
 | [B-25](docs/backlog/B-25-card-and-panel.md) `[ ]` | Card and list panel: one panel when adjacent, the neck when torn apart | P1 | M | B-11, B-12 |
 | [B-26](docs/backlog/B-26-list-item-swipe.md) `[ ]` | List item in a panel, with swipe to reveal and delete | P1 | M | B-25 |
@@ -103,7 +102,7 @@ picker's day cell is the one exception to the touch target.
 | [B-46](docs/backlog/B-46-scrollbar.md) `[ ]` | Scrollbar, desktop | P3 | XS | B-11 |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (20)
+## Closed (21)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -129,6 +128,7 @@ picker's day cell is the one exception to the touch target.
 
 - [B-15](docs/backlog/B-15-button.md) `[x]` - Button: filled, tonal, outlined, text and icon, with loading
 - [B-17](docs/backlog/B-17-segmented-and-tabs.md) `[x]` - Button group, segmented control and tabs: one component with a travelling bar
+- [B-19](docs/backlog/B-19-fab-and-sheet.md) `[x]` - FAB and its expansion into a sheet
 
 **stage-4-product**
 
