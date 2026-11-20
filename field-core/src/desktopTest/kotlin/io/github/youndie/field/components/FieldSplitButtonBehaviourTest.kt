@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -148,4 +150,36 @@ class FieldSplitButtonBehaviourTest {
             onNodeWithText("Save as…").assertDoesNotExist()
             assertEquals(0, saved)
         }
+
+    @Test
+    fun `the focused arrow's ring lies over the action's edge`() =
+        runComposeUiTest {
+            var focus = androidx.compose.ui.graphics.Color.Unspecified
+            setContent {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalDensity provides
+                        androidx.compose.ui.unit
+                            .Density(1f),
+                ) {
+                    FieldTheme {
+                        focus = FieldTheme.colors.focus
+                        Box(Modifier.size(200.dp, 60.dp).testTag("box")) {
+                            FieldSplitButton("Save", {}, options, {})
+                        }
+                    }
+                }
+            }
+            repeat(2) { onRoot().performKeyInput { pressKey(Key.Tab) } }
+            onNodeWithContentDescription("More actions").assertIsFocused()
+            mainClock.advanceTimeBy(300)
+            val image = onNodeWithTag("box").captureToImage().toPixelMap()
+            // The action's shape ends at 116 and the arrow's starts at 120: the arrow's ring, out past the gap, lies on
+            // the action's last column, where the action would cover it if it stood over the arrow.
+            val onEdge = (2 until 46).count { y -> image[115, y].closeTo(focus) }
+            assertEquals(true, onEdge > 20, "$onEdge rows of the action's last column in the ring's colour")
+        }
+
+    private fun androidx.compose.ui.graphics.Color.closeTo(o: androidx.compose.ui.graphics.Color): Boolean =
+        kotlin.math.abs(red - o.red) < 0.04f && kotlin.math.abs(green - o.green) < 0.04f &&
+            kotlin.math.abs(blue - o.blue) < 0.04f
 }

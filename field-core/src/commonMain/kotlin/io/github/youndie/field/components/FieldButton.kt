@@ -167,7 +167,16 @@ internal fun ButtonImpl(
                 ),
             icon = icon?.let { { FieldIcon(it, null, tint = content) } },
         ) {
-            FieldLabel(text, FieldTheme.typography.label.let { it.copy(color = content, fontWeight = weight ?: it.fontWeight) })
+            FieldLabel(
+                text,
+                FieldTheme.typography.label.let {
+                    it.copy(
+                        color = content,
+                        fontWeight =
+                            weight ?: it.fontWeight,
+                    )
+                },
+            )
         }
     }
 }

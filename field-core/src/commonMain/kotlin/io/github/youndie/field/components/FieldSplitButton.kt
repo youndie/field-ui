@@ -104,7 +104,8 @@ internal fun SplitButton(
     modifier: Modifier = Modifier,
     popup: @Composable () -> Unit = {},
 ) {
-    // The focused block stands over its neighbour, so its ring, 5 dp out, lies over the 4 dp gap and the other's edge.
+    // The focused block stands over its neighbour, so its ring, 5 dp out, lies over the 4 dp gap and the other's edge:
+    // the action is lifted unless the arrow, placed after it, has the focus.
     var arrowFocused by remember { mutableStateOf(false) }
     SplitLayout(
         modifier,
@@ -119,7 +120,7 @@ internal fun SplitButton(
             )
         },
         arrow = {
-            Box(Modifier.zIndex(if (arrowFocused) 1f else 0f).onFocusChanged { arrowFocused = it.hasFocus }) {
+            Box(Modifier.onFocusChanged { arrowFocused = it.hasFocus }) {
                 SplitArrow(open, enabled, onArrowClick)
             }
         },
