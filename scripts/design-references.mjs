@@ -177,6 +177,12 @@ export const REFERENCES = [
   ...[['Rest', 232, 1704, 316], ['Hover', 576, 1704, 316], ['Pressed', 920, 1704, 316], ['Focus', 232, 2016, 316],
     ['Second', 576, 2016, 316], ['Narrow', 920, 2016, 276]].flatMap(([st, x, y, w]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldDrawer_${st}_${theme}`, page: 'R4-Navigation.dc.html', theme, crop: { x: x - 8, y: y - 8, w, h: 278 }, unlit: true }))),
+  // B-38: the chip on R4-Selection (104 × 34) — at rest, selected, hovered, focused, pressed, disabled; and the kinds
+  // (140 wide): an assist chip, a filter chip selected, an input chip, a suggestion chip.
+  ...[['Rest', 232, 167, 104], ['Selected', 404, 167, 104], ['Hover', 576, 167, 104], ['Focus', 748, 167, 104],
+    ['Pressed', 920, 167, 104], ['Disabled', 1092, 167, 104], ['Assist', 232, 263, 140], ['Filter', 404, 263, 140],
+    ['Input', 576, 263, 140], ['Suggestion', 748, 263, 140]].flatMap(([st, x, y, w]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldChip_${st}_${theme}`, page: 'R4-Selection.dc.html', theme, crop: { x: x - 8, y: y - 8, w: w + 16, h: 46 }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 

@@ -1,0 +1,272 @@
+package io.github.youndie.field.components
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import io.github.youndie.field.icons.FieldIcon
+import io.github.youndie.field.icons.FieldIcons
+import io.github.youndie.field.shape.FieldShapeKind
+import io.github.youndie.field.shape.SmoothstepEasing
+import io.github.youndie.field.shape.fieldClickable
+import io.github.youndie.field.shape.fieldControlShape
+import io.github.youndie.field.shape.rememberFieldControlState
+import io.github.youndie.field.theme.FieldTheme
+import io.github.youndie.field.tokens.FieldTokens
+import io.github.youndie.field.type.FieldLabel
+
+/** components.json `chip`: «высота 34», radius 2, «отступ 12, значок 24», «14 / 20». */
+private const val HEIGHT = 34
+private const val PADDING = 12
+
+/** A leading icon stands 8 dp in and the label 6 after it; an input chip's remove is 36 wide at its end (R4-Selection, «Виды»). */
+private const val ICON_START = 8
+private const val ICON_GAP = 6
+private const val REMOVE = 36
+
+/** The prototype's chip turns selected over 160 ms (`tw('chip' + i, s.chip[i], 160)`). */
+private const val TURN_MS = 160
+
+/**
+ * A chip (B-38; components.json `chip`, the medium prototype's `chip`): a block 34 tall, as wide as its [label]
+ * 12 dp in either side (or as the [modifier] makes it, the label centred), the label in 14 / 20 — muted at 400, and
+ * in the text colour at 500 when [selected], the block then the accent edge and fill, a source, turning over 160 ms.
+ * A press squashes it; its touch target is 48.
+ */
+@Composable
+public fun FieldChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    interactionSource: MutableInteractionSource? = null,
+) {
+    ChipImpl(selected, onClick, label, modifier, enabled, interactionSource, centred = true)
+}
+
+/** A filter chip (B-38): the chip, with the check 8 dp in before its label while [selected]. */
+@Composable
+public fun FieldFilterChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    interactionSource: MutableInteractionSource? = null,
+) {
+    ChipImpl(
+        selected,
+        onClick,
+        label,
+        modifier,
+        enabled,
+        interactionSource,
+        centred = !selected,
+        leading = if (selected) FieldIcons.Check else null,
+    )
+}
+
+/** An assist chip (B-38): an action, its [icon] in `color.muted` 8 dp in and its label in the text colour after it. */
+@Composable
+public fun FieldAssistChip(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    interactionSource: MutableInteractionSource? = null,
+) {
+    ChipImpl(
+        false,
+        onClick,
+        label,
+        modifier,
+        enabled,
+        interactionSource,
+        centred = false,
+        leading = icon,
+        labelColour = FieldTheme.colors.text,
+    )
+}
+
+/** A suggestion chip (B-38): its label muted and centred, as the page draws it. */
+@Composable
+public fun FieldSuggestionChip(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    interactionSource: MutableInteractionSource? = null,
+) {
+    ChipImpl(false, onClick, label, modifier, enabled, interactionSource, centred = true)
+}
+
+/**
+ * An input chip (B-38): its label in the text colour 12 dp in and a remove button with the close icon in
+ * `color.muted` across its last 36 dp, which calls [onRemove] — its touch target 48, wider than the chip's end.
+ */
+@Composable
+public fun FieldInputChip(
+    label: String,
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
+) {
+    val colors = FieldTheme.colors
+    ChipImpl(
+        false,
+        onClick ?: {},
+        label,
+        modifier,
+        enabled,
+        null,
+        centred = false,
+        labelColour = colors.text,
+        clickable = onClick != null,
+        trailing = {
+            val remove = rememberFieldControlState()
+            Box(Modifier.width(REMOVE.dp).height(HEIGHT.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier
+                        .requiredSize(FieldTokens.Shape.TOUCH_MIN.dp)
+                        .semantics(mergeDescendants = true) {}
+                        .fieldClickable(remove, onRemove, enabled, Role.Button)
+                        .fieldControlShape(remove, enabled = enabled, radius = 2.dp, visible = false),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    FieldIcon(
+                        FieldIcons.Close,
+                        FieldTheme.strings.clear,
+                        tint = if (enabled) colors.muted else colors.disabled,
+                    )
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun ChipImpl(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: String,
+    modifier: Modifier,
+    enabled: Boolean,
+    interactionSource: MutableInteractionSource?,
+    centred: Boolean,
+    leading: ImageVector? = null,
+    labelColour: Color? = null,
+    clickable: Boolean = true,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val colors = FieldTheme.colors
+    val reduced = FieldTheme.reducedMotion
+    val state = rememberFieldControlState(interactionSource)
+    val pressed by state.source.collectIsPressedAsState()
+    val eased by animateFloatAsState(
+        if (selected) 1f else 0f,
+        tween(TURN_MS, easing = SmoothstepEasing),
+        label = "chip",
+    )
+    val s = if (reduced) (if (selected) 1f else 0f) else eased
+    val text =
+        when {
+            !enabled -> colors.disabled
+            selected || pressed -> colors.text
+            else -> labelColour ?: colors.muted
+        }
+    val style =
+        FieldTheme.typography.label.copy(
+            color = text,
+            fontWeight =
+                if (selected &&
+                    enabled
+                ) {
+                    FontWeight.Medium
+                } else {
+                    FontWeight.Normal
+                },
+        )
+    TouchTarget(
+        modifier
+            .semantics { this.selected = selected }
+            .then(if (clickable) Modifier.fieldClickable(state, onClick, enabled, Role.Checkbox) else Modifier),
+    ) {
+        Box(
+            Modifier
+                .height(HEIGHT.dp)
+                .fieldControlShape(state, enabled = enabled, radius = FieldTokens.Shape.RADIUS.dp, selected = s),
+            contentAlignment = Alignment.Center,
+            // A centred label takes the chip's whole width, so it centres at a fraction as the page's does.
+            propagateMinConstraints = centred && leading == null && trailing == null,
+        ) {
+            if (centred && leading == null && trailing == null) {
+                // As wide as the chip less its padding, so the label centres at Chrome's fractional x (research D19).
+                Layout({ FieldLabel(label, style) }) { m, c ->
+                    val pad = (2 * PADDING).dp.roundToPx()
+                    val p =
+                        m.single().measure(
+                            Constraints(
+                                minWidth = (c.minWidth - pad).coerceAtLeast(0),
+                                maxWidth =
+                                    (
+                                        c.maxWidth -
+                                            pad
+                                    ).coerceAtLeast(0),
+                            ),
+                        )
+                    layout(p.width + pad, p.height) { p.place(pad / 2, 0) }
+                }
+            } else {
+                Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
+                    if (leading != null) {
+                        Spacer(Modifier.width(ICON_START.dp))
+                        FieldIcon(
+                            leading,
+                            null,
+                            tint =
+                                if (!enabled) {
+                                    colors.disabled
+                                } else if (selected) {
+                                    colors.text
+                                } else {
+                                    colors.muted
+                                },
+                        )
+                        Spacer(Modifier.width(ICON_GAP.dp))
+                    } else {
+                        Spacer(Modifier.width(PADDING.dp))
+                    }
+                    BasicText(label, style = style, maxLines = 1)
+                    Spacer(Modifier.width((if (trailing != null) REMOVE else PADDING).dp))
+                }
+                // The remove stands at the chip's end, whatever its width.
+                if (trailing != null) Box(Modifier.align(Alignment.CenterEnd)) { trailing() }
+            }
+        }
+    }
+}
