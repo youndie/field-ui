@@ -205,6 +205,13 @@ export const REFERENCES = [
   // B-31: the tooltip on R4-Containment — plain (256 × 32) by its carrier, and rich (256 wide) with a title and an action.
   ...[['Plain', 232], ['Rich', 576]].flatMap(([st, x]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldTooltip_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: 2628, w: 272, h: 132 }, unlit: true }))),
+  // B-34: the bottom app bar on R4-Navigation (72 tall) — at rest, an action pressed, focused, hovered; the floating
+  // toolbar (56 tall, a capsule) at rest, pressed, focused, hovered, and vertical.
+  ...[['Rest', 232, 472], ['Pressed', 652, 472], ['Focus', 232, 592], ['Hover', 652, 592]].flatMap(([st, x, y]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldBottomBar_${st}_${theme}`, page: 'R4-Navigation.dc.html', theme, crop: { x: x - 8, y: y - 4, w: 424, h: 80 }, unlit: true }))),
+  ...[['Rest', 232], ['Pressed', 482], ['Focus', 732], ['Hover', 982]].flatMap(([st, x]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldToolbar_${st}_${theme}`, page: 'R4-Navigation.dc.html', theme, crop: { x: x - 8, y: 752, w: 240, h: 70 }, unlit: true }))),
+  ...Object.keys(THEMES).map((theme) => ({ stem: `FieldToolbar_Vertical_${theme}`, page: 'R4-Navigation.dc.html', theme, crop: { x: 224, y: 856, w: 72, h: 230 }, unlit: true })),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 

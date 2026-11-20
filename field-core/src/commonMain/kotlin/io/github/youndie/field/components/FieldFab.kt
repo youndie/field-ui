@@ -53,17 +53,31 @@ public fun FieldFab(
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
 ) {
+    FabImpl(icon, contentDescription, onClick, modifier, enabled, interactionSource)
+}
+
+/** [FieldFab] at another [diameter]: the bottom app bar's is 48 (components.json `bottom-app-bar`). */
+@Composable
+internal fun FabImpl(
+    icon: ImageVector,
+    contentDescription: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    interactionSource: MutableInteractionSource? = null,
+    diameter: Int = FAB,
+) {
     val colors = FieldTheme.colors
     val state = rememberFieldControlState(interactionSource)
     Box(
         modifier
-            .size(FAB.dp)
+            .size(diameter.dp)
             .fieldClickable(state, onClick, enabled, Role.Button)
             .fieldControlShape(
                 state,
                 enabled = enabled,
                 kind = if (enabled) FieldShapeKind.Accent else FieldShapeKind.Block,
-                radius = (FAB / 2).dp,
+                radius = (diameter / 2f).dp,
                 emission = 1f,
             ),
         contentAlignment = Alignment.Center,
