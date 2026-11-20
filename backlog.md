@@ -64,7 +64,7 @@ picker's day cell is the one exception to the touch target.
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-53](docs/backlog/B-53-qa-pass-and-real-window.md) `[ ]` | A QA pass over the finished kit, then a real window and every gesture by mouse | P1 | M | B-47 |
+| [B-53](docs/backlog/B-53-qa-pass-and-real-window.md) `[~]` | A QA pass over the finished kit, then a real window and every gesture by mouse | P1 | M | B-47 |
 | [B-57](docs/backlog/B-57-device-pass.md) `[ ]` | Device pass: Android, iOS and a phone's browser — frame cost, insets, real widths, gestures | P1 | M | B-53 |
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |

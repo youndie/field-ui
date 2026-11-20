@@ -1,7 +1,7 @@
 ---
 id: B-53
 title: "A QA pass over the finished kit, then a real window and every gesture by mouse"
-status: open
+status: wip
 priority: P1
 size: M
 stage: stage-4-hardening
