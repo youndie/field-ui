@@ -201,7 +201,7 @@ public fun FieldDialog(
 }
 
 @Composable
-private fun DialogButton(
+internal fun DialogButton(
     label: String,
     weight: FontWeight,
     onClick: () -> Unit,

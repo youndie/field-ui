@@ -11,6 +11,12 @@ import androidx.compose.runtime.Immutable
  * @property delete the delete action of a list's row, for the keyboard and a screen reader
  * @property refresh the refresh action of a pull-to-refresh, for a screen reader
  * @property moreActions the arrow of a split button, which opens its other actions
+ * @property selectDate the date picker's title
+ * @property cancel the date picker's dismiss button
+ * @property ok the date picker's confirm button
+ * @property previousMonth the date picker's button to the month before
+ * @property nextMonth the date picker's button to the month after
+ * @property dates the names and formats the date picker shows
  */
 @Immutable
 public class FieldStrings(
@@ -19,4 +25,46 @@ public class FieldStrings(
     public val delete: String = "Delete",
     public val refresh: String = "Refresh",
     public val moreActions: String = "More actions",
+    public val selectDate: String = "Select date",
+    public val cancel: String = "Cancel",
+    public val ok: String = "OK",
+    public val previousMonth: String = "Previous month",
+    public val nextMonth: String = "Next month",
+    public val dates: FieldDateNames = FieldDateNames(),
+)
+
+/**
+ * The date picker's names and formats (B-42), English by default (research D13): [months] January first, [weekdays]
+ * the short names Monday first — the week starts on Monday — and the headline of one date, of a range, and the
+ * month's title. An app passes its own.
+ */
+@Immutable
+public class FieldDateNames(
+    public val months: List<String> =
+        listOf(
+            "January",
+            "February",
+            "March",
+            "April",
+            "May",
+            "June",
+            "July",
+            "August",
+            "September",
+            "October",
+            "November",
+            "December",
+        ),
+    public val weekdays: List<String> = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
+    public val headline: (
+        FieldDate,
+    ) -> String = { d -> "${weekdays[d.dayOfWeek - 1]}, ${months[d.month - 1].take(3)} ${d.day}" },
+    public val rangeHeadline: (FieldDate, FieldDate) -> String = { a, b ->
+        if (a.year == b.year && a.month == b.month) {
+            "${months[a.month - 1].take(3)} ${a.day} – ${b.day}"
+        } else {
+            "${months[a.month - 1].take(3)} ${a.day} – ${months[b.month - 1].take(3)} ${b.day}"
+        }
+    },
+    public val monthTitle: (year: Int, month: Int) -> String = { y, m -> "${months[m - 1]} $y" },
 )

@@ -212,6 +212,10 @@ export const REFERENCES = [
   ...[['Rest', 232], ['Pressed', 482], ['Focus', 732], ['Hover', 982]].flatMap(([st, x]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldToolbar_${st}_${theme}`, page: 'R4-Navigation.dc.html', theme, crop: { x: x - 8, y: 752, w: 240, h: 70 }, unlit: true }))),
   ...Object.keys(THEMES).map((theme) => ({ stem: `FieldToolbar_Vertical_${theme}`, page: 'R4-Navigation.dc.html', theme, crop: { x: 224, y: 856, w: 72, h: 230 }, unlit: true })),
+  // B-42: the date picker on R4-Selection (328 wide) — a day selected, today framed, a day hovered, one focused, two
+  // unavailable; and a range.
+  ...[['Single', 232], ['Range', 740]].flatMap(([st, x]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldDatePicker_${st}_${theme}`, page: 'R4-Selection.dc.html', theme, crop: { x: x - 8, y: 1852, w: 344, h: 450 }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 
