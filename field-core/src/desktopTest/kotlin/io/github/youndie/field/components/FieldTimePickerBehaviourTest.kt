@@ -24,9 +24,14 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import io.github.youndie.field.host.FieldHost
+import io.github.youndie.field.host.FieldHostState
+import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.theme.FieldTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /** B-43: the drums turn by drag, wheel and keys, wrap, and settle; the block is 328 × 288. */
 @OptIn(ExperimentalTestApi::class)
@@ -114,5 +119,41 @@ class FieldTimePickerBehaviourTest {
             onNodeWithContentDescription("Minutes").performKeyInput { pressKey(Key.DirectionDown) }
             assertEquals(1, minute)
             assertEquals(23, hour, "the minutes do not move the hours")
+        }
+
+    @Test
+    fun `a drag wakes the medium every 14 dp and the drum settles on its value`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var hour by mutableIntStateOf(10)
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(600.dp, 600.dp)) {
+                        state = LocalFieldHost.current
+                        FieldTimePicker(hour, 30, { h, _ -> hour = h }, {}, {})
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val host = assertNotNull(state)
+            val drum = onNodeWithContentDescription("Hours")
+            val seen = HashSet<Pair<Double, Double>>()
+            drum.performTouchInput { down(center) }
+            mainClock.advanceTimeBy(16)
+            repeat(45) {
+                drum.performTouchInput { moveBy(Offset(0f, 4f)) }
+                mainClock.advanceTimeBy(16)
+                host.medium.live
+                    .filter { it.amp == 0.35 }
+                    .forEach { seen += it.x to it.t0 }
+            }
+            drum.performTouchInput { up() }
+            assertTrue(seen.size in 10..13, "a wake every 14 dp of 180 less the slop: ${seen.size}")
+            assertEquals(7, hour, "162 dp down: three values back")
+            mainClock.advanceTimeBy(400)
+            val box = drum.fetchSemanticsNode().boundsInWindow
+            val value = onNodeWithText("07").fetchSemanticsNode().boundsInWindow
+            assertEquals(box.top + 80 * density.density, value.center.y, 0.5f, "settled between the lines")
         }
 }
