@@ -1,7 +1,7 @@
 ---
 id: B-48
 title: "Accessibility measured on the kit: contrast under light, touch targets, semantics"
-status: open
+status: wip
 priority: P1
 size: S
 stage: stage-4-hardening
