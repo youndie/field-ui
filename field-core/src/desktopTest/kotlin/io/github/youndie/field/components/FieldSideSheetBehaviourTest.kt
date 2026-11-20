@@ -111,6 +111,7 @@ class FieldSideSheetBehaviourTest {
             assertEquals(256 * d, sheet.width, 0.5f)
             assertEquals(400 * d, sheet.height, 0.5f, "as tall as the screen")
             onNodeWithText("Apply").performClick()
+            onNodeWithTag("sheet").performTouchInput { click(Offset(100f, 300f)) }
             assertEquals(0, dismissed, "a tap on the sheet is the sheet's")
             onNodeWithTag("screen").performTouchInput { click(Offset(20f, 20f)) }
             assertEquals(1, dismissed, "a tap on the scrim")
@@ -147,8 +148,10 @@ class FieldSideSheetBehaviourTest {
             onNodeWithContentDescription("Close").assertIsFocused()
             onRoot().performKeyInput { pressKey(Key.Tab) }
             onNodeWithTag("apply").assertIsFocused()
-            repeat(3) { onRoot().performKeyInput { pressKey(Key.Tab) } }
-            onNodeWithTag("opener").assertIsNotFocused()
+            repeat(3) {
+                onRoot().performKeyInput { pressKey(Key.Tab) }
+                onNodeWithTag("opener").assertIsNotFocused()
+            }
             onRoot().performKeyInput { pressKey(Key.Escape) }
             mainClock.advanceTimeBy(400)
             waitForIdle()
