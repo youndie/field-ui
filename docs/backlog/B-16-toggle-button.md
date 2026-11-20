@@ -1,7 +1,7 @@
 ---
 id: B-16
 title: "Toggle button, with a label and icon-only"
-status: open
+status: wip
 priority: P2
 size: S
 stage: stage-2-components

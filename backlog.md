@@ -69,7 +69,7 @@ picker's day cell is the one exception to the touch target.
 | [B-53](docs/backlog/B-53-qa-pass-and-real-window.md) `[ ]` | A QA pass over the finished kit, then a real window and every gesture by mouse | P1 | M | B-47 |
 | [B-57](docs/backlog/B-57-device-pass.md) `[ ]` | Device pass: Android, iOS and a phone's browser — frame cost, insets, real widths, gestures | P1 | M | B-53 |
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
-| [B-16](docs/backlog/B-16-toggle-button.md) `[ ]` | Toggle button, with a label and icon-only | P2 | S | B-15 |
+| [B-16](docs/backlog/B-16-toggle-button.md) `[~]` | Toggle button, with a label and icon-only | P2 | S | B-15 |
 | [B-18](docs/backlog/B-18-split-button.md) `[ ]` | Split button: action and arrow, menu under it | P2 | S | B-15, B-41 |
 | [B-20](docs/backlog/B-20-extended-fab-and-fab-menu.md) `[ ]` | Extended FAB and the FAB menu | P2 | S | B-19 |
 | [B-21](docs/backlog/B-21-badge.md) `[ ]` | Badge: number and dot | P2 | XS | B-10 |
