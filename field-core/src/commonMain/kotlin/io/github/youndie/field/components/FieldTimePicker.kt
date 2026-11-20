@@ -1,0 +1,322 @@
+package io.github.youndie.field.components
+
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import io.github.youndie.field.host.FieldEvent
+import io.github.youndie.field.host.LocalFieldHost
+import io.github.youndie.field.shape.FieldShapeKind
+import io.github.youndie.field.shape.SmoothstepEasing
+import io.github.youndie.field.shape.fieldShape
+import io.github.youndie.field.theme.FieldTheme
+import io.github.youndie.field.theme.style
+import io.github.youndie.field.tokens.FieldTokens
+import io.github.youndie.field.tokens.FieldTypeRole
+import io.github.youndie.field.type.FieldLabel
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/** components.json `time-picker`: «ширина 328, барабан 80», «две линии акцента 2 dp вокруг значения». */
+private const val WIDTH = 328
+private const val DRUM_W = 80
+private val VALUE_ROLE = FieldTypeRole(size = 40.0, lineHeight = 48.0, weight = 300, caps = false, tracking = 0.0)
+private val NEIGHBOUR_ROLE = FieldTypeRole(size = 22.0, lineHeight = 28.0, weight = 300, caps = false, tracking = 0.0)
+private val COLON_ROLE = FieldTypeRole(size = 36.0, lineHeight = 48.0, weight = 300, caps = false, tracking = 0.0)
+private val TITLE_ROLE = FieldTypeRole(size = 12.0, lineHeight = 16.0, weight = 700, caps = true, tracking = 0.06)
+
+/**
+ * The page's picker (R4-Selection, «Выбор времени»), from its top-left: the title 16 in and 14 down; the hours drum
+ * 70 in and the minutes 178, each 80 × 160 from 58 down; in a drum the value centred 80 down, its neighbours 60
+ * above and below it, the lines 48 and 110 down; the colon 154 in, 20 × 56 at 108; the bar 244.
+ */
+private const val PADDING = 16
+private const val TITLE_TOP = 14
+private const val HOURS_X = 70
+private const val MINUTES_X = 178
+private const val DRUM_TOP = 58
+private const val DRUM_H = 160
+private const val VALUE_H = 56
+private const val STEP = 60
+private const val CENTRE = 80
+private const val LINE_ABOVE = 48
+private const val LINE_BELOW = 110
+private const val COLON_X = 154
+private const val COLON_TOP = 108
+private const val COLON_W = 20
+private const val BAR_TOP = 244
+private const val BAR = 44
+
+/** The keyboard's ring stands 6 dp round a drum (R4-Selection, «Фокус на минутах»). */
+private const val RING_OUT = 6
+
+/** A drag leaves the medium's wake every 14 dp of travel, as the panels' (`medium.wake`). */
+private const val WAKE_EVERY = 14
+
+/** The bar's dividers, as the dialog's (B-30). */
+private const val DIVIDER_INSET = 2
+
+/**
+ * A time picker (B-43; components.json `time-picker`): the block, 328 wide, its title `FieldStrings.selectTime`, and
+ * two drums — the [hour] 0–23 and the [minute] 0–59 — between two accent lines, the value in 40 / 48 · 300 and its
+ * neighbours above and below in 22 / 28 · 300 muted. A drag turns a drum a value every 60 dp, leaving the medium's
+ * wake, and lets it settle on the nearest value over `field.merge`; the mouse wheel and the arrow keys turn it by
+ * one, Up to the value above; the values wrap. Each turn calls [onTimeChange]. The bar's buttons —
+ * `FieldStrings.cancel`, `ok` — call [onDismiss] and [onConfirm].
+ */
+@Composable
+public fun FieldTimePicker(
+    hour: Int,
+    minute: Int,
+    onTimeChange: (hour: Int, minute: Int) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    TimePickerImpl(hour, minute, onTimeChange, onConfirm, onDismiss, modifier)
+}
+
+/** [FieldTimePicker], with the hours drum held [hourOffset] dp off its rest: for the page's «scrolling» state. */
+@Composable
+internal fun TimePickerImpl(
+    hour: Int,
+    minute: Int,
+    onTimeChange: (hour: Int, minute: Int) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    hourOffset: Float = 0f,
+) {
+    val colors = FieldTheme.colors
+    val strings = FieldTheme.strings
+    val density = LocalDensity.current
+    val family = FieldTheme.typography.body.fontFamily!!
+    val h = hour.mod(24)
+    val m = minute.mod(60)
+    Box(
+        modifier
+            .width(WIDTH.dp)
+            .height((BAR_TOP + BAR).dp)
+            .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp)
+            .drawBehind {
+                val bar = BAR_TOP.dp.toPx()
+                val d = 1.dp.toPx()
+                val inset = DIVIDER_INSET.dp.toPx()
+                drawRect(colors.divider, Offset(inset, bar - d / 2), Size(size.width - 2 * inset, d))
+                drawRect(colors.divider, Offset(size.width / 2 - d / 2, bar), Size(d, BAR.dp.toPx()))
+            },
+    ) {
+        BasicText(
+            strings.selectTime.uppercase(),
+            Modifier.offset(PADDING.dp, TITLE_TOP.dp),
+            style = style(TITLE_ROLE, family, density).copy(color = colors.muted),
+            maxLines = 1,
+        )
+        Drum(h, 24, strings.hours, { onTimeChange(it, m) }, Modifier.offset(HOURS_X.dp, DRUM_TOP.dp), hourOffset)
+        Drum(m, 60, strings.minutes, { onTimeChange(h, it) }, Modifier.offset(MINUTES_X.dp, DRUM_TOP.dp))
+        Box(
+            Modifier.offset(COLON_X.dp, COLON_TOP.dp).size(COLON_W.dp, VALUE_H.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            FieldLabel(":", style(COLON_ROLE, family, density).copy(color = colors.text), Modifier.width(COLON_W.dp))
+        }
+        Row(Modifier.offset(y = BAR_TOP.dp).fillMaxWidth().height(BAR.dp)) {
+            DialogButton(strings.cancel, FontWeight.Normal, onDismiss, Modifier.weight(1f))
+            DialogButton(strings.ok, FontWeight.Medium, onConfirm, Modifier.weight(1f))
+        }
+    }
+}
+
+/** One drum of [count] values, [value] between its lines, held [held] dp off its rest by the caller. */
+@Composable
+private fun Drum(
+    value: Int,
+    count: Int,
+    name: String,
+    onChange: (Int) -> Unit,
+    modifier: Modifier,
+    held: Float = 0f,
+) {
+    val colors = FieldTheme.colors
+    val density = LocalDensity.current
+    val family = FieldTheme.typography.body.fontFamily!!
+    val reduced = FieldTheme.reducedMotion
+    val host = LocalFieldHost.current
+    val scope = rememberCoroutineScope()
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val current by rememberUpdatedState(value)
+    val change by rememberUpdatedState(onChange)
+    // The drum's travel off its rest, in dp: past half a step it turns to the next value and comes back by a step.
+    var off by remember { mutableFloatStateOf(0f) }
+    var travel by remember { mutableFloatStateOf(0f) }
+    val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
+
+    fun turn(by: Int) = change((current + by).mod(count))
+
+    fun follow(dy: Float) {
+        off += dy
+        // Counted here: a long move turns several values before the caller's new value comes back.
+        var by = 0
+        while (off > STEP / 2f) {
+            off -= STEP
+            by--
+        }
+        while (off < -STEP / 2f) {
+            off += STEP
+            by++
+        }
+        if (by != 0) turn(by)
+        travel += abs(dy)
+        if (travel >= WAKE_EVERY) {
+            travel = 0f
+            val c = coordinates[0] ?: return
+            with(density) {
+                host?.positionOf(c, Offset(c.size.width / 2f, CENTRE.dp.toPx()))
+            }?.let { host?.emit(FieldEvent.Wake, it.x.toDouble(), it.y.toDouble()) }
+        }
+    }
+    val drag = rememberDraggableState { px -> follow(px / density.density) }
+    val shown = off + held
+    Box(
+        modifier
+            .size(DRUM_W.dp, DRUM_H.dp)
+            .onPlaced { coordinates[0] = it }
+            .semantics {
+                contentDescription = name
+                stateDescription = value.toString().padStart(2, '0')
+            }.onPreviewKeyEvent { e ->
+                if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                when (e.key) {
+                    Key.DirectionUp -> turn(-1)
+                    Key.DirectionDown -> turn(1)
+                    else -> return@onPreviewKeyEvent false
+                }
+                true
+            }.focusable(interactionSource = source)
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val e = awaitPointerEvent()
+                        if (e.type != PointerEventType.Scroll) continue
+                        val dy = e.changes.sumOf { it.scrollDelta.y.toDouble() }
+                        if (dy != 0.0) {
+                            turn(if (dy > 0) 1 else -1)
+                            e.changes.forEach { it.consume() }
+                        }
+                    }
+                }
+            }.draggable(
+                drag,
+                Orientation.Vertical,
+                onDragStopped = {
+                    travel = 0f
+                    if (reduced) {
+                        off = 0f
+                    } else {
+                        scope.launch {
+                            animate(
+                                off,
+                                0f,
+                                animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt(), easing = SmoothstepEasing),
+                            ) { v, _ ->
+                                off = v
+                            }
+                        }
+                    }
+                },
+            ).drawWithContent {
+                drawContent()
+                // The keyboard's ring, 6 dp round the drum; a drag does not focus it.
+                if (!focused) return@drawWithContent
+                val o = RING_OUT.dp.toPx()
+                drawRoundRect(
+                    colors.focus,
+                    Offset(-o, -o),
+                    Size(size.width + 2 * o, size.height + 2 * o),
+                    CornerRadius(
+                        FieldTokens.Shape.RADIUS.dp
+                            .toPx(),
+                    ),
+                    style =
+                        Stroke(
+                            FieldTokens.Field.FOCUS_WIDTH.dp
+                                .toPx(),
+                        ),
+                )
+            },
+    ) {
+        Box(Modifier.size(DRUM_W.dp, DRUM_H.dp).clipToBounds()) {
+            for (k in -2..2) {
+                val v = (value + k).mod(count)
+                val big = k == 0
+                // Every value centred on its place: the page's boxes of 56 and 40 centre their text alike.
+                val boxH = VALUE_H
+                val centre = CENTRE + STEP * k + shown
+                Box(
+                    Modifier.offset(y = (centre - boxH / 2f).dp).size(DRUM_W.dp, boxH.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    FieldLabel(
+                        v.toString().padStart(2, '0'),
+                        style(if (big) VALUE_ROLE else NEIGHBOUR_ROLE, family, density)
+                            .copy(color = if (big) colors.text else colors.muted),
+                        Modifier.width(DRUM_W.dp),
+                    )
+                }
+            }
+        }
+        listOf(LINE_ABOVE, LINE_BELOW).forEach { y ->
+            Box(
+                Modifier
+                    .offset(y = y.dp)
+                    .size(DRUM_W.dp, FieldTokens.Shape.LINE.dp)
+                    .fieldShape(FieldShapeKind.Accent, radius = 1.dp),
+            )
+        }
+    }
+}

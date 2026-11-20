@@ -17,6 +17,9 @@ import androidx.compose.runtime.Immutable
  * @property previousMonth the date picker's button to the month before
  * @property nextMonth the date picker's button to the month after
  * @property dates the names and formats the date picker shows
+ * @property selectTime the time picker's title
+ * @property hours the time picker's hours drum, for a screen reader
+ * @property minutes the time picker's minutes drum, for a screen reader
  */
 @Immutable
 public class FieldStrings(
@@ -31,6 +34,9 @@ public class FieldStrings(
     public val previousMonth: String = "Previous month",
     public val nextMonth: String = "Next month",
     public val dates: FieldDateNames = FieldDateNames(),
+    public val selectTime: String = "Select time",
+    public val hours: String = "Hours",
+    public val minutes: String = "Minutes",
 )
 
 /**
