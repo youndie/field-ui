@@ -4,12 +4,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -23,6 +26,8 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.theme.FieldTheme
+import io.github.youndie.field.theme.style
+import io.github.youndie.field.tokens.FieldTypeRole
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -36,6 +41,17 @@ class FieldTooltipBehaviourTest {
             setContent {
                 FieldTheme {
                     Box(Modifier.size(600.dp, 400.dp)) {
+                        // The tooltip's text alone, to measure it by.
+                        BasicText(
+                            "Reset",
+                            Modifier.testTag("ruler"),
+                            style =
+                                style(
+                                    FieldTypeRole(13.0, 18.0, 400, false, 0.0),
+                                    FieldTheme.typography.body.fontFamily!!,
+                                    LocalDensity.current,
+                                ),
+                        )
                         FieldTooltipBox({
                             FieldPlainTooltip("Reset", Modifier.testTag("tip"))
                         }, Modifier.offset(200.dp, 200.dp).testTag("carrier")) {
@@ -55,7 +71,8 @@ class FieldTooltipBehaviourTest {
             assertEquals(carrier.top - 4 * d, tip.bottom, 0.5f, "4 dp above")
             assertEquals(carrier.center.x, tip.center.x, 1f, "centred on the carrier")
             assertEquals(32 * d, tip.height, 0.5f, "32 tall")
-            assertTrue(tip.width < 256 * d, "as wide as its text: $tip")
+            val text = onNodeWithTag("ruler").fetchSemanticsNode().boundsInWindow
+            assertEquals(text.width + 24 * d, tip.width, 1f, "as wide as its text and 12 dp either side")
             onNodeWithTag("carrier").performMouseInput {
                 moveTo(
                     androidx.compose.ui.geometry
@@ -157,6 +174,11 @@ class FieldTooltipBehaviourTest {
                     }
                 }
             }
+            // A tap is the carrier's, not a request for its tooltip.
+            onNodeWithTag("carrier").performTouchInput { click() }
+            waitForIdle()
+            mainClock.advanceTimeBy(600)
+            onNodeWithTag("tip").assertDoesNotExist()
             onNodeWithTag("carrier").performTouchInput { longClick() }
             waitForIdle()
             val tip = onNodeWithTag("tip").fetchSemanticsNode().boundsInWindow

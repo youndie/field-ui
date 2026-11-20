@@ -1,6 +1,7 @@
 package io.github.youndie.field.components
 
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -27,6 +28,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
@@ -186,6 +188,7 @@ public fun FieldTooltipBox(
     val overTip by tip.collectIsHoveredAsState()
     var focused by remember { mutableStateOf(false) }
     var held by remember { mutableStateOf(false) }
+    var pressed by remember { mutableStateOf(false) }
     var shown by remember { mutableStateOf(false) }
     var dismissed by remember { mutableStateOf(false) }
     val over = overCarrier || overTip
@@ -212,8 +215,12 @@ public fun FieldTooltipBox(
         modifier
             .hoverable(carrier)
             .onFocusChanged {
-                focused = it.hasFocus
-                if (!it.hasFocus) held = false
+                // The keyboard's focus only: a press focuses the carrier too, and a tap is not a request for its tooltip.
+                focused = it.hasFocus && !pressed
+                if (!it.hasFocus) {
+                    held = false
+                    pressed = false
+                }
             }.onPreviewKeyEvent { e ->
                 if (shown && e.type == KeyEventType.KeyDown && e.key == Key.Escape) {
                     dismissed = true
@@ -221,7 +228,21 @@ public fun FieldTooltipBox(
                 } else {
                     false
                 }
-            }.pointerInput(Unit) { detectTapGestures(onLongPress = { held = true }) },
+            }.pointerInput(Unit) {
+                // Seen before the carrier's own handling, which takes the press: so a focus a press brings is known
+                // as the pointer's, and a finger held past the long-press timeout shows the tooltip.
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    pressed = true
+                    val released =
+                        withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                            do {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                            } while (event.changes.any { it.pressed })
+                        }
+                    if (released == null) held = true
+                }
+            },
     ) {
         content()
         if (shown && !dismissed) {
