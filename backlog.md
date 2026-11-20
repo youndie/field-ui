@@ -64,7 +64,7 @@ picker's day cell is the one exception to the touch target.
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-35](docs/backlog/B-35-navigation-bar-and-rail.md) `[ ]` | Navigation bar and navigation rail | P1 | M | B-17 |
+| [B-35](docs/backlog/B-35-navigation-bar-and-rail.md) `[~]` | Navigation bar and navigation rail | P1 | M | B-17 |
 | [B-37](docs/backlog/B-37-checkbox-and-radio.md) `[ ]` | Checkbox (three states) and radio button | P1 | S | B-11, B-13 |
 | [B-39](docs/backlog/B-39-switch.md) `[ ]` | Switch | P1 | S | B-11 |
 | [B-40](docs/backlog/B-40-slider.md) `[ ]` | Slider, by touch, mouse and keyboard | P1 | S | B-11 |
