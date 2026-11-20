@@ -64,7 +64,7 @@ picker's day cell is the one exception to the touch target.
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-59](docs/backlog/B-59-unbounded-width.md) `[ ]` | Chips and the split button throw under an unbounded width | P0 | XS | B-53 |
+| [B-59](docs/backlog/B-59-unbounded-width.md) `[~]` | Chips and the split button throw under an unbounded width | P0 | XS | B-53 |
 | [B-57](docs/backlog/B-57-device-pass.md) `[ ]` | Device pass: Android, iOS and a phone's browser — frame cost, insets, real widths, gestures | P1 | M | B-53 |
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |

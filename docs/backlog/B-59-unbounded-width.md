@@ -1,7 +1,7 @@
 ---
 id: B-59
 title: "Chips and the split button throw under an unbounded width"
-status: open
+status: wip
 priority: P0
 size: XS
 stage: stage-4-hardening
