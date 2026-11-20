@@ -45,6 +45,13 @@ internal class SwipeRow(
     val gone: Double? = null,
     /** A restored row growing back: elapsed / `field.merge`, from 0; `null` once grown. */
     val born: Double? = null,
+    /**
+     * The row's own share of `card.gap`, 0..1, for a panel whose rows part without a drag (the component page's
+     * «Отрыв», «Отделена»); `null` takes it from the drag, as the prototype does. Not the engine's: B-25.
+     */
+    val apart: Double? = null,
+    /** The row lights as a selected one (`s` 1) whatever its drag; its reach still grows only with the drag. Not the engine's: B-25. */
+    val selected: Boolean = false,
 )
 
 /**
@@ -68,6 +75,7 @@ internal fun swipeList(
         val gap: Double,
         val y: Double,
         val h: Double,
+        val selected: Boolean,
     )
     val out = ArrayList<FieldPrim>()
     val live = ArrayList<Live>()
@@ -84,11 +92,11 @@ internal fun swipeList(
             val p = if (reducedMotion) 1.0 else born
             if (p < 1) hf = smoothstep(p)
         }
-        val gap = GAP * min(1.0, abs(r.dx) / SPLIT_TRAVEL)
+        val gap = GAP * (r.apart ?: min(1.0, abs(r.dx) / SPLIT_TRAVEL))
         val y = acc + gap
         val h = rowHeight * hf
         acc = y + h + gap
-        live += Live(r.dx, gap, y, h)
+        live += Live(r.dx, gap, y, h, r.selected)
     }
     val under = live.firstOrNull { abs(it.dx) > 1 }
     if (under != null) {
@@ -120,7 +128,7 @@ internal fun swipeList(
                 width,
                 r.h,
                 2.0,
-                s = sel,
+                s = if (r.selected) 1.0 else sel,
                 lr = 1 + 0.4 * sel,
                 it = if (jt) 0.0 else EDGE_WIDTH,
                 ib = if (jb) 0.0 else EDGE_WIDTH,
@@ -157,6 +165,26 @@ internal fun swipeList(
     }
     out += necks
     return out
+}
+
+/** The height a list panel of [rows] takes: every row and its two gaps, and the spacers still closing, as [swipeList] lays them out. */
+internal fun swipeListHeight(
+    rows: List<SwipeRow>,
+    rowHeight: Double,
+    reducedMotion: Boolean,
+): Double {
+    var acc = 0.0
+    for (r in rows) {
+        if (!r.on) {
+            val p = if (reducedMotion) 1.0 else r.gone ?: 1.0
+            if (p < 1) acc += (rowHeight + 2 * GAP) * (1 - smoothstep(p))
+            continue
+        }
+        val born = r.born
+        val hf = if (born == null || reducedMotion || born >= 1) 1.0 else smoothstep(born)
+        acc += rowHeight * hf + 2 * GAP * (r.apart ?: min(1.0, abs(r.dx) / SPLIT_TRAVEL))
+    }
+    return acc
 }
 
 /** The engine's paints a container's prims are mixed in: the theme's fill and edge, the accent and its fill. */

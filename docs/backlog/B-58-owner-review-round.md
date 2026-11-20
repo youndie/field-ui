@@ -18,6 +18,7 @@ The owner takes part only at the end (research D16). Every choice the loop made 
 ## Queued for the owner
 
 - The static sheets' glow (research §1.4 X2): the kit draws the engine's look; the sheets add a 5 dp drop-shadow around a source ([B-11](B-11-light.md)).
+- The card panel ([B-25](B-25-card-and-panel.md)): a row the app sets apart parts over `field.split` with its neck where the panel was last touched; a selected row lights with a resting reach, a dragged one with 1.4; a card on its own does not drag.
 
 - AC: the owner's remarks each have an item, fixed and merged; every queued decision above has the owner's answer.
 - Anchors: `docs/research/research-architecture.md`

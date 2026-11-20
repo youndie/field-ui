@@ -23,9 +23,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.youndie.field.draw.rgb
+import io.github.youndie.field.draw.containerPaints
 import io.github.youndie.field.engine.FieldPrim
-import io.github.youndie.field.engine.Paints
 import io.github.youndie.field.engine.fabMorph
 import io.github.youndie.field.icons.FieldIcon
 import io.github.youndie.field.shape.FieldShapeKind
@@ -34,7 +33,6 @@ import io.github.youndie.field.shape.fieldClickable
 import io.github.youndie.field.shape.fieldControlShape
 import io.github.youndie.field.shape.fieldShape
 import io.github.youndie.field.shape.rememberFieldControlState
-import io.github.youndie.field.theme.FieldColors
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.tokens.FieldTokens
 import kotlin.math.max
@@ -73,9 +71,6 @@ public fun FieldFab(
         FieldIcon(icon, contentDescription, tint = if (enabled) colors.ground else colors.disabled)
     }
 }
-
-private fun FieldColors.paints(): Paints =
-    Paints(fill = surface.rgb(), edge = line.rgb(), accent = accent.rgb(), accentDim = accentFill.rgb())
 
 /** One primitive the FAB prototype draws, laid where it stands: its rectangle, radius, colours, light and alpha. */
 @Composable
@@ -117,7 +112,17 @@ internal fun FabMorph(
     pressed: Double = 0.0,
 ) {
     val prims =
-        fabMorph(m, fx, fy, sheetY, width, height, pressed, FieldTheme.colors.paints(), FieldTheme.reducedMotion)
+        fabMorph(
+            m,
+            fx,
+            fy,
+            sheetY,
+            width,
+            height,
+            pressed,
+            FieldTheme.colors.containerPaints(),
+            FieldTheme.reducedMotion,
+        )
     for (p in prims) MorphShape(p)
 }
 
