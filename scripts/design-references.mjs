@@ -166,6 +166,9 @@ export const REFERENCES = [
   // B-28: the bottom sheet on R4-Containment, over a phone of 390 × 224 — grown, and with an item pressed.
   ...[['Open', 232], ['Pressed', 652]].flatMap(([st, x]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldBottomSheet_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: 1660, w: 406, h: 236 }, unlit: true }))),
+  // B-30: the dialog on R4-Containment over a phone of 390 × 224 — at rest, and with the keyboard on its confirm button.
+  ...[['Rest', 232], ['Focus', 652]].flatMap(([st, x]) =>
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldDialog_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: 2308, w: 406, h: 236 }, unlit: true }))),
   ...PRIMITIVES.flatMap((p) => Object.keys(THEMES).map((theme) => ({ stem: `Prim_${p.name}_${theme}`, page: 'R2-Principles.dc.html', theme, crop: p.crop, shapes: p.shapes, unlit: true }))),
 ];
 
