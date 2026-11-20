@@ -60,7 +60,7 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (6)
+## Open (5)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -68,10 +68,9 @@ picker's day cell is the one exception to the touch target.
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
 | [B-55](docs/backlog/B-55-re-vendor-the-design.md) `[ ]` | A later export of the design: a branch, a diff, every changed reference looked at | P2 | S | - |
-| [B-61](docs/backlog/B-61-carousel-by-mouse.md) `[~]` | The carousel does not move under a mouse drag | P2 | S | B-53 |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (55)
+## Closed (56)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -138,6 +137,7 @@ picker's day cell is the one exception to the touch target.
 - [B-53](docs/backlog/B-53-qa-pass-and-real-window.md) `[x]` - A QA pass over the finished kit, then a real window and every gesture by mouse
 - [B-59](docs/backlog/B-59-unbounded-width.md) `[x]` - Chips and the split button throw under an unbounded width
 - [B-60](docs/backlog/B-60-nan-values.md) `[x]` - Progress and sliders throw on NaN
+- [B-61](docs/backlog/B-61-carousel-by-mouse.md) `[x]` - The carousel does not move under a mouse drag
 
 **stage-4-product**
 
