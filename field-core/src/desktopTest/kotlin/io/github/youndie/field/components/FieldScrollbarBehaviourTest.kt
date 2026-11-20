@@ -27,10 +27,14 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import io.github.youndie.field.host.FieldHost
+import io.github.youndie.field.host.FieldHostState
+import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.theme.FieldTheme
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** B-46: the thumb's length and place follow the content, it widens under a mouse, a drag scrolls, the track pages. */
@@ -145,8 +149,29 @@ class FieldScrollbarBehaviourTest {
             }
             waitForIdle()
             assertEquals((0 until 24).toList(), rows(1, line), "200 of 2000 is 20: the least, 24")
+            kotlinx.coroutines.runBlocking { list.scrollToItem(10, 20) }
+            waitForIdle()
+            // 420 of 1800 scrolled, of a room of 176.
+            assertEquals((41 until 65).toList(), rows(1, line), "an item's own offset counts")
             kotlinx.coroutines.runBlocking { list.scrollToItem(45) }
             waitForIdle()
             assertEquals((176 until 200).toList(), rows(1, line), "at the end")
+        }
+
+    @Test
+    fun `grabbed, the thumb is a light source`() =
+        runComposeUiTest {
+            var state: FieldHostState? = null
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(100.dp, 200.dp)) {
+                        state = LocalFieldHost.current
+                        ScrollbarThumb(false, true, Modifier, 100.dp)
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(64)
+            val host = assertNotNull(state)
+            assertEquals(1.0, host.registered.single { it.k == "a" }.e, "an emitting accent")
         }
 }
