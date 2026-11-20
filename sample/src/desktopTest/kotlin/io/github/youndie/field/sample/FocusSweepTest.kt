@@ -13,7 +13,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -74,7 +74,8 @@ class FocusSweepTest {
                 val seen = HashSet<String>()
                 var before = onNodeWithTag("sample-root").captureToImage().toPixelMap()
                 for (step in 0 until 160) {
-                    onRoot().performKeyInput { pressKey(Key.Tab) }
+                    // The window's root: a tooltip a focus shows is a root of its own.
+                    onAllNodes(isRoot()).onFirst().performKeyInput { pressKey(Key.Tab) }
                     mainClock.advanceTimeBy(300)
                     val focused =
                         onAllNodes(isRoot()).fetchSemanticsNodes().flatMap { it.walk().toList() }.firstOrNull {
