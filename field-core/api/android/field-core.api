@@ -24,6 +24,10 @@ public final class io/github/youndie/field/components/FieldFabKt {
 	public static final fun FieldFabSheet-F4y8cZ0 (ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;FLandroidx/compose/ui/Modifier;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class io/github/youndie/field/components/FieldListKt {
+	public static final fun FieldList-_-WMjBM (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;FLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class io/github/youndie/field/components/FieldProgressKt {
 	public static final fun FieldCircularProgress (Ljava/lang/Float;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun FieldLinearProgress (Ljava/lang/Float;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
@@ -107,10 +111,11 @@ public final class io/github/youndie/field/theme/FieldMode : java/lang/Enum {
 public final class io/github/youndie/field/theme/FieldStrings {
 	public static final field $stable I
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getClear ()Ljava/lang/String;
 	public final fun getClose ()Ljava/lang/String;
+	public final fun getDelete ()Ljava/lang/String;
 }
 
 public final class io/github/youndie/field/theme/FieldTheme {

@@ -53,6 +53,7 @@ internal fun Modifier.fieldFocusRing(
     focused: Boolean,
     radius: Dp,
     color: Color,
+    inset: Dp? = null,
 ): Modifier =
     drawWithContent {
         drawContent()
@@ -60,6 +61,18 @@ internal fun Modifier.fieldFocusRing(
         val w =
             FieldTokens.Field.FOCUS_WIDTH.dp
                 .toPx()
+        if (inset != null) {
+            // Inside a panel the ring stands within the row, its stroke centred [inset] in, its corner the radius.
+            val i = inset.toPx()
+            drawRoundRect(
+                color,
+                Offset(i, i),
+                Size(size.width - 2 * i, size.height - 2 * i),
+                CornerRadius(radius.toPx()),
+                style = Stroke(w),
+            )
+            return@drawWithContent
+        }
         val out = (FieldTokens.Field.FOCUS_OFFSET.dp + FieldTokens.Field.FOCUS_WIDTH.dp / 2).toPx()
         drawRoundRect(
             color,

@@ -56,7 +56,7 @@ class FieldCardTest {
                 "PanelJoined", "PanelTearing", "PanelSeparated" -> {
                     // The page's tearing neck stands under a finger 187 dp in; its bridge is centred at 183.
                     val apart = mapOf("PanelJoined" to null, "PanelTearing" to 0.5, "PanelSeparated" to 1.0)[state]
-                    CardPanelLayout(
+                    PanelLayout(
                         listOf(SwipeRow(), SwipeRow(apart = apart)),
                         183.0,
                         44.dp,
@@ -67,7 +67,7 @@ class FieldCardTest {
 
                 "Dragged" -> {
                     // A card of its own dragged 24 dp: lit fully, its gap 8 dp — 24 right of and 8 under where it rests.
-                    CardPanelLayout(
+                    PanelLayout(
                         listOf(SwipeRow(dx = 24.0)),
                         Double.NaN,
                         88.dp,

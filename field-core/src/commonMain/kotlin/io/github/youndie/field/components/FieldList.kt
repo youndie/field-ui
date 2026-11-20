@@ -1,0 +1,60 @@
+package io.github.youndie.field.components
+
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/** components.json `list-item`: «строка 56 на телефоне, 48 в плотных списках». */
+private const val LIST_ROW = 56
+
+/** List rows: a disabled row keeps the panel's surface, a hovered one is tinted, a row may be deleted. */
+private val LIST_PANEL = PanelStyle(disabledBlock = false, hoverTint = true, deletes = true)
+
+/**
+ * A list of [items] in one panel (B-26; components.json `list-item`): rows of [rowHeight] grown together with a
+ * divider 2 dp in from either side, each [row] laid 16 dp in and centred vertically, in `type.body` by the page.
+ *
+ * - With [onClick] a row is a button: a press squashes it into a block of its own, a mouse over it tints it, the
+ *   keyboard's ring stands inside it; [selected] rows stand as accent blocks of their own and light their
+ *   neighbours.
+ * - With [onDelete] a row drags sideways: it tears away with the neck, the trash fades in under it in
+ *   `color.error`, and let go past 110 dp it flies off over `field.split` and its place closes over `field.merge`;
+ *   only then is [onDelete] called, and the app removes the item. An item that stays grows back in. Delete or
+ *   Backspace on a focused row, or the screen reader's [io.github.youndie.field.theme.FieldStrings.delete] action,
+ *   does the same.
+ * - An item added later grows in over `field.merge`, its content fading in over the last 30 %.
+ * - A row not [enabled] keeps the panel's surface and is neither clicked nor dragged; its content dims itself
+ *   (`FieldTheme.colors.disabled`), as the page draws it.
+ *
+ * Rows with [onClick] or [onDelete] are at least `touch.min` tall. Under reduced motion no neck is drawn and a row
+ * returns, leaves and arrives at once.
+ *
+ * @param key a stable key per item: a row's drag, removal and arrival follow it
+ */
+@Composable
+public fun <T> FieldList(
+    items: List<T>,
+    key: (T) -> Any,
+    modifier: Modifier = Modifier,
+    rowHeight: Dp = LIST_ROW.dp,
+    selected: (T) -> Boolean = { false },
+    enabled: (T) -> Boolean = { true },
+    onClick: ((T) -> Unit)? = null,
+    onDelete: ((T) -> Unit)? = null,
+    row: @Composable BoxScope.(item: T) -> Unit,
+) {
+    SwipePanel(
+        keys = items.map(key),
+        rowHeight = rowHeight,
+        modifier = modifier,
+        style = LIST_PANEL,
+        selected = { selected(items[it]) },
+        separated = { false },
+        enabled = { enabled(items[it]) },
+        draggable = true,
+        onClick = onClick?.let { f -> { i: Int -> f(items[i]) } },
+        onDelete = onDelete?.let { f -> { i: Int -> f(items[i]) } },
+    ) { row(items[it]) }
+}
