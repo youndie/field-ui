@@ -77,7 +77,8 @@ class FieldDialogBehaviourTest {
             mainClock.autoAdvance = false
             var ground = androidx.compose.ui.graphics.Color.Unspecified
             setContent {
-                FieldTheme {
+                // The light ground, so half the scrim is half a ground's brightness, not a level or two.
+                FieldTheme(io.github.youndie.field.theme.FieldMode.Light) {
                     ground = FieldTheme.colors.ground
                     Box(
                         Modifier
