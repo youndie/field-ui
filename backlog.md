@@ -60,13 +60,12 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (16)
+## Open (15)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
 | [B-57](docs/backlog/B-57-device-pass.md) `[ ]` | Device pass: Android, iOS and a phone's browser — frame cost, insets, real widths, gestures | P1 | M | B-53 |
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
-| [B-64](docs/backlog/B-64-text-on-accent-fill.md) `[ ]` | Text on an accent fill is set in color.text | P1 | S | - |
 | [B-65](docs/backlog/B-65-top-bar-title-56.md) `[ ]` | The top app bar's title starts at 56 after a navigation button | P1 | S | - |
 | [B-66](docs/backlog/B-66-slider-value-on-release.md) `[ ]` | The slider's value moves on release or past the horizontal slop, not on press | P1 | S | - |
 | [B-67](docs/backlog/B-67-section-tracking.md) `[ ]` | Section labels and the text field's label at type.section's 0.08 em | P1 | S | B-55 |
@@ -81,7 +80,7 @@ picker's day cell is the one exception to the touch target.
 | [B-55](docs/backlog/B-55-re-vendor-the-design.md) `[~]` | A later export of the design: a branch, a diff, every changed reference looked at | P2 | S | - |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (58)
+## Closed (59)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -151,6 +150,10 @@ picker's day cell is the one exception to the touch target.
 - [B-61](docs/backlog/B-61-carousel-by-mouse.md) `[x]` - The carousel does not move under a mouse drag
 - [B-62](docs/backlog/B-62-mac-pass-jvm-and-wasm.md) `[x]` - The Mac pass: the desktop JVM and the wasm sample at a phone's width — frame cost, layout, touch
 - [B-63](docs/backlog/B-63-wasm-frame-and-sample-overlays.md) `[x]` - The frame's cost after the Mac pass: the medium, the still contours, the light's levels; the sample's overlays
+
+**The device pass done; the owner's review round closed; the repository public and publishing**
+
+- [B-64](docs/backlog/B-64-text-on-accent-fill.md) `[x]` - Text on an accent fill is set in color.text
 
 **stage-4-product**
 

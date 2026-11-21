@@ -99,6 +99,8 @@ class FieldNavigationTest {
          *
          * - the bar (29–39 px): the page fuses the selection bar with its line by a fillet of about 1 dp at both
          *   ends (research §1.4 X3), and the icons' anti-aliasing (B-13 holds `home`, `search`, `tune` alone);
+         *   pressed (41–44 px, 2026-11-21), the pressed item's icon and label are the text colour on the accent fill
+         *   (B-64), as on the page of that day, and its brighter `search` shows more of the same anti-aliasing;
          * - the rail (13–21 px): the same, standing; hovered (96–134 px), the page's mouse cursor besides;
          * - the plate under both (research X7) is 13–14 levels off the ground, under the threshold of 16.
          */
@@ -106,8 +108,8 @@ class FieldNavigationTest {
             mapOf(
                 "FieldNavigation_BarRest_Dark" to 29,
                 "FieldNavigation_BarRest_Light" to 39,
-                "FieldNavigation_BarPressed_Dark" to 29,
-                "FieldNavigation_BarPressed_Light" to 30,
+                "FieldNavigation_BarPressed_Dark" to 44,
+                "FieldNavigation_BarPressed_Light" to 41,
                 "FieldNavigation_BarFocus_Dark" to 29,
                 "FieldNavigation_BarFocus_Light" to 39,
                 "FieldNavigation_RailRest_Dark" to 13,

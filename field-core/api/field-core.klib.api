@@ -249,6 +249,8 @@ final object io.github.youndie.field.theme/FieldTheme { // io.github.youndie.fie
         final fun <get-colors>(androidx.compose.runtime/Composer?, kotlin/Int): io.github.youndie.field.theme/FieldColors // io.github.youndie.field.theme/FieldTheme.colors.<get-colors>|<get-colors>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     final val mode // io.github.youndie.field.theme/FieldTheme.mode|{}mode[0]
         final fun <get-mode>(androidx.compose.runtime/Composer?, kotlin/Int): io.github.youndie.field.theme/FieldMode // io.github.youndie.field.theme/FieldTheme.mode.<get-mode>|<get-mode>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final val onAccentFill // io.github.youndie.field.theme/FieldTheme.onAccentFill|{}onAccentFill[0]
+        final fun <get-onAccentFill>(androidx.compose.runtime/Composer?, kotlin/Int): kotlin/Boolean // io.github.youndie.field.theme/FieldTheme.onAccentFill.<get-onAccentFill>|<get-onAccentFill>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     final val reducedMotion // io.github.youndie.field.theme/FieldTheme.reducedMotion|{}reducedMotion[0]
         final fun <get-reducedMotion>(androidx.compose.runtime/Composer?, kotlin/Int): kotlin/Boolean // io.github.youndie.field.theme/FieldTheme.reducedMotion.<get-reducedMotion>|<get-reducedMotion>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     final val strings // io.github.youndie.field.theme/FieldTheme.strings|{}strings[0]

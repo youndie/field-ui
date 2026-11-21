@@ -258,7 +258,7 @@ private fun ChipImpl(
                             tint =
                                 if (!enabled) {
                                     colors.disabled
-                                } else if (selected) {
+                                } else if (selected || pressed) {
                                     colors.text
                                 } else {
                                     colors.muted

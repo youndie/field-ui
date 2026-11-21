@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -80,6 +81,7 @@ import io.github.youndie.field.shape.fieldClickable
 import io.github.youndie.field.shape.fieldFocusRing
 import io.github.youndie.field.shape.fieldShape
 import io.github.youndie.field.theme.FieldTheme
+import io.github.youndie.field.theme.LocalFieldOnAccentFill
 import io.github.youndie.field.theme.hoverOverlay
 import io.github.youndie.field.tokens.FieldTokens
 import kotlinx.coroutines.Job
@@ -617,5 +619,10 @@ private fun PanelRow(
             }.alpha(shown)
             .padding(horizontal = ROW_PADDING.dp),
         contentAlignment = Alignment.CenterStart,
-    ) { row(index) }
+    ) {
+        // A row selected, pressed or lit past half by its drag stands on the accent fill: its words are the text
+        // colour there (B-64).
+        val onFill = block && ((p.s ?: 0.0) >= 0.5 || (p.p ?: 0.0) >= 0.5)
+        CompositionLocalProvider(LocalFieldOnAccentFill provides onFill) { row(index) }
+    }
 }

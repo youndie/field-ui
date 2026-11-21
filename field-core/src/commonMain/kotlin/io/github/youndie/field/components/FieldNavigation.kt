@@ -112,7 +112,8 @@ private fun barPosition(selected: Int): Float {
  * A navigation bar (B-35; components.json `navigation-bar`): 64 tall, the [items] sharing its width, a 2 dp accent
  * line along its top and a 7 dp accent bar on it over the [selected] item, travelling to a new one over 280 ms
  * (instantly under reduced motion) and lighting its neighbours. An item is a tab: its icon and its label in 11 / 16
- * capitals, `color.text` when selected and `color.muted` otherwise; pressed, its cell fills with the accent fill.
+ * capitals, `color.text` when selected or pressed and `color.muted` otherwise; pressed, its cell fills with the accent
+ * fill.
  */
 @Composable
 public fun FieldNavigationBar(
@@ -251,7 +252,8 @@ private fun NavItem(
         label = "held",
     )
     val tint = hoverOverlay(FieldTheme.mode)
-    val content = if (selected) colors.text else colors.muted
+    // Words on the accent fill are the text colour (tokens.json `color.rules.onAccentFill`, B-64).
+    val content = if (selected || pressedNow) colors.text else colors.muted
     Box(
         modifier
             .semantics(mergeDescendants = true) {

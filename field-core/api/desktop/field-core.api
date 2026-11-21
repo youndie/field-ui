@@ -351,6 +351,7 @@ public final class io/github/youndie/field/theme/FieldTheme {
 	public final fun getBreathe (Landroidx/compose/runtime/Composer;I)Z
 	public final fun getColors (Landroidx/compose/runtime/Composer;I)Lio/github/youndie/field/theme/FieldColors;
 	public final fun getMode (Landroidx/compose/runtime/Composer;I)Lio/github/youndie/field/theme/FieldMode;
+	public final fun getOnAccentFill (Landroidx/compose/runtime/Composer;I)Z
 	public final fun getReducedMotion (Landroidx/compose/runtime/Composer;I)Z
 	public final fun getStrings (Landroidx/compose/runtime/Composer;I)Lio/github/youndie/field/theme/FieldStrings;
 	public final fun getTypography (Landroidx/compose/runtime/Composer;I)Lio/github/youndie/field/theme/FieldTypography;
