@@ -1,0 +1,153 @@
+package io.github.youndie.field.components
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import io.github.youndie.field.theme.FieldTheme
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * B-71: a menu grows out of its source over `field.morph` — the menu out of its anchor, the combo field's list out of
+ * the field, the split button's menu out of its arrow — and under reduced motion only fades, over `overlay.fade`.
+ */
+@OptIn(ExperimentalTestApi::class)
+class MenuGrowthTest {
+    private fun ComposeUiTest.growth(): Rect? =
+        onAllNodesWithTag(MENU_GROWTH_TAG, useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .singleOrNull()
+            ?.boundsInWindow
+
+    @Test
+    fun `a menu grows from its anchor to its own block over field morph`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            setContent {
+                FieldTheme {
+                    Box(Modifier.size(600.dp, 500.dp)) {
+                        Box(Modifier.offset(384.dp, 100.dp).size(48.dp).testTag("anchor")) {
+                            FieldMenu(true, {}, Modifier.testTag("menu")) {
+                                FieldMenuItem("Connect", {})
+                                FieldMenuItem("Rename", {})
+                            }
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val anchor = onNodeWithTag("anchor").fetchSemanticsNode().boundsInWindow
+            val menu = onNodeWithTag("menu", useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
+            mainClock.advanceTimeBy(108)
+            // Near the middle of 280 ms (the growth starts a frame after the popup): well between the anchor's
+            // rectangle and the menu's, its end on the way from the one end to the other.
+            val mid = assertNotNullRect(growth(), "growing at 140 ms")
+
+            fun between(
+                a: Float,
+                b: Float,
+                v: Float,
+                what: String,
+            ) = assertTrue(v in (a + 0.25f * (b - a))..(a + 0.75f * (b - a)), "$what: $v of $a..$b")
+            between(anchor.width, menu.width, mid.width, "wide")
+            between(anchor.height, menu.height, mid.height, "tall")
+            assertTrue(
+                mid.right in minOf(anchor.right, menu.right) - 1f..maxOf(anchor.right, menu.right) + 1f,
+                "its end",
+            )
+            mainClock.advanceTimeBy(200)
+            assertNull(growth(), "grown, the growing block goes and the menu's own stays")
+        }
+
+    @Test
+    fun `under reduced motion nothing grows`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            setContent {
+                FieldTheme(reducedMotion = true) {
+                    Box(Modifier.size(600.dp, 500.dp)) {
+                        Box(Modifier.offset(384.dp, 100.dp).size(48.dp)) {
+                            FieldMenu(true, {}) { FieldMenuItem("Connect", {}) }
+                        }
+                    }
+                }
+            }
+            repeat(12) {
+                mainClock.advanceTimeBy(16)
+                assertNull(growth(), "no growing block at ${16 * (it + 1)} ms")
+            }
+        }
+
+    @Test
+    fun `the combo field's list grows from the field`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            setContent {
+                FieldTheme {
+                    Box(Modifier.size(700.dp, 600.dp)) {
+                        FieldComboField(
+                            listOf("Home", "Work", "Guest"),
+                            0,
+                            {},
+                            Modifier.offset(20.dp, 20.dp).width(300.dp).testTag("combo"),
+                        )
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val combo = onNodeWithTag("combo").fetchSemanticsNode().boundsInWindow
+            onNodeWithTag("combo").performClick()
+            mainClock.advanceTimeBy(48)
+            val early = assertNotNullRect(growth(), "the list growing")
+            assertEquals(combo.left, early.left, 3f, "from the field's start")
+            assertTrue(early.width > combo.width - 4f, "as wide as the field it grows from: ${early.width}")
+            mainClock.advanceTimeBy(400)
+            assertNull(growth())
+        }
+
+    @Test
+    fun `the split button's menu grows from its arrow`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            setContent {
+                FieldTheme {
+                    Box(Modifier.size(700.dp, 600.dp)) {
+                        Box(Modifier.offset(380.dp, 20.dp).testTag("split")) {
+                            FieldSplitButton("Save", {}, listOf("Save as", "Save a copy"), {})
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val split = onNodeWithTag("split").fetchSemanticsNode().boundsInWindow
+            val arrow = onNodeWithContentDescription("More actions").fetchSemanticsNode().boundsInWindow
+            onNodeWithContentDescription("More actions").performClick()
+            mainClock.advanceTimeBy(48)
+            val start = assertNotNullRect(growth(), "the split menu growing")
+            // Early on: still about the arrow, not the whole button (B-71).
+            assertTrue(start.left > split.left + (arrow.left - split.left) / 2, "from the arrow: $start, arrow $arrow")
+            assertTrue(start.width < arrow.width * 3, "still narrow: ${start.width}")
+        }
+
+    private fun assertNotNullRect(
+        r: Rect?,
+        what: String,
+    ): Rect {
+        assertTrue(r != null, what)
+        return r
+    }
+}

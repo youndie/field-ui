@@ -71,21 +71,26 @@ public fun FieldSplitButton(
     SplitButton(text, onClick, open, enabled, { open = !open }, modifier.onSizeChanged { width = it.width }) {
         if (open) {
             val below = with(density) { ((ARROW - FieldTokens.Shape.TOUCH_MIN) / 2 + MENU_GAP).dp.roundToPx() }
+            val arrow = with(density) { ARROW.dp.roundToPx() }
+            val source = remember { GrowSource() }
             Popup(
-                popupPositionProvider = remember(below) { BelowStartOf(below) },
+                popupPositionProvider = remember(below, arrow) { BelowStartOf(below, arrow, source) },
                 onDismissRequest = { open = false },
                 properties = PopupProperties(focusable = true),
             ) {
                 PopupKeys({ open = false }) {
-                    ComboList(
-                        options,
-                        -1,
-                        { i ->
-                            onOptionClick(i)
-                            open = false
-                        },
-                        width = with(density) { maxOf(MENU_MIN.dp, width.toDp()) },
-                    )
+                    // It grows out of the arrow (components.json `split-button`, B-71).
+                    GrowFromSource(source) {
+                        ComboList(
+                            options,
+                            -1,
+                            { i ->
+                                onOptionClick(i)
+                                open = false
+                            },
+                            width = with(density) { maxOf(MENU_MIN.dp, width.toDp()) },
+                        )
+                    }
                 }
             }
         }
@@ -206,14 +211,23 @@ private fun SplitLayout(
     }
 }
 
-/** A popup at its anchor's start, [below] px under its bottom. */
+/** A popup at its anchor's start, [below] px under its bottom; the arrow, [arrow] px square at the anchor's end, is its [source]. */
 private class BelowStartOf(
     val below: Int,
+    val arrow: Int,
+    val source: GrowSource,
 ) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
-    ): IntOffset = IntOffset(anchorBounds.left, anchorBounds.bottom + below)
+    ): IntOffset =
+        IntOffset(anchorBounds.left, anchorBounds.bottom + below).also { at ->
+            // The source is the arrow's shape: the anchor's last 44 dp, centred on its height.
+            source.record(anchorBounds, at) { a ->
+                val top = a.top + (a.height - arrow) / 2
+                IntRect(a.right - arrow, top, a.right, top + arrow)
+            }
+        }
 }
