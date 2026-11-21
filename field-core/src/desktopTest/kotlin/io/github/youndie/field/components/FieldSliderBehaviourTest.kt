@@ -248,6 +248,9 @@ class FieldSliderBehaviourTest {
                 return xs.min() / d to xs.max() / d
             }
             val rest = ends()
+            // At rest the line spans the slider, 40 to 360 dp, at either density (B-84: at 2 it drew at half its width).
+            assertEquals(40f, rest.first, 1.5f, "density $screen: the line's start")
+            assertEquals(359f, rest.second, 1.5f, "density $screen: the line's end")
             val frames = mutableListOf<Pair<Float, Float>>()
             onNodeWithTag("s").performTouchInput { down(Offset(160f * d, 24f * d)) }
             repeat(30) {
