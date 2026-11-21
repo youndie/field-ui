@@ -38,10 +38,10 @@ private const val PADDING = 16
 private const val NAV_INSET = 4
 
 /**
- * The title after a navigation button: 12 dp past it (designed here, research D14 — the page draws no regular bar
- * with one; the inset Material keeps for the same arrangement).
+ * The title after a navigation button starts 56 dp in, as the text does in the bar with the search (the owner,
+ * B-58 #5; components.json `top-app-bar` since 2026-11-21, B-65): 4 dp past the button's target.
  */
-private const val TITLE_AFTER_NAV = NAV_INSET + 48 + 12
+private const val TITLE_AFTER_NAV = 56
 
 /** The large title's line stands 62 dp from the bar's top (R4-Navigation: its 44 dp box at +60, the 40 dp line centred). */
 private const val LARGE_TITLE_TOP = 62
