@@ -85,7 +85,9 @@ public fun FieldSideSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = FieldTheme.colors
-    Box(modifier.width(WIDTH.dp).fillMaxHeight().background(colors.surface)) {
+    // The sheet's surface is a plain shape of the field, so the light of a pressed or selected control reaches it,
+    // as it reaches a bar's plate; a Compose background hid it and showed it only on the ground around (B-79).
+    Box(modifier.width(WIDTH.dp).fillMaxHeight().fieldShape(FieldShapeKind.Plain, radius = 0.dp)) {
         Box(
             Modifier
                 .width(FieldTokens.Shape.LINE.dp)

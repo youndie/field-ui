@@ -115,6 +115,26 @@ class SampleAppTest {
         }
 
     @Test
+    fun `the pull to refresh demo ends its refresh by itself (B-78)`() =
+        runSkikoComposeUiTest(Size(1280f, 3000f), Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample(initialSection = SampleSection.Communication) }
+            mainClock.advanceTimeBy(600)
+            onNodeWithText("Pull down to refresh").performTouchInput {
+                down(center)
+                repeat(40) {
+                    moveBy(Offset(0f, 8f))
+                    advanceEventTime(16)
+                }
+                up()
+            }
+            repeat(5) { mainClock.advanceTimeBy(100) }
+            onNodeWithText("Refreshing… done in 2 s").assertIsDisplayed()
+            repeat(25) { mainClock.advanceTimeBy(100) }
+            onNodeWithText("Pull down to refresh").assertIsDisplayed()
+        }
+
+    @Test
     fun `a bottom sheet's scrim covers the header too (B-62 F04)`() =
         runSkikoComposeUiTest(window, Density(1f)) {
             mainClock.autoAdvance = false

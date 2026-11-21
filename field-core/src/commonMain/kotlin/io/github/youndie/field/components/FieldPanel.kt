@@ -336,10 +336,20 @@ internal fun SwipePanel(
             val on = enabled(i)
             var m: Modifier = Modifier
             if (clickable) {
+                // Read here, in composition: the semantics block runs later and again whenever a state it read
+                // changes, and an app shortening its list in place would have it read a row past the end (B-76).
+                val chosen = selected(i)
+                // A click goes to the row's key, wherever it stands by then.
+                val key = s.key
                 m =
                     m
-                        .semantics { this.selected = selected(i) }
-                        .fieldClickable(s.control, { onClick(i) }, on, Role.Button)
+                        .semantics { this.selected = chosen }
+                        .fieldClickable(
+                            s.control,
+                            { currentKeys.indexOf(key).takeIf { it >= 0 }?.let { onClick(it) } },
+                            on,
+                            Role.Button,
+                        )
             } else if (deletable) {
                 m = m.focusable(on, s.control.source)
             }

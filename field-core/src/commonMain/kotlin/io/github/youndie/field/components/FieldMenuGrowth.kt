@@ -32,26 +32,32 @@ private const val CONTENT_FROM = 0.85f
 internal const val MENU_GROWTH_TAG = "field-menu-growth"
 
 /**
- * Where a popup's menu grows from: its source's rectangle in the popup's own pixels, recorded by the popup's position
- * provider when it places the popup. Read by layout only, so it is a plain holder, not state: the growth relays the
- * layout every frame.
+ * Where a popup's menu grows from, in the popup's own pixels, recorded by the popup's position provider when it places
+ * the popup: the edge of the source facing the menu, [line] px thick — its bottom when the menu stands below, its top
+ * when above — so the growth never covers the control that opened it (B-77; a growth from the whole source hid the
+ * combo field under a block for 150 ms). Read by layout only, so it is a plain holder, not state: the growth relays
+ * the layout every frame.
  */
-internal class GrowSource {
+internal class GrowSource(
+    private val line: Int,
+) {
     var rect: Rect? = null
 
-    /** Records [pick] of the [anchor]'s bounds — all of it by default — relative to the popup placed [at]. */
+    /** Records the edge of [pick] of the [anchor]'s bounds — all of it by default — facing the popup placed [at]. */
     fun record(
         anchor: IntRect,
         at: IntOffset,
         pick: (IntRect) -> IntRect = { it },
     ) {
         val r = pick(anchor)
+        val below = at.y >= r.center.y
+        val top = if (below) r.bottom - line else r.top
         rect =
             Rect(
                 (r.left - at.x).toFloat(),
-                (r.top - at.y).toFloat(),
+                (top - at.y).toFloat(),
                 (r.right - at.x).toFloat(),
-                (r.bottom - at.y).toFloat(),
+                (top + line - at.y).toFloat(),
             )
     }
 }
@@ -60,8 +66,7 @@ internal class GrowSource {
  * A menu opening (B-71; components.json `menu`, `split-button` since 2026-11-21): a block grows from [source]'s
  * rectangle to the menu's over `field.morph`, smoothstep, and the menu's [content] — its own block and items — fades
  * in over the last 15 %; the growing block goes once it has grown. Under reduced motion nothing grows: the content
- * fades in over `overlay.fade`. Until the popup is placed and the source known, the block stands at the menu's own
- * rectangle.
+ * fades in over `overlay.fade`. Until the popup is placed and the source known, nothing is drawn (B-77).
  */
 @Composable
 internal fun GrowFromSource(
@@ -95,20 +100,30 @@ internal fun GrowFromSource(
         val block = measurables.firstOrNull { it.layoutId == "block" }
         val full = Rect(0f, 0f, body.width.toFloat(), body.height.toFloat())
         val p = m.value
-        val start = source.rect ?: full
+        // Unknown until the popup is placed: then the block waits, rather than flash at the menu's size (B-77).
+        val start = source.rect
         val cur =
-            Rect(
-                start.left + (full.left - start.left) * p,
-                start.top + (full.top - start.top) * p,
-                start.right + (full.right - start.right) * p,
-                start.bottom + (full.bottom - start.bottom) * p,
-            )
+            start?.let {
+                Rect(
+                    it.left + (full.left - it.left) * p,
+                    it.top + (full.top - it.top) * p,
+                    it.right + (full.right - it.right) * p,
+                    it.bottom + (full.bottom - it.bottom) * p,
+                )
+            }
         val shape =
-            block?.measure(
-                Constraints.fixed(cur.width.roundToInt().coerceAtLeast(0), cur.height.roundToInt().coerceAtLeast(0)),
-            )
+            if (cur == null) {
+                null
+            } else {
+                block?.measure(
+                    Constraints.fixed(
+                        cur.width.roundToInt().coerceAtLeast(0),
+                        cur.height.roundToInt().coerceAtLeast(0),
+                    ),
+                )
+            }
         layout(body.width, body.height) {
-            shape?.place(cur.left.roundToInt(), cur.top.roundToInt())
+            if (shape != null && cur != null) shape.place(cur.left.roundToInt(), cur.top.roundToInt())
             body.place(0, 0)
         }
     }

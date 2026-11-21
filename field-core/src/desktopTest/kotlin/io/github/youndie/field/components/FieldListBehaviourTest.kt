@@ -18,6 +18,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
@@ -249,6 +250,54 @@ class FieldListBehaviourTest {
             val slots = assertNotNull(state).registered.filter { it.k == "n" && it.y == b.y }
             assertEquals(2, slots.size, "its slot stays under it")
             onNodeWithText("Bravo").performMouseInput { release() }
+        }
+
+    @Test
+    fun `a clickable list the app shortens in place deletes its last rows without failing`() =
+        runComposeUiTest {
+            // The sample's list (B-76): one state list, removed from in place, rows that click and delete.
+            val items = mutableStateListOf("Alpha", "Bravo", "Charlie", "Delta")
+            var picked by mutableStateOf<String?>(null)
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 400.dp)) {
+                        FieldList(
+                            items,
+                            { it },
+                            Modifier.width(358.dp),
+                            selected = { it == picked },
+                            onClick = { picked = it },
+                            onDelete = { items.remove(it) },
+                        ) { BasicText(it) }
+                    }
+                }
+            }
+            onNodeWithText("Charlie").performClick()
+            for (name in listOf("Delta", "Charlie", "Bravo")) {
+                onNodeWithText(name).performTouchInput {
+                    down(center)
+                    repeat(40) { moveBy(Offset(-4f, 0f)) }
+                    up()
+                }
+                mainClock.advanceTimeBy(1200)
+                waitForIdle()
+            }
+            assertEquals(listOf("Alpha"), items.toList())
+            // The app removing an item outright, its semantics read before (a desktop window's accessibility reads
+            // them every frame): the apply notification re-reads the old rows before they recompose.
+            items.addAll(listOf("Bravo", "Charlie"))
+            waitForIdle()
+            onAllNodes(
+                androidx.compose.ui.test
+                    .isSelectable(),
+            ).fetchSemanticsNodes()
+            runOnIdle {
+                items.removeAt(2)
+                androidx.compose.runtime.snapshots.Snapshot
+                    .sendApplyNotifications()
+            }
+            waitForIdle()
+            assertEquals(listOf("Alpha", "Bravo"), items.toList())
         }
 
     @Test

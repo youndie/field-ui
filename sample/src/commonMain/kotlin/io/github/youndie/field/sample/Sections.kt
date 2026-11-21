@@ -27,6 +27,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -115,6 +116,10 @@ import io.github.youndie.field.sample.screens.ListScreen
 import io.github.youndie.field.sample.screens.SettingsScreen
 import io.github.youndie.field.theme.FieldDate
 import io.github.youndie.field.theme.FieldTheme
+import kotlinx.coroutines.delay
+
+/** The demo refresh's length: an app's load (B-78). */
+private const val REFRESH_DEMO_MS = 2000L
 
 /** A section's page: its groups in a scrolled column, and its overlays over it. */
 @Composable
@@ -302,10 +307,18 @@ internal fun CommunicationSection() {
         }
         Group("Pull to refresh") {
             var refreshing by remember { mutableStateOf(false) }
+            // As an app's load would: the refresh ends by itself. The kit takes no pull while it refreshes, so a
+            // demo waiting for a second pull never stopped (B-78).
+            LaunchedEffect(refreshing) {
+                if (refreshing) {
+                    delay(REFRESH_DEMO_MS)
+                    refreshing = false
+                }
+            }
             Box(Modifier.size(360.dp, 240.dp)) {
-                FieldPullToRefresh(refreshing, { refreshing = !refreshing }) {
+                FieldPullToRefresh(refreshing, { refreshing = true }) {
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                        Caption(if (refreshing) "Refreshing… pull again to stop" else "Pull down to refresh")
+                        Caption(if (refreshing) "Refreshing… done in 2 s" else "Pull down to refresh")
                         repeat(8) {
                             BasicText(
                                 "Row ${it + 1}",
