@@ -165,7 +165,10 @@ internal fun Modifier.fieldShape(
                 // width from this frame's start, and its far end ran ahead of the drag (B-81).
                 val p =
                     placed.at?.let { at ->
-                        primAt(at, Size(size.width / density.density, size.height / density.density))
+                        // `this.size`: the drawing's size in pixels. A bare `size` here is the state above, already in
+                        // dp, and divided again drew every shape at half its size on a screen of density 2 (B-84).
+                        val px = this.size
+                        primAt(at, Size(px.width / density.density, px.height / density.density))
                     }
                         ?: prim
                 // The cache reads the wave frame: the contour is rebuilt and re-recorded when the medium moves it,

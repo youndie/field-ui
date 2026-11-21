@@ -208,21 +208,32 @@ class FieldSliderBehaviourTest {
         }
 
     @Test
-    fun `the line's ends stay where they are on every frame of a drag`() =
+    fun `the line's ends stay where they are on every frame of a drag`() {
+        for (d in listOf(1f, 2f)) lineEndsUnderDrag(d)
+    }
+
+    /** At [screen] density: 2 is a Retina screen's, where a size taken in the wrong unit shows (B-84). */
+    private fun lineEndsUnderDrag(screen: Float) =
         runComposeUiTest {
             mainClock.autoAdvance = false
             var v by mutableFloatStateOf(0.5f)
             setContent {
-                FieldTheme(breathe = false) {
-                    FieldHost(Modifier.size(400.dp, 80.dp).background(FieldTheme.colors.ground).testTag("host")) {
-                        Box(Modifier.size(400.dp, 80.dp)) {
-                            FieldSlider(v, { v = it }, Modifier.offset(40.dp, 16.dp).width(320.dp).testTag("s"))
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalDensity provides
+                        androidx.compose.ui.unit
+                            .Density(screen),
+                ) {
+                    FieldTheme(breathe = false) {
+                        FieldHost(Modifier.size(400.dp, 80.dp).background(FieldTheme.colors.ground).testTag("host")) {
+                            Box(Modifier.size(400.dp, 80.dp)) {
+                                FieldSlider(v, { v = it }, Modifier.offset(40.dp, 16.dp).width(320.dp).testTag("s"))
+                            }
                         }
                     }
                 }
             }
             mainClock.advanceTimeBy(300)
-            val d = density.density
+            val d = screen
 
             // The line's extent along its row, in dp: every pixel off the ground by more than a few levels.
             fun ends(): Pair<Float, Float> {
@@ -237,6 +248,9 @@ class FieldSliderBehaviourTest {
                 return xs.min() / d to xs.max() / d
             }
             val rest = ends()
+            // At rest the line spans the slider, 40 to 360 dp, at either density (B-84: at 2 it drew at half its width).
+            assertEquals(40f, rest.first, 1.5f, "density $screen: the line's start")
+            assertEquals(359f, rest.second, 1.5f, "density $screen: the line's end")
             val frames = mutableListOf<Pair<Float, Float>>()
             onNodeWithTag("s").performTouchInput { down(Offset(160f * d, 24f * d)) }
             repeat(30) {

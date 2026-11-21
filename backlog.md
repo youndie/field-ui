@@ -69,7 +69,7 @@ picker's day cell is the one exception to the touch target.
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (79)
+## Closed (80)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -162,6 +162,7 @@ picker's day cell is the one exception to the touch target.
 - [B-81](docs/backlog/B-81-shape-drawn-at-its-layout.md) `[x]` - A shape is drawn at this frame's layout, so a slider's line keeps its ends under a drag
 - [B-82](docs/backlog/B-82-menus-close-animated.md) `[x]` - Menus close the way they opened
 - [B-83](docs/backlog/B-83-screens-lit-ground.md) `[x]` - The sample's screens let the host's lit ground show through
+- [B-84](docs/backlog/B-84-shape-size-unit.md) `[x]` - Shapes drawn at half their size on a screen of density 2
 
 **Built only when the owner asks**
 
