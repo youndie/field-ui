@@ -41,8 +41,12 @@ public class FieldStrings(
 
 /**
  * The date picker's names and formats (B-42), English by default (research D13): [months] January first, [weekdays]
- * the short names Monday first — the week starts on Monday — and the headline of one date, of a range, and the
- * month's title. An app passes its own.
+ * the short names Monday first, whatever day the week starts on, the headline of one date, of a range, and the
+ * month's title. An app passes its own, and its [firstDayOfWeek] (B-74): the language and the week's start are the
+ * app's (components.json `date-picker` since 2026-11-21).
+ *
+ * @param firstDayOfWeek the day the weekday row and the grid start on, 1 for Monday to 7 for Sunday (ISO 8601);
+ *   Monday by default, a value out of 1–7 taken modulo 7
  */
 @Immutable
 public class FieldDateNames(
@@ -73,4 +77,5 @@ public class FieldDateNames(
         }
     },
     public val monthTitle: (year: Int, month: Int) -> String = { y, m -> "${months[m - 1]} $y" },
+    public val firstDayOfWeek: Int = 1,
 )

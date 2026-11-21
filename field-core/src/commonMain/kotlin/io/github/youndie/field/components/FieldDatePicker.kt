@@ -277,7 +277,9 @@ private fun DatePickerImpl(
                 Modifier.offset((NEXT_CENTRE - target / 2).dp, (MONTH_TOP + MONTH_H / 2 - target / 2).dp),
             )
         }
-        strings.dates.weekdays.forEachIndexed { i, name ->
+        // The week starts on the app's day (B-74); the names stay Monday first and turn with it.
+        val first = (strings.dates.firstDayOfWeek - 1).mod(7)
+        List(7) { strings.dates.weekdays[(first + it) % 7] }.forEachIndexed { i, name ->
             Box(
                 Modifier.offset((GRID_LEFT + i * CELL_W).dp, WEEK_TOP.dp).size(CELL_W.dp, WEEK_H.dp),
                 contentAlignment = Alignment.Center,
@@ -289,7 +291,7 @@ private fun DatePickerImpl(
                 )
             }
         }
-        val lead = FieldDate(shown.year, shown.month, 1).dayOfWeek - 1
+        val lead = (FieldDate(shown.year, shown.month, 1).dayOfWeek - 1 - first).mod(7)
         for (day in 1..FieldDate.daysIn(shown.year, shown.month)) {
             val date = FieldDate(shown.year, shown.month, day)
             val slot = lead + day - 1
