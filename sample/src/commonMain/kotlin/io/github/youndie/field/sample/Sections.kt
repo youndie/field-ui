@@ -118,11 +118,10 @@ import io.github.youndie.field.theme.FieldDate
 import io.github.youndie.field.theme.FieldTheme
 import kotlinx.coroutines.delay
 
-/** A section's page: its groups in a scrolled column, and its overlays over it. */
-
 /** The demo refresh's length: an app's load (B-78). */
 private const val REFRESH_DEMO_MS = 2000L
 
+/** A section's page: its groups in a scrolled column, and its overlays over it. */
 @Composable
 private fun Page(
     overlays: @Composable BoxScope.() -> Unit = {},
