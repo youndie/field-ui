@@ -51,12 +51,13 @@ public fun <T> FieldList(
         rowHeight = rowHeight,
         modifier = modifier,
         style = LIST_PANEL,
-        selected = { selected(items[it]) },
+        // An index past the end is a row the app has just removed, not yet recomposed away (B-76).
+        selected = { items.getOrNull(it)?.let(selected) ?: false },
         // Only a selected row stands apart; a pressed one stays in place (B-72).
-        separated = { selected(items[it]) },
-        enabled = { enabled(items[it]) },
+        separated = { items.getOrNull(it)?.let(selected) ?: false },
+        enabled = { items.getOrNull(it)?.let(enabled) ?: false },
         draggable = true,
-        onClick = onClick?.let { f -> { i: Int -> f(items[i]) } },
-        onDelete = onDelete?.let { f -> { i: Int -> f(items[i]) } },
+        onClick = onClick?.let { f -> { i: Int -> items.getOrNull(i)?.let(f) } },
+        onDelete = onDelete?.let { f -> { i: Int -> items.getOrNull(i)?.let(f) } },
     ) { row(items[it]) }
 }
