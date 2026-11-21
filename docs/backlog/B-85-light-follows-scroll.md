@@ -15,4 +15,5 @@ Seen in the browser (2026-11-21) and by the owner on the JVM: after a scroll, gl
 - **The decision.** A shape hands the host its prim at placement, in the same layout; the state path stays for composition. A source that moves or resizes wakes the clock, so the light is filled on the next frame, breathing or not.
 
 - AC: `LightFollowsScrollTest`: a nested source's prim keeps to its node on every frame of a wheel scroll; after a scroll the light stands at the source's new place and has left the old, with the breathing on and off. Mutants: the update at placement removed, and the wake on a move removed, each fail a case by name.
+- Two tests had leaned on the lag: the bottom sheet's growth sampled «early» at 100 ms, which with the host a frame or two behind read as near the source (now 48 ms); the indeterminate bar read a segment at the period's start that is not on the track (now at mid-period), and its first pulse lands a frame later at start (48 ms rather than 32).
 - Anchors: `field-core/src/commonMain/kotlin/io/github/youndie/field/shape/FieldShape.kt`, `field-core/src/commonMain/kotlin/io/github/youndie/field/host/FieldHostState.kt`
