@@ -418,10 +418,7 @@ internal fun NavigationSection() {
     var rail by remember { mutableIntStateOf(1) }
     var nav by remember { mutableIntStateOf(0) }
     Page(overlays = {
-        FieldModalNavigationDrawer(drawer, { drawer = false }, items, nav, {
-            nav = it
-            drawer = false
-        }, title = "Sections")
+        FieldModalNavigationDrawer(drawer, { drawer = false }, items, nav, { nav = it }, title = "Sections")
     }) {
         Group("Top app bar") {
             FieldTopAppBar(

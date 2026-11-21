@@ -1,7 +1,7 @@
 ---
 id: B-66
 title: "The slider's value moves on release or past the horizontal slop, not on press"
-status: open
+status: done
 priority: P1
 size: S
 stage: stage-5-owner
@@ -17,3 +17,9 @@ stage: stage-5-owner
 - AC: the same for the range slider's knobs; by mouse as by touch
 - AC: each test with a killed mutant
 - Anchors: `docs/backlog/B-58-owner-review-round.md`
+
+## Done (2026-11-21)
+
+- The press grabs the nearer knob (it grows, its light reaches further, the medium gets its tap where the finger lands) but moves no value. A press lifted without crossing the horizontal slop sets the value where it lifts; a drag past the slop moves it to the finger from then on; a gesture another takes — a column's scroll — changes nothing. The same code serves the range slider and the mouse.
+- `FieldSliderBehaviourTest`: a press held 500 ms changes nothing and its release sets 0.8; a horizontal drag from 60 to 120 sets 0.4; a vertical drag scrolls the column and leaves 0.4. The grab, wake, range and mouse tests stand. Mutant: the value set on the press again fails it by name.
+- Parity: the grabbed fixtures press where their value already is (0.6, 0.7); unchanged.

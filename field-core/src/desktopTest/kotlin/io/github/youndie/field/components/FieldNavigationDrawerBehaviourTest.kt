@@ -86,14 +86,22 @@ class FieldNavigationDrawerBehaviourTest {
         }
 
     @Test
-    fun `the modal is 300 wide on a phone, 260 at least, and a tap on the scrim and Escape let it go`() =
+    fun `the modal is 300 wide on a phone, 260 at least, and a tap on the scrim, Escape and a pick let it go`() =
         runComposeUiTest {
             var w by mutableStateOf(390)
             var dismissed = 0
+            val picked = mutableListOf<Int>()
             setContent {
                 FieldTheme {
                     Box(Modifier.size(w.dp, 600.dp).testTag("screen")) {
-                        FieldModalNavigationDrawer(true, { dismissed++ }, items, 0, {}, title = "Sections")
+                        FieldModalNavigationDrawer(
+                            true,
+                            { dismissed++ },
+                            items,
+                            0,
+                            { picked += it },
+                            title = "Sections",
+                        )
                     }
                 }
             }
@@ -101,10 +109,11 @@ class FieldNavigationDrawerBehaviourTest {
             drawer.assertWidthIsEqualTo(300.dp)
             onNodeWithTag("screen").performTouchInput { click(Offset(360f, 300f)) }
             assertEquals(1, dismissed)
-            onNodeWithText("Home").performClick()
-            assertEquals(1, dismissed, "an item does not let it go")
+            onNodeWithText("Search").performClick()
+            assertEquals(listOf(1), picked, "the pick reaches the app")
+            assertEquals(2, dismissed, "and lets the modal go (B-70)")
             onRoot().performKeyInput { pressKey(Key.Escape) }
-            assertEquals(2, dismissed)
+            assertEquals(3, dismissed)
             w = 330
             drawer.assertWidthIsEqualTo(270.dp)
             w = 300

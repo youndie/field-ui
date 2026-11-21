@@ -207,8 +207,9 @@ private fun DrawerItem(
 /**
  * A modal navigation drawer (B-36): over a scrim of 50 % black, [FieldNavigationDrawer] at the start, as wide as the
  * screen less 60 within 260–300, sliding in from the edge over `field.morph` while [open] (designed here, research
- * D14; at once under reduced motion). A tap on the scrim and Escape call [onDismiss]; selecting an item does not
- * close it, the app does.
+ * D14; at once under reduced motion). A tap on the scrim and Escape call [onDismiss]; selecting an item calls
+ * [onSelect] and then [onDismiss], so the drawer slides out (components.json `navigation-drawer` since 2026-11-21,
+ * B-70). The standing [FieldNavigationDrawer] stays open.
  */
 @Composable
 public fun FieldModalNavigationDrawer(
@@ -247,7 +248,10 @@ public fun FieldModalNavigationDrawer(
         FieldNavigationDrawer(
             items,
             selected,
-            onSelect,
+            { i ->
+                onSelect(i)
+                if (open) onDismiss()
+            },
             Modifier
                 .offset(x = -w * (1 - m))
                 .width(w)

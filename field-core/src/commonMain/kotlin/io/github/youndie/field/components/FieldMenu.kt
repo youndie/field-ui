@@ -90,7 +90,8 @@ private const val OVER_ANCHOR = 4
  * opens in a popup from its anchor, the layout it is placed in: its end at the anchor's end, its top 4 dp over the
  * anchor's bottom, or above it where there is no room. The keyboard's focus moves into it; the arrow keys move along
  * its items; Escape and a press outside call [onDismissRequest], and [returnFocus] — the anchor's — takes the focus
- * back when it closes.
+ * back when it closes. It grows out of its anchor over `field.morph`; under reduced motion it fades in over
+ * `overlay.fade` (B-71).
  */
 @Composable
 public fun FieldMenu(
@@ -102,13 +103,14 @@ public fun FieldMenu(
 ) {
     if (!expanded) return
     val over = with(LocalDensity.current) { OVER_ANCHOR.dp.roundToPx() }
+    val source = remember { GrowSource() }
     Popup(
-        popupPositionProvider = remember(over) { AnchorEnd(over) },
+        popupPositionProvider = remember(over) { AnchorEnd(over, source) },
         onDismissRequest = onDismissRequest,
         properties = PopupProperties(focusable = true),
     ) {
         DisposableEffect(returnFocus) { onDispose { returnFocus?.requestFocus() } }
-        PopupKeys(onDismissRequest) { MenuPanel(modifier, content = content) }
+        PopupKeys(onDismissRequest) { GrowFromSource(source) { MenuPanel(modifier, content = content) } }
     }
 }
 
@@ -159,9 +161,10 @@ private fun Modifier.menuKeys(onDismissRequest: () -> Unit): Modifier {
     }
 }
 
-/** A popup at its anchor's end, [over] px over its bottom, or above it where it does not fit below. */
+/** A popup at its anchor's end, [over] px over its bottom, or above it where it does not fit below; the anchor is its [source]. */
 private class AnchorEnd(
     val over: Int,
+    val source: GrowSource,
 ) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
@@ -183,7 +186,7 @@ private class AnchorEnd(
             } else {
                 (anchorBounds.top + over - popupContentSize.height).coerceAtLeast(0)
             }
-        return IntOffset(x, y)
+        return IntOffset(x, y).also { source.record(anchorBounds, it) }
     }
 }
 
@@ -307,6 +310,7 @@ public fun FieldComboField(
     // A field disabled while its list is open lets the list go; enabled again, it stays closed.
     LaunchedEffect(enabled) { if (!enabled) open = false }
     val gap = with(LocalDensity.current) { (FIELD_H + LIST_GAP).dp.roundToPx() }
+    val source = remember { GrowSource() }
     ComboField(
         options.getOrNull(selected).orEmpty(),
         label,
@@ -318,20 +322,23 @@ public fun FieldComboField(
         // Inside the field, so the popup stands at it.
         if (open) {
             Popup(
-                popupPositionProvider = remember(gap) { BelowStart(gap) },
+                popupPositionProvider = remember(gap) { BelowStart(gap, source) },
                 onDismissRequest = { open = false },
                 properties = PopupProperties(focusable = true),
             ) {
                 PopupKeys({ open = false }) {
-                    ComboList(
-                        options,
-                        selected,
-                        { i ->
-                            onSelect(i)
-                            open = false
-                        },
-                        width = with(LocalDensity.current) { width.toDp() },
-                    )
+                    // It grows out of the field (B-71).
+                    GrowFromSource(source) {
+                        ComboList(
+                            options,
+                            selected,
+                            { i ->
+                                onSelect(i)
+                                open = false
+                            },
+                            width = with(LocalDensity.current) { width.toDp() },
+                        )
+                    }
                 }
             }
         }
@@ -340,13 +347,14 @@ public fun FieldComboField(
 
 private class BelowStart(
     val gap: Int,
+    val source: GrowSource,
 ) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
-    ): IntOffset = IntOffset(anchorBounds.left, anchorBounds.top + gap)
+    ): IntOffset = IntOffset(anchorBounds.left, anchorBounds.top + gap).also { source.record(anchorBounds, it) }
 }
 
 /** The combo field itself, without its popup: for [FieldComboField] and its tests. */

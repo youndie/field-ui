@@ -107,6 +107,8 @@ class FieldScrollbarBehaviourTest {
             }
             waitForIdle()
             assertTrue(rows(1, accent).isNotEmpty(), "the accent while grabbed")
+            // 8 wide while grabbed, though a finger, not a mouse, holds it (the owner, B-58 #26; B-73).
+            assertTrue(rows(6, accent).isNotEmpty(), "8 wide while grabbed")
             onNodeWithTag("bar").performTouchInput { up() }
             waitForIdle()
             // 60 of the room's 160 past the slop's start: 40 dp of drag counts once the slop is crossed.

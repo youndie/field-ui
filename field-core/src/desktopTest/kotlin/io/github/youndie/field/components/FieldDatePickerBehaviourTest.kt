@@ -21,6 +21,8 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.theme.FieldDate
+import io.github.youndie.field.theme.FieldDateNames
+import io.github.youndie.field.theme.FieldStrings
 import io.github.youndie.field.theme.FieldTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -86,6 +88,39 @@ class FieldDatePickerBehaviourTest {
             onNodeWithText("Cancel").performClick()
             assertEquals(1, confirmed)
             assertEquals(1, dismissed)
+        }
+
+    @Test
+    fun `the app's first day of the week starts the weekday row and the grid`() =
+        runComposeUiTest {
+            setContent {
+                FieldTheme(strings = FieldStrings(dates = FieldDateNames(firstDayOfWeek = 7))) {
+                    Box(Modifier.size(600.dp, 600.dp)) {
+                        FieldDatePicker(
+                            FieldDate(2026, 11, 24),
+                            {},
+                            FieldDate(2026, 11, 19),
+                            {},
+                            {},
+                            Modifier.testTag("picker"),
+                        )
+                    }
+                }
+            }
+            val d = density.density
+            val picker = onNodeWithTag("picker").fetchSemanticsNode().boundsInWindow
+            val sun = onNodeWithText("Sun").fetchSemanticsNode().boundsInWindow
+            val sat = onNodeWithText("Sat").fetchSemanticsNode().boundsInWindow
+            // The names are centred in their cells of 42.
+            assertEquals(picker.left + (17 + 21) * d, sun.center.x, 0.5f, "Sunday first (B-74)")
+            assertEquals(picker.left + (17 + 6 * 42 + 21) * d, sat.center.x, 0.5f, "Saturday last")
+            // 1 November 2026 is a Sunday: the first cell; the 30th, a Monday, the fifth week's second.
+            val first = onNodeWithText("1").fetchSemanticsNode().boundsInWindow
+            assertEquals(picker.left + 17 * d, first.left, 0.5f)
+            assertEquals(picker.top + 162 * d, first.top, 0.5f)
+            val last = onNodeWithText("30").fetchSemanticsNode().boundsInWindow
+            assertEquals(picker.left + (17 + 42) * d, last.left, 0.5f)
+            assertEquals(picker.top + (162 + 4 * 38) * d, last.top, 0.5f)
         }
 
     @Test

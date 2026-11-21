@@ -1,5 +1,6 @@
 package io.github.youndie.field.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
@@ -10,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -31,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import io.github.youndie.field.theme.FieldTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** B-30: the dialog acts, is let go by Escape and the scrim, keeps the focus inside, and gives it back to its opener. */
 @OptIn(ExperimentalTestApi::class)
@@ -65,6 +69,45 @@ class FieldDialogBehaviourTest {
                     SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Forget?"),
                 ).fetchSemanticsNodes().size,
             )
+        }
+
+    @Test
+    fun `it fades in with its scrim over overlay fade, with no scale`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var ground = androidx.compose.ui.graphics.Color.Unspecified
+            setContent {
+                // The light ground, so half the scrim is half a ground's brightness, not a level or two.
+                FieldTheme(io.github.youndie.field.theme.FieldMode.Light) {
+                    ground = FieldTheme.colors.ground
+                    Box(
+                        Modifier
+                            .size(390.dp, 400.dp)
+                            .testTag("screen")
+                            .background(FieldTheme.colors.ground),
+                    ) { FieldDialog("Forget?", "Forget", {}, {}, text = "Gone.", dismissLabel = "Cancel") }
+                }
+            }
+            val pane = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Forget?")
+
+            fun scrim() = onNodeWithTag("screen").captureToImage().toPixelMap()[10, 10].red
+
+            val frames =
+                listOf(0L, 75L, 75L, 100L).map { step ->
+                    mainClock.advanceTimeBy(step)
+                    scrim() to onNode(pane).fetchSemanticsNode().boundsInRoot
+                }
+            val g = ground.red
+            val full = g * 0.5f
+            // At its start the screen shows through; half-way, half the scrim; by 150 ms, all of it (B-69).
+            assertTrue(frames[0].first > g - 0.02f, "at 0 ms: ${frames[0].first}")
+            assertTrue(
+                frames[1].first in (full + 0.1f * (g - full))..(g - 0.1f * (g - full)),
+                "at 75 ms: ${frames[1].first}",
+            )
+            assertEquals(full, frames[2].first, 0.01f, "at 150 ms")
+            assertEquals(full, frames[3].first, 0.01f, "after")
+            assertEquals(1, frames.map { it.second }.toSet().size, "no scale or travel: ${frames.map { it.second }}")
         }
 
     @Test

@@ -32,6 +32,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -74,9 +75,11 @@ private const val PAGE_STEP = 0.1f
 /**
  * A slider (B-40; components.json `slider`, the medium prototype's): a 2 dp line on a 48 dp target, the accent from
  * its start to the knob, a knob of 14 in the accent in a halo of 30 at 30 %, always a light source. Grabbed — by a
- * press anywhere on it, which moves the knob there — the knob grows to 18 and the halo to 40 over 120 ms and its
- * light reaches 50 % further; the medium wakes every 14 dp it travels. The keyboard moves it by 1 % (or a step),
- * Page Up and Down by 10 %, Home and End to the ends.
+ * press anywhere on it — the knob grows to 18 and the halo to 40 over 120 ms and its light reaches 50 % further.
+ * The value changes on release, where the press lifts, or once a drag passes the horizontal slop, from then on —
+ * never on the press itself, so a scroll begun on the slider leaves it where it was (components.json `slider` since
+ * 2026-11-21, B-66); the medium wakes every 14 dp the knob travels. The keyboard moves it by 1 % (or a step), Page
+ * Up and Down by 10 %, Home and End to the ends.
  *
  * @param steps the number of stops between the ends; 0 is continuous
  */
@@ -186,11 +189,11 @@ private fun SliderImpl(
                     fun knobAt(k: Int) = Offset(current[k] * w, cy)
 
                     fun inHost(p: Offset) = coordinates?.let { c -> host?.positionOf(c, p) }
-                    // The prototype's `onDown`: the knob goes where the press is, then the tap is sent from it.
+                    // The press grabs the nearer knob and sends the tap where it lands, but moves no value: that
+                    // waits for the release or the horizontal slop (B-66; the prototype's `onDown` moved it at once).
                     val k = current.indices.minBy { abs(current[it] * w - down.position.x) }
                     grabbed = k
-                    change(k, snap(down.position.x / w, steps))
-                    var woke = snap(down.position.x / w, steps) * w
+                    var woke = down.position.x
                     inHost(Offset(woke, cy))?.let { host?.emit(FieldEvent.Tap, it.x.toDouble(), it.y.toDouble()) }
 
                     fun follow(c: PointerInputChange) {
@@ -204,7 +207,17 @@ private fun SliderImpl(
                         }
                     }
                     val slop = awaitHorizontalTouchSlopOrCancellation(down.id) { c, _ -> follow(c) }
-                    if (slop != null) horizontalDrag(slop.id) { follow(it) }
+                    if (slop != null) {
+                        horizontalDrag(slop.id) { follow(it) }
+                    } else {
+                        // No drag: a press lifted where it was sets the value there; one another gesture took (a
+                        // scroll) changes nothing.
+                        val up = currentEvent.changes.firstOrNull { it.id == down.id }
+                        if (up != null && up.changedToUpIgnoreConsumed() && !up.isConsumed) {
+                            up.consume()
+                            change(k, snap(up.position.x / w, steps))
+                        }
+                    }
                     inHost(knobAt(k))?.let { host?.emit(FieldEvent.Release, it.x.toDouble(), it.y.toDouble()) }
                     grabbed = -1
                     finished?.invoke()

@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -97,5 +98,26 @@ class FieldTopAppBarBehaviourTest {
         runComposeUiTest {
             setContent { FieldTheme { FieldTopAppBar("Devices", Modifier.width(390.dp).testTag("bar"), large = true) } }
             onNodeWithTag("bar").assertHeightIsEqualTo(112.dp)
+        }
+
+    @Test
+    fun `the title starts 56 dp in after a navigation button, 16 without`() =
+        runComposeUiTest {
+            setContent {
+                FieldTheme {
+                    androidx.compose.foundation.layout.Column(Modifier.size(400.dp, 200.dp)) {
+                        FieldTopAppBar(
+                            "Devices",
+                            navigationIcon = { FieldIconButton(FieldIcons.Menu, "Menu", {}) },
+                        )
+                        FieldTopAppBar("Settings")
+                    }
+                }
+            }
+            val withNav = onNode(SemanticsMatcher.expectValue(SemanticsProperties.Heading, Unit) and hasText("Devices"))
+            val without =
+                onNode(SemanticsMatcher.expectValue(SemanticsProperties.Heading, Unit) and hasText("Settings"))
+            assertEquals(56f, withNav.fetchSemanticsNode().positionInRoot.x, "after a navigation button (B-65)")
+            assertEquals(16f, without.fetchSemanticsNode().positionInRoot.x, "without one")
         }
 }
