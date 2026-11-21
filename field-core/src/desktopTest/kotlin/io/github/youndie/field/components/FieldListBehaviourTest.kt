@@ -4,7 +4,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
@@ -246,6 +249,47 @@ class FieldListBehaviourTest {
             val slots = assertNotNull(state).registered.filter { it.k == "n" && it.y == b.y }
             assertEquals(2, slots.size, "its slot stays under it")
             onNodeWithText("Bravo").performMouseInput { release() }
+        }
+
+    @Test
+    fun `a selected row parts with card gap, a pressed one keeps its neighbours in place`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var pick by mutableStateOf<String?>(null)
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 400.dp)) {
+                        state = LocalFieldHost.current
+                        FieldList(
+                            listOf("Alpha", "Bravo", "Charlie"),
+                            { it },
+                            Modifier.width(358.dp),
+                            selected = { it == pick },
+                            onClick = {},
+                        ) { BasicText(it) }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val host = assertNotNull(state)
+            val rest = rows(host).map { it.y }
+            // Pressed: squashed in its place; Charlie does not move under the finger (B-72).
+            onNodeWithText("Bravo").performMouseInput {
+                moveTo(center)
+                press()
+            }
+            mainClock.advanceTimeBy(150)
+            assertEquals(rest, rows(host).map { it.y }, "a press moves no row")
+            onNodeWithText("Bravo").performMouseInput { release() }
+            mainClock.advanceTimeBy(150)
+            // Selected: parted by card.gap above and below over field.split.
+            pick = "Bravo"
+            mainClock.advanceTimeBy(400)
+            val (a, b, c) = rows(host)
+            assertEquals(12.0, b.y - (a.y + a.h), 1e-6, "the gap above")
+            assertEquals(12.0, c.y - (b.y + b.h), 1e-6, "the gap below")
+            assertEquals(1.0, b.s)
         }
 
     @Test

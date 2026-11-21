@@ -24,8 +24,8 @@ import io.github.youndie.field.tokens.FieldTypeRole
 private const val RULE_TOP = 22
 private const val HEADER = RULE_TOP + 2
 
-/** The section's label: `type.section` with the pages' tracking of 0.06 em, as the text field's label (B-44, research D14). */
-private val SECTION = FieldTypeRole(size = 12.0, lineHeight = 16.0, weight = 700, caps = true, tracking = 0.06)
+/** The section's label: `type.section` as it is, 0.08 em (the sheets' 0.06 was their mistake, B-67). */
+private val SECTION = FieldTokens.Type.Section
 
 /**
  * A divider (B-32; components.json `divider`): a line of 1 dp in `color.divider`, static, as wide as it is given.

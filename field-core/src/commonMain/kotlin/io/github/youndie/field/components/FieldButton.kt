@@ -33,7 +33,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldEvent
 import io.github.youndie.field.host.LocalFieldHost
@@ -110,7 +109,7 @@ public fun FieldButton(
     ButtonImpl(text, onClick, modifier, style, enabled, loading, progress, icon, interactionSource)
 }
 
-/** [FieldButton], with the label's [weight] where a component sets its own (the split button's action: 400). */
+/** [FieldButton]'s body, for the components built of a button (the split button's action). */
 @Composable
 internal fun ButtonImpl(
     text: String,
@@ -122,7 +121,6 @@ internal fun ButtonImpl(
     progress: Float? = null,
     icon: ImageVector? = null,
     interactionSource: MutableInteractionSource? = null,
-    weight: FontWeight? = null,
 ) {
     val colors = FieldTheme.colors
     val state = rememberFieldControlState(interactionSource)
@@ -181,13 +179,7 @@ internal fun ButtonImpl(
         ) {
             FieldLabel(
                 text,
-                FieldTheme.typography.label.let {
-                    it.copy(
-                        color = content,
-                        fontWeight =
-                            weight ?: it.fontWeight,
-                    )
-                },
+                FieldTheme.typography.label.copy(color = content),
             )
         }
     }
@@ -253,9 +245,9 @@ public fun FieldIconButton(
 
 /**
  * A toggle button with a label (B-16; components.json `toggle-button`): a button of 44 whose block is the tonal
- * one while off — the line round the surface, its label in `type.label` at weight 400 — and the selected one while
- * [checked] — the accent edge and fill, a light source, its label at 500, as the page sets them. A press squashes
- * it; the touch target is 48.
+ * one while off — the line round the surface — and the selected one while [checked] — the accent edge and fill, a
+ * light source; its label in `type.label` at 500 in both states (components.json `toggle-button` since 2026-11-21,
+ * B-68). A press squashes it; the touch target is 48.
  */
 @Composable
 public fun FieldToggleButton(
@@ -289,10 +281,7 @@ public fun FieldToggleButton(
         ) {
             FieldLabel(
                 text,
-                FieldTheme.typography.label.copy(
-                    color = content,
-                    fontWeight = if (checked && enabled) FontWeight.Medium else FontWeight.Normal,
-                ),
+                FieldTheme.typography.label.copy(color = content),
             )
         }
     }

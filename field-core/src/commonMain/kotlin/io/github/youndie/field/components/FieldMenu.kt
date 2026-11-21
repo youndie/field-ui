@@ -279,7 +279,9 @@ private const val VALUE_TOP = 20
 private const val VALUE_H = 28
 private const val FIELD_H = 52
 private const val INSET = 4
-private val LABEL = FieldTypeRole(size = 12.0, lineHeight = 16.0, weight = 700, caps = true, tracking = 0.06)
+
+/** The combo field's label: `type.section` as it is, 0.08 em (B-67). */
+private val LABEL = FieldTokens.Type.Section
 
 /** The list opens 6 dp under the field's line (R4-Selection: the line ends at 1612, the list starts at 1618). */
 private const val LIST_GAP = 6

@@ -199,15 +199,17 @@ class ScreensTest {
 
     private companion object {
         /**
-         * Pixels apart, measured 2026-11-20, every one a place where the screens' sheet and the component pages the
-         * kit is held to disagree (research X8), the kit keeping its component page's:
-         * - the section headers' tracking, 0.08 em on the screen (and `type.section`), 0.06 on the divider's page;
+         * Pixels apart, measured 2026-11-20 and again 2026-11-21 after the owner's answers (B-55), every one a place
+         * where the screens' sheet and the component pages the kit is held to disagree (research X8), the kit keeping
+         * its component page's. The screens were not rebuilt on 2026-11-21, so they still carry what the owner called
+         * the sheets' mistakes: the section headers now agree (0.08 em, B-67: S1, S3, D1, D3 fell by 920–1420 px),
+         * and on S2 and D2 the labels on the selected card are the text colour in the kit and muted on the screen
+         * (`color.rules.onAccentFill`, B-64: +543–1233 px). Besides:
          * - the Data buttons' labels at 400 on the screen, the tonal button's 500 on the Actions page;
          * - the navigation bar's icons 2 dp higher on the screen, whose labels' line is 20 where the Navigation page's is 16;
          * - the tabs' labels 1 px left of the screen's segments of 119.33;
          * - on S3 and D3, the fields' values 1 px lower (the screen's `<input>`, the component page's `<span>`), their helpers
-         *   57 dp under the field's top where the text field's page puts them at 56, the fields' labels' tracking as the
-         *   section's, and the empty radio filled with the surface (11 levels, under the threshold);
+         *   57 dp under the field's top where the text field's page puts them at 56, and the empty radio filled with the surface (11 levels, under the threshold);
          * - on the desktop, the rail's items 80 apart from 120 down, where the Navigation page's are 76 apart, which
          *   moves the second and third items and the bar (the screen lays the rail at 116 and draws its plate and line
          *   above it);
@@ -220,18 +222,18 @@ class ScreensTest {
          */
         val KNOWN =
             mapOf(
-                "ScreenUnlit_S1Settings_Dark" to 3094,
-                "ScreenUnlit_S1Settings_Light" to 3301,
-                "ScreenUnlit_S2List_Dark" to 1548,
-                "ScreenUnlit_S2List_Light" to 1640,
-                "ScreenUnlit_S3Form_Dark" to 4227,
-                "ScreenUnlit_S3Form_Light" to 4040,
-                "ScreenUnlit_D1Settings_Dark" to 4190,
-                "ScreenUnlit_D1Settings_Light" to 4361,
-                "ScreenUnlit_D2List_Dark" to 5720,
-                "ScreenUnlit_D2List_Light" to 5887,
-                "ScreenUnlit_D3Form_Dark" to 6724,
-                "ScreenUnlit_D3Form_Light" to 6571,
+                "ScreenUnlit_S1Settings_Dark" to 1672,
+                "ScreenUnlit_S1Settings_Light" to 1820,
+                "ScreenUnlit_S2List_Dark" to 2198,
+                "ScreenUnlit_S2List_Light" to 2091,
+                "ScreenUnlit_S3Form_Dark" to 3295,
+                "ScreenUnlit_S3Form_Light" to 3040,
+                "ScreenUnlit_D1Settings_Dark" to 2768,
+                "ScreenUnlit_D1Settings_Light" to 2880,
+                "ScreenUnlit_D2List_Dark" to 6953,
+                "ScreenUnlit_D2List_Light" to 6826,
+                "ScreenUnlit_D3Form_Dark" to 5792,
+                "ScreenUnlit_D3Form_Light" to 5571,
             )
     }
 }

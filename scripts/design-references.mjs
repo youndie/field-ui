@@ -112,7 +112,7 @@ export const REFERENCES = [
   // B-26: the list on R4-Containment — three rows of 48 at rest; the middle one swiped 64 dp left with the trash under
   // it; hovered with a mouse, pressed, selected, focused from the keyboard, disabled.
   ...[['Rest', 224, 636, 316, 160], ['Swipe', 848, 636, 380, 170], ['Hover', 224, 844, 316, 156], ['Pressed', 568, 844, 316, 156],
-    ['Selected', 912, 844, 316, 156], ['Focus', 224, 1036, 316, 156], ['Disabled', 568, 1036, 316, 156]].flatMap(([st, x, y, w, h]) =>
+    ['Selected', 912, 844, 316, 180], ['Focus', 224, 1060, 316, 156], ['Disabled', 568, 1060, 316, 156]].flatMap(([st, x, y, w, h]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldList_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x, y, w, h }, unlit: true }))),
   // B-33: the top app bar on R4-Navigation (390 wide) — at rest, scrolled with the accent line, large.
   ...[['Rest', 232, 160, 66], ['Scrolled', 652, 160, 66], ['Large', 232, 264, 124]].flatMap(([st, x, y, h]) =>
@@ -163,16 +163,16 @@ export const REFERENCES = [
     Object.keys(THEMES).map((theme) => ({ stem: `FieldPull_${st}_${theme}`, page: 'R4-Communication.dc.html', theme, crop: { x: x - 8, y: 632, w: 316, h: 146 }, unlit: true }))),
   // B-27: the carousel on R4-Containment — four items at the keylines 200 / 120 / 80 / 56: at rest, the second pressed,
   // the first focused, hovered.
-  ...[['Rest', 232, 1284], ['Pressed', 740, 1284], ['Focus', 232, 1452], ['Hover', 740, 1452]].flatMap(([st, x, y]) =>
+  ...[['Rest', 232, 1308], ['Pressed', 740, 1308], ['Focus', 232, 1476], ['Hover', 740, 1476]].flatMap(([st, x, y]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldCarousel_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: y - 8, w: 496, h: 132 }, unlit: true }))),
   // B-28: the bottom sheet on R4-Containment, over a phone of 390 × 224 — grown, and with an item pressed.
   ...[['Open', 232], ['Pressed', 652]].flatMap(([st, x]) =>
-    Object.keys(THEMES).map((theme) => ({ stem: `FieldBottomSheet_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: 1660, w: 406, h: 236 }, unlit: true }))),
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldBottomSheet_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: 1684, w: 406, h: 236 }, unlit: true }))),
   // B-30: the dialog on R4-Containment over a phone of 390 × 224 — at rest, and with the keyboard on its confirm button.
   ...[['Rest', 232], ['Focus', 652]].flatMap(([st, x]) =>
-    Object.keys(THEMES).map((theme) => ({ stem: `FieldDialog_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: 2308, w: 406, h: 236 }, unlit: true }))),
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldDialog_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: 2332, w: 406, h: 236 }, unlit: true }))),
   // B-32: the section header «Сеть» with its 2 dp rule, and the 1 dp divider, on R4-Containment (300 wide).
-  ...[['Header', 232, 2852, 36], ['Divider', 576, 2866, 18]].flatMap(([st, x, y, h]) =>
+  ...[['Header', 232, 2876, 36], ['Divider', 576, 2890, 18]].flatMap(([st, x, y, h]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldDivider_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: y - 6, w: 316, h }, unlit: true }))),
   // B-36: the navigation drawer on R4-Navigation (300 × 264) — the first item selected, the second hovered, pressed,
   // focused; and the two drawers of the second row.
@@ -203,10 +203,10 @@ export const REFERENCES = [
   ...Object.keys(THEMES).map((theme) => ({ stem: `FieldSearch_Open_${theme}`, page: 'R4-TextInputs.dc.html', theme, crop: { x: 224, y: 772, w: 324, h: 160 }, unlit: true })),
   // B-29: the side sheet on R4-Containment — modal, over a window under its scrim, and standard, beside the content.
   ...[['Modal', 232, 504], ['Standard', 740, 508]].flatMap(([st, x, w]) =>
-    Object.keys(THEMES).map((theme) => ({ stem: `FieldSideSheet_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: 1980, w: w + 8, h: 244 }, unlit: true }))),
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldSideSheet_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: 2004, w: w + 8, h: 244 }, unlit: true }))),
   // B-31: the tooltip on R4-Containment — plain (256 × 32) by its carrier, and rich (256 wide) with a title and an action.
   ...[['Plain', 232], ['Rich', 576]].flatMap(([st, x]) =>
-    Object.keys(THEMES).map((theme) => ({ stem: `FieldTooltip_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: 2628, w: 272, h: 132 }, unlit: true }))),
+    Object.keys(THEMES).map((theme) => ({ stem: `FieldTooltip_${st}_${theme}`, page: 'R4-Containment.dc.html', theme, crop: { x: x - 8, y: 2652, w: 272, h: 132 }, unlit: true }))),
   // B-34: the bottom app bar on R4-Navigation (72 tall) — at rest, an action pressed, focused, hovered; the floating
   // toolbar (56 tall, a capsule) at rest, pressed, focused, hovered, and vertical.
   ...[['Rest', 232, 472], ['Pressed', 652, 472], ['Focus', 232, 592], ['Hover', 652, 592]].flatMap(([st, x, y]) =>

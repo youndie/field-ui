@@ -166,7 +166,8 @@ internal fun OpenDevice(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BasicText(label, style = small.copy(color = colors.muted))
+                    // On the selected card's accent fill every word is the text colour (B-64).
+                    BasicText(label, style = small.copy(color = colors.text))
                     EndText(value, small.copy(color = colors.text))
                 }
             }

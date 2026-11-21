@@ -117,7 +117,7 @@ fun DesktopListScreen(
                     devices[open].details.forEach { (label, value) ->
                         Box(Modifier.offset(x = 16.dp).width(588.dp).height(48.dp)) {
                             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                                BasicText(label, style = FieldTheme.typography.body.copy(color = colors.muted))
+                                BasicText(label, style = FieldTheme.typography.body.copy(color = colors.text))
                                 EndText(value, FieldTheme.typography.body.copy(color = colors.text))
                             }
                             // The page's divider stands across the row's bottom edge, half a pixel each side: a layout

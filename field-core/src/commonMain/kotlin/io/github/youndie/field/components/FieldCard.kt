@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -66,6 +68,7 @@ import io.github.youndie.field.shape.fieldFocusRing
 import io.github.youndie.field.shape.fieldShape
 import io.github.youndie.field.shape.rememberFieldControlState
 import io.github.youndie.field.theme.FieldTheme
+import io.github.youndie.field.theme.LocalFieldOnAccentFill
 import io.github.youndie.field.theme.style
 import io.github.youndie.field.tokens.FieldTokens
 import io.github.youndie.field.tokens.FieldTypeRole
@@ -99,7 +102,9 @@ private val CARD_SUBTITLE = FieldTypeRole(size = 14.0, lineHeight = 20.0, weight
  * sends a tap and a release through the field, the keyboard focuses it with the ring, a mouse over it shows the
  * hand and changes nothing else (research D18). Disabled, it is the disabled block and lights nothing.
  *
- * The content picks its own colours: [FieldTheme.colors] `text`, `muted`, and `disabled` when [enabled] is false.
+ * The content picks its own colours: [FieldTheme.colors] `text`, `muted`, and `disabled` when [enabled] is false. On a
+ * selected or pressed card, which stands on the accent fill, every word is `text` and none `muted` (tokens.json
+ * `color.rules.onAccentFill`, B-64): `muted` there is under 4.5:1. [FieldTheme.onAccentFill] says which.
  */
 @Composable
 public fun FieldCard(
@@ -111,6 +116,8 @@ public fun FieldCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val state = rememberFieldControlState(interactionSource)
+    val pressed by state.source.collectIsPressedAsState()
+    val onFill = selected || (pressed && enabled && onClick != null)
     Column(
         modifier
             .defaultMinSize(minHeight = CARD_MIN_HEIGHT.dp)
@@ -124,11 +131,15 @@ public fun FieldCard(
                 },
             ).fieldControlShape(state, enabled = enabled, selected = if (selected) 1f else 0f)
             .padding(CARD_PADDING.dp),
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(LocalFieldOnAccentFill provides onFill) { content() }
+    }
 }
 
-/** A card of a [title] in 18 / 24 · 500 and a [subtitle] under it in 14 / 20, muted, as the page sets them. */
+/**
+ * A card of a [title] in 18 / 24 · 500 and a [subtitle] under it in 14 / 20, as the page sets them: muted at rest, the
+ * text colour on a selected or pressed card's accent fill (B-64).
+ */
 @Composable
 public fun FieldCard(
     title: String,
@@ -146,7 +157,15 @@ public fun FieldCard(
             Spacer(Modifier.height(TITLE_GAP.dp))
             BasicText(
                 subtitle,
-                style = cardStyle(CARD_SUBTITLE).copy(color = if (enabled) colors.muted else colors.disabled),
+                style =
+                    cardStyle(CARD_SUBTITLE).copy(
+                        color =
+                            when {
+                                !enabled -> colors.disabled
+                                FieldTheme.onAccentFill -> colors.text
+                                else -> colors.muted
+                            },
+                    ),
             )
         }
     }
@@ -163,7 +182,8 @@ private fun cardStyle(role: FieldTypeRole) = style(role, FieldTheme.typography.b
  * and grows back over `field.merge`; its neck stands where the panel was last touched, or in the middle.
  *
  * Under reduced motion no neck is drawn and a row returns or parts at once. Each [row] is laid in its row, 16 dp in
- * from either side, centred vertically; it picks its own colours, as [FieldCard]'s content does.
+ * from either side, centred vertically; it picks its own colours, as [FieldCard]'s content does, and a row that is
+ * selected, pressed or lit by its drag stands on the accent fill, which [FieldTheme.onAccentFill] reports (B-64).
  *
  * @param rowHeight every row's height; rows with [onClick] are at least `touch.min` (48 dp) tall
  * @param draggable `false` keeps the rows in place (a panel that only shows)

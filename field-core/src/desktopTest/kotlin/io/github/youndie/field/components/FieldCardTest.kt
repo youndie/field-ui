@@ -113,7 +113,17 @@ class FieldCardTest {
                         FieldTypeRole(14.0, 20.0, 400, false, 0.0),
                         family,
                         density,
-                    ).copy(color = if (enabled) colors.muted else colors.disabled),
+                    ).copy(
+                        color =
+                            when {
+                                !enabled -> colors.disabled
+
+                                // On a dragged or selected row's accent fill, the text colour (B-64).
+                                FieldTheme.onAccentFill -> colors.text
+
+                                else -> colors.muted
+                            },
+                    ),
             )
         }
     }

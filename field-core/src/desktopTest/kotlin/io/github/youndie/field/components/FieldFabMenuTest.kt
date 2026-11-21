@@ -107,30 +107,31 @@ class FieldFabMenuTest {
 
     private companion object {
         /**
-         * Pixels apart, measured 2026-11-20:
+         * Pixels apart, measured 2026-11-20 (the extended FAB 2026-11-21):
          *
-         * - the extended FAB (1976–2605 px; 1147–1150 half collapsed): the page gives «Создать» a label box of 92 dp
-         *   where the text is 54, so its capsule is 156 wide; the kit's is as wide as its label («ширина по подписи»,
-         *   research D14), 118, and so is the half-way width between it and 56; hovered adds the page's cursor,
-         *   disabled the X6 block;
+         * - the extended FAB (200–605 px; 165–168 half collapsed), re-measured 2026-11-21 against the page of that day
+         *   (B-55), which now draws the capsule as wide as its label, 16 + 24 + 8 + label + 16 (components.json
+         *   `extended-fab`), as the kit does: the capsule's rounded ends, traced on the page as a polyline (research
+         *   §1.13), and its right end a pixel apart where the label's measured width rounds; hovered adds the page's
+         *   cursor, focused the ring's ends, disabled the X6 block;
          * - collapsed and the closed menu (103–108 px): the circle's rim, which the page traces as a polyline
          *   (research §1.13), and the plus's anti-aliasing;
          * - the open menu (189–380 px): the capsules' rounded ends and the circle, the same, and the icons.
          */
         val KNOWN =
             mapOf(
-                "FieldExtendedFab_Rest_Dark" to 2150,
-                "FieldExtendedFab_Rest_Light" to 2154,
-                "FieldExtendedFab_Hover_Dark" to 2126,
-                "FieldExtendedFab_Hover_Light" to 2132,
-                "FieldExtendedFab_Focus_Dark" to 2605,
-                "FieldExtendedFab_Focus_Light" to 2535,
-                "FieldExtendedFab_Pressed_Dark" to 1976,
-                "FieldExtendedFab_Pressed_Light" to 1979,
-                "FieldExtendedFab_Disabled_Dark" to 742,
-                "FieldExtendedFab_Disabled_Light" to 672,
-                "FieldExtendedFab_Half_Dark" to 1147,
-                "FieldExtendedFab_Half_Light" to 1150,
+                "FieldExtendedFab_Rest_Dark" to 222,
+                "FieldExtendedFab_Rest_Light" to 224,
+                "FieldExtendedFab_Hover_Dark" to 374,
+                "FieldExtendedFab_Hover_Light" to 376,
+                "FieldExtendedFab_Focus_Dark" to 600,
+                "FieldExtendedFab_Focus_Light" to 603,
+                "FieldExtendedFab_Pressed_Dark" to 200,
+                "FieldExtendedFab_Pressed_Light" to 201,
+                "FieldExtendedFab_Disabled_Dark" to 605,
+                "FieldExtendedFab_Disabled_Light" to 455,
+                "FieldExtendedFab_Half_Dark" to 165,
+                "FieldExtendedFab_Half_Light" to 168,
                 "FieldExtendedFab_Collapsed_Dark" to 103,
                 "FieldExtendedFab_Collapsed_Light" to 108,
                 "FieldFabMenu_Closed_Dark" to 103,

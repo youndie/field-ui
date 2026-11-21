@@ -24,6 +24,7 @@ import io.github.youndie.field.sample.screens.DesktopSettingsScreen
 import io.github.youndie.field.sample.screens.FormScreen
 import io.github.youndie.field.sample.screens.ListScreen
 import io.github.youndie.field.sample.screens.SettingsScreen
+import io.github.youndie.field.theme.FieldAccent
 import io.github.youndie.field.theme.FieldMode
 import io.github.youndie.field.theme.FieldTheme
 import kotlin.math.max
@@ -66,6 +67,7 @@ class ContrastAuditTest {
     private fun measure(
         name: String,
         mode: FieldMode,
+        accent: FieldAccent,
         size: Size,
         lit: Boolean,
         content: @Composable () -> Unit,
@@ -74,7 +76,7 @@ class ContrastAuditTest {
         runSkikoComposeUiTest(size, Density(1f)) {
             mainClock.autoAdvance = false
             setContent {
-                FieldTheme(mode) {
+                FieldTheme(mode, accent) {
                     if (lit) {
                         FieldHost(
                             Modifier.fillMaxSize().testTag("screen"),
@@ -125,7 +127,7 @@ class ContrastAuditTest {
                     val disabled = androidx.compose.ui.semantics.SemanticsProperties.Disabled in n.config
                     val key = "$text@${b.left.toInt()},${b.top.toInt()}"
                     val was = worst[key]
-                    if (was == null || r < was.ratio) worst[key] = Pair("$name $mode", text, r, disabled)
+                    if (was == null || r < was.ratio) worst[key] = Pair("$name $mode $accent", text, r, disabled)
                 }
             }
         }
@@ -145,8 +147,15 @@ class ContrastAuditTest {
                 Triple("D2", desktop, { DesktopListScreen() }),
                 Triple("D3", desktop, { DesktopFormScreen() }),
             )
-        val all = screens.flatMap { (n, s, c) -> FieldMode.entries.flatMap { m -> measure(n, m, s, true, c) } }
-        val flat = screens.flatMap { (n, s, c) -> FieldMode.entries.flatMap { m -> measure(n, m, s, false, c) } }
+        // Every theme and every accent: the accent fill under the words differs per accent (B-64).
+        val all =
+            screens.flatMap { (n, s, c) ->
+                FieldMode.entries.flatMap { m -> FieldAccent.entries.flatMap { a -> measure(n, m, a, s, true, c) } }
+            }
+        val flat =
+            screens.flatMap { (n, s, c) ->
+                FieldMode.entries.flatMap { m -> measure(n, m, FieldAccent.Cyan, s, false, c) }
+            }
         for ((screen, pairs) in flat.groupBy { it.screen }) {
             val w = pairs.filter { !it.disabled }.minBy { it.ratio }
             println("contrast $screen unlit worst ${"%.2f".format(w.ratio)}:1 '${w.text}'")
@@ -168,13 +177,8 @@ class ContrastAuditTest {
                 "contrast under ${it.screen} '${it.text}' ${"%.2f".format(it.ratio)}",
             )
         }
-        // The one pair under 4.5: muted labels on a selected card's accent fill in the light theme, as the round-2
-        // screens draw them, 4.35:1 — the owner's to exempt or to change in the design (B-58).
-        val exempt = setOf("Battery", "Layout", "State")
-        val unexpected = under.filter { !(it.text in exempt && it.screen.endsWith("Light") && it.ratio > 4.3) }
-        assertTrue(
-            unexpected.isEmpty(),
-            unexpected.joinToString { "${it.screen} '${it.text}' ${"%.2f".format(it.ratio)}" },
-        )
+        // No exemption: the muted labels on a selected card's accent fill (4.35:1 in the light theme) are the text
+        // colour since the owner's answer to B-58 #28 (tokens.json `color.rules.onAccentFill`, B-64).
+        assertTrue(under.isEmpty(), under.joinToString { "${it.screen} '${it.text}' ${"%.2f".format(it.ratio)}" })
     }
 }

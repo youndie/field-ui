@@ -3,6 +3,7 @@ package io.github.youndie.field.theme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalDensity
@@ -81,4 +82,16 @@ public object FieldTheme {
     public val strings: FieldStrings
         @Composable @ReadOnlyComposable
         get() = values.strings
+
+    /**
+     * True inside content the kit lays on the accent fill: a selected or pressed card, a card panel's row that is
+     * selected, pressed or lit by its drag. There every word is `colors.text` and none `colors.muted`, which is under
+     * 4.5:1 on the fill (tokens.json `color.rules.onAccentFill`, B-64).
+     */
+    public val onAccentFill: Boolean
+        @Composable @ReadOnlyComposable
+        get() = LocalFieldOnAccentFill.current
 }
+
+/** Provided by the kit around content it lays on the accent fill ([FieldTheme.onAccentFill]). */
+internal val LocalFieldOnAccentFill = compositionLocalOf { false }
