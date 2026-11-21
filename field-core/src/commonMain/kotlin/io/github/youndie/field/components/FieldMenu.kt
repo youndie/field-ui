@@ -103,7 +103,12 @@ public fun FieldMenu(
 ) {
     if (!expanded) return
     val over = with(LocalDensity.current) { OVER_ANCHOR.dp.roundToPx() }
-    val source = remember { GrowSource() }
+    val line =
+        with(LocalDensity.current) {
+            FieldTokens.Shape.LINE.dp
+                .roundToPx()
+        }
+    val source = remember(line) { GrowSource(line) }
     Popup(
         popupPositionProvider = remember(over) { AnchorEnd(over, source) },
         onDismissRequest = onDismissRequest,
@@ -311,7 +316,13 @@ public fun FieldComboField(
     LaunchedEffect(enabled) { if (!enabled) open = false }
     val gap = with(LocalDensity.current) { (FIELD_H + LIST_GAP).dp.roundToPx() }
     val over = with(LocalDensity.current) { LIST_GAP.dp.roundToPx() }
-    val source = remember { GrowSource() }
+    // The list grows out of the field's line (B-77).
+    val line =
+        with(LocalDensity.current) {
+            FieldTokens.Shape.LINE.dp
+                .roundToPx()
+        }
+    val source = remember(line) { GrowSource(line) }
     ComboField(
         options.getOrNull(selected).orEmpty(),
         label,

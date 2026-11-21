@@ -69,7 +69,7 @@ picker's day cell is the one exception to the touch target.
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (72)
+## Closed (73)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -155,6 +155,7 @@ picker's day cell is the one exception to the touch target.
 - [B-74](docs/backlog/B-74-first-day-of-week.md) `[x]` - The app sets the date picker's first day of the week
 - [B-75](docs/backlog/B-75-menus-flip-above.md) `[x]` - The split button's and the combo field's menus open above where there is no room below
 - [B-76](docs/backlog/B-76-list-delete-crash.md) `[x]` - A clickable list the app shortens in place fails on a row past the end
+- [B-77](docs/backlog/B-77-menu-growth-from-edge.md) `[x]` - A menu grows from its source's edge, not over its source
 
 **Built only when the owner asks**
 

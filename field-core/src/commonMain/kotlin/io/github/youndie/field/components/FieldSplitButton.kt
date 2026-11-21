@@ -72,7 +72,12 @@ public fun FieldSplitButton(
         if (open) {
             val below = with(density) { ((ARROW - FieldTokens.Shape.TOUCH_MIN) / 2 + MENU_GAP).dp.roundToPx() }
             val arrow = with(density) { ARROW.dp.roundToPx() }
-            val source = remember { GrowSource() }
+            val line =
+                with(density) {
+                    FieldTokens.Shape.LINE.dp
+                        .roundToPx()
+                }
+            val source = remember(line) { GrowSource(line) }
             Popup(
                 popupPositionProvider = remember(below, arrow) { BelowStartOf(below, arrow, source) },
                 onDismissRequest = { open = false },

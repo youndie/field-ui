@@ -64,7 +64,9 @@ class MenuGrowthTest {
                 what: String,
             ) = assertTrue(v in (a + 0.25f * (b - a))..(a + 0.75f * (b - a)), "$what: $v of $a..$b")
             between(anchor.width, menu.width, mid.width, "wide")
-            between(anchor.height, menu.height, mid.height, "tall")
+            // From the anchor's bottom edge, a line of 2 dp, never over the anchor itself (B-77).
+            between(2 * density.density, menu.height, mid.height, "tall")
+            assertTrue(mid.top >= anchor.bottom - 2 * density.density - 1f, "below the anchor's edge: $mid, $anchor")
             assertTrue(
                 mid.right in minOf(anchor.right, menu.right) - 1f..maxOf(anchor.right, menu.right) + 1f,
                 "its end",
@@ -115,6 +117,11 @@ class MenuGrowthTest {
             val early = assertNotNullRect(growth(), "the list growing")
             assertEquals(combo.left, early.left, 3f, "from the field's start")
             assertTrue(early.width > combo.width - 4f, "as wide as the field it grows from: ${early.width}")
+            // Out of the field's line: never over the field's label and value (B-77).
+            assertTrue(
+                early.top >= combo.bottom - 2 * density.density - 1f,
+                "from the field's line: $early, field $combo",
+            )
             mainClock.advanceTimeBy(400)
             assertNull(growth())
         }
