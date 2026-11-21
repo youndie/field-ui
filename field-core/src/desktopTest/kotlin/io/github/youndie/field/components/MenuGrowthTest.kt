@@ -4,12 +4,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -74,6 +78,41 @@ class MenuGrowthTest {
             mainClock.advanceTimeBy(200)
             assertNull(growth(), "grown, the growing block goes and the menu's own stays")
         }
+
+    @Test
+    fun `a menu closes back into its anchor, and under reduced motion fades out`() {
+        for (reduced in listOf(false, true)) {
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                var open by mutableStateOf(true)
+                setContent {
+                    FieldTheme(reducedMotion = reduced) {
+                        Box(Modifier.size(600.dp, 500.dp)) {
+                            Box(Modifier.offset(384.dp, 100.dp).size(48.dp)) {
+                                FieldMenu(open, {}) { FieldMenuItem("Connect", {}) }
+                            }
+                        }
+                    }
+                }
+                mainClock.advanceTimeBy(400)
+                assertNull(growth(), "open and grown")
+                open = false
+                mainClock.advanceTimeBy(100)
+                // Closing (B-82): still there, the block shrinking back — or, reduced, only fading.
+                assertTrue(onAllNodesWithText("Connect").fetchSemanticsNodes().isNotEmpty(), "still closing at 100 ms")
+                if (reduced) {
+                    assertNull(
+                        growth(),
+                        "nothing grows back under reduced motion",
+                    )
+                } else {
+                    assertNotNullRect(growth(), "shrinking")
+                }
+                mainClock.advanceTimeBy(400)
+                assertTrue(onAllNodesWithText("Connect").fetchSemanticsNodes().isEmpty(), "gone after the close")
+            }
+        }
+    }
 
     @Test
     fun `under reduced motion nothing grows`() =
