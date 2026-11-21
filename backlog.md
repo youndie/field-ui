@@ -60,7 +60,7 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (12)
+## Open (11)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -74,10 +74,9 @@ picker's day cell is the one exception to the touch target.
 | [B-73](docs/backlog/B-73-scrollbar-thumb-width.md) `[ ]` | The scrollbar's thumb is 4 dp at rest, 8 under a mouse and while dragged | P1 | S | - |
 | [B-74](docs/backlog/B-74-first-day-of-week.md) `[ ]` | The app sets the date picker's first day of the week | P1 | S | - |
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
-| [B-55](docs/backlog/B-55-re-vendor-the-design.md) `[~]` | A later export of the design: a branch, a diff, every changed reference looked at | P2 | S | - |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (62)
+## Closed (63)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -154,6 +153,10 @@ picker's day cell is the one exception to the touch target.
 - [B-67](docs/backlog/B-67-section-tracking.md) `[x]` - Section labels and the text field's label at type.section's 0.08 em
 - [B-68](docs/backlog/B-68-button-label-weight.md) `[x]` - Button labels at 500: the split button's action and the toggle button in both states
 - [B-72](docs/backlog/B-72-list-press-in-place.md) `[x]` - Only a selected row stands apart; a pressed row shrinks 2 dp in place
+
+**Built only when the owner asks**
+
+- [B-55](docs/backlog/B-55-re-vendor-the-design.md) `[x]` - A later export of the design: a branch, a diff, every changed reference looked at
 
 **stage-4-product**
 
