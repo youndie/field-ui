@@ -80,5 +80,7 @@ The owner went through the queue beside the kit running on the desktop and in th
 
 **Accepted:** 1, 2, 3, 6, 11, 12 (the threshold still to be tried on a phone in B-57), 13, 14, 20, 22, 23, 29, 30, 31, 32, and the caret of 8.
 
+**Round 1 done (2026-11-21):** the export vendored ([B-55](B-55-re-vendor-the-design.md)) and every remark's item merged — [B-64](B-64-text-on-accent-fill.md), [B-65](B-65-top-bar-title-56.md), [B-66](B-66-slider-value-on-release.md), [B-67](B-67-section-tracking.md), [B-68](B-68-button-label-weight.md), [B-69](B-69-dialog-fade.md), [B-70](B-70-modal-drawer-closes.md), [B-71](B-71-menu-from-source.md), [B-72](B-72-list-press-in-place.md), [B-73](B-73-scrollbar-thumb-width.md) (already so, now under a test), [B-74](B-74-first-day-of-week.md) — each with a test and a killed mutant. What stays open here is the owner's look at the fixes in the running kit and the round on the devices of B-57.
+
 - AC: the owner's remarks each have an item, fixed and merged; every queued decision above has the owner's answer.
 - Anchors: `docs/research/research-architecture.md`
