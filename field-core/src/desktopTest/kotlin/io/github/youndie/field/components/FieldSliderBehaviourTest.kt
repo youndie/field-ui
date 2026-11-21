@@ -208,21 +208,32 @@ class FieldSliderBehaviourTest {
         }
 
     @Test
-    fun `the line's ends stay where they are on every frame of a drag`() =
+    fun `the line's ends stay where they are on every frame of a drag`() {
+        for (d in listOf(1f, 2f)) lineEndsUnderDrag(d)
+    }
+
+    /** At [screen] density: 2 is a Retina screen's, where a size taken in the wrong unit shows (B-84). */
+    private fun lineEndsUnderDrag(screen: Float) =
         runComposeUiTest {
             mainClock.autoAdvance = false
             var v by mutableFloatStateOf(0.5f)
             setContent {
-                FieldTheme(breathe = false) {
-                    FieldHost(Modifier.size(400.dp, 80.dp).background(FieldTheme.colors.ground).testTag("host")) {
-                        Box(Modifier.size(400.dp, 80.dp)) {
-                            FieldSlider(v, { v = it }, Modifier.offset(40.dp, 16.dp).width(320.dp).testTag("s"))
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalDensity provides
+                        androidx.compose.ui.unit
+                            .Density(screen),
+                ) {
+                    FieldTheme(breathe = false) {
+                        FieldHost(Modifier.size(400.dp, 80.dp).background(FieldTheme.colors.ground).testTag("host")) {
+                            Box(Modifier.size(400.dp, 80.dp)) {
+                                FieldSlider(v, { v = it }, Modifier.offset(40.dp, 16.dp).width(320.dp).testTag("s"))
+                            }
                         }
                     }
                 }
             }
             mainClock.advanceTimeBy(300)
-            val d = density.density
+            val d = screen
 
             // The line's extent along its row, in dp: every pixel off the ground by more than a few levels.
             fun ends(): Pair<Float, Float> {
