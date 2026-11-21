@@ -67,7 +67,9 @@ private const val DRUM_W = 80
 private val VALUE_ROLE = FieldTypeRole(size = 40.0, lineHeight = 48.0, weight = 300, caps = false, tracking = 0.0)
 private val NEIGHBOUR_ROLE = FieldTypeRole(size = 22.0, lineHeight = 28.0, weight = 300, caps = false, tracking = 0.0)
 private val COLON_ROLE = FieldTypeRole(size = 36.0, lineHeight = 48.0, weight = 300, caps = false, tracking = 0.0)
-private val TITLE_ROLE = FieldTypeRole(size = 12.0, lineHeight = 16.0, weight = 700, caps = true, tracking = 0.06)
+
+/** The title: `type.section` as it is, 0.08 em (B-67). */
+private val TITLE_ROLE = FieldTokens.Type.Section
 
 /**
  * The page's picker (R4-Selection, «Выбор времени»), from its top-left: the title 16 in and 14 down; the hours drum

@@ -80,7 +80,9 @@ private const val WEEK_H = 24
 private const val GRID_LEFT = 17
 private const val GRID_TOP = 162
 private const val BAR_TOP = 392
-private val TITLE_ROLE = FieldTypeRole(size = 12.0, lineHeight = 16.0, weight = 700, caps = true, tracking = 0.06)
+
+/** The title: `type.section` as it is, 0.08 em (B-67). */
+private val TITLE_ROLE = FieldTokens.Type.Section
 private val HEADLINE_ROLE = FieldTypeRole(size = 28.0, lineHeight = 36.0, weight = 300, caps = false, tracking = 0.0)
 private val WEEKDAY_ROLE = FieldTypeRole(size = 12.0, lineHeight = 16.0, weight = 400, caps = false, tracking = 0.0)
 

@@ -46,6 +46,7 @@ import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.shape.fieldShape
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.theme.style
+import io.github.youndie.field.tokens.FieldTokens
 import io.github.youndie.field.tokens.FieldTypeRole
 
 /** What a text field says of its value: nothing yet, an error, or that it is good. */
@@ -73,10 +74,10 @@ private const val INSET = 4
 private const val HELPER_TOP = 56
 
 /**
- * The label: 12 / 16 · 700 in capitals, as the page sets it — the row's `type.section` with the page's tracking of
- * 0.06 em rather than the role's 0.08 (research D14).
+ * The label: `type.section` as it is, 12 / 16 · 700 in capitals at 0.08 em (components.json `text-field` since
+ * 2026-11-21; the sheets' 0.06 was their mistake, B-67).
  */
-private val LABEL = FieldTypeRole(size = 12.0, lineHeight = 16.0, weight = 700, caps = true, tracking = 0.06)
+private val LABEL = FieldTokens.Type.Section
 
 /** The helper: 12 / 16 · 400 (components.json `text-field`). */
 private val HELPER = FieldTypeRole(size = 12.0, lineHeight = 16.0, weight = 400, caps = false, tracking = 0.0)
