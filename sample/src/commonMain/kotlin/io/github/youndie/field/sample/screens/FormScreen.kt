@@ -74,7 +74,8 @@ fun FormScreen(
     val colors = FieldTheme.colors
     val nameOk = name.isNotBlank()
     val passwordOk = password.length >= 8
-    Box(modifier.fillMaxSize().background(colors.ground).padding(horizontal = 16.dp)) {
+    // No ground of its own: the host's ground, which the light reaches, shows through (B-83).
+    Box(modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Box(Modifier.offset(y = 52.dp).height(40.dp), contentAlignment = Alignment.CenterStart) {
             BasicText(words.title, style = FieldTheme.typography.headline.copy(color = colors.text))
         }

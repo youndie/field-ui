@@ -1,6 +1,8 @@
 package io.github.youndie.field.sample
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -15,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import io.github.youndie.field.theme.FieldTheme
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -89,4 +92,13 @@ internal object ScreenParity {
         }
         return Result(stem, differ, 100.0 * differ / (w * h), fine)
     }
+}
+
+/**
+ * The ground a screen stands on outside a host: the screens paint none of their own, so the host's ground, which the
+ * light reaches, shows through them in the sample (B-83).
+ */
+@Composable
+internal fun OnGround(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().background(FieldTheme.colors.ground)) { content() }
 }

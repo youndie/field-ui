@@ -77,7 +77,8 @@ fun SettingsScreen(
     val chips = remember { mutableStateListOf(true, false, true) }
     var size by remember { mutableFloatStateOf(0.6f) }
     var section by remember { mutableIntStateOf(2) }
-    Box(modifier.fillMaxSize().background(FieldTheme.colors.ground)) {
+    // No ground of its own: the host's ground, which the light reaches, shows through (B-83).
+    Box(modifier.fillMaxSize()) {
         Column(
             Modifier.padding(start = 16.dp, end = 16.dp, top = 52.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp),

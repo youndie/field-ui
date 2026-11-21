@@ -75,7 +75,8 @@ fun ListScreen(
     var section by remember { mutableIntStateOf(0) }
     val devices = words.devices
     val colors = FieldTheme.colors
-    Box(modifier.fillMaxSize().background(colors.ground)) {
+    // No ground of its own: the host's ground, which the light reaches, shows through (B-83).
+    Box(modifier.fillMaxSize()) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 52.dp)) {
             Box(Modifier.height(40.dp), contentAlignment = Alignment.CenterStart) {
                 BasicText(words.title, style = FieldTheme.typography.headline.copy(color = colors.text))

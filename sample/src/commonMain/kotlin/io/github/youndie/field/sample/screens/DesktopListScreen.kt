@@ -81,7 +81,8 @@ fun DesktopListScreen(
     val devices = list.devices
     val colors = FieldTheme.colors
     val small = FieldTheme.typography.label.copy(fontWeight = FontWeight.Normal)
-    Box(modifier.fillMaxSize().background(colors.ground)) {
+    // No ground of its own: the host's ground, which the light reaches, shows through (B-83).
+    Box(modifier.fillMaxSize()) {
         DesktopRail(list.sections, section) { section = it }
         Box(Modifier.offset(128.dp, 48.dp).height(44.dp), contentAlignment = Alignment.CenterStart) {
             BasicText(list.title, style = FieldTheme.typography.display.copy(color = colors.text))

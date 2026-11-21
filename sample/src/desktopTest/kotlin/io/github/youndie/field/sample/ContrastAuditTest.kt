@@ -1,5 +1,6 @@
 package io.github.youndie.field.sample
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -35,8 +36,9 @@ import kotlin.test.assertTrue
 
 /**
  * B-48: the worst text contrast on the six demo screens, lit — the light sampled every 500 ms over its breath of 8 s,
- * a wave sent through the medium by a press at 2 s. Per text, its ground is the commonest colour of its box and its
- * ink the pixel of its box farthest from that in luminance; the pair's WCAG ratio is held at its least over time. Text
+ * a wave sent through the medium by a press at 2 s. Per text, its ground is the commonest colour of the largest family
+ * of colours in its box (B-83: lit, the ground is a gradient) and its ink the pixel of its box farthest from that in
+ * luminance; the pair's WCAG ratio is held at its least over time. Text
  * in a control that is not enabled is exempt (WCAG 1.4.3).
  */
 @OptIn(ExperimentalTestApi::class)
@@ -46,6 +48,8 @@ class ContrastAuditTest {
         val text: String,
         val ratio: Double,
         val disabled: Boolean,
+        /** The pair at its worst, ground and ink as RGB hex, and when: what a failure names. */
+        val seen: String = "",
     )
 
     private fun SemanticsNode.walk(): Sequence<SemanticsNode> =
@@ -78,11 +82,12 @@ class ContrastAuditTest {
             setContent {
                 FieldTheme(mode, accent) {
                     if (lit) {
+                        // On the ground, under the host's light, as the sample lays its screens (B-83).
                         FieldHost(
-                            Modifier.fillMaxSize().testTag("screen"),
+                            Modifier.fillMaxSize().background(FieldTheme.colors.ground).testTag("screen"),
                         ) { Box(Modifier.fillMaxSize()) { content() } }
                     } else {
-                        Box(Modifier.fillMaxSize().testTag("screen")) { content() }
+                        Box(Modifier.fillMaxSize().testTag("screen")) { OnGround { content() } }
                     }
                 }
             }
@@ -120,14 +125,23 @@ class ContrastAuditTest {
                             counts[argb] = (counts[argb] ?: 0) + 1
                         }
                     }
-                    val ground = counts.maxBy { it.value }.key
+                    // The ground is the box's largest family of colours, 32 levels a channel, and its commonest
+                    // colour: lit, the ground is a gradient of many colours, and the commonest single one was a flat
+                    // selection bar under a tab's label, not the ground (B-83).
+                    val family = { c: Int -> (c shr 5) and 0x070707 }
+                    val families = counts.entries.groupBy { family(it.key) }
+                    val widest = families.maxBy { (_, cs) -> cs.sumOf { it.value } }.value
+                    val ground = widest.maxBy { it.value }.key
                     val lg = luminance(ground)
                     val ink = counts.keys.maxBy { kotlin.math.abs(luminance(it) - lg) }
                     val r = ratio(lg, luminance(ink))
                     val disabled = androidx.compose.ui.semantics.SemanticsProperties.Disabled in n.config
                     val key = "$text@${b.left.toInt()},${b.top.toInt()}"
                     val was = worst[key]
-                    if (was == null || r < was.ratio) worst[key] = Pair("$name $mode $accent", text, r, disabled)
+                    if (was == null || r < was.ratio) {
+                        val seen = "ground #%06X ink #%06X at %d ms".format(ground, ink, step * 500)
+                        worst[key] = Pair("$name $mode $accent", text, r, disabled, seen)
+                    }
                 }
             }
         }
@@ -179,6 +193,9 @@ class ContrastAuditTest {
         }
         // No exemption: the muted labels on a selected card's accent fill (4.35:1 in the light theme) are the text
         // colour since the owner's answer to B-58 #28 (tokens.json `color.rules.onAccentFill`, B-64).
-        assertTrue(under.isEmpty(), under.joinToString { "${it.screen} '${it.text}' ${"%.2f".format(it.ratio)}" })
+        assertTrue(
+            under.isEmpty(),
+            under.joinToString { "${it.screen} '${it.text}' ${"%.2f".format(it.ratio)} (${it.seen})" },
+        )
     }
 }
