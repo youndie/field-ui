@@ -1,9 +1,11 @@
 package io.github.youndie.field.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -160,6 +162,45 @@ class FieldSliderBehaviourTest {
             assertEquals(1f, stepped, 1e-4f, "one of ten steps")
             knob[1].performSemanticsAction(SemanticsActions.SetProgress) { it(3.4f) }
             assertEquals(3f, stepped, 1e-4f, "snapped")
+        }
+
+    @Test
+    fun `a press moves nothing until it lifts or crosses the slop, and a scroll leaves the value`() =
+        runComposeUiTest {
+            var v by mutableFloatStateOf(0.2f)
+            val scroll = androidx.compose.foundation.ScrollState(0)
+            setContent {
+                FieldTheme {
+                    androidx.compose.foundation.layout.Column(
+                        Modifier.size(390.dp, 300.dp).verticalScroll(scroll),
+                    ) {
+                        FieldSlider(v, { v = it }, Modifier.width(300.dp).testTag("s"))
+                        Box(Modifier.size(390.dp, 1000.dp))
+                    }
+                }
+            }
+            val s = onNodeWithTag("s")
+            // Held where it lands: nothing until it lifts, then the value is there (B-66).
+            s.performTouchInput { down(Offset(240f, 24f)) }
+            mainClock.advanceTimeBy(500)
+            assertEquals(0.2f, v, 1e-4f, "a press alone changes nothing")
+            s.performTouchInput { up() }
+            assertEquals(0.8f, v, 1e-4f, "its release sets the value")
+            // A horizontal drag moves it once past the slop, to the finger.
+            s.performTouchInput {
+                down(Offset(60f, 24f))
+                repeat(10) { moveBy(Offset(6f, 0f)) }
+                up()
+            }
+            assertEquals(0.4f, v, 0.005f, "dragged from 60 to 120 of 300")
+            // A scroll begun on the slider: the column scrolls, the knob stays.
+            s.performTouchInput {
+                down(Offset(240f, 24f))
+                repeat(10) { moveBy(Offset(0f, -12f)) }
+                up()
+            }
+            assertTrue(scroll.value > 0, "the column scrolled")
+            assertEquals(0.4f, v, 0.005f, "a vertical drag leaves the value")
         }
 
     @Test
