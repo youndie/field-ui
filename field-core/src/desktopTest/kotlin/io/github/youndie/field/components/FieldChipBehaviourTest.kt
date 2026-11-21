@@ -138,4 +138,38 @@ class FieldChipBehaviourTest {
             )
             onNodeWithContentDescription("Clear").assertExists()
         }
+
+    @Test
+    fun `a filter chip widens with its check over the selection's turn, not at once (B-80)`() {
+        for (reduced in listOf(false, true)) {
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                var on by mutableStateOf(false)
+                setContent {
+                    FieldTheme(reducedMotion = reduced) {
+                        androidx.compose.foundation.layout.Box(Modifier.size(400.dp, 100.dp)) {
+                            FieldFilterChip(on, { on = !on }, "Nearby", Modifier.testTag("chip"))
+                        }
+                    }
+                }
+                mainClock.advanceTimeBy(100)
+
+                fun w() = onNodeWithTag("chip").fetchSemanticsNode().boundsInRoot.width / density.density
+                val off = w()
+                on = true
+                mainClock.advanceTimeBy(16)
+                mainClock.advanceTimeBy(64)
+                val mid = w()
+                mainClock.advanceTimeBy(300)
+                val full = w()
+                // The check's place: 12 dp of padding become 8 + 24 + 6 (and the label turns to 500).
+                assertTrue(full - off > 24f, "widened by the check: $off → $full")
+                if (reduced) {
+                    assertEquals(full, mid, 0.5f, "at once under reduced motion")
+                } else {
+                    assertTrue(mid > off + 3f && mid < full - 3f, "half-way at 80 ms: $off, $mid, $full")
+                }
+            }
+        }
+    }
 }
