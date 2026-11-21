@@ -211,7 +211,10 @@ private fun SplitLayout(
     }
 }
 
-/** A popup at its anchor's start, [below] px under its bottom; the arrow, [arrow] px square at the anchor's end, is its [source]. */
+/**
+ * A popup at its anchor's start, [below] px under its bottom, or as far over its top where it does not fit below; the
+ * arrow, [arrow] px square at the anchor's end, is its [source].
+ */
 private class BelowStartOf(
     val below: Int,
     val arrow: Int,
@@ -222,12 +225,21 @@ private class BelowStartOf(
         windowSize: IntSize,
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
-    ): IntOffset =
-        IntOffset(anchorBounds.left, anchorBounds.bottom + below).also { at ->
+    ): IntOffset {
+        // Below the arrow where it fits; above it, with the same 6 dp over the arrow's shape, where it does not (B-75).
+        val under = anchorBounds.bottom + below
+        val y =
+            if (under + popupContentSize.height <= windowSize.height) {
+                under
+            } else {
+                (anchorBounds.top - below - popupContentSize.height).coerceAtLeast(0)
+            }
+        return IntOffset(anchorBounds.left, y).also { at ->
             // The source is the arrow's shape: the anchor's last 44 dp, centred on its height.
             source.record(anchorBounds, at) { a ->
                 val top = a.top + (a.height - arrow) / 2
                 IntRect(a.right - arrow, top, a.right, top + arrow)
             }
         }
+    }
 }
