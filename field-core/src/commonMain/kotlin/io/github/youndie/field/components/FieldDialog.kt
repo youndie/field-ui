@@ -1,5 +1,7 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
@@ -33,6 +35,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -48,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.shape.FieldShapeKind
+import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.shape.fieldClickable
 import io.github.youndie.field.shape.fieldControlShape
 import io.github.youndie.field.shape.fieldFocusRing
@@ -95,6 +99,9 @@ private const val SCRIM = 0.5f
  * weight 500 and [dismissLabel] at 400, split by 1 dp dividers. The keyboard's focus moves into it and stays in it;
  * Escape and a tap on the scrim call [onDismissRequest]; when it goes, [returnFocus] — the opener's — takes the
  * focus back.
+ *
+ * It appears by fading in together with its scrim over `overlay.fade` (150 ms), with no scale or travel; under
+ * reduced motion the same, a fade being motion's reduced form (components.json `dialog` since 2026-11-21, B-69).
  */
 @Composable
 public fun FieldDialog(
@@ -116,9 +123,15 @@ public fun FieldDialog(
         first.requestFocus()
     }
     DisposableEffect(returnFocus) { onDispose { returnFocus?.requestFocus() } }
+    // The dialog and its scrim fade in as one (B-69): the layer holds every drawing of both, the block's shape too.
+    val shown = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        shown.animateTo(1f, tween(FieldTokens.Field.OVERLAY_FADE_MS.toInt(), easing = SmoothstepEasing))
+    }
     BoxWithConstraints(
         modifier
             .fillMaxSize()
+            .graphicsLayer { alpha = shown.value }
             .background(Color.Black.copy(alpha = SCRIM))
             // Taps only: a clickable would also take the keyboard's focus.
             .pointerInput(onDismissRequest) { detectTapGestures { onDismissRequest() } }
