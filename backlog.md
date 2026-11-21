@@ -60,7 +60,7 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (14)
+## Open (13)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -68,7 +68,6 @@ picker's day cell is the one exception to the touch target.
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
 | [B-65](docs/backlog/B-65-top-bar-title-56.md) `[ ]` | The top app bar's title starts at 56 after a navigation button | P1 | S | - |
 | [B-66](docs/backlog/B-66-slider-value-on-release.md) `[ ]` | The slider's value moves on release or past the horizontal slop, not on press | P1 | S | - |
-| [B-68](docs/backlog/B-68-button-label-weight.md) `[ ]` | Button labels at 500: the split button's action and the toggle button in both states | P1 | S | B-55 |
 | [B-69](docs/backlog/B-69-dialog-fade.md) `[ ]` | The dialog fades in with its scrim over overlay.fade | P1 | S | B-55 |
 | [B-70](docs/backlog/B-70-modal-drawer-closes.md) `[ ]` | The modal navigation drawer closes when an item is picked | P1 | S | - |
 | [B-71](docs/backlog/B-71-menu-from-source.md) `[ ]` | The menu grows from its source over field.morph; under reduced motion it fades over overlay.fade | P1 | S | B-55 |
@@ -79,7 +78,7 @@ picker's day cell is the one exception to the touch target.
 | [B-55](docs/backlog/B-55-re-vendor-the-design.md) `[~]` | A later export of the design: a branch, a diff, every changed reference looked at | P2 | S | - |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (60)
+## Closed (61)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -154,6 +153,7 @@ picker's day cell is the one exception to the touch target.
 
 - [B-64](docs/backlog/B-64-text-on-accent-fill.md) `[x]` - Text on an accent fill is set in color.text
 - [B-67](docs/backlog/B-67-section-tracking.md) `[x]` - Section labels and the text field's label at type.section's 0.08 em
+- [B-68](docs/backlog/B-68-button-label-weight.md) `[x]` - Button labels at 500: the split button's action and the toggle button in both states
 
 **stage-4-product**
 

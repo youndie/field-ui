@@ -1,7 +1,7 @@
 ---
 id: B-68
 title: "Button labels at 500: the split button's action and the toggle button in both states"
-status: open
+status: done
 priority: P1
 size: S
 stage: stage-5-owner
@@ -16,3 +16,9 @@ blocked_by: [B-55]
 - AC: the split button's action and the toggle button in both states draw their label at 500; a test reads the weight off the text layout
 - AC: parity against the re-rendered Actions page within the floor
 - Anchors: `docs/backlog/B-58-owner-review-round.md`
+
+## Done (2026-11-21)
+
+- The split button's action and the toggle button, off and on, set their label in `type.label` as it is, 500; `ButtonImpl` lost the weight parameter only the split button used.
+- `ButtonLabelWeightTest` reads the three labels' weight off their text layout. Mutant: the toggle off at 400 fails it by name.
+- Parity against the 2026-11-21 Actions page: the split button's resting, focused, pressed and arrow-pressed states and the toggle's off and pressed at 0 px; the pins stand.
