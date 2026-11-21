@@ -1,7 +1,7 @@
 ---
 id: B-55
 title: "A later export of the design: a branch, a diff, every changed reference looked at"
-status: open
+status: wip
 priority: P2
 size: S
 stage: stage-6-later

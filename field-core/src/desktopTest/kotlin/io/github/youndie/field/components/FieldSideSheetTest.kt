@@ -57,11 +57,11 @@ class FieldSideSheetTest {
                                         )
                                     }
                                     if (state == "Modal") {
-                                        FieldModalSideSheet(true, {}, "Фильтры", Modifier.width(248.dp)) { Filters() }
+                                        FieldModalSideSheet(true, {}, "Фильтры") { Filters() }
                                     } else {
                                         FieldSideSheet(
                                             "Фильтры",
-                                            Modifier.align(Alignment.TopEnd).width(248.dp),
+                                            Modifier.align(Alignment.TopEnd),
                                             onClose = {},
                                         ) { Filters() }
                                     }

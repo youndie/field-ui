@@ -196,6 +196,17 @@ class FieldTokensTest {
     }
 
     @Test
+    fun `the field's durations are the file's, overlay fade included`() {
+        val field = tokens.o("field")
+        assertEquals(field.d("field.morph"), FieldTokens.Field.MORPH_MS)
+        assertEquals(field.d("field.split"), FieldTokens.Field.SPLIT_MS)
+        assertEquals(field.d("field.merge"), FieldTokens.Field.MERGE_MS)
+        // 2026-11-21 (B-55): the dialog's fade with its scrim, and a menu's under reduced motion.
+        assertEquals(field.d("overlay.fade"), FieldTokens.Field.OVERLAY_FADE_MS)
+        assertEquals(150.0, FieldTokens.Field.OVERLAY_FADE_MS)
+    }
+
+    @Test
     fun `the type roles are the file's`() {
         val roles = tokens.o("typography").o("roles")
         val generated =

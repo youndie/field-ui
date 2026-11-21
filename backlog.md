@@ -78,7 +78,7 @@ picker's day cell is the one exception to the touch target.
 | [B-73](docs/backlog/B-73-scrollbar-thumb-width.md) `[ ]` | The scrollbar's thumb is 4 dp at rest, 8 under a mouse and while dragged | P1 | S | - |
 | [B-74](docs/backlog/B-74-first-day-of-week.md) `[ ]` | The app sets the date picker's first day of the week | P1 | S | - |
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
-| [B-55](docs/backlog/B-55-re-vendor-the-design.md) `[ ]` | A later export of the design: a branch, a diff, every changed reference looked at | P2 | S | - |
+| [B-55](docs/backlog/B-55-re-vendor-the-design.md) `[~]` | A later export of the design: a branch, a diff, every changed reference looked at | P2 | S | - |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
 ## Closed (58)
