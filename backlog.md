@@ -60,7 +60,7 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (9)
+## Open (8)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -68,13 +68,12 @@ picker's day cell is the one exception to the touch target.
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
 | [B-66](docs/backlog/B-66-slider-value-on-release.md) `[ ]` | The slider's value moves on release or past the horizontal slop, not on press | P1 | S | - |
 | [B-69](docs/backlog/B-69-dialog-fade.md) `[ ]` | The dialog fades in with its scrim over overlay.fade | P1 | S | B-55 |
-| [B-70](docs/backlog/B-70-modal-drawer-closes.md) `[ ]` | The modal navigation drawer closes when an item is picked | P1 | S | - |
 | [B-71](docs/backlog/B-71-menu-from-source.md) `[ ]` | The menu grows from its source over field.morph; under reduced motion it fades over overlay.fade | P1 | S | B-55 |
 | [B-74](docs/backlog/B-74-first-day-of-week.md) `[ ]` | The app sets the date picker's first day of the week | P1 | S | - |
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (65)
+## Closed (66)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -151,6 +150,7 @@ picker's day cell is the one exception to the touch target.
 - [B-65](docs/backlog/B-65-top-bar-title-56.md) `[x]` - The top app bar's title starts at 56 after a navigation button
 - [B-67](docs/backlog/B-67-section-tracking.md) `[x]` - Section labels and the text field's label at type.section's 0.08 em
 - [B-68](docs/backlog/B-68-button-label-weight.md) `[x]` - Button labels at 500: the split button's action and the toggle button in both states
+- [B-70](docs/backlog/B-70-modal-drawer-closes.md) `[x]` - The modal navigation drawer closes when an item is picked
 - [B-72](docs/backlog/B-72-list-press-in-place.md) `[x]` - Only a selected row stands apart; a pressed row shrinks 2 dp in place
 - [B-73](docs/backlog/B-73-scrollbar-thumb-width.md) `[x]` - The scrollbar's thumb is 4 dp at rest, 8 under a mouse and while dragged
 
