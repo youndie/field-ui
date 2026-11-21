@@ -8,7 +8,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.components.FieldSwitch
@@ -107,4 +110,51 @@ class LightFollowsScrollTest {
             }
         }
     }
+
+    @Test
+    fun `a nested source follows a wheel scroll on every frame`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            val scroll = ScrollState(0)
+            var host: FieldHostState? = null
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(400.dp, 400.dp)) {
+                        host = LocalFieldHost.current
+                        Box(Modifier.fillMaxSize()) {
+                            Column(Modifier.fillMaxSize().verticalScroll(scroll).testTag("page")) {
+                                Box(Modifier.height(200.dp))
+                                Column {
+                                    androidx.compose.foundation.layout.Row {
+                                        Box(Modifier.size(40.dp))
+                                        Box(Modifier.testTag("sw")) { FieldSwitch(true, {}) }
+                                    }
+                                }
+                                Box(Modifier.height(1500.dp))
+                            }
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(300)
+            val h = assertNotNull(host)
+
+            // The switch's lit block in the host, and its target's top, dp: the block stands inside its 48 dp target.
+            fun pair(): Pair<Double, Double> {
+                val actual = onNodeWithTag("sw").fetchSemanticsNode().positionInRoot.y / density.density
+                val lit = h.registered.filter { (it.e ?: maxOf(it.s ?: 0.0, it.p ?: 0.0)) > 0.5 }
+                return (lit.minByOrNull { kotlin.math.abs(it.y - actual) }?.y ?: Double.NaN) to actual.toDouble()
+            }
+            val offset = pair().let { it.first - it.second }
+            onNodeWithTag("page").performMouseInput { scroll(6f) }
+            val late = mutableListOf<String>()
+            repeat(40) { i ->
+                mainClock.advanceTimeBy(16)
+                val (prim, actual) = pair()
+                // The prim lagged its node by a frame or two of the scroll's travel (B-85).
+                if (kotlin.math.abs(prim - actual - offset) > 1.0) late += "frame $i: prim $prim, node $actual"
+            }
+            println("nested scroll late frames: $late")
+            kotlin.test.assertTrue(late.isEmpty(), late.joinToString())
+        }
 }
