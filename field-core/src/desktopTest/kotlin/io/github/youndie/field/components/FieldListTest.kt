@@ -38,8 +38,12 @@ class FieldListTest {
             val middle =
                 when (state) {
                     "Swipe" -> SwipeRow(dx = -64.0)
+
                     "Pressed" -> SwipeRow(pressed = 1.0)
-                    "Selected" -> SwipeRow(selected = true)
+
+                    // Parted by the whole gap, as FieldList sets a selected row apart (B-72).
+                    "Selected" -> SwipeRow(selected = true, apart = 1.0)
+
                     else -> SwipeRow()
                 }
             PanelLayout(
@@ -124,6 +128,8 @@ class FieldListTest {
          * - every cell (8–16 px): at the panel's sides where rows join, each row keeps its radius-2 corner, a notch the
          *   page's one traced panel does not have (four corners of two pixels);
          * - hovered (97–131 px): the page's mouse cursor besides; the tint itself is the page's;
+         * - selected (4 px, 2026-11-21): parted from the panel by `card.gap` above and below, as the page of that day
+         *   draws it (B-72); the two rows it leaves keep only their outer corners' notch;
          * - swiped (8247–8264 px): the engine opens a row dragged 64 dp by the whole `card.gap` above and below
          *   (`min(1, |dx| / 36)`), the page by 6 dp, and the engine's trash stands 48 dp in from the right, the page's
          *   14 (research D4: the engine wins).
@@ -138,8 +144,8 @@ class FieldListTest {
                 "FieldList_Hover_Light" to 97,
                 "FieldList_Pressed_Dark" to 8,
                 "FieldList_Pressed_Light" to 16,
-                "FieldList_Selected_Dark" to 8,
-                "FieldList_Selected_Light" to 12,
+                "FieldList_Selected_Dark" to 4,
+                "FieldList_Selected_Light" to 4,
                 "FieldList_Focus_Dark" to 8,
                 "FieldList_Focus_Light" to 16,
                 "FieldList_Disabled_Dark" to 8,

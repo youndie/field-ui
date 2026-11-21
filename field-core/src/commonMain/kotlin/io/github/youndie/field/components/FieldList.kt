@@ -16,9 +16,10 @@ private val LIST_PANEL = PanelStyle(disabledBlock = false, hoverTint = true, del
  * A list of [items] in one panel (B-26; components.json `list-item`): rows of [rowHeight] grown together with a
  * divider 2 dp in from either side, each [row] laid 16 dp in and centred vertically, in `type.body` by the page.
  *
- * - With [onClick] a row is a button: a press squashes it into a block of its own, a mouse over it tints it, the
- *   keyboard's ring stands inside it; [selected] rows stand as accent blocks of their own and light their
- *   neighbours.
+ * - With [onClick] a row is a button: a press squashes it by `field.press` in its place, with no gap, so the list
+ *   does not move under the finger; a mouse over it tints it, the keyboard's ring stands inside it. A [selected] row
+ *   parts from the panel with `card.gap` above and below over `field.split`, an accent block of its own lighting its
+ *   neighbours, and grows back over `field.merge` (components.json `list-item` since 2026-11-21, B-72).
  * - With [onDelete] a row drags sideways: it tears away with the neck, the trash fades in under it in
  *   `color.error`, and let go past 110 dp it flies off over `field.split` and its place closes over `field.merge`;
  *   only then is [onDelete] called, and the app removes the item. An item that stays grows back in. Delete or
@@ -51,7 +52,8 @@ public fun <T> FieldList(
         modifier = modifier,
         style = LIST_PANEL,
         selected = { selected(items[it]) },
-        separated = { false },
+        // Only a selected row stands apart; a pressed one stays in place (B-72).
+        separated = { selected(items[it]) },
         enabled = { enabled(items[it]) },
         draggable = true,
         onClick = onClick?.let { f -> { i: Int -> f(items[i]) } },
