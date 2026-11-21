@@ -96,12 +96,16 @@ class FieldProgressTest {
     @Test
     fun `an indeterminate bar runs once every 1_2 s and pulses each time`() =
         host(content = { FieldLinearProgress(null, Modifier.offset(16.dp, 40.dp).width(300.dp)) }) { host, advance ->
+            // The first pulse lands at 48 ms since B-85 (32 before): the start's moves wake the clock a frame apart.
+            advance(16)
             val first = host.medium.live.single()
             assertEquals(0.45, first.amp)
-            val x0 = host.registered.filter { it.k == "a" }.maxOf { it.w }
+            // At the period's start the segment stands before the track and is not drawn; the host sees that at once
+            // since B-85 (it saw the still segment a frame or two late before). At mid-period it is on the track.
             advance(600)
             val mid = host.registered.filter { it.k == "a" }
             assertTrue(mid.isNotEmpty(), "the segment is on the track at mid-period")
+            val x0 = mid.maxOf { it.w }
             advance(620)
             assertTrue(
                 host.medium.live.any { it.amp == 0.45 && it.t0 - first.t0 in 1150.0..1250.0 },

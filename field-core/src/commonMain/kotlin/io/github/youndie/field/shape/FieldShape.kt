@@ -159,6 +159,10 @@ internal fun Modifier.fieldShape(
                 origin = at
                 size = Size(c.size.width / density.density, c.size.height / density.density)
                 placed.at = at
+                // The host learns the new place now, in this layout, not at the next composition: a source scrolled
+                // with its column was lit where it had been for two or three frames, a second in a slow browser
+                // (B-85).
+                handle?.update(primAt(at, Size(c.size.width / density.density, c.size.height / density.density)))
             }.drawWithCache {
                 // Drawn where and as large as the node is laid out now, not as the last composition saw it: a shape
                 // that changes size every frame — a slider's line under a dragged knob — otherwise drew last frame's

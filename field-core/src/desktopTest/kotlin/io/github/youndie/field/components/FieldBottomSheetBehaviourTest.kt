@@ -58,8 +58,9 @@ class FieldBottomSheetBehaviourTest {
             mainClock.advanceTimeBy(32)
             val host = assertNotNull(state)
             open = true
-            // At 100, 160 and 460 ms: the sheet is placed a few frames after it starts.
-            for (t in listOf(100L, 60L, 300L)) {
+            // At 48, 160 and 460 ms. Early is 48: since B-85 the host sees the sheet's place in the frame it is laid
+            // out, no longer one or two frames late, and at 100 ms it is already 150 dp wide of 390.
+            for (t in listOf(48L, 112L, 300L)) {
                 mainClock.advanceTimeBy(t)
                 out += sheet(host)
             }
