@@ -17,7 +17,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
@@ -49,6 +51,10 @@ private const val ICON_START = 8
 private const val ICON_GAP = 6
 private const val REMOVE = 36
 
+/** A leading icon's size; a filter chip's check grows in from 60 % of it as it fades in (B-80). */
+private const val ICON = 24
+private const val ICON_FROM = 0.6f
+
 /** The prototype's chip turns selected over 160 ms (`tw('chip' + i, s.chip[i], 160)`). */
 private const val TURN_MS = 160
 
@@ -70,7 +76,11 @@ public fun FieldChip(
     ChipImpl(selected, onClick, label, modifier, enabled, interactionSource, centred = true)
 }
 
-/** A filter chip (B-38): the chip, with the check 8 dp in before its label while [selected]. */
+/**
+ * A filter chip (B-38): the chip, with the check 8 dp in before its label while [selected]. The check comes and goes
+ * with the selection's turn, 160 ms: its place widens from the padding's 12 dp to 38 and it fades and grows in, so the
+ * chip widens with it rather than jumping (B-80; at once under reduced motion).
+ */
 @Composable
 public fun FieldFilterChip(
     selected: Boolean,
@@ -87,8 +97,9 @@ public fun FieldFilterChip(
         modifier,
         enabled,
         interactionSource,
-        centred = !selected,
-        leading = if (selected) FieldIcons.Check else null,
+        centred = false,
+        leading = FieldIcons.Check,
+        leadingWithSelection = true,
     )
 }
 
@@ -185,6 +196,7 @@ private fun ChipImpl(
     labelColour: Color? = null,
     clickable: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
+    leadingWithSelection: Boolean = false,
 ) {
     val colors = FieldTheme.colors
     val reduced = FieldTheme.reducedMotion
@@ -251,20 +263,35 @@ private fun ChipImpl(
             } else {
                 Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
                     if (leading != null) {
-                        Spacer(Modifier.width(ICON_START.dp))
-                        FieldIcon(
-                            leading,
-                            null,
-                            tint =
-                                if (!enabled) {
-                                    colors.disabled
-                                } else if (selected || pressed) {
-                                    colors.text
-                                } else {
-                                    colors.muted
-                                },
-                        )
-                        Spacer(Modifier.width(ICON_GAP.dp))
+                        // Shown in full, or by the selection's turn for a filter chip's check (B-80): its place
+                        // goes from the padding to the icon's start, the icon and its gap.
+                        val f = if (leadingWithSelection) s else 1f
+                        Spacer(Modifier.width((PADDING + (ICON_START - PADDING) * f).dp))
+                        Box(
+                            Modifier.width((ICON * f).dp).height(ICON.dp).clipToBounds(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            FieldIcon(
+                                leading,
+                                null,
+                                Modifier
+                                    .requiredSize(ICON.dp)
+                                    .graphicsLayer {
+                                        alpha = f
+                                        scaleX = ICON_FROM + (1 - ICON_FROM) * f
+                                        scaleY = scaleX
+                                    },
+                                tint =
+                                    if (!enabled) {
+                                        colors.disabled
+                                    } else if (selected || pressed) {
+                                        colors.text
+                                    } else {
+                                        colors.muted
+                                    },
+                            )
+                        }
+                        Spacer(Modifier.width((ICON_GAP * f).dp))
                     } else {
                         Spacer(Modifier.width(PADDING.dp))
                     }

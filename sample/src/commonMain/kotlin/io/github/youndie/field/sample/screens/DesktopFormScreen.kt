@@ -53,7 +53,8 @@ fun DesktopFormScreen(
     val nameOk = name.isNotBlank()
     val passwordOk = password.length >= 8
     val column = Modifier.width(520.dp)
-    Box(modifier.fillMaxSize().background(colors.ground)) {
+    // No ground of its own: the host's ground, which the light reaches, shows through (B-83).
+    Box(modifier.fillMaxSize()) {
         DesktopRail(sections, section) { section = it }
         Box(Modifier.offset(128.dp, 48.dp).height(44.dp), contentAlignment = Alignment.CenterStart) {
             BasicText(words.title, style = FieldTheme.typography.display.copy(color = colors.text))

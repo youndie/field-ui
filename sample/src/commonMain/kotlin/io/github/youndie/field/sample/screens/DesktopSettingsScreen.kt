@@ -85,7 +85,8 @@ fun DesktopSettingsScreen(
     var size by remember { mutableFloatStateOf(0.6f) }
     var section by remember { mutableIntStateOf(2) }
     val colors = FieldTheme.colors
-    Box(modifier.fillMaxSize().background(colors.ground)) {
+    // No ground of its own: the host's ground, which the light reaches, shows through (B-83).
+    Box(modifier.fillMaxSize()) {
         DesktopRail(words.sections, section) { section = it }
         Box(Modifier.offset(128.dp, 48.dp).height(44.dp), contentAlignment = Alignment.CenterStart) {
             BasicText(words.title, style = FieldTheme.typography.display.copy(color = colors.text))

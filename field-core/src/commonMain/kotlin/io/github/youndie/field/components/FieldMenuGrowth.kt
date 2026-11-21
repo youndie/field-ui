@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -67,17 +68,25 @@ internal class GrowSource(
  * rectangle to the menu's over `field.morph`, smoothstep, and the menu's [content] — its own block and items — fades
  * in over the last 15 %; the growing block goes once it has grown. Under reduced motion nothing grows: the content
  * fades in over `overlay.fade`. Until the popup is placed and the source known, nothing is drawn (B-77).
+ *
+ * When [visible] turns false it closes the same way back (B-82): the content fades over the first 15 %, the block
+ * shrinks into the source's edge over `field.morph` — under reduced motion the content fades over `overlay.fade` —
+ * and then [onGone] lets the popup go.
  */
 @Composable
 internal fun GrowFromSource(
     source: GrowSource,
+    visible: Boolean = true,
+    onGone: () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     val reduced = FieldTheme.reducedMotion
     val m = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
+    val gone by rememberUpdatedState(onGone)
+    LaunchedEffect(visible) {
         val ms = if (reduced) FieldTokens.Field.OVERLAY_FADE_MS else FieldTokens.Field.MORPH_MS
-        m.animateTo(1f, tween(ms.toInt(), easing = SmoothstepEasing))
+        m.animateTo(if (visible) 1f else 0f, tween(ms.toInt(), easing = SmoothstepEasing))
+        if (!visible) gone()
     }
     val growing by remember(reduced) { derivedStateOf { !reduced && m.value < 1f } }
     Layout({

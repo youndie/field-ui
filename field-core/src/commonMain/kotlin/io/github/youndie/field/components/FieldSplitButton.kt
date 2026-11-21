@@ -67,9 +67,12 @@ public fun FieldSplitButton(
     var width by remember { mutableIntStateOf(0) }
     // Disabled while open, it lets its menu go.
     LaunchedEffect(enabled) { if (!enabled) open = false }
+    // Composed on while the menu closes (B-82).
+    var mounted by remember { mutableStateOf(false) }
+    LaunchedEffect(open) { if (open) mounted = true }
     val density = LocalDensity.current
     SplitButton(text, onClick, open, enabled, { open = !open }, modifier.onSizeChanged { width = it.width }) {
-        if (open) {
+        if (open || mounted) {
             val below = with(density) { ((ARROW - FieldTokens.Shape.TOUCH_MIN) / 2 + MENU_GAP).dp.roundToPx() }
             val arrow = with(density) { ARROW.dp.roundToPx() }
             val line =
@@ -81,11 +84,11 @@ public fun FieldSplitButton(
             Popup(
                 popupPositionProvider = remember(below, arrow) { BelowStartOf(below, arrow, source) },
                 onDismissRequest = { open = false },
-                properties = PopupProperties(focusable = true),
+                properties = PopupProperties(focusable = open),
             ) {
                 PopupKeys({ open = false }) {
                     // It grows out of the arrow (components.json `split-button`, B-71).
-                    GrowFromSource(source) {
+                    GrowFromSource(source, visible = open, onGone = { mounted = false }) {
                         ComboList(
                             options,
                             -1,

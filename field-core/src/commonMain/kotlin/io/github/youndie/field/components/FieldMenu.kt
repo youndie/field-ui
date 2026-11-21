@@ -101,7 +101,10 @@ public fun FieldMenu(
     returnFocus: FocusRequester? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (!expanded) return
+    // Composed on while it closes, until the growth has gone back into its source (B-82).
+    var mounted by remember { mutableStateOf(false) }
+    LaunchedEffect(expanded) { if (expanded) mounted = true }
+    if (!expanded && !mounted) return
     val over = with(LocalDensity.current) { OVER_ANCHOR.dp.roundToPx() }
     val line =
         with(LocalDensity.current) {
@@ -112,10 +115,14 @@ public fun FieldMenu(
     Popup(
         popupPositionProvider = remember(over) { AnchorEnd(over, source) },
         onDismissRequest = onDismissRequest,
-        properties = PopupProperties(focusable = true),
+        properties = PopupProperties(focusable = expanded),
     ) {
         DisposableEffect(returnFocus) { onDispose { returnFocus?.requestFocus() } }
-        PopupKeys(onDismissRequest) { GrowFromSource(source) { MenuPanel(modifier, content = content) } }
+        PopupKeys(onDismissRequest) {
+            GrowFromSource(source, visible = expanded, onGone = { mounted = false }) {
+                MenuPanel(modifier, content = content)
+            }
+        }
     }
 }
 
@@ -323,6 +330,9 @@ public fun FieldComboField(
                 .roundToPx()
         }
     val source = remember(line) { GrowSource(line) }
+    // Composed on while the list closes (B-82).
+    var mounted by remember { mutableStateOf(false) }
+    LaunchedEffect(open) { if (open) mounted = true }
     ComboField(
         options.getOrNull(selected).orEmpty(),
         label,
@@ -332,15 +342,15 @@ public fun FieldComboField(
         modifier.onSizeChanged { width = it.width },
     ) {
         // Inside the field, so the popup stands at it.
-        if (open) {
+        if (open || mounted) {
             Popup(
                 popupPositionProvider = remember(gap, over) { BelowStart(gap, over, source) },
                 onDismissRequest = { open = false },
-                properties = PopupProperties(focusable = true),
+                properties = PopupProperties(focusable = open),
             ) {
                 PopupKeys({ open = false }) {
                     // It grows out of the field (B-71).
-                    GrowFromSource(source) {
+                    GrowFromSource(source, visible = open, onGone = { mounted = false }) {
                         ComboList(
                             options,
                             selected,

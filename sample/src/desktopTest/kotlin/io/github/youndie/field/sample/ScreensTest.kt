@@ -49,7 +49,9 @@ class ScreensTest {
         val results =
             listOf(FieldMode.Dark, FieldMode.Light).map { mode ->
                 ScreenParity.compare("ScreenUnlit_D1Settings_$mode", { mainClock.advanceTimeBy(500) }) {
-                    FieldTheme(mode) { DesktopSettingsScreen(words = russianSettings, resetTipShown = true) }
+                    FieldTheme(
+                        mode,
+                    ) { OnGround { DesktopSettingsScreen(words = russianSettings, resetTipShown = true) } }
                 }
             }
         results.forEach { println("screen $it") }
@@ -78,7 +80,7 @@ class ScreensTest {
         val results =
             listOf(FieldMode.Dark, FieldMode.Light).map { mode ->
                 ScreenParity.compare("ScreenUnlit_S2List_$mode", { mainClock.advanceTimeBy(500) }) {
-                    FieldTheme(mode) { ListScreen(words = russianList) }
+                    FieldTheme(mode) { OnGround { ListScreen(words = russianList) } }
                 }
             }
         results.forEach { println("screen $it") }
@@ -114,7 +116,7 @@ class ScreensTest {
                     onNodeWithTag("proxy").requestFocus()
                     mainClock.advanceTimeBy(500)
                 }) {
-                    FieldTheme(mode) { FormScreen(words = russianForm) }
+                    FieldTheme(mode) { OnGround { FormScreen(words = russianForm) } }
                 }
             }
         results.forEach { println("screen $it") }
@@ -151,7 +153,7 @@ class ScreensTest {
         val results =
             listOf(FieldMode.Dark, FieldMode.Light).map { mode ->
                 ScreenParity.compare("ScreenUnlit_D2List_$mode", { mainClock.advanceTimeBy(500) }) {
-                    FieldTheme(mode) { DesktopListScreen(words = words) }
+                    FieldTheme(mode) { OnGround { DesktopListScreen(words = words) } }
                 }
             }
         results.forEach { println("screen $it") }
@@ -167,7 +169,9 @@ class ScreensTest {
                     mainClock.advanceTimeBy(500)
                 }) {
                     FieldTheme(mode) {
-                        DesktopFormScreen(words = russianForm, sections = listOf("Главная", "Поиск", "Настройки"))
+                        OnGround {
+                            DesktopFormScreen(words = russianForm, sections = listOf("Главная", "Поиск", "Настройки"))
+                        }
                     }
                 }
             }
@@ -187,7 +191,7 @@ class ScreensTest {
         val results =
             listOf(FieldMode.Dark, FieldMode.Light).map { mode ->
                 ScreenParity.compare("ScreenUnlit_S1Settings_$mode", { mainClock.advanceTimeBy(500) }) {
-                    FieldTheme(mode) { SettingsScreen(words = russianSettings) }
+                    FieldTheme(mode) { OnGround { SettingsScreen(words = russianSettings) } }
                 }
             }
         results.forEach { println("screen $it") }
