@@ -50,7 +50,8 @@ public fun FieldBottomAppBar(
         modifier
             .fillMaxWidth()
             .height(BAR_H.dp)
-            .fieldShape(FieldShapeKind.Plain, radius = 0.dp, color = colors.surface),
+            // The plate's fill is the surface by default; a colour given would keep the light off it (B-79).
+            .fieldShape(FieldShapeKind.Plain, radius = 0.dp),
     ) {
         Box(
             Modifier
