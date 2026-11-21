@@ -124,36 +124,50 @@ internal fun Modifier.fieldShape(
         var origin by remember { mutableStateOf<Offset?>(null) }
         var size by remember { mutableStateOf(Size.Zero) }
         val still = remember { StillGeometry() }
-        val prim =
-            origin?.let { o ->
-                FieldPrim(
-                    k = kind.code,
-                    x = o.x.toDouble() + shift.x.value,
-                    y = o.y.toDouble() + shift.y.value,
-                    w = exactSize?.width?.value?.toDouble() ?: size.width.toDouble(),
-                    h = exactSize?.height?.value?.toDouble() ?: size.height.toDouble(),
-                    r = radius.value.toDouble(),
-                    s = selected.toDouble(),
-                    p = pressed.toDouble(),
-                    e = emission?.toDouble(),
-                    al = alpha.toDouble(),
-                    o = outset.value.toDouble(),
-                    med = if (followsMedium) null else 0.0,
-                    col = color?.rgb(),
-                    ecol = edgeColor?.rgb(),
-                    it = insetTop?.value?.toDouble(),
-                    ib = insetBottom?.value?.toDouble(),
-                    lr = lightRadius?.toDouble(),
-                )
-            }
+        // Where the node is laid out this frame, written by placement and read by drawing in the same frame: the
+        // state above reaches the prim only at the next composition, a frame late (B-81).
+        val placed = remember { PlacedAt() }
+
+        fun primAt(
+            o: Offset,
+            laidOut: Size,
+        ): FieldPrim =
+            FieldPrim(
+                k = kind.code,
+                x = o.x.toDouble() + shift.x.value,
+                y = o.y.toDouble() + shift.y.value,
+                w = exactSize?.width?.value?.toDouble() ?: laidOut.width.toDouble(),
+                h = exactSize?.height?.value?.toDouble() ?: laidOut.height.toDouble(),
+                r = radius.value.toDouble(),
+                s = selected.toDouble(),
+                p = pressed.toDouble(),
+                e = emission?.toDouble(),
+                al = alpha.toDouble(),
+                o = outset.value.toDouble(),
+                med = if (followsMedium) null else 0.0,
+                col = color?.rgb(),
+                ecol = edgeColor?.rgb(),
+                it = insetTop?.value?.toDouble(),
+                ib = insetBottom?.value?.toDouble(),
+                lr = lightRadius?.toDouble(),
+            )
+        val prim = origin?.let { primAt(it, size) }
         SideEffect { if (prim != null) handle?.update(prim) }
         this
             .onPlaced { c ->
                 val at = host?.positionOf(c) ?: Offset.Zero
                 origin = at
                 size = Size(c.size.width / density.density, c.size.height / density.density)
+                placed.at = at
             }.drawWithCache {
-                val p = prim
+                // Drawn where and as large as the node is laid out now, not as the last composition saw it: a shape
+                // that changes size every frame — a slider's line under a dragged knob — otherwise drew last frame's
+                // width from this frame's start, and its far end ran ahead of the drag (B-81).
+                val p =
+                    placed.at?.let { at ->
+                        primAt(at, Size(size.width / density.density, size.height / density.density))
+                    }
+                        ?: prim
                 // The cache reads the wave frame: the contour is rebuilt and re-recorded when the medium moves it,
                 // never when only the light breathes (research D17).
                 host?.waveFrame?.longValue
@@ -471,4 +485,9 @@ internal fun DrawScope.drawFieldShape(
     val g = shapeGeometry(p, host)
     drawShapeBody(p, g, paints, reduced)
     drawShapeLight(p, g, host)
+}
+
+/** The node's position in its host as placement last wrote it (B-81). */
+private class PlacedAt {
+    var at: Offset? = null
 }

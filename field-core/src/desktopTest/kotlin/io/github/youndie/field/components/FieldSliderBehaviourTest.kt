@@ -1,5 +1,6 @@
 package io.github.youndie.field.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.offset
@@ -12,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -20,6 +22,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
@@ -34,6 +37,7 @@ import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.host.FieldHostState
 import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.theme.FieldTheme
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -201,6 +205,55 @@ class FieldSliderBehaviourTest {
             }
             assertTrue(scroll.value > 0, "the column scrolled")
             assertEquals(0.4f, v, 0.005f, "a vertical drag leaves the value")
+        }
+
+    @Test
+    fun `the line's ends stay where they are on every frame of a drag`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var v by mutableFloatStateOf(0.5f)
+            setContent {
+                FieldTheme(breathe = false) {
+                    FieldHost(Modifier.size(400.dp, 80.dp).background(FieldTheme.colors.ground).testTag("host")) {
+                        Box(Modifier.size(400.dp, 80.dp)) {
+                            FieldSlider(v, { v = it }, Modifier.offset(40.dp, 16.dp).width(320.dp).testTag("s"))
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(300)
+            val d = density.density
+
+            // The line's extent along its row, in dp: every pixel off the ground by more than a few levels.
+            fun ends(): Pair<Float, Float> {
+                val px = onNodeWithTag("host").captureToImage().toPixelMap()
+                val y = ((16 + 24) * d).toInt()
+                val g = px[2, y]
+                val xs =
+                    (0 until px.width).filter { x ->
+                        val c = px[x, y]
+                        abs(c.red - g.red) + abs(c.green - g.green) + abs(c.blue - g.blue) > 0.15f
+                    }
+                return xs.min() / d to xs.max() / d
+            }
+            val rest = ends()
+            val frames = mutableListOf<Pair<Float, Float>>()
+            onNodeWithTag("s").performTouchInput { down(Offset(160f * d, 24f * d)) }
+            repeat(30) {
+                onNodeWithTag("s").performTouchInput { moveBy(Offset(-4f * d, 0f)) }
+                mainClock.advanceTimeBy(16)
+                frames += ends()
+            }
+            repeat(40) {
+                onNodeWithTag("s").performTouchInput { moveBy(Offset(6f * d, 0f)) }
+                mainClock.advanceTimeBy(16)
+                frames += ends()
+            }
+            // The inactive part's far end ran 4–6 dp ahead of the drag, drawn at last frame's width (B-81).
+            for ((i, f) in frames.withIndex()) {
+                assertEquals(rest.first, f.first, 1f, "frame $i: the start")
+                assertEquals(rest.second, f.second, 1f, "frame $i: the end")
+            }
         }
 
     @Test
