@@ -176,7 +176,9 @@ internal class FieldHostState {
         prim: FieldPrim,
     ) {
         val before = prims.put(key, prim)
-        if (before == null || emits(before) != emits(prim)) wake.trySend(Unit)
+        // A source that moves or resizes — scrolled with its column, a knob dragged — wakes the clock too, so its light
+        // follows on the next frame; asleep, the light stayed where the source had been (B-85).
+        if (before == null || emits(before) != emits(prim) || (emits(prim) && moved(before, prim))) wake.trySend(Unit)
     }
 
     internal fun remove(key: Any) {
@@ -201,6 +203,11 @@ internal class FieldHostState {
         val e = p.e ?: maxOf(p.s ?: 0.0, p.p ?: 0.0)
         return e > 0.01 && (p.al == null || p.al >= 0.05)
     }
+
+    private fun moved(
+        a: FieldPrim,
+        b: FieldPrim,
+    ): Boolean = a.x != b.x || a.y != b.y || a.w != b.w || a.h != b.h
 
     private fun anySource(): Boolean = prims.values.any(::emits)
 
