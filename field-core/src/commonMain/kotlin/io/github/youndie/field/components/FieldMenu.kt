@@ -310,6 +310,7 @@ public fun FieldComboField(
     // A field disabled while its list is open lets the list go; enabled again, it stays closed.
     LaunchedEffect(enabled) { if (!enabled) open = false }
     val gap = with(LocalDensity.current) { (FIELD_H + LIST_GAP).dp.roundToPx() }
+    val over = with(LocalDensity.current) { LIST_GAP.dp.roundToPx() }
     val source = remember { GrowSource() }
     ComboField(
         options.getOrNull(selected).orEmpty(),
@@ -322,7 +323,7 @@ public fun FieldComboField(
         // Inside the field, so the popup stands at it.
         if (open) {
             Popup(
-                popupPositionProvider = remember(gap) { BelowStart(gap, source) },
+                popupPositionProvider = remember(gap, over) { BelowStart(gap, over, source) },
                 onDismissRequest = { open = false },
                 properties = PopupProperties(focusable = true),
             ) {
@@ -345,8 +346,10 @@ public fun FieldComboField(
     }
 }
 
+/** The combo field's list: [gap] px under the field's top where it fits, else [over] px over it (B-75). */
 private class BelowStart(
     val gap: Int,
+    val over: Int,
     val source: GrowSource,
 ) : PopupPositionProvider {
     override fun calculatePosition(
@@ -354,7 +357,16 @@ private class BelowStart(
         windowSize: IntSize,
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
-    ): IntOffset = IntOffset(anchorBounds.left, anchorBounds.top + gap).also { source.record(anchorBounds, it) }
+    ): IntOffset {
+        val under = anchorBounds.top + gap
+        val y =
+            if (under + popupContentSize.height <= windowSize.height) {
+                under
+            } else {
+                (anchorBounds.top - over - popupContentSize.height).coerceAtLeast(0)
+            }
+        return IntOffset(anchorBounds.left, y).also { source.record(anchorBounds, it) }
+    }
 }
 
 /** The combo field itself, without its popup: for [FieldComboField] and its tests. */

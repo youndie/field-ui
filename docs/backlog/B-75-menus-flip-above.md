@@ -1,7 +1,7 @@
 ---
 id: B-75
 title: "The split button's and the combo field's menus open above where there is no room below"
-status: wip
+status: done
 priority: P1
 size: S
 stage: stage-5-owner
@@ -17,3 +17,8 @@ Found in the browser after the first review round (B-58): at the window's bottom
 - AC: a split button and a combo field at the window's bottom open their menu above them, its bottom 6 dp over the arrow's shape and over the field; in the middle of the window, below as before
 - AC: a killed mutant
 - Anchors: `field-core/src/commonMain/kotlin/io/github/youndie/field/components/FieldSplitButton.kt`, `field-core/src/commonMain/kotlin/io/github/youndie/field/components/FieldMenu.kt`
+
+## Done (2026-11-21)
+
+- `BelowStartOf` (the split button) and `BelowStart` (the combo field) stand the popup below as before where it fits in the window, and over the control otherwise: the split's menu 6 dp over the arrow's shape, the combo's list 6 dp over the field. The growth's source is recorded at the place chosen, so the menu still grows out of the arrow or the field (B-71).
+- `MenuFlipTest`: both at the window's bottom open above. Mutants: either provider always below fails its case by name. The tests of the menus in the middle of a window stand.

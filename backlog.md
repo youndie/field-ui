@@ -60,17 +60,16 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (5)
+## Open (4)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
 | [B-57](docs/backlog/B-57-device-pass.md) `[ ]` | Device pass: Android, iOS and a phone's browser — frame cost, insets, real widths, gestures | P1 | M | B-53 |
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
-| [B-75](docs/backlog/B-75-menus-flip-above.md) `[~]` | The split button's and the combo field's menus open above where there is no room below | P1 | S | - |
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (70)
+## Closed (71)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -154,6 +153,7 @@ picker's day cell is the one exception to the touch target.
 - [B-72](docs/backlog/B-72-list-press-in-place.md) `[x]` - Only a selected row stands apart; a pressed row shrinks 2 dp in place
 - [B-73](docs/backlog/B-73-scrollbar-thumb-width.md) `[x]` - The scrollbar's thumb is 4 dp at rest, 8 under a mouse and while dragged
 - [B-74](docs/backlog/B-74-first-day-of-week.md) `[x]` - The app sets the date picker's first day of the week
+- [B-75](docs/backlog/B-75-menus-flip-above.md) `[x]` - The split button's and the combo field's menus open above where there is no room below
 
 **Built only when the owner asks**
 
