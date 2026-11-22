@@ -136,6 +136,59 @@ without one closes the band up to the bar is a look, the owner's.
 
 ## Fixes
 
-(filled in below as each is committed)
+The kept tests compose the dialog as an app does: a `FieldHost` of 390 × 600 (400 for the long text) in a
+`FieldTheme`, an «Open» button whose `FocusRequester` is passed as `returnFocus` and a «Behind» button, the dialog
+given `open`; the clock held, real mouse, touch and key input; the scrim read on the light ground, where half of it is
+half a ground's brightness.
+
+| Finding | Commit | Kept test | Mutant | Killed |
+|---|---|---|---|---|
+| F-dialog-01 | `86ff90c` | `FieldDialogLeavingTest`: `it fades out with its scrim by every way it is let go, as it came in` — for «Cancel», «Forget», the scrim and Escape: every 16 ms frame for 320 ms after, no step above a third of the way from the scrim to the ground, a frame between, the ground and no pane at the end | (a) the exit `shown.animateTo(if (open) 1f else 0f, fade)` → `if (open) shown.animateTo(1f, fade) else shown.snapTo(0f)` | yes: «Cancel: steps [0.467, 0.000, …]», and «still fading out at 48 ms» in the focus test |
+| F-dialog-02 | `86ff90c` | `leaving, it takes no tap and no key, and a reader no longer finds it` — «Cancel» tapped, 48 ms later no pane in the semantics, «Forget» tapped at its place and the scrim tapped: `onConfirm` 0, `onDismissRequest` 1; «Forget» tabbed to with no `returnFocus`, Escape, then Enter and Escape on the way out: neither acts; `the focus moves in as it opens and back to the opener as it starts to go` — four Tabs each on «Cancel» or «Forget», Escape, the opener focused 48 ms later while the scrim is still fading | (b) `.then(if (open) Modifier else Modifier.leaving())` → `.then(Modifier)`; (c) the pointer half's `.changes.forEach { it.consume() }` removed; (d) the key half `.onPreviewKeyEvent { true }` removed; (e) the exit's `else { returnFocus?.requestFocus() }` removed | yes, all four: «a reader finds the dialog that goes ==> expected: <0> but was: <1>»; «a button tapped while the dialog goes ==> expected: <0> but was: <1>»; «a key on a button while the dialog goes ==> expected: <0> but was: <1>»; «the opener has the focus back as the dialog goes ==> expected: <[Open]> but was: <[]>» |
+| F-dialog-03 | `aa346f6` | `FieldDialogLongTextTest`: `a long body scrolls between the title and the buttons, which stay on the screen` — fourteen sentences in 390 × 400: the pane from 16 to 384, the title and both buttons displayed inside it; a finger swiped up 120 px on the body moves the text's place up by more than 50 while «Forget» stays where it was, and «Forget» tapped acts | (f) the body's `.verticalScroll(rememberScrollState())` removed; (g) the `.heightIn(max = …)` removed | yes, both: «the body scrolled: 74.0 → 74.0»; «the dialog's top in Rect.fromLTRB(35.0, 0.0, 355.0, 400.0). Expected <16.0> … actual <0.0>» |
+| F-dialog-04 | `279d903` | `a title longer than its line ends in an ellipsis` — the title's `TextLayoutResult`: overflow `Ellipsis`, one line, a visual overflow | (h) `overflow = TextOverflow.Ellipsis` removed | yes: «expected: <Ellipsis> but was: <Clip>» |
+
+How each is fixed (all in `FieldDialog.kt`):
+
+- F-01, F-02: a new overload `FieldDialog(open: Boolean, title, confirmLabel, onConfirm, onDismissRequest, modifier,
+  text, dismissLabel, returnFocus)` holds the fade in an `Animatable` driven by `open` over
+  `FieldTokens.Field.OVERLAY_FADE_MS` (150 ms) and smoothstep both ways, and leaves the composition when it reaches 0
+  closed. Designed here (D14): the exit is the entrance reversed, the same under reduced motion; a reopen during the
+  fade turns it back from where it stands. While closed and still drawn, `Modifier.leaving()` clears its semantics,
+  consumes every pointer event in the initial pass and every key in preview; the focus trap holds only while open,
+  and `returnFocus` is asked as the fade starts (or on disposal while open). **Public API addition**: the overload;
+  the ABI dumps were updated (`:field-core:updateKotlinAbi`) in the same commit. The old overload stays and delegates
+  with `open = true`: it fades in and goes at once, as before, and its KDoc points to the new one.
+- F-03: the column stands at most the screen's height less 16 above and below (`heightIn`, the `MARGIN` it keeps from
+  the sides); the body's box takes `weight(1f, fill = false)` and `verticalScroll`. The `verticalScroll` clips, and a
+  clip can move glyph edges (plakat-ui B-62), but `FieldDialogTest`'s four parity cells stayed at 0 px: no golden or
+  reference moved.
+- F-04: the title's `BasicText` takes `overflow = TextOverflow.Ellipsis` with its `maxLines = 1`.
+
+After-frames, the lab with the new overload, in `/private/tmp/b89-dialog/after/` (same passes and names as before):
+
+- the exits fade (`lab-dark-d1/escape.png`, `confirm.png`, `dismiss.png`, `scrim.png`; `log.txt`: 13 000 px a frame
+  from +66 to +178 instead of 234 000 in one), in the light theme (`lab-light-d1`, the scrim's point 132 → 237 over
+  eight frames), at density 2 (`lab-dark-d2`, 48 000–51 000 px a frame) and under reduced motion (`lab-rm-dark-d1`,
+  the same fade). The opener has its ring back on the first frame of the exit. «Forget»'s press wave now plays inside
+  the fading dialog and fades with it; no ghost is left on the page after (`confirm.png` +124…+236; F-06 stands for
+  the page under an open dialog);
+- the long text (`lab-long-dark-d1/open-rest.png`, `lab-long-dark-d2/open-rest.png`, `lab-small-long-dark-d1/
+  open-rest.png`): the dialog 16 from the screen's top and bottom, the title «Forget the keyboard Keychron K3 …», the
+  body cut at the bar's divider and scrolled, both buttons on the screen with their labels ending in an ellipsis
+  («Keep it for now and deci…», «Forget this device every…»).
+
+Gate on the branch's head: `:field-core:desktopTest` 307 tests, `:sample:desktopTest` 16, no failure or error in the
+JUnit XML; `:field-core:ktlintCheck` and `:sample:ktlintCheck` clean.
 
 ## Not verified
+
+- The sample still composes the dialog under `if (dialog)` (F-07), so the sample itself shows no exit fade yet; the
+  after-frames are the lab's, not the sample's.
+- A keyboard cannot scroll a long body: Tab goes from the holder to the buttons, and the body takes no focus, so
+  PageDown or the arrows do not reach it. A finger and a wheel do (the wheel through `verticalScroll`, not run).
+- The density-2 sample pass is a 640 × 450 dp window (the test window's pixels at density 2), where the sample takes
+  its compact header; the dialog at density 2 was read in the lab too.
+- A reopen during the exit fade (the `Animatable` turning back from where it stands, the focus moved in again) was
+  not run as a test or a sheet.
+- wasm and iOS were not run; the change is common code with no platform part.
