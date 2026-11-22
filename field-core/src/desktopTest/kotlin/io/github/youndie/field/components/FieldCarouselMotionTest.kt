@@ -4,11 +4,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldHost
@@ -38,14 +43,18 @@ class FieldCarouselMotionTest {
                 abs(it.second - 200.0) < 0.5
         }
 
-    private fun ComposeUiTest.carousel(reduced: Boolean = false): () -> FieldHostState {
+    private fun ComposeUiTest.carousel(
+        reduced: Boolean = false,
+        count: Int = 6,
+        onClick: ((Int) -> Unit)? = null,
+    ): () -> FieldHostState {
         mainClock.autoAdvance = false
         var state: FieldHostState? = null
         setContent {
             FieldTheme(reducedMotion = reduced) {
                 FieldHost(Modifier.size(720.dp, 160.dp)) {
                     state = LocalFieldHost.current
-                    FieldCarousel(6, Modifier.width(720.dp).testTag("c"), label = { "Item $it" })
+                    FieldCarousel(count, Modifier.width(720.dp).testTag("c"), label = { "Item $it" }, onClick = onClick)
                 }
             }
         }
@@ -117,6 +126,52 @@ class FieldCarouselMotionTest {
                     "drag $dx × $moves: on an item in the frame it moves: ${frames[first]}",
                 )
                 assertTrue(frames.drop(first).all { it == frames[first] }, "drag $dx × $moves: and stays there")
+            }
+        }
+    }
+
+    /** Where «Item 2» starts: it stays in the row through these gestures. */
+    private fun ComposeUiTest.item2(): Float =
+        onNodeWithContentDescription("Item 2").fetchSemanticsNode().boundsInRoot.left
+
+    @Test
+    fun `a finger takes a settling row at once and it follows the finger`() {
+        // A row settling after a mouse drag, and one Tab is bringing an item to the start; a finger then drags right.
+        for (cause in listOf("mouse", "tab")) {
+            runComposeUiTest {
+                val host = carousel(onClick = {})
+                if (cause == "mouse") {
+                    onNodeWithTag("c").performMouseInput {
+                        moveTo(Offset(300f, 60f))
+                        press()
+                        repeat(24) { moveBy(Offset(-5f, 0f)) }
+                        release()
+                    }
+                    mainClock.advanceTimeBy(48)
+                    onNodeWithTag("c").performMouseInput { exit() }
+                } else {
+                    onNodeWithTag("c").performKeyInput { pressKey(Key.Tab) }
+                    mainClock.advanceTimeBy(64)
+                    onNodeWithTag("c").performKeyInput { pressKey(Key.Tab) }
+                    mainClock.advanceTimeBy(32)
+                }
+                host()
+                var before = item2()
+                onNodeWithTag("c").performTouchInput { down(Offset(400f, 60f)) }
+                val steps = mutableListOf<Float>()
+                repeat(14) {
+                    mainClock.advanceTimeBy(16)
+                    val now = item2()
+                    steps += now - before
+                    before = now
+                    onNodeWithTag("c").performTouchInput { moveBy(Offset(5f, 0f)) }
+                }
+                onNodeWithTag("c").performTouchInput { up() }
+                assertTrue(
+                    steps.all { it > -0.5f },
+                    "$cause: the row moves against a finger dragging right: ${steps.map { "%.1f".format(it) }}",
+                )
+                assertTrue(steps.sum() > 20f, "$cause: and follows it: ${steps.map { "%.1f".format(it) }}")
             }
         }
     }

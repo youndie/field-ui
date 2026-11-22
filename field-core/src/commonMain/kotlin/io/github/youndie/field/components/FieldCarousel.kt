@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.calculateTargetValue
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.rememberSplineBasedDecay
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollScope
@@ -48,7 +49,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.shape.fieldClickable
 import io.github.youndie.field.shape.fieldControlShape
 import io.github.youndie.field.shape.rememberFieldControlState
@@ -217,24 +217,11 @@ public fun FieldCarousel(
             }
         }
 
-    // One settle at a time: a newer target replaces the one under way.
+    // One settle at a time: a newer target replaces the one under way. It runs as the scrollable's own scroll, so a
+    // finger or a wheel that takes the row stops it (B-89 F-carousel-03); while it runs, a finger takes the row at once.
     fun settle(to: Float) {
         settling?.cancel()
-        settling =
-            scope.launch {
-                val target = to.coerceIn(0f, last)
-                if (reduced) {
-                    position = target
-                } else {
-                    animate(
-                        position,
-                        target,
-                        animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt(), easing = SmoothstepEasing),
-                    ) { v, _ ->
-                        position = v
-                    }
-                }
-            }
+        settling = scope.launch { scrollable.scroll(MutatePriority.Default) { glide(to, 0f) } }
     }
     // Let go, the row settles on the nearest item.
     LaunchedEffect(dragged, scrollable.isScrollInProgress) {
