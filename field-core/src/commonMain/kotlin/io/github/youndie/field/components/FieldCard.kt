@@ -235,7 +235,8 @@ public fun FieldCardPanel(
     row: @Composable BoxScope.(index: Int) -> Unit,
 ) {
     SwipePanel(
-        keys = List(count) { it },
+        items = List(count) { it },
+        key = { it },
         rowHeight = rowHeight,
         modifier = modifier,
         style = CARD_PANEL,
