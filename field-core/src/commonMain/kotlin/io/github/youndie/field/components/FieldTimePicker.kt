@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +63,8 @@ import io.github.youndie.field.type.FieldLabel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 private fun lerp(
@@ -276,6 +279,15 @@ private fun Drum(
         }?.let { host?.emit(FieldEvent.Wake, it.x.toDouble(), it.y.toDouble()) }
     }
 
+    // A notch or a key turns the drum by one, and it rolls the step from where it stood over the drag's settle; at
+    // once under reduced motion. It cut to the new value in one frame (B-89 F-time-picker-03).
+    fun step(by: Int) {
+        stop()
+        turn(by)
+        off += STEP * by
+        settle()
+    }
+
     fun follow(dy: Float) {
         off += dy
         // Counted here: a long move turns several values before the caller's new value comes back.
@@ -307,8 +319,8 @@ private fun Drum(
             }.onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (e.key) {
-                    Key.DirectionUp -> turn(-1)
-                    Key.DirectionDown -> turn(1)
+                    Key.DirectionUp -> step(-1)
+                    Key.DirectionDown -> step(1)
                     else -> return@onPreviewKeyEvent false
                 }
                 true
@@ -325,7 +337,7 @@ private fun Drum(
                             wheel[0] += dy
                             if (abs(wheel[0]) >= WHEEL_NOTCH) {
                                 wheel[0] = 0f
-                                turn(if (dy > 0f) 1 else -1)
+                                step(if (dy > 0f) 1 else -1)
                                 // The wheel scrolls the drum, and a scroll leaves the wake (B-89 F-time-picker-04).
                                 wake()
                             }
@@ -365,7 +377,10 @@ private fun Drum(
             },
     ) {
         Box(Modifier.size(DRUM_W.dp, DRUM_H.dp).clipToBounds()) {
-            for (k in -2..2) {
+            // The labels the drum shows, however far a roll has it from its rest: a few quick notches put it steps off.
+            val first = ceil((-CENTRE - VALUE_H / 2f - shown) / STEP).toInt()
+            val last = floor((DRUM_H - CENTRE + VALUE_H / 2f - shown) / STEP).toInt()
+            for (k in first..last) key(k) {
                 val v = (value + k).mod(count)
                 // Every value centred on its place: the page's boxes of 56 and 40 centre their text alike.
                 val boxH = VALUE_H

@@ -329,4 +329,61 @@ class FieldTimePickerBehaviourTest {
             assertEquals(box.center.x / density.density, wake.x.toFloat(), 0.5f, "from the drum's centre")
             assertEquals(box.top / density.density + 80f, wake.y.toFloat(), 0.5f, "between its lines")
         }
+
+    /** Where [text]'s centre stands every frame for [frames] frames after [act], in dp from [from]. */
+    private fun ComposeUiTest.path(
+        text: String,
+        from: Float,
+        frames: Int,
+        act: () -> Unit,
+    ): List<Float> {
+        act()
+        return List(frames) {
+            mainClock.advanceTimeBy(16)
+            centreOf(text) - from
+        }
+    }
+
+    @Test
+    fun `a notch of the wheel and a key roll the drum a step, at once under reduced motion (B-89)`() {
+        for (reduced in listOf(false, true)) {
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                var minute by mutableIntStateOf(30)
+                setContent {
+                    FieldTheme(reducedMotion = reduced) {
+                        Box(Modifier.size(600.dp, 600.dp)) {
+                            FieldTimePicker(10, minute, { _, m -> minute = m }, {}, {})
+                        }
+                    }
+                }
+                mainClock.advanceTimeBy(32)
+                val drum = onNodeWithContentDescription("Minutes")
+                val centre = centreOf("30")
+                assertEquals(60f, centreOf("31") - centre, 0.5f)
+                val down =
+                    path("31", centre, 20) {
+                        drum.performMouseInput {
+                            moveTo(center)
+                            scroll(1f)
+                        }
+                    }
+                assertEquals(31, minute)
+                drum.requestFocus()
+                val up = path("30", centre, 20) { drum.performKeyInput { pressKey(Key.DirectionUp) } }
+                assertEquals(30, minute)
+                for ((name, p) in listOf("the wheel's 31" to down, "the key's 30" to up)) {
+                    val from = if (name.startsWith("the wheel")) 60f else -60f
+                    assertEquals(0f, p.last(), 0.5f, "$name ends between the lines (reduced $reduced)")
+                    if (reduced) {
+                        assertEquals(0f, p.first(), 0.5f, "$name: under reduced motion the value is there at once")
+                    } else {
+                        val steps = (listOf(from) + p).zipWithNext { a, b -> abs(b - a) }
+                        assertTrue(abs(p.first()) > 40f, "$name leaves from its place: ${p.first()} dp")
+                        assertTrue(steps.max() < 10f, "$name rolls with no step over 10 dp a frame: $p")
+                    }
+                }
+            }
+        }
+    }
 }
