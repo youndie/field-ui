@@ -409,7 +409,9 @@ class FieldSliderBehaviourTest {
             assertEquals(0.3f, v, 0.005f, "a drag right moves toward the start")
             assertEquals(310.0, centre(), 1.0, "the knob under the finger")
             assertTrue(
-                host.medium.live.filter { it.amp == 0.35 }.all { it.x > 255 },
+                host.medium.live
+                    .filter { it.amp == 0.35 }
+                    .all { it.x > 255 },
                 "the wake behind the knob: ${host.medium.live.filter { it.amp == 0.35 }.map { it.x }}",
             )
             s.performTouchInput { up() }
@@ -462,7 +464,10 @@ class FieldSliderBehaviourTest {
                     up()
                 }
                 mainClock.advanceTimeBy(16)
-                val releases = host.medium.live.filter { it.sign == -1.0 }.map { it.x }
+                val releases =
+                    host.medium.live
+                        .filter { it.sign == -1.0 }
+                        .map { it.x }
                 assertEquals(1, releases.size, "range $range: $releases")
                 assertEquals(100.0, releases.single(), 1.0, "range $range: the release at the knob's new place")
                 if (range) {
@@ -473,7 +478,10 @@ class FieldSliderBehaviourTest {
                         up()
                     }
                     mainClock.advanceTimeBy(16)
-                    val last = host.medium.live.filter { it.sign == -1.0 }.maxBy { it.t0 }
+                    val last =
+                        host.medium.live
+                            .filter { it.sign == -1.0 }
+                            .maxBy { it.t0 }
                     assertEquals(0.6f..0.6f, r)
                     assertEquals(220.0, last.x, 1.0, "the release at the other knob")
                 }

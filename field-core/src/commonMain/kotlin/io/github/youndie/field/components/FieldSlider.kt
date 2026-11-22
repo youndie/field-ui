@@ -197,7 +197,7 @@ private fun SliderImpl(
                     fun along(x: Float) = if (rtl) w - x else x
 
                     // Where the grabbed knob was sent last: the values reach `current` only at the next composition,
-                    // after the release (B-89). A range's knob stops at the other one, which this gesture does not move.
+                    // after the release (B-89). A range's knob stops at the other, which this gesture does not move.
                     var landed = Float.NaN
 
                     fun send(
@@ -228,7 +228,9 @@ private fun SliderImpl(
                     if (met) k = if (pressed > at) 1 else 0
                     grabbed = k
                     var woke = pressed
-                    inHost(Offset(down.position.x, cy))?.let { host?.emit(FieldEvent.Tap, it.x.toDouble(), it.y.toDouble()) }
+                    inHost(Offset(down.position.x, cy))?.let {
+                        host?.emit(FieldEvent.Tap, it.x.toDouble(), it.y.toDouble())
+                    }
 
                     fun follow(c: PointerInputChange) {
                         c.consume()
@@ -323,14 +325,22 @@ private fun SliderImpl(
                         val to =
                             when (e.key) {
                                 Key.DirectionUp -> f + step
+
                                 Key.DirectionDown -> f - step
+
                                 // Right to left the end is at the left (B-89), as Material's slider has it.
                                 Key.DirectionRight -> if (rtl) f - step else f + step
+
                                 Key.DirectionLeft -> if (rtl) f + step else f - step
+
                                 Key.PageUp -> f + PAGE_STEP
+
                                 Key.PageDown -> f - PAGE_STEP
+
                                 Key.MoveHome -> 0f
+
                                 Key.MoveEnd -> 1f
+
                                 else -> return@onKeyEvent false
                             }
                         change(i, snap(to, steps))
