@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
@@ -25,10 +26,18 @@ import io.github.youndie.field.theme.FieldTheme
 internal val LocalFieldHost = staticCompositionLocalOf<FieldHostState?> { null }
 
 /**
- * An overlay drawn in the host — a modal's surface and what it holds, a snackbar, a menu — as the host's light sees it
- * (B-91): a shape inside one takes light only from the sources inside the same overlay.
+ * An overlay drawn in the host — a modal's surface and what it holds, a snackbar, a menu — as the host's light and
+ * medium see it. A shape inside one takes light only from the sources inside the same overlay (B-91); a wave stays in
+ * its layer (B-98, tokens.json `layers.medium`): an overlay with a [scrim] has the medium to itself while it is open,
+ * one without sends its waves to the layer it stands over ([parent], `null` for the page) and reads that layer's.
  */
-internal class FieldLayer
+internal class FieldLayer(
+    val scrim: Boolean,
+    val parent: FieldLayer? = null,
+) {
+    /** The scrimmed overlay whose medium this layer reads and sends its waves to: itself, an ancestor, or the page. */
+    val mediumLayer: FieldLayer? get() = if (scrim) this else parent?.mediumLayer
+}
 
 /** The overlay a shape stands in, or `null` on the page. */
 internal val LocalFieldLayer = staticCompositionLocalOf<FieldLayer?> { null }
@@ -37,11 +46,26 @@ internal val LocalFieldLayer = staticCompositionLocalOf<FieldLayer?> { null }
  * Marks [content] as an overlay over the page (B-91, D14): its shapes take light only from the sources inside it, and
  * the page's light stops at its surface as at an opaque sheet. The design draws overlays only over a dark scrim and is
  * silent on light under them; a light that shone through a sheet read as a defect (B-89 F-side-sheet-05). The page's
- * own light is unchanged, an overlay's sources still in it.
+ * own light is unchanged, an overlay's sources still in it: an overlay lights the ground below it (`layers.light`).
+ *
+ * [scrim]: whether the overlay dims what is under it — the dialog, the sheets, the modal drawer. While one is open
+ * the medium is its own (B-98, `layers.medium`): its presses move its shapes and no others, and the page under it
+ * reads no medium. An overlay without one — the snackbar, a menu — sends its waves to the layer under it.
  */
 @Composable
-internal fun FieldOverlay(content: @Composable () -> Unit) {
-    val layer = remember { FieldLayer() }
+internal fun FieldOverlay(
+    scrim: Boolean,
+    content: @Composable () -> Unit,
+) {
+    val parent = LocalFieldLayer.current
+    val layer = remember(scrim, parent) { FieldLayer(scrim, parent) }
+    val host = LocalFieldHost.current
+    if (scrim && host != null) {
+        DisposableEffect(host, layer) {
+            host.open(layer)
+            onDispose { host.close(layer) }
+        }
+    }
     CompositionLocalProvider(LocalFieldLayer provides layer, content = content)
 }
 

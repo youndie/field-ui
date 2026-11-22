@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldEvent
 import io.github.youndie.field.host.LocalFieldHost
+import io.github.youndie.field.host.LocalFieldLayer
 import io.github.youndie.field.shape.FieldShapeKind
 import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.shape.fieldFocusRing
@@ -188,6 +189,8 @@ private fun SliderImpl(
     val colors = FieldTheme.colors
     val reduced = FieldTheme.reducedMotion
     val host = LocalFieldHost.current
+    // A wave stays in the layer it was sent from (B-98).
+    val fieldLayer = LocalFieldLayer.current
     val current by rememberUpdatedState(fractions)
     val change by rememberUpdatedState(onChange)
     val finished by rememberUpdatedState(onFinished)
@@ -259,7 +262,7 @@ private fun SliderImpl(
                     grabbed = k
                     var woke = pressed
                     inHost(Offset(down.position.x, cy))?.let {
-                        host?.emit(FieldEvent.Tap, it.x.toDouble(), it.y.toDouble())
+                        host?.emit(FieldEvent.Tap, it.x.toDouble(), it.y.toDouble(), fieldLayer)
                     }
 
                     var crossed = false
@@ -288,7 +291,7 @@ private fun SliderImpl(
                         if (abs(x - woke) / density > WAKE_EVERY) {
                             woke = x
                             inHost(Offset(along(x), cy))?.let {
-                                host?.emit(FieldEvent.Wake, it.x.toDouble(), it.y.toDouble())
+                                host?.emit(FieldEvent.Wake, it.x.toDouble(), it.y.toDouble(), fieldLayer)
                             }
                         }
                     }
@@ -304,7 +307,9 @@ private fun SliderImpl(
                             send(k, snap(along(up.position.x) / w, steps))
                         }
                     }
-                    inHost(knobAt(k))?.let { host?.emit(FieldEvent.Release, it.x.toDouble(), it.y.toDouble()) }
+                    inHost(
+                        knobAt(k),
+                    )?.let { host?.emit(FieldEvent.Release, it.x.toDouble(), it.y.toDouble(), fieldLayer) }
                     grabbed = -1
                     finished?.invoke()
                 }

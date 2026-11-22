@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldEvent
 import io.github.youndie.field.host.LocalFieldHost
+import io.github.youndie.field.host.LocalFieldLayer
 import io.github.youndie.field.shape.FieldShapeKind
 import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.shape.fieldShape
@@ -230,6 +231,8 @@ private fun Drum(
     // Read through a state: the wheel's handler outlives a composition and must see a switch made meanwhile.
     val reduced by rememberUpdatedState(FieldTheme.reducedMotion)
     val host = LocalFieldHost.current
+    // A wave stays in the layer it was sent from (B-98).
+    val fieldLayer = LocalFieldLayer.current
     val scope = rememberCoroutineScope()
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
@@ -300,7 +303,7 @@ private fun Drum(
         val c = coordinates[0] ?: return
         with(density) {
             host?.positionOf(c, Offset(c.size.width / 2f, CENTRE.dp.toPx()))
-        }?.let { host?.emit(FieldEvent.Wake, it.x.toDouble(), it.y.toDouble()) }
+        }?.let { host?.emit(FieldEvent.Wake, it.x.toDouble(), it.y.toDouble(), fieldLayer) }
     }
 
     // A notch or a key turns the drum by one, and it rolls the step from where it stood over the drag's settle; at

@@ -124,6 +124,18 @@ internal class FieldHostState {
     /** The overlay each primitive put in one stands in. */
     private val layerOf = HashMap<Any, FieldLayer>()
 
+    /** The scrimmed overlays open, in the order they opened (B-98). */
+    private val scrims = ArrayList<FieldLayer>()
+
+    /**
+     * Whose the medium is (B-98, tokens.json `layers.medium`): the scrimmed overlay opened last, or the page (`null`).
+     * Only that layer's waves enter it and only that layer's shapes read it; the page under a scrim reads none.
+     */
+    val mediumLayer: FieldLayer? get() = scrims.lastOrNull()
+
+    /** A medium nothing waves in: what the light of a layer that does not own the medium is filled over. */
+    private val stillMedium = FieldMedium(1.0, 1.0)
+
     /**
      * The page's light — every source's, an overlay's included — as the sources stand now: refilled first if a source
      * has changed since the last fill (B-90).
@@ -181,6 +193,49 @@ internal class FieldHostState {
         return if (l.light.lit) l.images?.light else null
     }
 
+    /** Whether a shape in [layer] (`null`: the page) reads the medium: only the layer that owns it does (B-98). */
+    fun readsMedium(layer: FieldLayer?): Boolean = layer?.mediumLayer === mediumLayer
+
+    /**
+     * The medium's brightness image a shape in [layer] draws, or `null` while nothing waves or where the layer does
+     * not read the medium (B-98). It is drawn from the light of the layer that owns the medium, the page's or the
+     * scrimmed overlay's.
+     */
+    fun waveImage(layer: FieldLayer?): ImageBitmap? {
+        refresh()
+        if (!medium.waving || !readsMedium(layer)) return null
+        val owner = mediumLayer ?: return page.images?.wave
+        return overlays[owner]?.images?.wave
+    }
+
+    /**
+     * A scrimmed overlay [layer] opened (B-98): the medium is its own from now on. What waved on the page is dropped —
+     * the page under a scrim reads no medium, and its waves must not move the overlay's shapes.
+     */
+    fun open(layer: FieldLayer) {
+        val before = mediumLayer
+        scrims += layer
+        if (mediumLayer !== before) handOver()
+    }
+
+    /**
+     * A scrimmed overlay [layer] gone (B-98): its waves go with it, and the medium returns to the layer under it.
+     */
+    fun close(layer: FieldLayer) {
+        val before = mediumLayer
+        if (scrims.remove(layer) && mediumLayer !== before) handOver()
+    }
+
+    /** The medium passed to another layer: emptied now, every contour and light that read it redrawn still. */
+    private fun handOver() {
+        medium.clear()
+        pending.clear()
+        medium.fill(nowMs)
+        nextWaveFrame()
+        relight()
+        wake.trySend(Unit)
+    }
+
     /**
      * A source appeared, left or changed its emission since the light was last filled (B-90): the light is filled
      * again before it is next drawn, in the frame the change was composed or laid out, not at the next tick.
@@ -219,6 +274,8 @@ internal class FieldHostState {
         medium = FieldMedium(widthDp, heightDp)
         page = LightLayer(FieldLight(widthDp, heightDp))
         overlays.clear()
+        // The new medium holds nothing, as the old one is dropped: every contour is drawn still again.
+        nextWaveFrame()
         wake.trySend(Unit)
     }
 
@@ -314,45 +371,70 @@ internal class FieldHostState {
         fillLights(reuse = false)
     }
 
-    /** The page's light from every source, and each overlay's from its own (B-91). */
+    /**
+     * The page's light from every source, and each overlay's from its own (B-91). The medium raises only the light of
+     * the layers that read it, and its image is drawn with the light of the layer that owns it (B-98): the page's, or a
+     * scrimmed overlay's, which has a light for that even with no source in it.
+     */
     private fun fillLights(reuse: Boolean) {
-        page.fill(lightPrims(), ct, medium, paints, medium.waving, reuse)
-        if (layerOf.isEmpty()) {
+        val owner = mediumLayer
+        val waving = medium.waving
+        page.fill(lightPrims(), ct, if (owner == null) medium else stillMedium, paints, waving && owner == null, reuse)
+        if (layerOf.isEmpty() && owner == null) {
             overlays.clear()
             return
         }
         val sources = LinkedHashMap<FieldLayer, MutableList<LightPrim>>()
+        if (owner != null && waving) sources[owner] = ArrayList()
         for ((key, layer) in layerOf) {
             val p = prims[key] ?: continue
-            if (emits(p)) sources.getOrPut(layer) { ArrayList() } += p.light()
+            if (emits(p)) sources.getOrPut(layer) { ArrayList() } += p.emitted()
         }
         overlays.keys.retainAll(sources.keys)
         for ((layer, list) in sources) {
-            // The medium is the screen's one (D5); its image is the page's, so an overlay's light draws none.
+            val reads = layer.mediumLayer === owner
             overlays
                 .getOrPut(
                     layer,
                 ) { LightLayer(FieldLight(width, height)) }
-                .fill(list, ct, medium, paints, false, reuse)
+                .fill(list, ct, if (reads) medium else stillMedium, paints, waving && layer === owner, reuse)
         }
     }
 
     val registered: Collection<FieldPrim> get() = prims.values
 
-    /** Sends [event] from ([x], [y]) in the host's coordinates, dp. Under reduced motion nothing is sent. */
+    /**
+     * Sends [event] from ([x], [y]) in the host's coordinates, dp, from a shape in [layer] (`null`: the page). Under
+     * reduced motion nothing is sent, and nor is a wave from a layer that does not own the medium: the page under a
+     * scrim, whose waves would move the overlay's shapes (B-98).
+     */
     fun emit(
         event: FieldEvent,
         x: Double,
         y: Double,
+        layer: FieldLayer? = null,
     ) {
-        if (reducedMotion) return
+        if (reducedMotion || !readsMedium(layer)) return
         pending += Pending(event, x, y)
         wake.trySend(Unit)
     }
 
     private fun emits(p: FieldPrim): Boolean {
-        val e = p.e ?: maxOf(p.s ?: 0.0, p.p ?: 0.0)
+        val l = p.emitted()
+        val e = l.e ?: maxOf(l.s, l.p)
         return e > 0.01 && (p.al == null || p.al >= 0.05)
+    }
+
+    /**
+     * What the light reads of [this], its strength multiplied by its shape's opacity (B-98, tokens.json `layers.light`;
+     * the designer's 44): a source fading with its sheet fades its light with it. The engine's `light` emits at full
+     * strength from `al` 0.05 on, a threshold the designer calls the prototype's simplification; its threshold is kept.
+     */
+    private fun FieldPrim.emitted(): LightPrim {
+        val l = light()
+        val a = al ?: return l
+        if (a >= 1.0) return l
+        return l.copy(e = (e ?: maxOf(s ?: 0.0, p ?: 0.0)) * a)
     }
 
     private fun moved(
@@ -406,7 +488,7 @@ internal class FieldHostState {
         if (breathing()) ct += dt
         stale = false
         fillLights(reuse = true)
-        if (medium.waving || wasWaving) waveFrame.longValue = ticks
+        if (medium.waving || wasWaving) nextWaveFrame()
         if (page.light.lit || medium.waving) nextLightFrame()
     }
 
@@ -453,7 +535,14 @@ internal class FieldHostState {
         }
     }
 
-    internal fun lightPrims(): List<LightPrim> = prims.values.map { it.light() }
+    internal fun lightPrims(): List<LightPrim> = prims.values.map { it.emitted() }
+
+    /** Advances [waveFrame] from a counter of its own: a hand-over between ticks must change it too. */
+    private fun nextWaveFrame() {
+        waveFrame.longValue = ++waveFrames
+    }
+
+    private var waveFrames = 0L
 
     private companion object {
         /** The engine's breathing timer: a frame every 50 ms while only the light moves. */

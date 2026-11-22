@@ -72,6 +72,7 @@ import io.github.youndie.field.engine.swipeList
 import io.github.youndie.field.engine.swipeListHeight
 import io.github.youndie.field.host.FieldEvent
 import io.github.youndie.field.host.LocalFieldHost
+import io.github.youndie.field.host.LocalFieldLayer
 import io.github.youndie.field.icons.FieldIcon
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.shape.FieldControlState
@@ -174,6 +175,8 @@ internal fun SwipePanel(
 ) {
     val reduced = FieldTheme.reducedMotion
     val host = LocalFieldHost.current
+    // A wave stays in the layer it was sent from (B-98).
+    val fieldLayer = LocalFieldLayer.current
     val strings = FieldTheme.strings
     val scope = rememberCoroutineScope()
     val states = remember { HashMap<Any, PanelRowState>() }
@@ -309,12 +312,12 @@ internal fun SwipePanel(
                             is PressInteraction.Press -> {
                                 val q = host.positionOf(c, e.pressPosition) ?: return@collect
                                 at = q
-                                host.emit(FieldEvent.Tap, q.x.toDouble(), q.y.toDouble())
+                                host.emit(FieldEvent.Tap, q.x.toDouble(), q.y.toDouble(), fieldLayer)
                             }
 
                             is PressInteraction.Release, is PressInteraction.Cancel -> {
                                 val q = at ?: return@collect
-                                host.emit(FieldEvent.Release, q.x.toDouble(), q.y.toDouble())
+                                host.emit(FieldEvent.Release, q.x.toDouble(), q.y.toDouble(), fieldLayer)
                                 at = null
                             }
                         }
@@ -403,7 +406,19 @@ internal fun SwipePanel(
                         s,
                         host,
                         drags,
-                    ) { rowGesture(s, drags, host, { panel }, { fx = it }, ::settle, ::remove, style.deletes) }
+                    ) {
+                        rowGesture(
+                            s,
+                            drags,
+                            host,
+                            fieldLayer,
+                            { panel },
+                            { fx = it },
+                            ::settle,
+                            ::remove,
+                            style.deletes,
+                        )
+                    }
             }
             m
         },
@@ -429,6 +444,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.rowGestu
     s: PanelRowState,
     drags: Boolean,
     host: io.github.youndie.field.host.FieldHostState?,
+    fieldLayer: io.github.youndie.field.host.FieldLayer?,
     panel: () -> LayoutCoordinates?,
     setFx: (Double) -> Unit,
     settle: (PanelRowState) -> Unit,
@@ -449,7 +465,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.rowGestu
         }
 
         fun inHost(local: Offset): Offset? = s.control.coordinates?.let { host?.positionOf(it, local) }
-        inHost(down.position)?.let { host?.emit(FieldEvent.Tap, it.x.toDouble(), it.y.toDouble()) }
+        inHost(down.position)?.let { host?.emit(FieldEvent.Tap, it.x.toDouble(), it.y.toDouble(), fieldLayer) }
         var last = down.position
         if (drags) {
             val startX = inPanel(down.position)?.x ?: return@awaitEachGesture
@@ -470,7 +486,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.rowGestu
                     wokeAt = px
                     inHost(
                         Offset(c.position.x, size.height / 2f),
-                    )?.let { host?.emit(FieldEvent.Wake, it.x.toDouble(), it.y.toDouble()) }
+                    )?.let { host?.emit(FieldEvent.Wake, it.x.toDouble(), it.y.toDouble(), fieldLayer) }
                 }
             }
             // The row leans with the pointer from its first move, as the prototype's follows it, and takes the
@@ -497,7 +513,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.rowGestu
         }
         inHost(
             Offset(last.x, size.height / 2f),
-        )?.let { host?.emit(FieldEvent.Release, it.x.toDouble(), it.y.toDouble()) }
+        )?.let { host?.emit(FieldEvent.Release, it.x.toDouble(), it.y.toDouble(), fieldLayer) }
         if (deletes && abs(s.dx) > DELETE_AT) remove(s) else settle(s)
     }
 }

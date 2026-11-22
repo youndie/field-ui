@@ -216,8 +216,8 @@ public fun FieldBottomSheet(
             }
         }
     // An overlay: its surface and what it holds take light only from the sources inside it, never from the page
-    // beneath (B-91).
-    FieldOverlay {
+    // beneath (B-91). Behind a scrim, the medium is its own while it is open: its waves stay in it (B-98).
+    FieldOverlay(scrim = true) {
         Layout(
             {
                 Box(

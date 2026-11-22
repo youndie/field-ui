@@ -102,8 +102,8 @@ private fun SnackbarBlock(
     )
     val hasAction = actionLabel != null && onAction != null
     // An overlay: its surface and what it holds take light only from the sources inside it, never from the page
-    // beneath (B-91).
-    FieldOverlay {
+    // beneath (B-91). With no scrim, its waves go to the page under it (B-98).
+    FieldOverlay(scrim = false) {
         Layout(
             content = {
                 BasicText(
