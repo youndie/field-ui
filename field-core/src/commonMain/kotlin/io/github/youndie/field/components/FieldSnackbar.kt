@@ -28,6 +28,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -69,7 +70,8 @@ private const val ACTION_PRESS = 0.5f
  * screen's edge.
  *
  * A message that does not fit ends in an ellipsis before the action; the action takes at most half the snackbar's
- * width and ends in an ellipsis past it (B-89).
+ * width and ends in an ellipsis past it (B-89). With [onDismiss], a reader is offered «Dismiss», which calls it
+ * (B-99, the designer's 34).
  */
 @Composable
 public fun FieldSnackbar(
@@ -77,17 +79,22 @@ public fun FieldSnackbar(
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    onDismiss: (() -> Unit)? = null,
 ) {
-    SnackbarBlock(message, modifier, actionLabel, onAction, acting = true)
+    SnackbarBlock(message, modifier, actionLabel, onAction, onDismiss, acting = true)
 }
 
-/** The snackbar; [acting] `false` (while it leaves) draws the action but takes no press, focus or key on it. */
+/**
+ * The snackbar; [acting] `false` (while it leaves) draws the action but takes no press, focus or key on it, and offers
+ * a reader no «Dismiss».
+ */
 @Composable
 private fun SnackbarBlock(
     message: String,
     modifier: Modifier,
     actionLabel: String?,
     onAction: (() -> Unit)?,
+    onDismiss: (() -> Unit)?,
     acting: Boolean,
 ) {
     val colors = FieldTheme.colors
@@ -135,7 +142,14 @@ private fun SnackbarBlock(
             },
             modifier =
                 modifier
-                    .fillMaxWidth()
+                    .semantics {
+                        if (acting && onDismiss != null) {
+                            dismiss {
+                                onDismiss()
+                                true
+                            }
+                        }
+                    }.fillMaxWidth()
                     .height(HEIGHT.dp)
                     .fieldShape(
                         FieldShapeKind.Block,
@@ -174,7 +188,9 @@ private fun SnackbarBlock(
  * stands 16 dp from the bottom, the screen's width less 32 and at most 480, centred; it comes up from 8 dp under the
  * edge over `field.merge` with one `medium.swell` from the edge's middle, also when composed with a message already
  * given, and goes back down the same way (the swipe prototype's snackbar; at once and without the swell under reduced
- * motion). Leaving, its action is drawn but takes no press, click or focus. How long it stays is the app's.
+ * motion). Leaving, its action is drawn but takes no press, click or focus. How long it stays is the app's. With
+ * [onDismiss], a reader is offered «Dismiss» while a message is shown, which calls it; the app then sets [message] to
+ * `null` (B-99, the designer's 34).
  */
 @Composable
 public fun FieldSnackbarHost(
@@ -182,6 +198,7 @@ public fun FieldSnackbarHost(
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    onDismiss: (() -> Unit)? = null,
 ) {
     val host = LocalFieldHost.current
     val reduced = FieldTheme.reducedMotion
@@ -222,6 +239,7 @@ public fun FieldSnackbarHost(
                     .widthIn(max = MAX_WIDTH.dp),
                 actionLabel,
                 onAction,
+                onDismiss,
                 acting = message != null,
             )
         }

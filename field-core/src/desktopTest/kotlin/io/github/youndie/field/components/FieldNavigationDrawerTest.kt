@@ -81,7 +81,11 @@ class FieldNavigationDrawerTest {
         /**
          * Pixels apart, measured 2026-11-20: every state 11–57 px, the icons' anti-aliasing (B-13 holds `home`,
          * `search`, `notifications`, `tune` alone) and the bar's ends; hovered (115–146 px), the page's cursor besides.
-         * The focused state draws the page's ring: it is no more apart than the drawer at rest.
+         * The focused state draws the page's ring: it is no more apart than the drawer at rest. The modal drawer
+         * (`Narrow`), measured 2026-11-22 (B-99): 491 and 503 px, of which all but 43 and 57 are one line — the
+         * designer's answer 47 (2026-11-22) runs its block `sheet.overhang` (4 dp) past the screen's start, where the
+         * R4-Navigation page, not redrawn, draws its edge on the phone's left edge. The prototype wins (research D4,
+         * X9).
          */
         val KNOWN =
             mapOf(
@@ -95,8 +99,8 @@ class FieldNavigationDrawerTest {
                 "FieldDrawer_Focus_Light" to 37,
                 "FieldDrawer_Second_Dark" to 11,
                 "FieldDrawer_Second_Light" to 27,
-                "FieldDrawer_Narrow_Dark" to 43,
-                "FieldDrawer_Narrow_Light" to 57,
+                "FieldDrawer_Narrow_Dark" to 491,
+                "FieldDrawer_Narrow_Light" to 503,
             )
     }
 }

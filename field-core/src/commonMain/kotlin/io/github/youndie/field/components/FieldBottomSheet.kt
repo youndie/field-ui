@@ -1,5 +1,6 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -61,6 +62,8 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.dismiss
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -100,17 +103,44 @@ private const val DISMISS_SHARE = 1f / 3
  */
 private const val FLICK = 500
 
+/** Milliseconds a second: a drag's velocity is in px a second, the exit's curve in px a millisecond. */
+private const val MS_PER_S = 1000f
+
+/**
+ * The exit of a sheet let go by a drag past its threshold (the designer's 30, B-99), as the share of its [height] it
+ * travels down from where the finger let it go — past the edge, wherever that was — over at most `field.split`
+ * (240 ms), sooner for a fast finger, without overshoot. The curve is the cubic Hermite that leaves with the finger's
+ * [speed] (px a millisecond, down) and arrives at rest: its slope stays positive while that speed times the time is at
+ * most three heights, so a faster finger shortens the time instead.
+ */
+internal fun flingExit(
+    speed: Float,
+    height: Float,
+): androidx.compose.animation.core.TweenSpec<Float> {
+    val v = speed.coerceAtLeast(0f)
+    val split = FieldTokens.Field.SPLIT_MS.toFloat()
+    val time = if (v > 0f) minOf(split, 3 * height / v) else split
+    val k = v * time / height
+    return tween(
+        time.roundToInt().coerceAtLeast(1),
+        easing = { s -> s * s * (3 - 2 * s) + k * s * (1 - s) * (1 - s) },
+    )
+}
+
 /** The content shows over the last 15 % of a growth from a source, as the FAB's sheet's does. */
 private const val CONTENT_FROM = 0.85f
 
 /**
  * A bottom sheet (B-28; components.json `bottom-sheet`): the screen's width, as tall as its [content], over a scrim
- * of 50 % black — fill the screen with it. It grows from [source] — a rectangle in root coordinates, as
+ * of 50 % black — fill the screen with it — and never higher than the screen less `sheet.scrimStrip` (56), so a strip
+ * of the scrim stays above it; its block runs `sheet.overhang` (4) past the screen's bottom, so its edge and corners
+ * there are not seen (B-99). It grows from [source] — a rectangle in root coordinates, as
  * `boundsInRoot()` gives, of what opened it — with the FAB's morph over `field.morph`, its content showing over
  * the last 15 %; without a source it comes up from the bottom edge. A handle of 32 × 2 stands 10 dp from its top.
  * A tap on the scrim, Escape, or a drag down past a third of its height calls [onDismiss]. Under reduced motion it
- * fades in and out over 150 ms where it stands. The keyboard's focus moves into it as it opens and stays in it; as it
- * goes, [returnFocus] — the opener's — takes the focus back, and without one the focus is left to the window.
+ * fades in and out over 150 ms where it stands. The keyboard's focus moves into it as it opens and stays in it, Tab
+ * going round its rows; as it goes, [returnFocus] — the opener's — takes the focus back, and without one the focus is
+ * left to the window. A reader is offered «Dismiss», which calls [onDismiss] (the designer's answers 32 and 34, B-99).
  */
 @Composable
 public fun FieldBottomSheet(
@@ -125,49 +155,89 @@ public fun FieldBottomSheet(
     val scope = rememberCoroutineScope()
     val morphMs =
         if (reduced) FieldTokens.ReducedMotion.MORPH_CROSSFADE_MS.toInt() else FieldTokens.Field.MORPH_MS.toInt()
-    val m by animateFloatAsState(
-        if (visible) 1f else 0f,
-        tween(morphMs, easing = SmoothstepEasing),
-        label = "sheet",
-    )
+    val shownBy = remember { Animatable(if (visible) 1f else 0f) }
+    val m = shownBy.value
     var drag by remember { mutableFloatStateOf(0f) }
     // The spring back after a short drag: a grab stops it, so the finger takes the sheet from where it stands (B-89).
     val going = remember { arrayOfNulls<Job>(1) }
     // Measured in layout, read when a drag stops: no state, so the layout writes nothing it would read again.
     val sheetHeight = remember { floatArrayOf(0f) }
     var root by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    // Reopened while a dragged-away sheet still leaves, the drag folds back over the opening, not in one frame (B-89).
+    // Let go by a drag past its threshold, it leaves from the finger at once, on its own (B-99): the drag carries it
+    // down and the scrim's share fades with it; the app's `visible` turning false then only waits for it to be gone.
+    var flung by remember { mutableStateOf(false) }
+    val fade = remember { Animatable(1f) }
     LaunchedEffect(visible) {
-        if (!visible || drag == 0f) return@LaunchedEffect
-        going[0]?.cancel()
-        if (m <= 0.004f) {
-            drag = 0f
-        } else {
-            going[0] =
-                scope.launch {
-                    animate(drag, 0f, animationSpec = tween(morphMs, easing = SmoothstepEasing)) { v, _ -> drag = v }
+        if (visible) {
+            // Reopened while a dragged-away sheet still leaves, the drag folds back over the opening, not in one frame
+            // (B-89), and the scrim with it.
+            flung = false
+            if (drag != 0f) {
+                going[0]?.cancel()
+                if (shownBy.value <= 0.004f) {
+                    drag = 0f
+                } else {
+                    going[0] =
+                        scope.launch {
+                            animate(drag, 0f, animationSpec = tween(morphMs, easing = SmoothstepEasing)) { v, _ ->
+                                drag = v
+                            }
+                        }
                 }
+            }
+            if (fade.value < 1f) launch { fade.animateTo(1f, tween(morphMs, easing = SmoothstepEasing)) }
+            shownBy.animateTo(1f, tween(morphMs, easing = SmoothstepEasing))
+        } else if (flung) {
+            going[0]?.join()
+            shownBy.snapTo(0f)
+            flung = false
+        } else {
+            shownBy.animateTo(0f, tween(morphMs, easing = SmoothstepEasing))
         }
     }
     if (m <= 0.004f) return
     val shown by rememberUpdatedState(visible)
-    val first = remember { FocusRequester() }
-    // In as it opens, after a frame: the holder must be attached before it can take the focus (B-89, as the dialog's).
-    // Back to the opener as it goes, not once it has gone, so no key reaches a row on its way down.
-    LaunchedEffect(visible) {
-        if (visible) {
-            withFrameMillis { }
-            first.requestFocus()
-        } else {
-            returnFocus?.requestFocus()
-        }
-    }
-    DisposableEffect(returnFocus) { onDispose { if (shown) returnFocus?.requestFocus() } }
+    // In as it opens, round its rows while open, back to the opener as it goes, not once it has gone, so no key reaches
+    // a row on its way down (B-89, B-99).
+    val focus = rememberModalFocus(visible, returnFocus)
     val flick = with(LocalDensity.current) { FLICK.dp.toPx() }
+    val overhang =
+        with(LocalDensity.current) {
+            FieldTokens.Layers.SHEET_OVERHANG.dp
+                .roundToPx()
+                .toFloat()
+        }
+    val strip =
+        with(LocalDensity.current) {
+            FieldTokens.Layers.SHEET_SCRIM_STRIP.dp
+                .roundToPx()
+        }
 
     // Let go: past a third, or moving down faster than a flick, it is dismissed; else it springs back (B-28, B-89).
     fun settle(velocity: Float) {
         if (drag > sheetHeight[0] * DISMISS_SHARE || (drag > 0f && velocity > flick)) {
+            // The designer's 30: it leaves at once, from the finger's speed, within `field.split`, without overshoot;
+            // under reduced motion it fades where it stands, as Escape and the scrim let it go.
+            val height = sheetHeight[0]
+            if (!reduced && height > 0f) {
+                going[0]?.cancel()
+                flung = true
+                val exit = flingExit(velocity / MS_PER_S, height)
+                val from = drag
+                going[0] =
+                    scope.launch {
+                        launch { fade.animateTo(0f, exit) }
+                        animate(0f, 1f, animationSpec = exit) { v, _ -> drag = from + height * v }
+                        // Kept by the app, it comes back up as a short drag springs back.
+                        if (shown) {
+                            flung = false
+                            launch { fade.animateTo(1f, tween(morphMs, easing = SmoothstepEasing)) }
+                            animate(drag, 0f, animationSpec = tween(morphMs, easing = SmoothstepEasing)) { v, _ ->
+                                drag = v
+                            }
+                        }
+                    }
+            }
             onDismiss()
         } else {
             going[0] =
@@ -222,7 +292,7 @@ public fun FieldBottomSheet(
             {
                 Box(
                     Modifier
-                        .background(Color.Black.copy(alpha = SCRIM * m))
+                        .background(Color.Black.copy(alpha = SCRIM * m * fade.value))
                         // Taps only: a clickable would also take the keyboard's focus.
                         .pointerInput(visible) { if (visible) detectTapGestures { onDismiss() } },
                 )
@@ -242,9 +312,17 @@ public fun FieldBottomSheet(
                                 else -> ((m - CONTENT_FROM) / (1 - CONTENT_FROM)).coerceIn(0f, 1f)
                             },
                         ).then(if (visible) Modifier else Modifier.leaving())
-                        // The focus stays inside while it is open (B-89); leaving, it may go back to the opener.
-                        .focusProperties { onExit = { if (shown) cancelFocusChange() } }
-                        .focusGroup()
+                        // A reader's «Dismiss» does what Escape and the scrim do, while it is open (B-99, the designer's 34).
+                        .semantics {
+                            if (visible) {
+                                dismiss {
+                                    onDismiss()
+                                    true
+                                }
+                            }
+                        }
+                        // The focus stays inside while it is open, Tab going round (B-89, B-99); leaving, it may go back.
+                        .modalFocusGroup(focus, visible)
                         .pointerInput(Unit) {
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -266,8 +344,7 @@ public fun FieldBottomSheet(
                         ),
                 ) {
                     Box(Modifier.fillMaxWidth().height(CONTENT_TOP.dp)) {
-                        // The focus moves in onto this, which draws nothing, so no ring shows until a key moves it on.
-                        Box(Modifier.focusRequester(first).focusable())
+                        ModalFocusHolder(focus)
                         Box(
                             Modifier
                                 .align(Alignment.TopCenter)
@@ -281,6 +358,7 @@ public fun FieldBottomSheet(
                 }
             },
             modifier
+                .clipPast(ScreenEdge.Bottom)
                 .onPlaced { root = it }
                 .onPreviewKeyEvent { e ->
                     if (visible && e.type == KeyEventType.KeyDown && e.key == Key.Escape) {
@@ -293,10 +371,17 @@ public fun FieldBottomSheet(
         ) { measurables, c ->
             val w = c.maxWidth
             val h = c.maxHeight
-            val column = measurables[2].measure(Constraints(minWidth = w, maxWidth = w, maxHeight = h))
+            // Content taller than the screen leaves a strip of scrim above the sheet, to see and to tap out of it (the
+            // designer's 41, `sheet.scrimStrip`).
+            val column =
+                measurables[2].measure(
+                    Constraints(minWidth = w, maxWidth = w, maxHeight = (h - strip).coerceAtLeast(0)),
+                )
             val sh = column.height.toFloat()
             sheetHeight[0] = sh
-            val final = Rect(0f, h - sh, w.toFloat(), h.toFloat())
+            // Its block runs `sheet.overhang` past the screen's bottom, its edge and corners there unseen (the
+            // designer's 47); its content stands where it did.
+            val final = Rect(0f, h - sh, w.toFloat(), h + overhang)
             val origin = root?.takeIf { it.isAttached }?.positionInRoot() ?: Offset.Zero
             val start =
                 when {

@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
@@ -25,7 +26,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** B-89: text that does not fit — a body taller than the screen scrolls, a title longer than its line ends in an ellipsis. */
+/**
+ * B-89: text that does not fit — a body taller than the screen scrolls; B-99, the designer's 8 and 41: a title takes up
+ * to two lines and then an ellipsis, and a dialog without text has no empty band.
+ */
 @OptIn(ExperimentalTestApi::class)
 class FieldDialogLongTextTest {
     private val body =
@@ -83,25 +87,59 @@ class FieldDialogLongTextTest {
             assertEquals(1, confirmed)
         }
 
+    private fun ComposeUiTest.pane(title: String) =
+        onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title)).fetchSemanticsNode().boundsInRoot
+
     @Test
-    fun `a title longer than its line ends in an ellipsis`() =
+    fun `a title takes up to two lines, the header growing by the second, and ends in an ellipsis after it`() =
         runComposeUiTest {
             mainClock.autoAdvance = false
-            val title = "Forget the keyboard Keychron K3 Pro and every device paired with it?"
+            val long =
+                "Forget the keyboard Keychron K3 Pro and every device that was ever paired with it, here and elsewhere?"
             setContent {
                 FieldTheme(breathe = false) {
-                    FieldHost(Modifier.size(390.dp, 400.dp)) {
-                        Box { FieldDialog(true, title, "Forget", {}, {}, text = "Gone.") }
+                    FieldHost(Modifier.size(390.dp, 600.dp)) {
+                        Box { FieldDialog(true, long, "Forget", {}, {}, text = "Gone.") }
+                        Box { FieldDialog(true, "Forget?", "Forget", {}, {}, text = "Gone.") }
                     }
                 }
             }
             mainClock.advanceTimeBy(400)
             val layouts = mutableListOf<TextLayoutResult>()
-            onNodeWithText(title).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            onNodeWithText(long).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
             val layout = layouts.single()
-            // Cut at a space, a question looks finished; an ellipsis says there is more (cmp-ui-component §9).
+            // The designer's 8: two lines, then an ellipsis; cut at a space, a question looks finished (cmp-ui-component §9).
             assertEquals(TextOverflow.Ellipsis, layout.layoutInput.overflow)
-            assertEquals(1, layout.lineCount)
-            assertTrue(layout.hasVisualOverflow, "the title is longer than its line")
+            assertEquals(2, layout.lineCount)
+            assertTrue(layout.hasVisualOverflow, "the title is longer than two lines")
+            // The header grows by the second line, the first standing where a one-line title stands.
+            assertEquals(
+                pane("Forget?").height + 24f,
+                pane(long).height,
+                0.5f,
+                "${pane(long)} against ${pane("Forget?")}",
+            )
+            val first = onNodeWithText(long).fetchSemanticsNode().boundsInRoot.top - pane(long).top
+            val one = onNodeWithText("Forget?").fetchSemanticsNode().boundsInRoot.top - pane("Forget?").top
+            assertEquals(one, first, 0.5f)
+        }
+
+    @Test
+    fun `without text the buttons stand under the accent line, with no empty band`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            setContent {
+                FieldTheme(breathe = false) {
+                    FieldHost(Modifier.size(390.dp, 600.dp)) {
+                        Box { FieldDialog(true, "Saved", "OK", {}, {}, dismissLabel = "Undo") }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(400)
+            val pane = pane("Saved")
+            // The designer's 41: the header of 48, the accent line of 2 and the bar of 48, nothing between.
+            assertEquals(48f + 2f + 48f, pane.height, 0.5f, "$pane")
+            val ok = onNodeWithText("OK").fetchSemanticsNode().boundsInRoot
+            assertTrue(ok.top >= pane.top + 50f - 0.5f && ok.bottom <= pane.bottom + 0.5f, "OK at $ok in $pane")
         }
 }

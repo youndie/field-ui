@@ -362,8 +362,9 @@ class FieldNavigationDrawerBehaviourTest {
             mainClock.advanceTimeBy(32)
             val host = assertNotNull(state)
 
-            // The drawer's block, 300 wide: where it stands and how much of it is drawn.
-            fun block() = host.registered.singleOrNull { it.k == "n" && abs(it.w - 300) < 1 }
+            // The drawer's block, 300 wide and 4 past the screen's start (B-99, `sheet.overhang`): where it stands and
+            // how much of it is drawn.
+            fun block() = host.registered.singleOrNull { it.k == "n" && abs(it.w - 304) < 1 }
 
             fun frames() =
                 (1..12).map {
@@ -374,12 +375,12 @@ class FieldNavigationDrawerBehaviourTest {
             open = true
             val coming = frames()
             assertTrue(coming.any { it != null && it.second > 0.05 && it.second < 0.95 }, "coming in: $coming")
-            assertTrue(coming.filterNotNull().all { abs(it.first) < 0.5 }, "where it stands: $coming")
+            assertTrue(coming.filterNotNull().all { abs(it.first + 4) < 0.5 }, "where it stands: $coming")
             assertEquals(1.0, coming.last()?.second ?: 0.0, 0.001)
             open = false
             val going = frames()
             assertTrue(going.any { it != null && it.second > 0.05 && it.second < 0.95 }, "going: $going")
-            assertTrue(going.filterNotNull().all { abs(it.first) < 0.5 }, "where it stands: $going")
+            assertTrue(going.filterNotNull().all { abs(it.first + 4) < 0.5 }, "where it stands: $going")
             assertEquals(null, going.last(), "gone after 150 ms and a frame")
         }
 }
