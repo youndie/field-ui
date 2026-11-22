@@ -7,20 +7,32 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.engine.FieldPrim
 import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.host.FieldHostState
 import io.github.youndie.field.host.LocalFieldHost
+import io.github.youndie.field.theme.FieldColors
 import io.github.youndie.field.theme.FieldTheme
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -113,5 +125,59 @@ class FieldSegmentedBehaviourTest {
             onNodeWithText("РЯДОМ").performClick()
             assertEquals(1, selected)
             onNodeWithText("РЯДОМ").assertIsSelected()
+        }
+
+    private fun SemanticsNodeInteraction.colour(): Color {
+        val out = mutableListOf<TextLayoutResult>()
+        fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(out)
+        return out.single().layoutInput.style.color
+    }
+
+    @Test
+    fun `a press that ends without a click keeps the word the text colour while its fill shows (B-89)`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            lateinit var colors: FieldColors
+            setContent {
+                FieldTheme {
+                    colors = FieldTheme.colors
+                    FieldSegmented(listOf("Day", "Week"), 0, {}, Modifier.width(302.dp).testTag("seg"))
+                }
+            }
+            mainClock.advanceTimeBy(100)
+            val seg = onNodeWithTag("seg")
+            val word = onNodeWithText("WEEK", useUnmergedTree = true)
+            // A spot of the second cell under its word, clear of the word, the divider and the line.
+            val spot = Offset(150f + 6f, 38f)
+
+            fun fill(): Int {
+                val p = seg.captureToImage().toPixelMap()[spot.x.toInt(), spot.y.toInt()]
+                return (
+                    abs(p.red - colors.accentFill.red) + abs(p.green - colors.accentFill.green) +
+                        abs(p.blue - colors.accentFill.blue)
+                ).let { (it * 255).toInt() }
+            }
+            val rest = fill()
+            seg.performMouseInput {
+                moveTo(Offset(225f, 24f))
+                press()
+            }
+            mainClock.advanceTimeBy(200)
+            assertTrue(fill() < 6, "pressed, the cell is the accent fill: ${fill()} from it")
+            assertEquals(colors.text, word.colour(), "pressed")
+            // The mouse drags off onto the first item: the press ends without a click, and the fill fades.
+            seg.performMouseInput { moveTo(Offset(75f, 24f)) }
+            var shown = 0
+            for (frame in 1..10) {
+                mainClock.advanceTimeBy(16)
+                val f = fill()
+                if (f < rest - 6) {
+                    shown++
+                    assertEquals(colors.text, word.colour(), "frame $frame, the fill $f from the accent fill (at rest $rest)")
+                }
+            }
+            assertTrue(shown >= 2, "the fill fades over frames after the press ends: $shown")
+            assertEquals(colors.muted, word.colour(), "once the fill is gone")
+            seg.performMouseInput { release() }
         }
 }

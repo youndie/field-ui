@@ -188,8 +188,10 @@ private fun SegmentItem(
                     when {
                         !enabled -> colors.disabled
 
-                        // Words on the pressed cell's accent fill are the text colour (`color.rules.onAccentFill`).
-                        selected || pressedNow -> colors.text
+                        // Words on the pressed cell's accent fill are the text colour (`color.rules.onAccentFill`,
+                        // B-64), for as long as any of the fill is drawn: a press that ends without a click lets
+                        // the fill fade after the press is gone (B-89).
+                        selected || pressedNow || held > 0f -> colors.text
 
                         else -> colors.muted
                     },
