@@ -1,5 +1,6 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -102,6 +103,30 @@ private const val DISMISS_SHARE = 1f / 3
  */
 private const val FLICK = 500
 
+/** Milliseconds a second: a drag's velocity is in px a second, the exit's curve in px a millisecond. */
+private const val MS_PER_S = 1000f
+
+/**
+ * The exit of a sheet let go by a drag past its threshold (the designer's 30, B-99), as the share of its [height] it
+ * travels down from where the finger let it go — past the edge, wherever that was — over at most `field.split`
+ * (240 ms), sooner for a fast finger, without overshoot. The curve is the cubic Hermite that leaves with the finger's
+ * [speed] (px a millisecond, down) and arrives at rest: its slope stays positive while that speed times the time is at
+ * most three heights, so a faster finger shortens the time instead.
+ */
+internal fun flingExit(
+    speed: Float,
+    height: Float,
+): androidx.compose.animation.core.TweenSpec<Float> {
+    val v = speed.coerceAtLeast(0f)
+    val split = FieldTokens.Field.SPLIT_MS.toFloat()
+    val time = if (v > 0f) minOf(split, 3 * height / v) else split
+    val k = v * time / height
+    return tween(
+        time.roundToInt().coerceAtLeast(1),
+        easing = { s -> s * s * (3 - 2 * s) + k * s * (1 - s) * (1 - s) },
+    )
+}
+
 /** The content shows over the last 15 % of a growth from a source, as the FAB's sheet's does. */
 private const val CONTENT_FROM = 0.85f
 
@@ -129,28 +154,44 @@ public fun FieldBottomSheet(
     val scope = rememberCoroutineScope()
     val morphMs =
         if (reduced) FieldTokens.ReducedMotion.MORPH_CROSSFADE_MS.toInt() else FieldTokens.Field.MORPH_MS.toInt()
-    val m by animateFloatAsState(
-        if (visible) 1f else 0f,
-        tween(morphMs, easing = SmoothstepEasing),
-        label = "sheet",
-    )
+    val shownBy = remember { Animatable(if (visible) 1f else 0f) }
+    val m = shownBy.value
     var drag by remember { mutableFloatStateOf(0f) }
     // The spring back after a short drag: a grab stops it, so the finger takes the sheet from where it stands (B-89).
     val going = remember { arrayOfNulls<Job>(1) }
     // Measured in layout, read when a drag stops: no state, so the layout writes nothing it would read again.
     val sheetHeight = remember { floatArrayOf(0f) }
     var root by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    // Reopened while a dragged-away sheet still leaves, the drag folds back over the opening, not in one frame (B-89).
+    // Let go by a drag past its threshold, it leaves from the finger at once, on its own (B-99): the drag carries it
+    // down and the scrim's share fades with it; the app's `visible` turning false then only waits for it to be gone.
+    var flung by remember { mutableStateOf(false) }
+    val fade = remember { Animatable(1f) }
     LaunchedEffect(visible) {
-        if (!visible || drag == 0f) return@LaunchedEffect
-        going[0]?.cancel()
-        if (m <= 0.004f) {
-            drag = 0f
-        } else {
-            going[0] =
-                scope.launch {
-                    animate(drag, 0f, animationSpec = tween(morphMs, easing = SmoothstepEasing)) { v, _ -> drag = v }
+        if (visible) {
+            // Reopened while a dragged-away sheet still leaves, the drag folds back over the opening, not in one frame
+            // (B-89), and the scrim with it.
+            flung = false
+            if (drag != 0f) {
+                going[0]?.cancel()
+                if (shownBy.value <= 0.004f) {
+                    drag = 0f
+                } else {
+                    going[0] =
+                        scope.launch {
+                            animate(drag, 0f, animationSpec = tween(morphMs, easing = SmoothstepEasing)) { v, _ ->
+                                drag = v
+                            }
+                        }
                 }
+            }
+            if (fade.value < 1f) launch { fade.animateTo(1f, tween(morphMs, easing = SmoothstepEasing)) }
+            shownBy.animateTo(1f, tween(morphMs, easing = SmoothstepEasing))
+        } else if (flung) {
+            going[0]?.join()
+            shownBy.snapTo(0f)
+            flung = false
+        } else {
+            shownBy.animateTo(0f, tween(morphMs, easing = SmoothstepEasing))
         }
     }
     if (m <= 0.004f) return
@@ -168,6 +209,28 @@ public fun FieldBottomSheet(
     // Let go: past a third, or moving down faster than a flick, it is dismissed; else it springs back (B-28, B-89).
     fun settle(velocity: Float) {
         if (drag > sheetHeight[0] * DISMISS_SHARE || (drag > 0f && velocity > flick)) {
+            // The designer's 30: it leaves at once, from the finger's speed, within `field.split`, without overshoot;
+            // under reduced motion it fades where it stands, as Escape and the scrim let it go.
+            val height = sheetHeight[0]
+            if (!reduced && height > 0f) {
+                going[0]?.cancel()
+                flung = true
+                val exit = flingExit(velocity / MS_PER_S, height)
+                val from = drag
+                going[0] =
+                    scope.launch {
+                        launch { fade.animateTo(0f, exit) }
+                        animate(0f, 1f, animationSpec = exit) { v, _ -> drag = from + height * v }
+                        // Kept by the app, it comes back up as a short drag springs back.
+                        if (shown) {
+                            flung = false
+                            launch { fade.animateTo(1f, tween(morphMs, easing = SmoothstepEasing)) }
+                            animate(drag, 0f, animationSpec = tween(morphMs, easing = SmoothstepEasing)) { v, _ ->
+                                drag = v
+                            }
+                        }
+                    }
+            }
             onDismiss()
         } else {
             going[0] =
@@ -222,7 +285,7 @@ public fun FieldBottomSheet(
             {
                 Box(
                     Modifier
-                        .background(Color.Black.copy(alpha = SCRIM * m))
+                        .background(Color.Black.copy(alpha = SCRIM * m * fade.value))
                         // Taps only: a clickable would also take the keyboard's focus.
                         .pointerInput(visible) { if (visible) detectTapGestures { onDismiss() } },
                 )

@@ -20,6 +20,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -335,6 +336,65 @@ class FieldBottomSheetBehaviourTest {
             }
             mainClock.advanceTimeBy(400)
             assertEquals(1, p.dismissed, "a slow drag")
+        }
+
+    /**
+     * Row 1's top every 16 ms from the moment a drag of [steps] moves of [by] px each [ms] apart is let go, until the
+     * sheet has left the composition.
+     */
+    private fun ComposeUiTest.exit(
+        steps: Int,
+        by: Float,
+        ms: Long,
+    ): List<Float> {
+        onNodeWithText("Row 1").performTouchInput {
+            down(center)
+            repeat(steps) { moveBy(Offset(0f, by), ms) }
+            up()
+        }
+        val ys = ArrayList<Float>()
+        repeat(24) {
+            onAllNodes(hasText("Row 1")).fetchSemanticsNodes().firstOrNull()?.let { ys += it.boundsInRoot.top }
+            mainClock.advanceTimeBy(16)
+        }
+        return ys
+    }
+
+    @Test
+    fun `let go past the threshold, it leaves at once at the finger's speed, within field split`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            val p = page()
+            p.open = true
+            mainClock.advanceTimeBy(400)
+            // A flick: 72 px in 96 ms, the finger at 0.75 px a millisecond, 12 a frame, when it lets go.
+            val ys = exit(6, 12f, 16)
+            assertEquals(1, p.dismissed)
+            val steps = ys.zipWithNext { a, b -> b - a }
+            // The designer's 30: from the frame after the release on it moves at the finger's speed (the release
+            // itself is a frame's latency), never turns back up (no overshoot), and is under the edge within
+            // `field.split`.
+            assertTrue(steps[1] >= 10f && steps[2] >= 10f, "it leaves at once with the finger's speed: $ys")
+            assertTrue(steps.all { it >= 0f }, "it never turns back: $ys")
+            val under = ys.indexOfFirst { it >= 600f }
+            assertTrue(under in 1..(1 + 240 / 16), "under the edge at frame $under of $ys")
+            // A fast flick, 3.75 px a millisecond: sooner than `field.split`, and still never back up.
+            mainClock.advanceTimeBy(400)
+            p.open = true
+            mainClock.advanceTimeBy(400)
+            val fast = exit(6, 60f, 16)
+            assertEquals(2, p.dismissed)
+            assertTrue(fast.zipWithNext { a, b -> b - a }.all { it >= 0f }, "it never turns back: $fast")
+            assertTrue(fast.indexOfFirst { it >= 600f } in 1..(1 + 240 / 16), "under the edge in $fast")
+            // Dragged slowly past a third and let go at rest, it still leaves within `field.split`, from rest.
+            mainClock.advanceTimeBy(400)
+            p.open = true
+            mainClock.advanceTimeBy(400)
+            val slow = exit(20, 8f, 40)
+            assertEquals(3, p.dismissed, "slow: $slow")
+            assertTrue(slow.zipWithNext { a, b -> b - a }.all { it >= 0f }, "it never turns back: $slow")
+            val slowUnder = slow.indexOfFirst { it >= 600f }
+            assertTrue(slowUnder in 1..(1 + 240 / 16), "under the edge at frame $slowUnder of $slow")
         }
 
     @Test
