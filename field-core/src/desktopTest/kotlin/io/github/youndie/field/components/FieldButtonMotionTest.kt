@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -65,7 +66,7 @@ class FieldButtonMotionTest {
                     frames += prim()
                 }
                 onNodeWithTag(tag).performTouchInput { up() }
-                repeat(10) {
+                repeat(14) {
                     mainClock.advanceTimeBy(16)
                     frames += prim()
                 }
@@ -80,5 +81,53 @@ class FieldButtonMotionTest {
                 mainClock.advanceTimeBy(500)
             }
             assertEquals(false, bell, "the icon toggle was turned off by its press")
+        }
+
+    /**
+     * F-buttons-02: a click shorter than the press's tween turned a toggle button's selection — the accent edge, fill
+     * and light — in one frame. It turns over the chip's 160 ms, on and off, and the icon toggle keeps its block while
+     * it does.
+     */
+    @Test
+    fun `a toggle button's selection turns over 160 ms on a quick click`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var sound by mutableStateOf(false)
+            var bell by mutableStateOf(true)
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(500.dp, 120.dp)) {
+                        state = LocalFieldHost.current
+                        Row {
+                            FieldToggleButton(sound, { sound = it }, "Sound", Modifier.testTag("l"))
+                            val toggle = Modifier.testTag("b")
+                            FieldIconToggleButton(bell, { bell = it }, FieldIcons.Notifications, "Bell", toggle)
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(500)
+            val host = assertNotNull(state)
+            for ((index, tag) in listOf("l", "b").withIndex()) {
+                fun prim(): FieldPrim = host.registered.filter { it.h == 44.0 }.sortedBy { it.x }[index]
+                val before = prim()
+                onNodeWithTag(tag).performTouchInput { click(center) }
+                val frames =
+                    List(14) {
+                        mainClock.advanceTimeBy(16)
+                        prim()
+                    }
+                val selected = listOf(before.s ?: 0.0) + frames.map { it.s ?: 0.0 }
+                val alphas = listOf(before.al ?: 1.0) + frames.map { it.al ?: 1.0 }
+                val steps = selected.zipWithNext { a, b -> abs(b - a) }
+                val alphaSteps = alphas.zipWithNext { a, b -> abs(b - a) }
+                assertTrue(steps.max() <= 0.4, "$tag: the selection steps by ${steps.max()} in a frame: $selected")
+                assertTrue(alphaSteps.max() <= 0.4, "$tag: the block's alpha steps by ${alphaSteps.max()}: $alphas")
+                assertEquals(1.0 - (before.s ?: 0.0), selected.last(), "$tag: turned over within 224 ms")
+                mainClock.advanceTimeBy(500)
+            }
+            assertEquals(true, sound)
+            assertEquals(false, bell)
         }
 }

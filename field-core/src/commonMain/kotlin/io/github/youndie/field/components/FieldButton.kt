@@ -52,6 +52,7 @@ import io.github.youndie.field.theme.hoverOverlay
 import io.github.youndie.field.tokens.FieldTokens
 import io.github.youndie.field.type.FieldLabel
 import kotlin.math.PI
+import kotlin.math.max
 import kotlin.math.sin
 
 /** The four button styles of the component page (components.json `button`). */
@@ -262,7 +263,7 @@ public fun FieldIconButton(
  * A toggle button with a label (B-16; components.json `toggle-button`): a button of 44 whose block is the tonal
  * one while off — the line round the surface — and the selected one while [checked] — the accent edge and fill, a
  * light source; its label in `type.label` at 500 in both states (components.json `toggle-button` since 2026-11-21,
- * B-68). A press squashes it; the touch target is 48.
+ * B-68). It turns over 160 ms, as the chip does. A press squashes it; the touch target is 48.
  */
 @Composable
 public fun FieldToggleButton(
@@ -277,6 +278,7 @@ public fun FieldToggleButton(
     val colors = FieldTheme.colors
     val state = rememberFieldControlState(interactionSource)
     val content = if (enabled) colors.text else colors.disabled
+    val turn = rememberToggleTurn(checked)
     TouchTarget(
         modifier
             .semantics { toggleableState = ToggleableState(checked) }
@@ -290,7 +292,7 @@ public fun FieldToggleButton(
                     enabled = enabled,
                     kind = FieldShapeKind.Block,
                     radius = FieldTokens.Shape.RADIUS.dp,
-                    selected = if (checked) 1f else 0f,
+                    selected = turn,
                 ),
             icon = icon?.let { { FieldIcon(it, null, tint = content) } },
         ) {
@@ -305,7 +307,8 @@ public fun FieldToggleButton(
 /**
  * A toggle button that is one icon (B-16): 44 × 44 on a 48 dp target. Off, no shape at rest — a hovering mouse
  * shows the surface, a press the pressed block — and the icon in `color.muted`; [checked], the selected block, a
- * light source, with the icon in the text colour. Disabled, the disabled block, as the page draws it.
+ * light source, with the icon in the text colour, turning over 160 ms. Disabled, the disabled block, as the page
+ * draws it.
  */
 @Composable
 public fun FieldIconToggleButton(
@@ -321,9 +324,12 @@ public fun FieldIconToggleButton(
     val state = rememberFieldControlState(interactionSource)
     val pressed by state.source.collectIsPressedAsState()
     val hovered by state.source.collectIsHoveredAsState()
-    // The pressed block comes and goes with the press's tween (B-89 F-buttons-01).
+    // The pressed block comes and goes with the press's tween (B-89 F-buttons-01), the selected one with the turn
+    // (F-buttons-02).
     val shown = rememberPressShown(pressed && enabled)
-    val shaped = !enabled || checked || shown > 0f
+    val turn = rememberToggleTurn(checked)
+    val held = max(turn, shown)
+    val shaped = !enabled || held > 0f
     TouchTarget(
         modifier
             .semantics { toggleableState = ToggleableState(checked) }
@@ -337,9 +343,9 @@ public fun FieldIconToggleButton(
                     enabled = enabled,
                     kind = if (shaped) FieldShapeKind.Block else FieldShapeKind.Plain,
                     radius = FieldTokens.Shape.RADIUS.dp,
-                    selected = if (checked) 1f else 0f,
+                    selected = turn,
                     color = if (shaped) null else colors.surface,
-                    alpha = if (!enabled || checked || hovered) 1f else shown,
+                    alpha = if (!enabled || hovered) 1f else held,
                     visible = shaped || hovered,
                 ),
             contentAlignment = Alignment.Center,
@@ -350,8 +356,7 @@ public fun FieldIconToggleButton(
                 tint =
                     when {
                         !enabled -> colors.disabled
-                        checked -> colors.text
-                        else -> lerp(colors.muted, colors.text, shown)
+                        else -> lerp(colors.muted, colors.text, held)
                     },
             )
         }
@@ -360,6 +365,21 @@ public fun FieldIconToggleButton(
 
 /** The prototype's loading source: `e = max(press, loading · 0.6)`. */
 private const val LOADING_EMISSION = 0.6f
+
+/**
+ * A toggle button turns selected over the chip's 160 ms (the prototype's `tw('chip' + i, s.chip[i], 160)`): no
+ * prototype has a toggle button, and the chip is the same block turned selected (B-89 F-buttons-02, research D14).
+ * Instant under reduced motion, as the engine's `tw` without `keep`.
+ */
+private const val TOGGLE_TURN_MS = 160
+
+/** A toggle button's selection, 0..1, turning over [TOGGLE_TURN_MS]. */
+@Composable
+private fun rememberToggleTurn(checked: Boolean): Float {
+    val target = if (checked) 1f else 0f
+    val eased by animateFloatAsState(target, tween(TOGGLE_TURN_MS, easing = SmoothstepEasing), label = "turn")
+    return if (FieldTheme.reducedMotion) target else eased
+}
 
 /**
  * The press as the shape draws it — the engine's `held`, 70 ms of smoothstep, the target itself under reduced
