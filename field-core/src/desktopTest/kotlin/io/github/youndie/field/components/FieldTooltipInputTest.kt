@@ -50,8 +50,12 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class FieldTooltipInputTest {
+    /**
+     * Where the tagged node stands, while a reader finds it: a tooltip going fades out over `overlay.fade` (B-100), but
+     * it is gone for a reader from its first frame — so a tooltip found here is one being shown, not one leaving.
+     */
     private fun ComposeUiTest.bounds(tag: String): Rect? =
-        runCatching { onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInWindow }.getOrNull()
+        runCatching { onNodeWithTag(tag).fetchSemanticsNode().boundsInWindow }.getOrNull()
 
     @Test
     fun `a plain tooltip's plate lets a press through to the button it covers, and is still drawn`() =

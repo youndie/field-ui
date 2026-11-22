@@ -1,5 +1,7 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.hoverable
@@ -21,11 +23,13 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -39,6 +43,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,6 +57,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import io.github.youndie.field.shape.FieldShapeKind
+import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.shape.fieldClickable
 import io.github.youndie.field.shape.fieldControlShape
 import io.github.youndie.field.shape.fieldShape
@@ -92,6 +98,12 @@ private const val PLAIN_MAX = RICH_W
 private const val SHOW_MS = 500L
 private const val HIDE_MS = 150L
 private const val GAP = 4
+
+/**
+ * The designer's 19 (B-100): a tooltip fades in and out over `overlay.fade`, smoothstep, under reduced motion too —
+ * the design's rule for an overlay under reduced motion is that fade.
+ */
+private const val FADE_MS = FieldTokens.Motion.OVERLAY_FADE_MS
 
 /**
  * A plain tooltip (B-31; components.json `tooltip`): the block, 32 tall, its [text] in 13 / 18 centred 12 dp in from
@@ -192,7 +204,8 @@ public fun FieldRichTooltip(
  * the keyboard's focus reaches it or a finger holds it, in a popup 4 dp above it, centred on it, or below where
  * there is no room above; it goes 150 ms after the mouse leaves the carrier and the tooltip, when the focus leaves,
  * on Escape, or on a tap elsewhere, and it is not shown while none of the carrier is in view (scrolled out of its
- * viewport). A plain tooltip takes no press: what its plate lies over is pressed through it.
+ * viewport). It fades in and out over `overlay.fade` (B-100); while it fades out it takes no press, no hover and is
+ * gone for a reader. A plain tooltip takes no press: what its plate lies over is pressed through it.
  */
 @Composable
 public fun FieldTooltipBox(
@@ -241,6 +254,15 @@ public fun FieldTooltipBox(
     }
     val gap = with(LocalDensity.current) { GAP.dp.roundToPx() }
     val plate = remember { TooltipPlate() }
+    // Composed on while it fades out (B-100).
+    val visible = shown && !dismissed
+    var mounted by remember { mutableStateOf(false) }
+    val fade = remember { Animatable(0f) }
+    LaunchedEffect(visible) {
+        if (visible) mounted = true
+        fade.animateTo(if (visible) 1f else 0f, tween(FADE_MS.toInt(), easing = SmoothstepEasing))
+        if (!visible) mounted = false
+    }
     // Whether any of the carrier shows: a popup stands by the carrier's unclipped bounds, and would stay drawn over
     // whatever lies there once a scroll has taken the carrier out of its viewport (F-tooltip-05). The bounds are
     // clipped by every ancestor's, so a carrier laid out wholly outside its parent counts as out of view too.
@@ -290,7 +312,8 @@ public fun FieldTooltipBox(
             },
     ) {
         content()
-        if (shown && !dismissed && inView) {
+        // A carrier scrolled out of view takes its tooltip at once: no plate fades where the carrier no longer is.
+        if ((visible || mounted) && inView) {
             Popup(
                 popupPositionProvider = remember(gap, plate) { AboveCentre(gap, plate) },
                 onDismissRequest = {
@@ -299,8 +322,12 @@ public fun FieldTooltipBox(
                 },
                 properties = PopupProperties(focusable = false),
             ) {
-                TooltipPlateLayout(plate) {
-                    Box(Modifier.hoverable(tip)) {
+                TooltipPlateLayout(plate, leaving = !visible) {
+                    Box(
+                        Modifier
+                            .graphicsLayer { alpha = fade.value }
+                            .then(if (visible) Modifier.hoverable(tip) else Modifier.clearAndSetSemantics {}),
+                    ) {
                         CompositionLocalProvider(LocalTooltipPlate provides plate) { tooltip() }
                     }
                 }
@@ -328,16 +355,31 @@ private val LocalTooltipPlate = staticCompositionLocalOf<TooltipPlate?> { null }
  */
 internal expect val FieldPopupDrawsPastItsBounds: Boolean
 
-/** The tooltip's plate in its popup: at no size where nothing on it takes a press and the popup still draws it. */
+/**
+ * The tooltip's plate in its popup: at no size where nothing on it takes a press, or it is [leaving], and the popup
+ * still draws it. Where the popup keeps its size, a leaving plate takes the presses on it before its action sees them.
+ */
 @Composable
 private fun TooltipPlateLayout(
     plate: TooltipPlate,
+    leaving: Boolean,
     content: @Composable () -> Unit,
 ) {
-    Layout(content) { m, c ->
+    val going by rememberUpdatedState(leaving)
+    Layout(
+        content,
+        Modifier.pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    val e = awaitPointerEvent(PointerEventPass.Initial)
+                    if (going) e.changes.forEach { it.consume() }
+                }
+            }
+        },
+    ) { m, c ->
         val p = m.single().measure(c.copy(minWidth = 0, minHeight = 0))
         plate.size = IntSize(p.width, p.height)
-        if (plate.takesPresses || !FieldPopupDrawsPastItsBounds) {
+        if ((plate.takesPresses && !leaving) || !FieldPopupDrawsPastItsBounds) {
             layout(p.width, p.height) { p.place(0, 0) }
         } else {
             layout(0, 0) { p.place(0, 0) }

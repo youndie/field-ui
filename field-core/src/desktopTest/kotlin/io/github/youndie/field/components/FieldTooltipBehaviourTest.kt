@@ -1,5 +1,6 @@
 package io.github.youndie.field.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -7,11 +8,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
@@ -22,8 +27,10 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.theme.style
@@ -199,4 +206,89 @@ class FieldTooltipBehaviourTest {
             onNodeWithText("Got it").performClick()
             assertEquals(1, acted)
         }
+
+    /** The mean difference per channel from [ground] over [r]: how much of the plate is drawn. */
+    private fun ink(
+        f: PixelMap,
+        ground: PixelMap,
+        r: Rect,
+    ): Float {
+        var sum = 0f
+        var n = 0
+        for (y in r.top.toInt() until r.bottom.toInt()) {
+            for (x in r.left.toInt() until r.right.toInt()) {
+                val a = f[x, y]
+                val b = ground[x, y]
+                sum +=
+                    kotlin.math.abs(a.red - b.red) + kotlin.math.abs(a.green - b.green) +
+                    kotlin.math.abs(a.blue - b.blue)
+                n += 3
+            }
+        }
+        return sum / n
+    }
+
+    @Test
+    fun `it fades in and out over overlay fade, under reduced motion too, and leaving it is gone for a reader`() {
+        for (reduced in listOf(false, true)) {
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                setContent {
+                    FieldTheme(reducedMotion = reduced, breathe = false) {
+                        FieldHost(
+                            Modifier.size(600.dp, 400.dp).background(FieldTheme.colors.ground).testTag("window"),
+                        ) {
+                            FieldTooltipBox(
+                                { FieldPlainTooltip("Restore the default settings", Modifier.testTag("tip")) },
+                                Modifier.offset(200.dp, 200.dp),
+                            ) { FieldButton("Reset", {}, Modifier.testTag("carrier")) }
+                        }
+                    }
+                }
+                mainClock.advanceTimeBy(200)
+                val ground = onNodeWithTag("window").captureToImage().toPixelMap()
+                // Where the plate stands: 4 dp above the carrier, 32 tall, centred, at most 256 wide.
+                val c = onNodeWithTag("carrier").fetchSemanticsNode().boundsInWindow
+                val d = density.density
+                val plate = Rect(c.center.x - 128 * d, c.top - 36 * d, c.center.x + 128 * d, c.top - 4 * d)
+
+                fun frames(n: Int): List<Float> =
+                    List(n) {
+                        mainClock.advanceTimeBy(16)
+                        ink(onNodeWithTag("window").captureToImage().toPixelMap(), ground, plate)
+                    }
+                // Shown by the keyboard's focus, which shows it at once: the fade alone sets the frames.
+                onNodeWithTag("carrier").requestFocus()
+                val fadeIn = frames(14)
+                val full = fadeIn.last()
+                assertTrue(
+                    plate.contains(onNodeWithTag("tip").fetchSemanticsNode().boundsInWindow.center),
+                    "where it stands",
+                )
+                onNodeWithTag("carrier").performKeyInput { pressKey(Key.Escape) }
+                mainClock.advanceTimeBy(16)
+                val gone = runCatching { onNodeWithTag("tip").fetchSemanticsNode() }.isFailure
+                val fadeOut =
+                    listOf(ink(onNodeWithTag("window").captureToImage().toPixelMap(), ground, plate)) + frames(13)
+                val what = "reduced=$reduced in=$fadeIn out=$fadeOut"
+                assertTrue(full > 0.05f, "the plate is drawn at rest: $what")
+
+                // 150 ms of 16 ms frames: the plate between 5 % and 95 % of itself for at least five frames each way,
+                // never going back, and whole (or gone) within the fade and the three frames the popup takes to start.
+                fun partial(v: List<Float>) = v.count { it > 0.05f * full && it < 0.95f * full }
+                assertTrue(partial(fadeIn) >= 5, "fading in over several frames: $what")
+                assertTrue(fadeIn.zipWithNext().all { (a, b) -> b >= a - 0.02f * full }, "fading in, never back: $what")
+                assertTrue(fadeIn.drop(12).all { it >= 0.98f * full }, "whole after 208 ms: $what")
+                assertTrue(partial(fadeOut) >= 5, "fading out over several frames: $what")
+                assertTrue(
+                    fadeOut.zipWithNext().all { (a, b) ->
+                        b <= a + 0.02f * full
+                    },
+                    "fading out, never back: $what",
+                )
+                assertTrue(fadeOut.drop(12).all { it <= 0.02f * full }, "gone after 208 ms: $what")
+                assertTrue(gone, "a leaving tooltip is gone for a reader from its first frame: $what")
+            }
+        }
+    }
 }
