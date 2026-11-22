@@ -83,8 +83,9 @@ class FieldDatePickerMotionTest {
             setContent {
                 FieldTheme(breathe = false) {
                     Box(Modifier.size(400.dp, 480.dp)) {
+                        // The 30th selected: the grid's one Tab stop (the designer's 33).
                         FieldDatePicker(
-                            FieldDate(2026, 11, 24),
+                            FieldDate(2026, 11, 30),
                             {},
                             FieldDate(2026, 11, 19),
                             {},
@@ -119,8 +120,9 @@ class FieldDatePickerMotionTest {
             setContent {
                 FieldTheme(breathe = false) {
                     Box(Modifier.size(400.dp, 480.dp)) {
+                        // The 4th selected: the grid's one Tab stop (the designer's 33).
                         FieldDatePicker(
-                            FieldDate(2026, 11, 24),
+                            FieldDate(2026, 11, 4),
                             {},
                             FieldDate(2026, 11, 19),
                             {},
@@ -144,8 +146,9 @@ class FieldDatePickerMotionTest {
                 key(Key.DirectionLeft, 6) { focusedDay() }.last(),
                 "Left from the 7th, past the 6th and 5th",
             )
-            onNodeWithText("29").requestFocus()
-            mainClock.advanceTimeBy(100)
+            // To the 29th by the keys: three weeks down, four days on.
+            for (k in List(3) { Key.DirectionDown } + List(4) { Key.DirectionRight }) key(k, 6) { }
+            assertEquals("29", focusedDay())
             val down =
                 key(Key.DirectionDown, 6) {
                     val december = onAllNodes(hasText("December 2026")).fetchSemanticsNodes().isNotEmpty()
@@ -365,6 +368,84 @@ class FieldDatePickerMotionTest {
                 assertTrue(layout.single().hasVisualOverflow, "«$text» is longer than its room here")
             }
         }
+
+    /**
+     * The designer's 24 (B-104): the month turned in one frame, grid and all. The day grid cross-fades over
+     * `overlay.fade` — a point inside November's selected 24th, the ground under December's 29th, passes through its
+     * colours over the frames — while the header and the weekdays stand, pixel for pixel; under reduced motion it turns
+     * at once.
+     */
+    @Test
+    fun `on a month change the day grid cross-fades, the header and the weekdays stand`() {
+        for (reduced in listOf(false, true)) {
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                setContent {
+                    FieldTheme(breathe = false, reducedMotion = reduced) {
+                        Box(Modifier.size(400.dp, 480.dp)) {
+                            FieldDatePicker(
+                                FieldDate(2026, 11, 24),
+                                {},
+                                FieldDate(2026, 11, 19),
+                                {},
+                                {},
+                                Modifier.testTag("picker"),
+                            )
+                        }
+                    }
+                }
+                mainClock.advanceTimeBy(500)
+                val d = density.density
+                val picker = onNodeWithTag("picker")
+                val origin = picker.fetchSemanticsNode().boundsInRoot
+                val cell =
+                    onNode(
+                        hasText("24") and hasAnyAncestor(hasTestTag("picker")),
+                    ).fetchSemanticsNode().boundsInRoot
+                // 4 dp inside the block's top left corner (the block 32 in its cell of 42 × 38), clear of the number.
+                val x = (cell.left - origin.left + 9 * d).toInt()
+                val y = (cell.top - origin.top + 7 * d).toInt()
+                val before = picker.captureToImage().toPixelMap()
+                onNode(hasContentDescription("Next month")).performSemanticsAction(SemanticsActions.OnClick)
+                val frames =
+                    List(20) {
+                        mainClock.advanceTimeBy(16)
+                        picker.captureToImage().toPixelMap()
+                    }
+                onNodeWithText("December 2026").assertExists()
+
+                fun distance(
+                    a: Int,
+                    b: Int,
+                ): Int = listOf(0, 8, 16).maxOf { abs((a shr it and 255) - (b shr it and 255)) }
+                val colours = (listOf(before) + frames).map { it[x, y].toArgb() }
+                val across = distance(colours.first(), colours.last())
+                assertTrue(across > 20, "the 24th's block and the ground differ: $across")
+                val steps = colours.zipWithNext { a, b -> distance(a, b) }
+                val arrived = colours.indexOfFirst { it == colours.last() }
+                if (reduced) {
+                    assertTrue(arrived <= 2, "reduced motion: the month turns at once, at frame $arrived: $steps")
+                } else {
+                    assertTrue(
+                        steps.max() <= across * 0.4,
+                        "the grid steps by ${steps.max()} of $across in a frame: $steps",
+                    )
+                    // `overlay.fade`, 150 ms, from the frame after the click's.
+                    assertTrue(arrived * 16 in 150..250, "the grid has turned at +${arrived * 16} ms: $steps")
+                }
+                // The header (its title, headline and accent line, 0…82 dp) and the weekdays (134…158 dp) stand.
+                val rows = (0 until (82 * d).toInt()) + ((134 * d).toInt() until (158 * d).toInt())
+                for ((i, f) in frames.withIndex()) {
+                    val moved = rows.sumOf { r -> (0 until f.width).count { c -> f[c, r] != before[c, r] } }
+                    assertEquals(
+                        0,
+                        moved,
+                        "reduced $reduced, +${(i + 1) * 16}: pixels of the header or the weekdays moved",
+                    )
+                }
+            }
+        }
+    }
 
     private companion object {
         /** components.json `date-picker`: «день 32 × 32». */

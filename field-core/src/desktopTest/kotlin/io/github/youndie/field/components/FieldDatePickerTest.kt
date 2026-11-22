@@ -5,9 +5,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.DesignParity
@@ -60,7 +65,13 @@ class FieldDatePickerTest {
                 listOf(FieldMode.Dark, FieldMode.Light).map { mode ->
                     DesignParity.compareActing("FieldDatePicker_${state}_$mode", {
                         if (state == "Single") {
-                            onNodeWithText("11").requestFocus()
+                            // The grid is one Tab stop, the selected 24th (the designer's 33): the keys take the ring
+                            // from it to the 11th, as the page's keyboard user does — up two weeks, right a day.
+                            onNodeWithText("24").requestFocus()
+                            for (k in listOf(Key.DirectionUp, Key.DirectionUp, Key.DirectionRight)) {
+                                onNodeWithTag("picker").performKeyInput { pressKey(k) }
+                                mainClock.advanceTimeBy(100)
+                            }
                             onNodeWithText("26").performMouseInput { moveTo(center) }
                         }
                         mainClock.advanceTimeBy(300)
@@ -76,7 +87,7 @@ class FieldDatePickerTest {
                                         FieldDate(2026, 11, 19),
                                         {},
                                         {},
-                                        Modifier.offset(8.dp, 8.dp),
+                                        Modifier.offset(8.dp, 8.dp).testTag("picker"),
                                         enabled = enabled,
                                     )
                                 } else {
