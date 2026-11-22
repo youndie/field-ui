@@ -31,6 +31,12 @@ import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.host.FieldHostState
 import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.theme.FieldTheme
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -386,4 +392,67 @@ class FieldTimePickerBehaviourTest {
             }
         }
     }
+
+    @Test
+    fun `an app that takes a turn a frame late or refuses it does not move the drum a step (B-89)`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var late by mutableIntStateOf(10)
+            var wanted by mutableIntStateOf(10)
+            setContent {
+                FieldTheme {
+                    Column {
+                        // A view model's flow: the change comes back 20 ms, a frame, later.
+                        FieldTimePicker(late, 30, { h, _ -> wanted = h }, {}, {}, Modifier.testTag("late"))
+                        LaunchedEffect(wanted) {
+                            delay(20)
+                            late = wanted
+                        }
+                        // A clamp: the change never comes back.
+                        FieldTimePicker(5, 40, { _, _ -> }, {}, {}, Modifier.testTag("refusing"))
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val d = density.density
+            for ((tag, next) in listOf("late" to "11", "refusing" to "06")) {
+                val drum = onNode(hasContentDescription("Hours") and hasAnyAncestor(hasTestTag(tag)))
+                val start = centreOf(next)
+                drum.performTouchInput { down(center) }
+                val path =
+                    List(40) {
+                        drum.performTouchInput { moveBy(Offset(0f, -2f * d)) }
+                        mainClock.advanceTimeBy(16)
+                        centreOf(next) - start
+                    }
+                drum.performTouchInput { up() }
+                val steps = (listOf(0f) + path).zipWithNext { a, b -> abs(b - a) }
+                assertTrue(steps.max() < 4f, "$tag: $next follows the finger with no jump, 2 dp a frame: $path")
+                assertEquals(-62f, path.last(), 1f, "$tag: $next went up with the finger, 80 dp less the slop")
+            }
+            assertEquals(11, late, "the late app took the turn")
+            val refusing = onNode(hasContentDescription("Hours") and hasAnyAncestor(hasTestTag("refusing")))
+            val home = refusing.fetchSemanticsNode().boundsInRoot.top / d + 80f
+            // Let go, the refusing app's drum rolls back to its 05 from where 05 stood, 62 dp up, not by a cut.
+            val back = List(40) {
+                mainClock.advanceTimeBy(16)
+                centreOf("05") - home
+            }
+            val backSteps = (listOf(-62f) + back).zipWithNext { a, b -> abs(b - a) }
+            assertTrue(backSteps.max() < 10f, "the refusing drum rolls back with no step over 10 dp a frame: $back")
+            mainClock.advanceTimeBy(1_000)
+            val lateDrum = onNode(hasContentDescription("Hours") and hasAnyAncestor(hasTestTag("late")))
+            assertEquals(
+                lateDrum.fetchSemanticsNode().boundsInRoot.top / d + 80f,
+                centreOf("11"),
+                0.5f,
+                "the late app's drum rests on 11",
+            )
+            assertEquals(
+                home,
+                centreOf("05"),
+                0.5f,
+                "the refusing app's drum rolls back to its 05",
+            )
+        }
 }

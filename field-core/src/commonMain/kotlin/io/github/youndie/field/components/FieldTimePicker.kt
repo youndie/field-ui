@@ -247,29 +247,53 @@ private fun Drum(
         settling = null
     }
 
+    // The value the drum turned to, until it comes to rest: it draws around it meanwhile. Drawn around the value the
+    // app passes back, it jumped a step for every frame an app took the turn late, and see-sawed under an app that
+    // refuses it (B-89 F-time-picker-06).
+    var own by remember { mutableStateOf<Int?>(null) }
+
+    fun turn(by: Int) {
+        val next = ((own ?: current) + by).mod(count)
+        own = next
+        change(next)
+    }
+
+    // At rest, the app's value: if it has not taken the drum's turn, the drum rolls to it from where it stands — true
+    // when there is that roll to make.
+    fun rest(): Boolean {
+        val turned = own ?: return false
+        own = null
+        val apart = (turned - current).mod(count).let { if (it > count / 2) it - count else it }
+        if (apart == 0 || reduced) return false
+        off -= STEP * apart
+        return true
+    }
+
     fun settle() {
         stop()
         if (reduced) {
             off = 0f
+            rest()
             return
         }
         settling =
             scope.launch {
-                animate(
-                    off,
-                    0f,
-                    animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt(), easing = SmoothstepEasing),
-                ) { v, _ ->
-                    off = v
-                }
+                do {
+                    animate(
+                        off,
+                        0f,
+                        animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt(), easing = SmoothstepEasing),
+                    ) { v, _ ->
+                        off = v
+                    }
+                } while (rest())
                 settling = null
             }
     }
+
     val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
     // The wheel's scroll since its last turn; a turn with each whole notch, at most one an event.
     val wheel = remember { FloatArray(1) }
-
-    fun turn(by: Int) = change((current + by).mod(count))
 
     // The medium's wake from the drum's centre: «при прокрутке след medium.wake».
     fun wake() {
@@ -378,10 +402,11 @@ private fun Drum(
     ) {
         Box(Modifier.size(DRUM_W.dp, DRUM_H.dp).clipToBounds()) {
             // The labels the drum shows, however far a roll has it from its rest: a few quick notches put it steps off.
+            val drawn = own ?: value
             val first = ceil((-CENTRE - VALUE_H / 2f - shown) / STEP).toInt()
             val last = floor((DRUM_H - CENTRE + VALUE_H / 2f - shown) / STEP).toInt()
             for (k in first..last) key(k) {
-                val v = (value + k).mod(count)
+                val v = (drawn + k).mod(count)
                 // Every value centred on its place: the page's boxes of 56 and 40 centre their text alike.
                 val boxH = VALUE_H
                 val away = STEP * k + shown
