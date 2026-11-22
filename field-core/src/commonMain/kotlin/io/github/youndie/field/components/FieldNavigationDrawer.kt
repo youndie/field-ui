@@ -54,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.engine.FieldEngineConstants
+import io.github.youndie.field.host.FieldOverlay
 import io.github.youndie.field.icons.FieldIcon
 import io.github.youndie.field.shape.FieldShapeKind
 import io.github.youndie.field.shape.PRESS_MS
@@ -350,54 +351,60 @@ public fun FieldModalNavigationDrawer(
         }
     }
     DisposableEffect(returnFocus) { onDispose { if (shown) returnFocus?.requestFocus() } }
-    BoxWithConstraints(
-        modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = SCRIM * m))
-            .pointerInput(open) { if (open) detectTapGestures { onDismiss() } }
-            .onPreviewKeyEvent { e ->
-                if (open && e.type == KeyEventType.KeyDown && e.key == Key.Escape) {
-                    onDismiss()
-                    true
-                } else {
-                    false
-                }
-            },
-    ) {
-        val w = (maxWidth - MODAL_LEAVES.dp).coerceIn(MODAL_MIN.dp, WIDTH.dp)
-        Box(
-            Modifier
-                .offset(x = if (reduced) 0.dp else -w * (1 - m))
-                .width(w)
-                // A tap on the drawer is the drawer's, not the scrim's.
-                .pointerInput(Unit) { detectTapGestures { } }
-                // Leaving, its items answer nothing (B-89): every pointer event is taken before the items see it, and
-                // every key before a focused item hears it, so no item is picked after the drawer was let go.
-                .pointerInput(open) {
-                    if (!open) {
-                        awaitPointerEventScope {
-                            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
-                        }
+    // An overlay: its surface and what it holds take light only from the sources inside it, never from the page
+    // beneath (B-91).
+    FieldOverlay {
+        BoxWithConstraints(
+            modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = SCRIM * m))
+                .pointerInput(open) { if (open) detectTapGestures { onDismiss() } }
+                .onPreviewKeyEvent { e ->
+                    if (open && e.type == KeyEventType.KeyDown && e.key == Key.Escape) {
+                        onDismiss()
+                        true
+                    } else {
+                        false
                     }
-                }.onPreviewKeyEvent { !open }
-                // The focus stays inside while it is open; leaving, it may go back to the opener.
-                .focusProperties { onExit = { if (shown) cancelFocusChange() } }
-                .focusGroup(),
-        ) {
-            // The focus moves in onto this, which draws nothing, so no ring shows until a key moves it on.
-            Box(Modifier.focusRequester(first).focusable())
-            NavigationDrawer(
-                items,
-                selected,
-                { i ->
-                    onSelect(i)
-                    if (open) onDismiss()
                 },
-                Modifier.width(w),
-                title,
-                enabled,
-                alpha = if (reduced) m else 1f,
-            )
+        ) {
+            val w = (maxWidth - MODAL_LEAVES.dp).coerceIn(MODAL_MIN.dp, WIDTH.dp)
+            Box(
+                Modifier
+                    .offset(x = if (reduced) 0.dp else -w * (1 - m))
+                    .width(w)
+                    // A tap on the drawer is the drawer's, not the scrim's.
+                    .pointerInput(Unit) { detectTapGestures { } }
+                    // Leaving, its items answer nothing (B-89): every pointer event is taken before the items see it, and
+                    // every key before a focused item hears it, so no item is picked after the drawer was let go.
+                    .pointerInput(open) {
+                        if (!open) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                                }
+                            }
+                        }
+                    }.onPreviewKeyEvent { !open }
+                    // The focus stays inside while it is open; leaving, it may go back to the opener.
+                    .focusProperties { onExit = { if (shown) cancelFocusChange() } }
+                    .focusGroup(),
+            ) {
+                // The focus moves in onto this, which draws nothing, so no ring shows until a key moves it on.
+                Box(Modifier.focusRequester(first).focusable())
+                NavigationDrawer(
+                    items,
+                    selected,
+                    { i ->
+                        onSelect(i)
+                        if (open) onDismiss()
+                    },
+                    Modifier.width(w),
+                    title,
+                    enabled,
+                    alpha = if (reduced) m else 1f,
+                )
+            }
         }
     }
 }

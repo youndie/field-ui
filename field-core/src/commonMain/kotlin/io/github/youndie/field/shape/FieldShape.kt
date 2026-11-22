@@ -40,7 +40,9 @@ import io.github.youndie.field.engine.FieldPrim
 import io.github.youndie.field.engine.Rgb
 import io.github.youndie.field.engine.contourPoints
 import io.github.youndie.field.host.FieldHostState
+import io.github.youndie.field.host.FieldLayer
 import io.github.youndie.field.host.LocalFieldHost
+import io.github.youndie.field.host.LocalFieldLayer
 import io.github.youndie.field.theme.FieldTheme
 import kotlin.math.max
 import kotlin.math.min
@@ -120,7 +122,9 @@ internal fun Modifier.fieldShape(
         val colors = FieldTheme.colors
         val paints = FieldPaints.of(colors, FieldTheme.mode)
         val reduced = FieldTheme.reducedMotion
-        val handle = remember(host) { host?.register() }
+        // In an overlay, the shape takes the overlay's own light, not the page's beneath it (B-91).
+        val layer = LocalFieldLayer.current
+        val handle = remember(host, layer) { host?.register(layer = layer) }
         DisposableEffect(handle) { onDispose { handle?.dispose() } }
         var origin by remember { mutableStateOf<Offset?>(null) }
         var size by remember { mutableStateOf(Size.Zero) }
@@ -209,7 +213,7 @@ internal fun Modifier.fieldShape(
                     drawLayer(body)
                     // The light reads its own frame: a breath redraws these passes over the recorded body.
                     host?.lightFrame?.longValue
-                    translate(shift.x.toPx(), shift.y.toPx()) { drawShapeLight(p, g, host) }
+                    translate(shift.x.toPx(), shift.y.toPx()) { drawShapeLight(p, g, host, layer) }
                 }
             }
             // And what the shape holds in another (B-86): a card or a panel re-recorded on a breath references its
@@ -428,18 +432,20 @@ internal fun DrawScope.drawShapeBody(
  * light clipped to a block's fill at `light.fill` and to its edge ring at `light.edge`, to a plain fill at
  * `light.fill`, to a line at `light.edge`; then the medium's brightness clipped to the outer contour. A source
  * itself (a selected or pressed block, `q1 ≥ 0.5`), a coloured shape, a disabled block and an accent shape take
- * no light, as in the engine.
+ * no light, as in the engine. A shape in an overlay ([layer]) takes that overlay's own light, not the page's (B-91).
  */
 internal fun DrawScope.drawShapeLight(
     p: FieldPrim,
     g: ShapeGeometry,
     host: FieldHostState?,
+    layer: FieldLayer? = null,
 ) {
     host ?: return
-    val images = host.images ?: return
+    val images = host.images
+    val light = host.lightImage(layer)
+    if (images == null && light == null) return
     val c = FieldEngineConstants
     val al = p.al ?: 1.0
-    val lit = host.light.lit
     val q = c.LIGHT_STEP
     val dst = IntSize((host.light.lightWidth * q).toInt(), (host.light.lightHeight * q).toInt())
 
@@ -464,27 +470,27 @@ internal fun DrawScope.drawShapeLight(
             "n", "o" -> {
                 val q1 = max(p.s ?: 0.0, (p.p ?: 0.0) * 0.9)
                 val inner = g.inner
-                if (lit && p.col == null && q1 < 0.5 && al > 0.5 && inner != null) {
-                    clipPath(inner) { image(images.light, c.LIGHT_FILL) }
+                if (light != null && p.col == null && q1 < 0.5 && al > 0.5 && inner != null) {
+                    clipPath(inner) { image(light, c.LIGHT_FILL) }
                     val ring =
                         Path().apply {
                             fillType = PathFillType.EvenOdd
                             addPath(g.outer)
                             addPath(inner)
                         }
-                    clipPath(ring) { image(images.light, c.LIGHT_EDGE) }
+                    clipPath(ring) { image(light, c.LIGHT_EDGE) }
                 }
             }
 
             "g" -> {
-                if (lit && p.col == null) clipPath(g.outer) { image(images.light, c.LIGHT_FILL) }
+                if (light != null && p.col == null) clipPath(g.outer) { image(light, c.LIGHT_FILL) }
             }
 
             "l" -> {
-                if (lit && p.col == null) clipPath(g.outer) { image(images.light, c.LIGHT_EDGE) }
+                if (light != null && p.col == null) clipPath(g.outer) { image(light, c.LIGHT_EDGE) }
             }
         }
-        val wave = images.wave
+        val wave = images?.wave
         if (wave != null && host.medium.waving && (p.k == "n" || p.k == "o" || p.k == "g")) {
             clipPath(g.outer) { image(wave, 1.0) }
         }

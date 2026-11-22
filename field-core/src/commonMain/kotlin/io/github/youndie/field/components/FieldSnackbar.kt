@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldEvent
+import io.github.youndie.field.host.FieldOverlay
 import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.shape.FieldShapeKind
 import io.github.youndie.field.shape.PRESS_MS
@@ -100,62 +101,70 @@ private fun SnackbarBlock(
         label = "held",
     )
     val hasAction = actionLabel != null && onAction != null
-    Layout(
-        content = {
-            BasicText(
-                message,
-                Modifier
-                    .padding(start = PADDING.dp, end = if (hasAction) 0.dp else PADDING.dp)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
-                style = typography.label.copy(color = colors.text, fontWeight = FontWeight.Normal),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (actionLabel != null && onAction != null) {
-                Box(
+    // An overlay: its surface and what it holds take light only from the sources inside it, never from the page
+    // beneath (B-91).
+    FieldOverlay {
+        Layout(
+            content = {
+                BasicText(
+                    message,
                     Modifier
-                        .fieldClickable(action, onAction, acting, Role.Button)
-                        // Its taps and releases, and the keyboard's ring round the action; the block shows the press.
-                        .fieldControlShape(action, acting, radius = FieldTokens.Shape.RADIUS.dp, visible = false)
-                        .padding(horizontal = PADDING.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    BasicText(
-                        actionLabel,
-                        style = typography.label.copy(color = colors.accent),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                        .padding(start = PADDING.dp, end = if (hasAction) 0.dp else PADDING.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                    style = typography.label.copy(color = colors.text, fontWeight = FontWeight.Normal),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (actionLabel != null && onAction != null) {
+                    Box(
+                        Modifier
+                            .fieldClickable(action, onAction, acting, Role.Button)
+                            // Its taps and releases, and the keyboard's ring round the action; the block shows the press.
+                            .fieldControlShape(action, acting, radius = FieldTokens.Shape.RADIUS.dp, visible = false)
+                            .padding(horizontal = PADDING.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        BasicText(
+                            actionLabel,
+                            style = typography.label.copy(color = colors.accent),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
+            },
+            modifier =
+                modifier
+                    .fillMaxWidth()
+                    .height(HEIGHT.dp)
+                    .fieldShape(
+                        FieldShapeKind.Block,
+                        radius = FieldTokens.Shape.RADIUS.dp,
+                        pressed = ACTION_PRESS * held,
+                    ),
+        ) { measurables, constraints ->
+            val height = constraints.maxHeight
+            val bounded = constraints.hasBoundedWidth
+            // The action first, at most half the row, its full height; the message gets the rest.
+            val act =
+                measurables.getOrNull(1)?.measure(
+                    Constraints(0, if (bounded) constraints.maxWidth / 2 else Constraints.Infinity, height, height),
+                )
+            val actWidth = act?.width ?: 0
+            val text =
+                measurables[0].measure(
+                    Constraints(
+                        0,
+                        if (bounded) (constraints.maxWidth - actWidth).coerceAtLeast(0) else Constraints.Infinity,
+                        0,
+                        height,
+                    ),
+                )
+            val width = constraints.constrainWidth(text.width + actWidth)
+            layout(width, height) {
+                text.place(0, (height - text.height) / 2)
+                act?.place(width - actWidth, 0)
             }
-        },
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .height(HEIGHT.dp)
-                .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp, pressed = ACTION_PRESS * held),
-    ) { measurables, constraints ->
-        val height = constraints.maxHeight
-        val bounded = constraints.hasBoundedWidth
-        // The action first, at most half the row, its full height; the message gets the rest.
-        val act =
-            measurables.getOrNull(1)?.measure(
-                Constraints(0, if (bounded) constraints.maxWidth / 2 else Constraints.Infinity, height, height),
-            )
-        val actWidth = act?.width ?: 0
-        val text =
-            measurables[0].measure(
-                Constraints(
-                    0,
-                    if (bounded) (constraints.maxWidth - actWidth).coerceAtLeast(0) else Constraints.Infinity,
-                    0,
-                    height,
-                ),
-            )
-        val width = constraints.constrainWidth(text.width + actWidth)
-        layout(width, height) {
-            text.place(0, (height - text.height) / 2)
-            act?.place(width - actWidth, 0)
         }
     }
 }

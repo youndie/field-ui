@@ -3,6 +3,7 @@ package io.github.youndie.field.host
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.Density
 import io.github.youndie.field.draw.FieldPaints
@@ -57,10 +58,46 @@ private class Pending(
 internal class FieldPrimHandle internal constructor(
     private val host: FieldHostState,
     private val key: Any,
+    private val layer: FieldLayer?,
 ) {
-    fun update(prim: FieldPrim) = host.put(key, prim)
+    fun update(prim: FieldPrim) = host.put(key, prim, layer)
 
     fun dispose() = host.remove(key)
+}
+
+/**
+ * One light of the host: the light's buffer and the images drawn from it. The page has one; each overlay with a
+ * source in it has its own (B-91).
+ */
+private class LightLayer(
+    val light: FieldLight,
+) {
+    var images: LightImages? = null
+
+    /**
+     * The images of the fill before last, written into by the next tick's where the platform can (B-86). Two fills
+     * old, not one: every draw that reads the images reads the light's frame and has been recorded again since, and
+     * the render thread has drawn the frame that held them.
+     */
+    private var spare: LightImages? = null
+
+    /**
+     * Fills the light from [sources] and draws its images, with the wave's image while [waving]. [reuse] writes into
+     * the spare images; a fill between ticks makes fresh ones, since a tick may have rotated them this very frame.
+     */
+    fun fill(
+        sources: List<LightPrim>,
+        ct: Double,
+        medium: FieldMedium,
+        paints: FieldPaints,
+        waving: Boolean,
+        reuse: Boolean,
+    ) {
+        light.fill(sources, ct, medium)
+        val next = if (light.lit || waving) LightImages.of(light, paints, waving, if (reuse) spare else null) else null
+        spare = images
+        images = next
+    }
 }
 
 /**
@@ -75,8 +112,23 @@ internal class FieldHostState {
 
     var medium: FieldMedium = FieldMedium(1.0, 1.0)
         private set
-    var light: FieldLight = FieldLight(1.0, 1.0)
-        private set
+    private var page = LightLayer(FieldLight(1.0, 1.0))
+
+    /**
+     * The overlays' own lights (B-91), each from the sources inside it alone; only those with a source in them. A
+     * shape in an overlay takes its light from here, never the page's: the page's light stops at an overlay's surface
+     * as at an opaque sheet.
+     */
+    private val overlays = LinkedHashMap<FieldLayer, LightLayer>()
+
+    /** The overlay each primitive put in one stands in. */
+    private val layerOf = HashMap<Any, FieldLayer>()
+
+    /**
+     * The page's light — every source's, an overlay's included — as the sources stand now: refilled first if a source
+     * has changed since the last fill (B-90).
+     */
+    val light: FieldLight get() = page.light.also { refresh() }
 
     var coordinates: LayoutCoordinates? = null
     private var density: Density = Density(1f)
@@ -104,23 +156,36 @@ internal class FieldHostState {
     /** Advances on every tick that moved the medium: a contour that reads the medium reads this. */
     val waveFrame = mutableLongStateOf(0L)
 
-    /** Advances on every tick while a source is lit: the light's layer reads this. */
+    /**
+     * Advances on every tick while a source is lit, and whenever what emits changes: the light's layer reads this.
+     */
     val lightFrame = mutableLongStateOf(0L)
 
     /** The engine's paints for the current theme and accent; the images are built in them. */
     var paints: FieldPaints = FieldPaints.of(FieldColors.of(FieldMode.Dark, FieldAccent.Cyan), FieldMode.Dark)
         private set
 
-    /** The light's and the medium's low-resolution images after the last tick; `null` while nothing is lit or waving. */
-    var images: LightImages? = null
-        private set
+    /**
+     * The page's light's and the medium's low-resolution images as the sources stand now; `null` while nothing is lit
+     * or waving. Read by drawing: a source changed since the last tick is refilled here, once, in the frame it changed.
+     */
+    val images: LightImages? get() = refresh().let { page.images }
 
     /**
-     * The images of the tick before last, written into by the next one where the platform can (B-86). Two ticks
-     * old, not one: every draw that reads the images reads the light's frame and has been recorded again since, and
-     * the render thread has drawn the frame that held them.
+     * The light image a shape in [layer] takes — the page's for `null`, else that overlay's own — or `null` where that
+     * light is dark.
      */
-    private var spare: LightImages? = null
+    fun lightImage(layer: FieldLayer?): ImageBitmap? {
+        refresh()
+        val l = if (layer == null) page else overlays[layer] ?: return null
+        return if (l.light.lit) l.images?.light else null
+    }
+
+    /**
+     * A source appeared, left or changed its emission since the light was last filled (B-90): the light is filled
+     * again before it is next drawn, in the frame the change was composed or laid out, not at the next tick.
+     */
+    private var stale = false
 
     fun configure(
         density: Density,
@@ -129,6 +194,9 @@ internal class FieldHostState {
         paints: FieldPaints = this.paints,
     ) {
         val changed = this.reducedMotion != reducedMotion || this.breathe != breathe || this.paints != paints
+        // The images are coloured in the theme's paints, and reduced motion clears the medium they carry: both are
+        // redrawn in the frame the theme changes, not a tick later (B-90).
+        val relight = this.paints != paints || (reducedMotion && !this.reducedMotion)
         this.paints = paints
         this.density = density
         this.reducedMotion = reducedMotion
@@ -137,6 +205,7 @@ internal class FieldHostState {
             medium.clear()
             pending.clear()
         }
+        if (relight) relight()
         if (changed) wake.trySend(Unit)
     }
 
@@ -148,7 +217,8 @@ internal class FieldHostState {
         width = widthDp
         height = heightDp
         medium = FieldMedium(widthDp, heightDp)
-        light = FieldLight(widthDp, heightDp)
+        page = LightLayer(FieldLight(widthDp, heightDp))
+        overlays.clear()
         wake.trySend(Unit)
     }
 
@@ -176,21 +246,95 @@ internal class FieldHostState {
         while (true) r = r.parentLayoutCoordinates ?: return r
     }
 
-    fun register(key: Any = Any()): FieldPrimHandle = FieldPrimHandle(this, key)
+    /** A handle for one primitive; [layer] is the overlay it stands in, `null` on the page (B-91). */
+    fun register(
+        key: Any = Any(),
+        layer: FieldLayer? = null,
+    ): FieldPrimHandle = FieldPrimHandle(this, key, layer)
 
     internal fun put(
         key: Any,
         prim: FieldPrim,
+        layer: FieldLayer? = null,
     ) {
         val before = prims.put(key, prim)
+        if (layer != null) layerOf[key] = layer
+        // A source that appears, leaves or changes its emission is lit or put out in the frame it changed, breathing or
+        // asleep: lit at the next tick, a source switched at once came a frame late, and one switched off with nothing
+        // else to wake the clock left its light for good (B-90).
+        if (glowChanged(before, prim)) relight()
         // A source that moves or resizes — scrolled with its column, a knob dragged — wakes the clock too, so its light
         // follows on the next frame; asleep, the light stayed where the source had been (B-85).
         if (before == null || emits(before) != emits(prim) || (emits(prim) && moved(before, prim))) wake.trySend(Unit)
     }
 
     internal fun remove(key: Any) {
-        prims.remove(key)
+        val before = prims.remove(key)
+        layerOf.remove(key)
+        if (before != null && emits(before)) relight()
         wake.trySend(Unit)
+    }
+
+    /** Whether [before] and [after] differ in what they emit: a source on or off, or its strength or reach. */
+    private fun glowChanged(
+        before: FieldPrim?,
+        after: FieldPrim,
+    ): Boolean {
+        val was = before != null && emits(before)
+        val now = emits(after)
+        if (was != now) return true
+        if (!now || before == null) return false
+        return before.e != after.e || before.s != after.s || before.p != after.p || before.al != after.al ||
+            before.lr != after.lr || before.r != after.r
+    }
+
+    /** Marks the light for a refill before its next draw, and invalidates every draw that reads it. */
+    private fun relight() {
+        stale = true
+        nextLightFrame()
+    }
+
+    /**
+     * Advances [lightFrame] from a plain counter: a put runs inside placement, and reading the state there would
+     * make every breath lay the page out again.
+     */
+    private fun nextLightFrame() {
+        lightFrame.longValue = ++lightFrames
+    }
+
+    private var lightFrames = 0L
+
+    /**
+     * The light filled again from the sources as they stand, at the last tick's breath and medium. Fresh images: the
+     * spare ones may be on screen still, since a tick may have rotated them this very frame (B-86).
+     */
+    private fun refresh() {
+        if (!stale) return
+        stale = false
+        fillLights(reuse = false)
+    }
+
+    /** The page's light from every source, and each overlay's from its own (B-91). */
+    private fun fillLights(reuse: Boolean) {
+        page.fill(lightPrims(), ct, medium, paints, medium.waving, reuse)
+        if (layerOf.isEmpty()) {
+            overlays.clear()
+            return
+        }
+        val sources = LinkedHashMap<FieldLayer, MutableList<LightPrim>>()
+        for ((key, layer) in layerOf) {
+            val p = prims[key] ?: continue
+            if (emits(p)) sources.getOrPut(layer) { ArrayList() } += p.light()
+        }
+        overlays.keys.retainAll(sources.keys)
+        for ((layer, list) in sources) {
+            // The medium is the screen's one (D5); its image is the page's, so an overlay's light draws none.
+            overlays
+                .getOrPut(
+                    layer,
+                ) { LightLayer(FieldLight(width, height)) }
+                .fill(list, ct, medium, paints, false, reuse)
+        }
     }
 
     val registered: Collection<FieldPrim> get() = prims.values
@@ -260,13 +404,10 @@ internal class FieldHostState {
         val wasWaving = medium.waving
         medium.fill(t)
         if (breathing()) ct += dt
-        val lit = prims.values.map { it.light() }
-        light.fill(lit, ct, medium)
-        val next = if (light.lit || medium.waving) LightImages.of(light, paints, medium.waving, spare) else null
-        spare = images
-        images = next
+        stale = false
+        fillLights(reuse = true)
         if (medium.waving || wasWaving) waveFrame.longValue = ticks
-        if (light.lit || medium.waving) lightFrame.longValue = ticks
+        if (page.light.lit || medium.waving) nextLightFrame()
     }
 
     private fun fire(

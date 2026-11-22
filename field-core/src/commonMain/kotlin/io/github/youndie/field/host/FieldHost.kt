@@ -25,6 +25,27 @@ import io.github.youndie.field.theme.FieldTheme
 internal val LocalFieldHost = staticCompositionLocalOf<FieldHostState?> { null }
 
 /**
+ * An overlay drawn in the host — a modal's surface and what it holds, a snackbar, a menu — as the host's light sees it
+ * (B-91): a shape inside one takes light only from the sources inside the same overlay.
+ */
+internal class FieldLayer
+
+/** The overlay a shape stands in, or `null` on the page. */
+internal val LocalFieldLayer = staticCompositionLocalOf<FieldLayer?> { null }
+
+/**
+ * Marks [content] as an overlay over the page (B-91, D14): its shapes take light only from the sources inside it, and
+ * the page's light stops at its surface as at an opaque sheet. The design draws overlays only over a dark scrim and is
+ * silent on light under them; a light that shone through a sheet read as a defect (B-89 F-side-sheet-05). The page's
+ * own light is unchanged, an overlay's sources still in it.
+ */
+@Composable
+internal fun FieldOverlay(content: @Composable () -> Unit) {
+    val layer = remember { FieldLayer() }
+    CompositionLocalProvider(LocalFieldLayer provides layer, content = content)
+}
+
+/**
  * The field of one screen (research D5): one medium, one light and one clock for everything inside it, so a
  * wave from a pressed control moves its neighbours' contours and a selected block lights what surrounds it.
  * Put it at the root of a screen, inside a [FieldTheme]; a component outside any host draws still.

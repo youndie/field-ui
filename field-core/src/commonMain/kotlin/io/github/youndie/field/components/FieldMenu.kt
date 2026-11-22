@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import io.github.youndie.field.host.FieldOverlay
 import io.github.youndie.field.icons.FieldIcon
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.shape.FieldShapeKind
@@ -224,13 +225,17 @@ internal fun MenuPanel(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        modifier
-            .widthIn(min = MENU_MIN.dp)
-            .width(androidx.compose.foundation.layout.IntrinsicSize.Max)
-            .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp),
-        content = content,
-    )
+    // An overlay: its surface and what it holds take light only from the sources inside it, never from the page
+    // beneath (B-91).
+    FieldOverlay {
+        Column(
+            modifier
+                .widthIn(min = MENU_MIN.dp)
+                .width(androidx.compose.foundation.layout.IntrinsicSize.Max)
+                .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp),
+            content = content,
+        )
+    }
 }
 
 /**
@@ -509,28 +514,32 @@ internal fun ComboList(
 ) {
     val colors = FieldTheme.colors
     // A list panel whose rows do not drag: options, not items.
-    SwipePanel(
-        keys = options.indices.toList(),
-        rowHeight = ITEM.dp,
-        modifier = modifier.then(if (width != null) Modifier.width(width) else Modifier),
-        style = OPTION_PANEL,
-        selected = { false },
-        separated = { false },
-        enabled = { true },
-        draggable = false,
-        onClick = onSelect,
-        onDelete = null,
-        highlighted = { it == highlighted },
-    ) { i ->
-        Box(Modifier.fillMaxWidth()) {
-            BasicText(
-                options[i],
-                Modifier.align(Alignment.CenterStart),
-                style = FieldTheme.typography.body.copy(color = colors.text, fontWeight = FontWeight.Normal),
-                maxLines = 1,
-            )
-            if (i == selected) {
-                Box(Modifier.align(Alignment.CenterEnd)) { FieldIcon(FieldIcons.Check, null, tint = colors.accent) }
+    // An overlay: its surface and what it holds take light only from the sources inside it, never from the page
+    // beneath (B-91).
+    FieldOverlay {
+        SwipePanel(
+            keys = options.indices.toList(),
+            rowHeight = ITEM.dp,
+            modifier = modifier.then(if (width != null) Modifier.width(width) else Modifier),
+            style = OPTION_PANEL,
+            selected = { false },
+            separated = { false },
+            enabled = { true },
+            draggable = false,
+            onClick = onSelect,
+            onDelete = null,
+            highlighted = { it == highlighted },
+        ) { i ->
+            Box(Modifier.fillMaxWidth()) {
+                BasicText(
+                    options[i],
+                    Modifier.align(Alignment.CenterStart),
+                    style = FieldTheme.typography.body.copy(color = colors.text, fontWeight = FontWeight.Normal),
+                    maxLines = 1,
+                )
+                if (i == selected) {
+                    Box(Modifier.align(Alignment.CenterEnd)) { FieldIcon(FieldIcons.Check, null, tint = colors.accent) }
+                }
             }
         }
     }
