@@ -53,8 +53,8 @@ class MediumLayerTest {
         val surface: Rect,
         /** Every shape pressed at the release, dp. */
         val pressed: List<Rect>,
-        /** Whether the press entered the medium at all. */
-        val waved: Boolean,
+        /** The signs of the impulses the medium held: +1 a press, −1 a release. */
+        val waved: Set<Double>,
     )
 
     @Composable
@@ -103,7 +103,7 @@ class MediumLayerTest {
             val pageBlocks = h.registered.filter { it.k == "n" && it.w == 84.0 && it.h == 60.0 }.toSet()
             val surface = h.registered.filter { it.k == "n" && it !in pageBlocks }.maxBy { it.w * it.h }
             var pressed = emptyList<Rect>()
-            var waved = false
+            val waved = HashSet<Double>()
             if (press != null) onNodeWithText(press).performTouchInput { down(center) }
             for (f in 0 until frames) {
                 if (f == HOLD && closeAtHold) close = true
@@ -123,7 +123,7 @@ class MediumLayerTest {
                 }
                 mainClock.advanceTimeBy(FRAME_MS)
                 waitForIdle()
-                waved = waved || h.medium.live.isNotEmpty()
+                h.medium.live.forEach { waved += it.sign }
                 shots += onRoot().captureToImage().toAwtImage()
             }
             val s =
@@ -188,7 +188,7 @@ class MediumLayerTest {
         overlay: @Composable () -> Unit,
     ) {
         val (run, moved) = pageMoved(name, press) { overlay() }
-        assertTrue(run.waved, "$name: the press in the overlay waves in its medium")
+        assertEquals(setOf(1.0, -1.0), run.waved, "$name: the press and the release in the overlay wave in its medium")
         assertEquals(0, moved, "$name: px of the page under the scrim moved by a press in the overlay")
     }
 
@@ -250,7 +250,7 @@ class MediumLayerTest {
             pageMoved("snackbar", "Undo") {
                 FieldSnackbar("Deleted", Modifier.offset(y = 500.dp).padding(horizontal = 16.dp), "Undo", {})
             }
-        assertTrue(run.waved, "the snackbar's press waves")
+        assertEquals(setOf(1.0, -1.0), run.waved, "the snackbar's press and release wave")
         assertTrue(moved > 10_000, "px of the page moved by the snackbar's press: $moved")
     }
 
