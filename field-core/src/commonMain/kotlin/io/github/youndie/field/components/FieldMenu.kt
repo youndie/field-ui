@@ -1,5 +1,6 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -36,6 +37,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -363,7 +365,8 @@ private const val LIST_GAP = 6
  * A combo field (B-41; components.json `menu`, «поле со списком: линия с засечками и стрелкой»): a text field's
  * label, value, line and ticks with the arrow 4 dp from the right, which opens the [options] in a list panel under the
  * line, as wide as the field, the [selected] one marked with the check; picking one calls [onSelect] and closes it.
- * Open, the line is the accent; the keyboard's ring stands round the value and the line. Disabled, the line and the
+ * Open, the line is the accent, and it stays so while the list closes, going back with it (B-100); the keyboard's ring
+ * stands round the value and the line. Disabled, the line and the
  * text are `color.disabled`. The list stands at least `overlay.inset` (8 dp) from the window's edge (B-100).
  */
 @Composable
@@ -392,6 +395,8 @@ public fun FieldComboField(
     // Composed on while the list closes (B-82).
     var mounted by remember { mutableStateOf(false) }
     LaunchedEffect(open) { if (open) mounted = true }
+    // The designer's 28 (B-100): the field stays open while its list shows and fades with it as it closes.
+    val motion = remember { Animatable(0f) }
     ComboField(
         options.getOrNull(selected).orEmpty(),
         label,
@@ -399,6 +404,7 @@ public fun FieldComboField(
         enabled,
         { open = !open },
         modifier.onSizeChanged { width = it.width },
+        openness = openerOpenness(open, mounted, motion.value),
     ) {
         // Inside the field, so the popup stands at it.
         if (open || mounted) {
@@ -409,7 +415,7 @@ public fun FieldComboField(
             ) {
                 PopupKeys(open, { open = false }) {
                     // It grows out of the field (B-71).
-                    GrowFromSource(source, visible = open, onGone = { mounted = false }) {
+                    GrowFromSource(source, visible = open, onGone = { mounted = false }, motion = motion) {
                         ComboList(
                             options,
                             selected,
@@ -449,7 +455,26 @@ private class BelowStart(
     }
 }
 
-/** The combo field itself, without its popup: for [FieldComboField] and its tests. */
+/**
+ * How open a control that opens a list looks, 0..1 (the designer's 28, B-100): wholly while [open] — at once, on the
+ * press —, and while its list closes, as far as the list's [motion] still is from its source, so the two go together;
+ * closed once the list is gone ([mounted] false).
+ */
+internal fun openerOpenness(
+    open: Boolean,
+    mounted: Boolean,
+    motion: Float,
+): Float =
+    when {
+        open -> 1f
+        mounted -> motion.coerceIn(0f, 1f)
+        else -> 0f
+    }
+
+/**
+ * The combo field itself, without its popup: for [FieldComboField] and its tests. [openness] takes the line and the
+ * arrow from rest (0) to the accent (1); [open] by default.
+ */
 @Composable
 internal fun ComboField(
     value: String,
@@ -458,6 +483,7 @@ internal fun ComboField(
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    openness: Float = if (open) 1f else 0f,
     popup: @Composable () -> Unit = {},
 ) {
     val colors = FieldTheme.colors
@@ -467,10 +493,8 @@ internal fun ComboField(
     val line =
         if (!enabled) {
             colors.disabled
-        } else if (open) {
-            colors.accent
         } else {
-            colors.line
+            lerp(colors.line, colors.accent, openness)
         }
     Box(
         modifier
@@ -525,11 +549,7 @@ internal fun ComboField(
                 FieldIcons.ExpandMore,
                 null,
                 tint =
-                    when {
-                        !enabled -> colors.disabled
-                        open -> colors.accent
-                        else -> colors.muted
-                    },
+                    if (enabled) lerp(colors.muted, colors.accent, openness) else colors.disabled,
             )
         }
         FieldUnderline(line)

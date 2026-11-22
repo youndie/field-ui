@@ -1,5 +1,6 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -51,7 +52,8 @@ private const val MENU_MIN = 200
  * A split button (B-18; components.json `split-button`): an action of 44 at least 116 wide — the tonal button, its
  * [text] in `type.label` — and 4 dp after it an arrow of 44 × 44, two blocks that never merge, each on its own
  * 48 dp target. The arrow, named by `FieldStrings.moreActions`, opens the [options] in a list panel 6 dp under the
- * button, at its start, at least 200 wide; the arrow is then the selected block. Picking an option calls
+ * button, at its start, at least 200 wide; the arrow is then the selected block, and stays so while the menu closes,
+ * going back with it (B-100). Picking an option calls
  * [onOptionClick] and closes it; Escape and a press outside close it too, and the keyboard's focus moves in. The menu
  * stands at least `overlay.inset` (8 dp) from the window's edge (B-100).
  */
@@ -72,7 +74,17 @@ public fun FieldSplitButton(
     var mounted by remember { mutableStateOf(false) }
     LaunchedEffect(open) { if (open) mounted = true }
     val density = LocalDensity.current
-    SplitButton(text, onClick, open, enabled, { open = !open }, modifier.onSizeChanged { width = it.width }) {
+    // The designer's 28 (B-100): the arrow stays open while its menu shows and fades with it as it closes.
+    val motion = remember { Animatable(0f) }
+    SplitButton(
+        text,
+        onClick,
+        open,
+        enabled,
+        { open = !open },
+        modifier.onSizeChanged { width = it.width },
+        openness = openerOpenness(open, mounted, motion.value),
+    ) {
         if (open || mounted) {
             val below = with(density) { ((ARROW - FieldTokens.Shape.TOUCH_MIN) / 2 + MENU_GAP).dp.roundToPx() }
             val arrow = with(density) { ARROW.dp.roundToPx() }
@@ -90,7 +102,7 @@ public fun FieldSplitButton(
             ) {
                 PopupKeys(open, { open = false }) {
                     // It grows out of the arrow (components.json `split-button`, B-71).
-                    GrowFromSource(source, visible = open, onGone = { mounted = false }) {
+                    GrowFromSource(source, visible = open, onGone = { mounted = false }, motion = motion) {
                         ComboList(
                             options,
                             -1,
@@ -107,7 +119,7 @@ public fun FieldSplitButton(
     }
 }
 
-/** The split button without its menu: for [FieldSplitButton] and its tests. */
+/** The split button without its menu: for [FieldSplitButton] and its tests. [openness] selects the arrow, 0..1. */
 @Composable
 internal fun SplitButton(
     text: String,
@@ -116,6 +128,7 @@ internal fun SplitButton(
     enabled: Boolean,
     onArrowClick: () -> Unit,
     modifier: Modifier = Modifier,
+    openness: Float = if (open) 1f else 0f,
     popup: @Composable () -> Unit = {},
 ) {
     // The focused block stands over its neighbour, so its ring, 5 dp out, lies over the 4 dp gap and the other's edge:
@@ -134,17 +147,18 @@ internal fun SplitButton(
         },
         arrow = {
             Box(Modifier.onFocusChanged { arrowFocused = it.hasFocus }) {
-                SplitArrow(open, enabled, onArrowClick)
+                SplitArrow(open, openness, enabled, onArrowClick)
             }
         },
         popup = popup,
     )
 }
 
-/** The arrow: the tonal block, or the selected one while its menu is open; `expand_more` in the text colour. */
+/** The arrow: the tonal block, or the selected one by [openness] while its menu shows; `expand_more` in the text colour. */
 @Composable
 private fun SplitArrow(
     open: Boolean,
+    openness: Float,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
@@ -163,7 +177,7 @@ private fun SplitArrow(
                     enabled = enabled,
                     kind = if (enabled) FieldShapeKind.Block else FieldShapeKind.Disabled,
                     radius = FieldTokens.Shape.RADIUS.dp,
-                    selected = if (open) 1f else 0f,
+                    selected = openness,
                 ),
             contentAlignment = Alignment.Center,
         ) {
