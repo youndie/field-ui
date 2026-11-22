@@ -1,5 +1,6 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -18,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -44,6 +46,8 @@ import io.github.youndie.field.shape.fieldShape
 import io.github.youndie.field.shape.rememberFieldControlState
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.tokens.FieldTokens
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 
 /** components.json `snackbar`: «высота 48, ширина экрана минус 32, на desktop до 480», radius 2, «отступ 16». */
 private const val HEIGHT = 48
@@ -159,9 +163,9 @@ private fun SnackbarBlock(
 /**
  * Where a snackbar comes and goes (B-23): fill the screen with it. While [message] is not `null` the snackbar
  * stands 16 dp from the bottom, the screen's width less 32 and at most 480, centred; it comes up from 8 dp under the
- * edge over `field.merge` with one `medium.swell` from the edge's middle, and goes back down the same way (the swipe
- * prototype's snackbar; at once and without the swell under reduced motion). Leaving, its action is drawn but takes
- * no press, click or focus. How long it stays is the app's.
+ * edge over `field.merge` with one `medium.swell` from the edge's middle, also when composed with a message already
+ * given, and goes back down the same way (the swipe prototype's snackbar; at once and without the swell under reduced
+ * motion). Leaving, its action is drawn but takes no press, click or focus. How long it stays is the app's.
  */
 @Composable
 public fun FieldSnackbarHost(
@@ -174,17 +178,23 @@ public fun FieldSnackbarHost(
     val reduced = FieldTheme.reducedMotion
     var shown by remember { mutableStateOf(message) }
     if (message != null) shown = message
-    val eased by animateFloatAsState(
-        if (message != null) 1f else 0f,
-        // Under reduced motion it follows at once too, so switching it off moves nothing (B-89).
-        tween(if (reduced) 0 else FieldTokens.Field.MERGE_MS.toInt(), easing = SmoothstepEasing),
-        label = "snackbar",
-    )
-    val up = if (reduced) (if (message != null) 1f else 0f) else eased
+    val target = if (message != null) 1f else 0f
+    // From 0 even when composed with a message: it always comes up from the edge (B-89). Under reduced motion it
+    // follows at once, so switching it off moves nothing.
+    val eased = remember { Animatable(0f) }
+    LaunchedEffect(target, reduced) {
+        if (reduced) {
+            eased.snapTo(target)
+        } else {
+            eased.animateTo(target, tween(FieldTokens.Field.MERGE_MS.toInt(), easing = SmoothstepEasing))
+        }
+    }
+    val up = if (reduced) target else eased.value
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     LaunchedEffect(message != null) {
         if (message == null) return@LaunchedEffect
-        val c = coordinates ?: return@LaunchedEffect
+        // Composed with a message, the effect runs before the host is placed: it waits for its place (B-89).
+        val c = snapshotFlow { coordinates }.filterNotNull().first()
         host?.positionOf(c, Offset(c.size.width / 2f, c.size.height.toFloat()))?.let {
             host.emit(FieldEvent.Swell, it.x.toDouble(), it.y.toDouble())
         }

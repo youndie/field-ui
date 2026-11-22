@@ -222,4 +222,32 @@ class FieldSnackbarBehaviourTest {
                 assertEquals(600.0 - 16 - 48, bar(assertNotNull(state))?.y ?: Double.NaN, 0.5, "frame ${frame + 1}")
             }
         }
+
+    @Test
+    fun `composed with a message, it comes up from the edge with its swell`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 600.dp)) {
+                        state = LocalFieldHost.current
+                        FieldSnackbarHost("There from the start")
+                    }
+                }
+            }
+            val ys = mutableListOf<Double>()
+            var swells = 0
+            repeat(20) {
+                mainClock.advanceTimeBy(16)
+                val host = assertNotNull(state)
+                bar(host)?.let { ys += it.y }
+                swells = maxOf(swells, host.medium.live.count { it.amp == 0.9 && it.lam == 80.0 })
+            }
+            // Before B-89 it stood at its place from the first frame, with no swell.
+            assertTrue(ys.first() > 600.0 - 16 - 48 + 20, "it comes from the edge: $ys")
+            assertTrue(ys.zipWithNext().all { (a, b) -> b <= a }, "only up: $ys")
+            assertEquals(600.0 - 16 - 48, ys.last(), 0.5)
+            assertEquals(1, swells)
+        }
 }
