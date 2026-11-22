@@ -57,6 +57,7 @@ import io.github.youndie.field.tokens.FieldTokens
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sign
@@ -153,13 +154,46 @@ internal fun carouselGlide(
 }
 
 /**
+ * The item a scroll with no letting go (a wheel, a trackpad) settles on (B-89 F-carousel-04, decided here): the next
+ * one the way it moved from [start], at least one on from [base] — the item it began from, or the one a glide it
+ * interrupted was heading to, so each notch steps an item.
+ */
+internal fun carouselStepTarget(
+    position: Float,
+    start: Float,
+    base: Float,
+): Float =
+    when {
+        position > start -> maxOf(ceil(position), floor(base) + 1)
+        position < start -> minOf(floor(position), ceil(base) - 1)
+        else -> position.roundToInt().toFloat()
+    }
+
+/** What the scroll under way began from: plain fields, written by the scroll itself as it runs. */
+private class CarouselScroll {
+    /** Where the scroll began; null between scrolls. */
+    var start: Float? = null
+
+    /** The item it began from: the one a glide it interrupted was heading to, or where the row stood. */
+    var base = 0f
+
+    /** The item a glide under way heads to, until it gets there. */
+    var heading: Float? = null
+
+    var gliding = false
+
+    /** A finger drags it: it ends on the nearest item, not the next. */
+    var byFinger = false
+}
+
+/**
  * A carousel (B-27; components.json `carousel`): a row of [count] blocks 120 tall that stand at the keylines the
  * page draws — 200, 120, 80 and 56 wide, 8 apart — and move through them as the row is scrolled by a finger, a
  * mouse drag or a wheel: an item grows as it nears the start and shrinks to 56 as it leaves, and a let-go row
  * settles on the nearest item over `field.merge`; a flick glides on from its speed to the item it carries the row
- * to, in one motion. Each item's [label] stands 12 dp in from its bottom left in
- * `type.label`, fading out between 120 and 80 wide; [content] draws inside the block, clipped to it. With [onClick]
- * the items are buttons: a press squashes one, the keyboard's ring stands round it, and focus brings it to the start.
+ * to, in one motion, and a wheel's turn ends on the next item the way it turned. Each item's [label] stands 12 dp
+ * in from its bottom left in `type.label`, fading out between 120 and 80 wide; [content] draws inside the block,
+ * clipped to it. With [onClick] the items are buttons: a press squashes one, the keyboard's ring stands round it, and focus brings it to the start.
  */
 @Composable
 public fun FieldCarousel(
@@ -177,9 +211,16 @@ public fun FieldCarousel(
     val pitchPx = with(density) { (WIDTHS[0] + GAP).dp.toPx() }
     val drags = remember { MutableInteractionSource() }
     val dragged by drags.collectIsDraggedAsState()
+    val scroll = remember { CarouselScroll() }
     val scrollable =
         rememberScrollableState { delta ->
             val before = position
+            if (scroll.start == null && !scroll.gliding) {
+                scroll.start = before
+                scroll.base = scroll.heading ?: before
+                scroll.heading = null
+                scroll.byFinger = dragged
+            }
             position = (position - delta / pitchPx).coerceIn(0f, last).onItem()
             (before - position) * pitchPx
         }
@@ -193,25 +234,45 @@ public fun FieldCarousel(
     ) {
         val target = to.coerceIn(0f, last)
         if (reduced) {
+            scroll.gliding = true
             scrollBy((position - target) * pitchPx)
+            scroll.gliding = false
+            scroll.start = null
             return
         }
         val from = position
         val ms = carouselGlideMs(from, target, velocity)
-        animate(0f, 1f, animationSpec = tween(ms, easing = LinearEasing)) { s, _ ->
-            scrollBy((position - carouselGlide(from, target, velocity, ms, s)) * pitchPx)
+        scroll.start = null
+        scroll.heading = target
+        scroll.gliding = true
+        try {
+            animate(0f, 1f, animationSpec = tween(ms, easing = LinearEasing)) { s, _ ->
+                scrollBy((position - carouselGlide(from, target, velocity, ms, s)) * pitchPx)
+            }
+            scroll.heading = null
+        } finally {
+            scroll.gliding = false
         }
     }
 
+    // A finger's drag ends on the nearest item; a scroll with no letting go on the next (B-89 F-carousel-04).
+    LaunchedEffect(dragged) { if (dragged) scroll.byFinger = true }
+
+    fun endOfScroll(projected: Float): Float {
+        val start = scroll.start
+        if (start == null || scroll.byFinger) return projected.roundToInt().toFloat()
+        return carouselStepTarget(position, start, scroll.base)
+    }
+
     // A let-go finger: the row goes straight to the item its speed would carry it nearest to, in one glide (no
-    // coasting to a stop and settling after it, B-89 F-carousel-02).
+    // coasting to a stop and settling after it, B-89 F-carousel-02). A wheel's scroll ends here too.
     val decay = rememberSplineBasedDecay<Float>()
     val snapFling =
         remember(decay, pitchPx, last, reduced) {
             object : FlingBehavior {
                 override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
                     val travel = decay.calculateTargetValue(0f, initialVelocity) / pitchPx
-                    glide((position - travel).roundToInt().toFloat(), -initialVelocity / pitchPx)
+                    glide(endOfScroll(position - travel), -initialVelocity / pitchPx)
                     return 0f
                 }
             }
@@ -223,12 +284,12 @@ public fun FieldCarousel(
         settling?.cancel()
         settling = scope.launch { scrollable.scroll(MutatePriority.Default) { glide(to, 0f) } }
     }
-    // Let go, the row settles on the nearest item.
+    // A scroll that ended between items without a fling settles as one with it would.
     LaunchedEffect(dragged, scrollable.isScrollInProgress) {
         if (!dragged && !scrollable.isScrollInProgress &&
             position != position.roundToInt().toFloat()
         ) {
-            settle(position.roundToInt().toFloat())
+            settle(endOfScroll(position))
         }
     }
     BoxWithConstraints(

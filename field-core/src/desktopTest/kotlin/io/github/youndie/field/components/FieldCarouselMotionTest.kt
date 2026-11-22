@@ -8,6 +8,9 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.ScrollWheel
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
@@ -175,6 +178,72 @@ class FieldCarouselMotionTest {
             }
         }
     }
+
+    /** The item standing at the start, by its label, once the row has come to rest (or every item's place). */
+    private fun ComposeUiTest.atStart(): String {
+        val places =
+            (0 until 6).flatMap { i ->
+                onAllNodes(hasContentDescription("Item $i")).fetchSemanticsNodes().map { "Item $i" to it.boundsInRoot }
+            }
+        return places.singleOrNull { (_, b) -> abs(b.left) < 0.5f && abs(b.width - 200f) < 0.5f }?.first
+            ?: places.joinToString { (n, b) -> "$n@${b.left}/${b.width}" }
+    }
+
+    /** [ms] of frames, each drawn: a wheel's scroll ends on a drawn frame, as in a window. */
+    private fun ComposeUiTest.render(ms: Int) =
+        repeat(ms / 16) {
+            mainClock.advanceTimeBy(16)
+            onNodeWithTag("c").captureToImage()
+        }
+
+    @Test
+    fun `a wheel's turn ends on the next item the way it turned`() =
+        runComposeUiTest {
+            carousel()
+
+            fun wheel(units: Float) {
+                onNodeWithTag("c").performMouseInput {
+                    moveTo(Offset(300f, 60f))
+                    scroll(units, ScrollWheel.Horizontal)
+                }
+                render(64)
+                // The desktop's wheel ends its scroll by a timeout in real time, not on the test's clock.
+                Thread.sleep(300)
+            }
+            // One notch each way: a step each.
+            wheel(1f)
+            render(800)
+            assertEquals("Item 1", atStart(), "one notch on")
+            wheel(1f)
+            render(800)
+            assertEquals("Item 2", atStart(), "another")
+            wheel(-1f)
+            render(800)
+            assertEquals("Item 1", atStart(), "one back")
+            // Two turns 150 ms apart, the second while the first one's settle runs: one item on from each turn's end.
+            wheel(3f)
+            render(150)
+            wheel(3f)
+            render(800)
+            assertEquals("Item 3", atStart(), "two turns")
+            // And one back.
+            wheel(-3f)
+            render(800)
+            assertEquals("Item 2", atStart(), "back")
+            // A finger's short drag still comes back: it has a letting go, and settles on the nearest.
+            onNodeWithTag("c").performTouchInput {
+                down(Offset(300f, 60f))
+                repeat(12) { moveBy(Offset(-5f, 0f)) }
+                up()
+            }
+            render(800)
+            assertEquals("Item 2", atStart(), "a finger's short drag")
+            assertEquals(2f, carouselStepTarget(1.02f, 1f, 1f), "a notch on")
+            assertEquals(1f, carouselStepTarget(1.98f, 2f, 2f), "a notch back")
+            assertEquals(3f, carouselStepTarget(1.6f, 1.5f, 2f), "a notch while a glide heads to 2")
+            assertEquals(4f, carouselStepTarget(3.4f, 1f, 1f), "a long spin")
+            assertEquals(2f, carouselStepTarget(1.6f, 1.6f, 1.6f), "no move: the nearest")
+        }
 
     @Test
     fun `a glide leaves at the let-go's speed and comes to rest on its item`() {
