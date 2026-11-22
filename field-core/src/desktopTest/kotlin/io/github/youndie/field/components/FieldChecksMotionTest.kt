@@ -1,7 +1,10 @@
 package io.github.youndie.field.components
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -123,4 +126,43 @@ class FieldChecksMotionTest {
             }
         }
     }
+
+    /**
+     * F-checks-switch-02: squeezed by its row, a switch keeps its track of 44 × 22 and a check its form of 20, standing
+     * on whatever the target is given. Before, the track shrank to the width left — none after a long label, or the
+     * knob's 20 alone — and the forms with it.
+     */
+    @Test
+    fun `squeezed, the track and the forms keep their size`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(300.dp, 300.dp)) {
+                        state = LocalFieldHost.current
+                        Column {
+                            Row(Modifier.width(120.dp)) {
+                                Box(Modifier.width(100.dp))
+                                FieldSwitch(true, {})
+                            }
+                            Row(Modifier.width(110.dp)) {
+                                Box(Modifier.width(100.dp))
+                                FieldCheckbox(true, {})
+                            }
+                            Row(Modifier.width(110.dp)) {
+                                Box(Modifier.width(100.dp))
+                                FieldRadio(true, {})
+                            }
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(200)
+            val host = assertNotNull(state)
+            val shapes = host.registered.sortedBy { it.y }.map { "${it.k} ${it.w.toInt()}×${it.h.toInt()}" }
+            assertEquals(listOf("n 44×22", "a 22×22"), shapes.take(2).sorted().reversed(), "the switch: $shapes")
+            assertEquals(2, shapes.count { it.endsWith("20×20") }, "the box and the circle: $shapes")
+            assertEquals(1, shapes.count { it == "a 9×9" }, "the dot: $shapes")
+        }
 }

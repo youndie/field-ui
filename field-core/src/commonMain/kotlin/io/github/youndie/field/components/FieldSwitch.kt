@@ -6,6 +6,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -74,9 +75,10 @@ public fun FieldSwitch(
             ),
         contentAlignment = Alignment.Center,
     ) {
+        // The track keeps its size whatever the target is given: squeezed, it stands centred, overflowing the target.
         Box(
             Modifier
-                .size(TRACK_W.dp, TRACK_H.dp)
+                .requiredSize(TRACK_W.dp, TRACK_H.dp)
                 .fieldFocusRing(focused && enabled && !state.byPointer, FieldTokens.Shape.RADIUS.dp, colors.focus)
                 .fieldShape(
                     if (enabled) FieldShapeKind.Block else FieldShapeKind.Disabled,

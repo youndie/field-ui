@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -102,10 +103,13 @@ public fun FieldTriStateCheckbox(
         enabled = enabled,
         interactionSource = interactionSource,
     ) {
-        if (check > 0f) FieldIcon(FieldIcons.Check, null, tint = mark.copy(alpha = mark.alpha * check))
+        if (check > 0f) {
+            val tint = mark.copy(alpha = mark.alpha * check)
+            FieldIcon(FieldIcons.Check, null, Modifier.requiredSize(FieldTokens.Icons.GRID.dp), tint = tint)
+        }
         if (dash > 0f) {
             Box(
-                Modifier.size(FORM.dp).drawBehind {
+                Modifier.requiredSize(FORM.dp).drawBehind {
                     val w = DASH_W.dp.toPx()
                     val h = DASH_H.dp.toPx()
                     drawRect(mark, Offset((size.width - w) / 2, (size.height - h) / 2), Size(w, h), alpha = dash)
@@ -143,7 +147,7 @@ public fun FieldRadio(
         if (turn > 0f) {
             Box(
                 Modifier
-                    .size(DOT.dp)
+                    .requiredSize(DOT.dp)
                     .fieldShape(
                         FieldShapeKind.Accent,
                         radius = (DOT / 2f).dp,
@@ -177,9 +181,10 @@ private fun SelectionControl(
         contentAlignment = Alignment.Center,
     ) {
         // Empty, the ground inside the line (`o`); on, the accent fill and edge of a selected block, a source of light.
+        // Its size is the form's whatever the target is given: squeezed, it stands centred, overflowing the target.
         Box(
             Modifier
-                .size(FORM.dp)
+                .requiredSize(FORM.dp)
                 .fieldControlShape(
                     state,
                     enabled = enabled,
