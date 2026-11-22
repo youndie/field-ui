@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -32,6 +33,7 @@ import io.github.youndie.field.host.FieldHostState
 import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.theme.FieldStrings
 import io.github.youndie.field.theme.FieldTheme
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -398,4 +400,243 @@ class FieldListBehaviourTest {
             waitForIdle()
             assertEquals(listOf(48.0, 48.0), assertNotNull(state).registered.filter { it.k == "n" }.map { it.h })
         }
+
+    @Test
+    fun `a row held while a row above it leaves keeps its drag and its focus`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            val items = mutableStateListOf("Alpha", "Bravo", "Charlie")
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 400.dp)) {
+                        state = LocalFieldHost.current
+                        FieldList(items, { it }, Modifier.offset(16.dp, 20.dp).width(358.dp), onClick = {}, onDelete = {
+                            items.remove(it)
+                        }) { BasicText(it) }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val host = assertNotNull(state)
+            // Charlie dragged 60 dp left and held; the app removes Alpha above it meanwhile (B-89 F-list-01).
+            val charlie = onNodeWithText("Charlie")
+            charlie.performTouchInput { down(center) }
+            mainClock.advanceTimeBy(16)
+            repeat(15) {
+                charlie.performTouchInput { moveBy(Offset(-4f, 0f)) }
+                mainClock.advanceTimeBy(16)
+            }
+            val held = rows(host).last().x
+            assertTrue(held < 16 - 30, "dragged: $held")
+            items.remove("Alpha")
+            mainClock.advanceTimeBy(48)
+            // Still the finger's: a further move moves it, the lifting lets it grow back.
+            charlie.performTouchInput { moveBy(Offset(-12f, 0f)) }
+            mainClock.advanceTimeBy(32)
+            assertEquals(held - 12, rows(host).last().x, 0.5, "it follows the finger after the removal")
+            charlie.performTouchInput { up() }
+            mainClock.advanceTimeBy(600)
+            assertEquals(listOf(16.0, 16.0), rows(host).map { it.x }, "back in the panel")
+            // A focused row keeps its focus when a row above it leaves.
+            onNodeWithText("Charlie").requestFocus()
+            mainClock.advanceTimeBy(32)
+            onNodeWithText("Charlie").assertIsFocused()
+            items.remove("Bravo")
+            mainClock.advanceTimeBy(48)
+            onNodeWithText("Charlie").assertIsFocused()
+        }
+
+    @Test
+    fun `reduced motion switched on while the list is shown deletes and returns a released row at once`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var reduced by mutableStateOf(false)
+            var state: FieldHostState? = null
+            val items = mutableStateListOf("Alpha", "Bravo", "Charlie")
+            setContent {
+                FieldTheme(reducedMotion = reduced) {
+                    FieldHost(Modifier.size(390.dp, 400.dp)) {
+                        state = LocalFieldHost.current
+                        FieldList(items, { it }, Modifier.offset(16.dp, 20.dp).width(358.dp), onDelete = {
+                            items.remove(it)
+                        }) { BasicText(it) }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            // The rows' gestures start on their first touch and run on; reduced motion is then switched, as the
+            // sample's header does (B-89 F-list-02).
+            for (name in listOf("Bravo", "Charlie")) {
+                onNodeWithText(name).performTouchInput {
+                    down(center)
+                    up()
+                }
+                mainClock.advanceTimeBy(400)
+            }
+            reduced = true
+            mainClock.advanceTimeBy(32)
+            val host = assertNotNull(state)
+
+            fun drag(
+                name: String,
+                by: Float,
+            ) {
+                val node = onNodeWithText(name)
+                node.performTouchInput { down(center) }
+                mainClock.advanceTimeBy(16)
+                repeat((abs(by) / 4).toInt()) {
+                    node.performTouchInput { moveBy(Offset(if (by < 0) -4f else 4f, 0f)) }
+                    mainClock.advanceTimeBy(16)
+                }
+                node.performTouchInput { up() }
+                mainClock.advanceTimeBy(32)
+            }
+            drag("Charlie", -60f)
+            assertEquals(listOf(16.0, 16.0, 16.0), rows(host).map { it.x }, "a row let go short is back at once")
+            drag("Bravo", -160f)
+            assertEquals(listOf("Alpha", "Charlie"), items.toList(), "a row let go past 110 dp is deleted at once")
+        }
+
+    @Test
+    fun `a row arriving at the top never takes the panel's top edge`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            val items = mutableStateListOf("Alpha", "Bravo")
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 400.dp)) {
+                        state = LocalFieldHost.current
+                        FieldList(items, { it }, Modifier.offset(16.dp, 20.dp).width(358.dp)) { BasicText(it) }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val host = assertNotNull(state)
+            items.add(0, "Zulu")
+            // Every frame of the arrival: the topmost row with a height draws the panel's top edge (B-89 F-list-03).
+            repeat(20) { f ->
+                mainClock.advanceTimeBy(16)
+                val top = host.registered.filter { it.k == "n" && it.h > 0.5 }.minBy { it.y }
+                assertEquals(1.5, top.it, "frame ${f + 1}: the top edge, not a divider, at y ${top.y} (h ${top.h})")
+                assertTrue(host.registered.none { it.k == "v" && it.y < top.y + 1 }, "frame ${f + 1}: a divider on top")
+            }
+            assertEquals(3, rows(host).size)
+        }
+
+    @Test
+    fun `a dragged row leaves its place by no more than the pointer moves, by touch and by mouse`() {
+        for (mouse in listOf(false, true)) {
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                var state: FieldHostState? = null
+                setContent {
+                    FieldTheme {
+                        FieldHost(Modifier.size(390.dp, 400.dp)) {
+                            state = LocalFieldHost.current
+                            FieldList(
+                                listOf("Alpha", "Bravo", "Charlie"),
+                                { it },
+                                Modifier.offset(16.dp, 20.dp).width(358.dp),
+                                onDelete = {},
+                            ) {
+                                BasicText(it)
+                            }
+                        }
+                    }
+                }
+                mainClock.advanceTimeBy(32)
+                val host = assertNotNull(state)
+                val node = onNodeWithText("Bravo")
+                if (mouse) {
+                    node.performMouseInput {
+                        moveTo(center)
+                        press()
+                    }
+                } else {
+                    node.performTouchInput { down(center) }
+                }
+                mainClock.advanceTimeBy(16)
+                // 4 dp a frame through the slop and past it (B-89 F-list-08).
+                val xs = ArrayList<Double>()
+                val gaps = ArrayList<Double>()
+                repeat(20) {
+                    if (mouse) {
+                        node.performMouseInput {
+                            moveBy(
+                                Offset(-4f, 0f),
+                            )
+                        }
+                    } else {
+                        node.performTouchInput { moveBy(Offset(-4f, 0f)) }
+                    }
+                    mainClock.advanceTimeBy(16)
+                    val (a, b, _) = rows(host)
+                    xs += b.x
+                    gaps += b.y - (a.y + a.h)
+                }
+                if (mouse) node.performMouseInput { release() } else node.performTouchInput { up() }
+                // The test's input reaches a frame twice now and then: two moves of 4 in one frame.
+                val steps = (listOf(16.0) + xs).zipWithNext { p, q -> p - q }
+                assertTrue(
+                    steps.all { it <= 8.5 },
+                    "${if (mouse) "mouse" else "touch"}: no step past the pointer's: $xs",
+                )
+                assertTrue(xs.last() < 16 - 30, "${if (mouse) "mouse" else "touch"}: it was dragged: $xs")
+                val gapSteps = (listOf(0.0) + gaps).zipWithNext { p, q -> q - p }
+                assertTrue(gapSteps.all { it <= 8.5 * 12 / 36 + 0.01 }, "the gap opens with the drag: $gaps")
+            }
+        }
+    }
+
+    @Test
+    fun `a row selected and unselected by the app turns over 160 ms, at once under reduced motion`() {
+        for (reduced in listOf(false, true)) {
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                var state: FieldHostState? = null
+                var pick by mutableStateOf<String?>(null)
+                setContent {
+                    FieldTheme(reducedMotion = reduced) {
+                        FieldHost(Modifier.size(390.dp, 400.dp)) {
+                            state = LocalFieldHost.current
+                            FieldList(
+                                listOf("Alpha", "Bravo", "Charlie"),
+                                { it },
+                                Modifier.width(358.dp),
+                                selected = { it == pick },
+                                onClick = {},
+                            ) { BasicText(it) }
+                        }
+                    }
+                }
+                mainClock.advanceTimeBy(32)
+                val host = assertNotNull(state)
+
+                fun lit(): List<Double> =
+                    (1..14).map {
+                        mainClock.advanceTimeBy(16)
+                        rows(host)[1].s ?: 0.0
+                    }
+                pick = "Bravo"
+                val on = lit()
+                pick = null
+                val off = lit()
+                if (reduced) {
+                    assertEquals(1.0, on.first(), "at once: $on")
+                    assertEquals(0.0, off.first(), "at once: $off")
+                } else {
+                    // B-89 F-list-09: no frame turns more than half the way; done by 176 ms.
+                    for ((name, xs, from) in listOf(Triple("on", on, 0.0), Triple("off", off, 1.0))) {
+                        val steps = (listOf(from) + xs).zipWithNext { a, b -> abs(b - a) }
+                        assertTrue(steps.all { it < 0.5 }, "$name turns over frames: $xs")
+                        assertTrue(xs.any { it > 0.05 && it < 0.95 }, "$name passes between: $xs")
+                    }
+                    assertEquals(1.0, on.last(), 1e-6)
+                    assertEquals(0.0, off.last(), 1e-6)
+                }
+            }
+        }
+    }
 }

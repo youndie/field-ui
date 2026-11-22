@@ -7,7 +7,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -48,6 +47,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -118,6 +119,12 @@ private const val ACTION_LEFT = 12
 private const val ACTION_FROM = 40.0
 private const val ACTION_OVER = 24.0
 
+/**
+ * A row's selection turns over 160 ms, smoothstep: the prototype's `tw('chip', …, 160)`, which the kit's chip, toggle
+ * button and card take for the same block turned selected (D14, B-89 F-list-09).
+ */
+private const val TURN_MS = 160
+
 /** The keyboard's ring inside a row of a panel: the stroke's middle 5 dp in, its corner 2 (R4-Containment, «Фокус: кольцо внутри панели»). */
 private val RING_INSET = 5.dp
 
@@ -174,6 +181,8 @@ internal fun SwipePanel(
     var panel by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val currentKeys by rememberUpdatedState(keys)
     val currentOnDelete by rememberUpdatedState(onDelete)
+    // Read afresh where a gesture ends: a row's gesture outlives the composition it started in (B-89 F-list-02).
+    val currentReduced by rememberUpdatedState(reduced)
     val list = keys.map { k -> states.getOrPut(k) { PanelRowState(k).also { if (composed.value) it.born = 0f } } }
     SideEffect {
         composed.value = true
@@ -181,7 +190,7 @@ internal fun SwipePanel(
     }
 
     suspend fun grow(s: PanelRowState) {
-        if (!reduced) {
+        if (!currentReduced) {
             animate(0f, 1f, animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt(), easing = LinearEasing)) { v, _ ->
                 s.born =
                     v
@@ -199,7 +208,7 @@ internal fun SwipePanel(
         s.motion =
             scope.launch {
                 val to = if (s.dx > 0) FLY_TO else -FLY_TO
-                if (!reduced) {
+                if (!currentReduced) {
                     animate(
                         s.dx,
                         to,
@@ -211,7 +220,7 @@ internal fun SwipePanel(
                 }
                 s.dx = to
                 s.gone = 0f
-                if (!reduced) {
+                if (!currentReduced) {
                     animate(
                         0f,
                         1f,
@@ -235,7 +244,7 @@ internal fun SwipePanel(
 
     fun settle(s: PanelRowState) {
         val from = s.dx
-        if (reduced || abs(from) <= 0.5f) {
+        if (currentReduced || abs(from) <= 0.5f) {
             s.dx = 0f
             return
         }
@@ -263,6 +272,13 @@ internal fun SwipePanel(
                     if (pressedNow && on) 1f else 0f,
                     tween(if (reduced) 0 else PRESS_MS, easing = SmoothstepEasing),
                     label = "held",
+                )
+                // The selection turns over 160 ms, at once under reduced motion (B-89 F-list-09).
+                val chosenTarget = if (selected(i)) 1f else 0f
+                val turned by animateFloatAsState(
+                    chosenTarget,
+                    tween(TURN_MS, easing = SmoothstepEasing),
+                    label = "selected",
                 )
                 val apartTarget = if (separated(i)) 1f else 0f
                 LaunchedEffect(s, apartTarget, reduced) {
@@ -303,18 +319,26 @@ internal fun SwipePanel(
                         }
                     }
                 }
-                RowLook(held, on && (hovered || highlighted(i)) && !pressedNow, on && focused && !s.control.byPointer)
+                RowLook(
+                    held,
+                    on && (hovered || highlighted(i)) && !pressedNow,
+                    on && focused && !s.control.byPointer,
+                    if (reduced) chosenTarget else turned,
+                )
             }
         }
     val rows =
         list.mapIndexed { i, s ->
             SwipeRow(
                 dx = s.dx.toDouble(),
-                on = s.gone == null,
+                // A row about to grow in is left out until it has a height: at 0 the engine joins it to its
+                // neighbours and draws a divider where the panel's edge is (B-89 F-list-03).
+                on = s.gone == null && !(s.born == 0f && !reduced),
                 gone = s.gone?.toDouble(),
                 born = s.born?.toDouble(),
                 apart = if (s.apart > 0f) s.apart.toDouble() else null,
-                selected = selected(i),
+                // The selection is the row's own turn, handed to its shape below, not the engine's boolean.
+                selected = false,
                 pressed = looks[i].pressed.toDouble(),
             )
         }
@@ -328,9 +352,11 @@ internal fun SwipePanel(
         modifier.onPlaced { panel = it },
         style,
         rowEnabled = enabled,
+        selection = { looks[it].selection },
         hovered = { looks[it].hovered },
         ringed = { looks[it].ringed },
         onRowPlaced = { i, c -> list[i].control.coordinates = c },
+        rowKey = { list[it].key },
         rowModifier = { i ->
             val s = list[i]
             val on = enabled(i)
@@ -389,12 +415,14 @@ private class RowLook(
     val pressed: Float,
     val hovered: Boolean,
     val ringed: Boolean,
+    /** The row's selection, 0..1, turning. */
+    val selection: Float,
 )
 
 /**
  * One gesture on a row, as the swipe prototype's `onDown`, `onMove`, `onUp`: a tap where it goes down, the row
- * following the pointer sideways past the slop with a wake every 14 dp, a release where it lifts; then the row grows
- * back, or past 110 dp is removed.
+ * following the pointer sideways from its first move (taking the pointer past the slop) with a wake every 14 dp, a
+ * release where it lifts; then the row grows back, or past 110 dp is removed.
  */
 private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.rowGesture(
     s: PanelRowState,
@@ -428,8 +456,11 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.rowGestu
             val startDx = s.dx
             var wokeAt = startX
 
-            fun follow(c: PointerInputChange) {
-                c.consume()
+            fun follow(
+                c: PointerInputChange,
+                take: Boolean = true,
+            ) {
+                if (take) c.consume()
                 last = c.position
                 val px = inPanel(c.position)?.x ?: return
                 s.dx = (startDx + (px - startX) / d).coerceIn(-DRAG_LIMIT, DRAG_LIMIT)
@@ -441,12 +472,25 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.rowGestu
                     )?.let { host?.emit(FieldEvent.Wake, it.x.toDouble(), it.y.toDouble()) }
                 }
             }
-            val slop = awaitHorizontalTouchSlopOrCancellation(down.id) { c, _ -> follow(c) }
-            if (slop != null) {
-                horizontalDrag(slop.id) { c -> follow(c) }
-            } else {
-                currentEvent.changes.firstOrNull()?.let { last = it.position }
+            // The row leans with the pointer from its first move, as the prototype's follows it, and takes the
+            // pointer once it is past the slop; a tap, or a scroll taking the pointer, lets it grow back. Waiting for
+            // the slop first moved it by the whole slop in one frame (B-89 F-list-08).
+            var dragging: PointerId? = null
+            while (true) {
+                val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                last = c.position
+                if (!c.pressed || c.isConsumed) break
+                follow(c, take = false)
+                val px = inPanel(c.position)?.x ?: break
+                if (abs(px - startX) > viewConfiguration.touchSlop) {
+                    c.consume()
+                    dragging = c.id
+                    break
+                }
+                awaitPointerEvent(PointerEventPass.Final)
+                if (c.isConsumed) break
             }
+            dragging?.let { id -> horizontalDrag(id) { c -> follow(c) } }
         } else {
             waitForUpOrCancellation()?.let { last = it.position }
         }
@@ -469,9 +513,11 @@ internal fun PanelLayout(
     modifier: Modifier = Modifier,
     style: PanelStyle = PanelStyle(disabledBlock = true, hoverTint = false, deletes = false),
     rowEnabled: (Int) -> Boolean = { true },
+    selection: (Int) -> Float = { if (rows[it].selected) 1f else 0f },
     hovered: (Int) -> Boolean = { false },
     ringed: (Int) -> Boolean = { false },
     onRowPlaced: (Int, LayoutCoordinates) -> Unit = { _, _ -> },
+    rowKey: (Int) -> Any = { it },
     rowModifier: @Composable (index: Int) -> Modifier = { Modifier },
     row: @Composable BoxScope.(index: Int) -> Unit,
 ) {
@@ -524,10 +570,13 @@ internal fun PanelLayout(
             val i = live[j]
             // A selected or pressed row stands as a block of its own over the panel, above its dividers, its edges
             // drawn and its slot left as it was (the list page's «Выбрана», «Нажатие»; B-26).
-            val standing = rows[i].selected || rows[i].pressed > 0
+            val chosen = selection(i)
+            val standing = chosen > 0f || rows[i].pressed > 0
             // The content fades in over the last 30 % of a row's growth (the prototype's labels: `(vis − 0.7) / 0.3`).
             val shown = ((p.h / rh - 0.7) / 0.3).coerceIn(0.0, 1.0).toFloat()
-            key(i) {
+            // A row's composition follows its item, not its place: a row above leaving the list must not start the
+            // rows under it over, a drag, a focus and their content with them (B-89 F-list-01).
+            key(rowKey(i)) {
                 if (standing) {
                     Box(
                         Modifier
@@ -551,6 +600,7 @@ internal fun PanelLayout(
                 PanelRow(
                     i,
                     p,
+                    chosen,
                     rowEnabled(i),
                     style,
                     standing,
@@ -588,6 +638,7 @@ internal fun PanelLayout(
 private fun PanelRow(
     index: Int,
     p: FieldPrim,
+    chosen: Float,
     enabled: Boolean,
     style: PanelStyle,
     standing: Boolean,
@@ -601,6 +652,8 @@ private fun PanelRow(
     val colors = FieldTheme.colors
     val tint = hoverOverlay(FieldTheme.mode)
     val block = enabled || !style.disabledBlock
+    // Lit by its drag (the engine's `s`) or by its selection's turn, whichever is the more.
+    val lit = maxOf((p.s ?: 0.0).toFloat(), chosen)
     Box(
         Modifier
             .zIndex(if (standing) 2f else 0f)
@@ -612,7 +665,7 @@ private fun PanelRow(
             .fieldShape(
                 kind = if (block) FieldShapeKind.Block else FieldShapeKind.Disabled,
                 radius = p.r.dp,
-                selected = if (block) (p.s ?: 0.0).toFloat() else 0f,
+                selected = if (block) lit else 0f,
                 pressed = (p.p ?: 0.0).toFloat(),
                 emission = if (block) null else 0f,
                 insetTop = if (standing) FieldEngineConstants.EDGE_WIDTH.dp else p.it?.dp,
@@ -632,7 +685,7 @@ private fun PanelRow(
     ) {
         // A row selected, pressed or lit past half by its drag stands on the accent fill: its words are the text
         // colour there (B-64).
-        val onFill = block && ((p.s ?: 0.0) >= 0.5 || (p.p ?: 0.0) >= 0.5)
+        val onFill = block && (lit >= 0.5f || (p.p ?: 0.0) >= 0.5)
         CompositionLocalProvider(LocalFieldOnAccentFill provides onFill) { row(index) }
     }
 }
