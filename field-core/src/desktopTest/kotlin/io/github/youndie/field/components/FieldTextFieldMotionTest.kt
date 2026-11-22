@@ -460,4 +460,33 @@ class FieldTextFieldMotionTest {
             val kettle = onNode(hasText("Kettle") and !hasSetTextAction(), useUnmergedTree = true).fetchSemanticsNode()
             assertTrue(kettle.boundsInRoot.bottom <= bar.top, "the panel stands above the bar")
         }
+
+    /**
+     * After F-text-field-10 the panel closes over `field.morph`: a click back into the bar while it still shrank after
+     * the blur reached the closing popup as a press outside it and put the suggestions away, so focusing the bar again
+     * showed none. A closing panel takes no dismissal.
+     */
+    @Test
+    fun `focused again while its panel closes, the bar shows its suggestions again`() =
+        runSkikoComposeUiTest(Size(400f, 400f), Density(1f)) {
+            mainClock.autoAdvance = false
+            var focus: androidx.compose.ui.focus.FocusManager? = null
+            setContent {
+                FieldTheme(breathe = false) {
+                    focus = androidx.compose.ui.platform.LocalFocusManager.current
+                    Box(Modifier.size(400.dp, 400.dp)) { SampleSearch() }
+                }
+            }
+            mainClock.advanceTimeBy(100)
+            onNodeWithTag("s").performTouchInput { click(Offset(100f, 24f)) }
+            onNodeWithTag("s").performTextInput("K")
+            mainClock.advanceTimeBy(500)
+            assertEquals(1, saying("Kettle"), "open")
+            focus?.clearFocus()
+            mainClock.advanceTimeBy(160)
+            assertTrue(growth().isNotEmpty(), "closing")
+            onNodeWithTag("s").performTouchInput { click(Offset(100f, 24f)) }
+            mainClock.advanceTimeBy(600)
+            assertEquals(1, saying("Kettle"), "open again")
+        }
 }

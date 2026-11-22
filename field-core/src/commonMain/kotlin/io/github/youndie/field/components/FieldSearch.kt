@@ -190,7 +190,9 @@ public fun FieldSearchBar(
             val below = with(LocalDensity.current) { SUGGESTIONS_GAP.dp.roundToPx() }
             Popup(
                 popupPositionProvider = remember(below, growth) { UnderTop(below, growth) },
-                onDismissRequest = { away = true },
+                // A press outside an open panel puts it away; outside a closing one — the bar focused again while the
+                // panel shrinks after the blur — it is no dismissal, or the suggestions would not come back.
+                onDismissRequest = { if (open) away = true },
                 properties = PopupProperties(focusable = false),
             ) {
                 GrowFromSource(growth, visible = open, onGone = { mounted = false }) {
