@@ -32,6 +32,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
@@ -239,15 +240,25 @@ public fun FieldTooltipBox(
                 // Seen before the carrier's own handling, which takes the press: so a focus a press brings is known
                 // as the pointer's, and a finger held past the long-press timeout shows the tooltip.
                 awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     pressed = true
+                    // A mouse has its hover; a slow click of it is still a click.
+                    if (down.type == PointerType.Mouse) return@awaitEachGesture
                     val released =
                         withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                             do {
                                 val event = awaitPointerEvent(PointerEventPass.Initial)
                             } while (event.changes.any { it.pressed })
                         }
-                    if (released == null) held = true
+                    if (released == null) {
+                        held = true
+                        // The finger asked for the tooltip, not for the carrier: its lifting is taken before the
+                        // carrier sees it, which then lets its press go without a click (F-tooltip-02).
+                        do {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            event.changes.forEach { it.consume() }
+                        } while (event.changes.any { it.pressed })
+                    }
                 }
             },
     ) {

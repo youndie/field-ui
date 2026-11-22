@@ -132,4 +132,39 @@ class FieldTooltipInputTest {
             mainClock.advanceTimeBy(64)
             assertEquals(1, acted, "the rich tooltip's action acts on a click")
         }
+
+    @Test
+    fun `a finger held to show the tooltip does not press the carrier, a tap and a slow mouse click do`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var clicks = 0
+            setContent {
+                FieldTheme(breathe = false) {
+                    Box(Modifier.fillMaxSize()) {
+                        FieldTooltipBox(
+                            { FieldPlainTooltip("Reset", Modifier.testTag("tip")) },
+                            Modifier.offset(200.dp, 300.dp),
+                        ) { FieldButton("Reset", { clicks++ }, Modifier.testTag("carrier")) }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(200)
+            onNodeWithTag("carrier").performTouchInput { down(center) }
+            mainClock.advanceTimeBy(700)
+            assertNotNull(bounds("tip"), "a held finger shows it")
+            onNodeWithTag("carrier").performTouchInput { up() }
+            mainClock.advanceTimeBy(200)
+            assertEquals(0, clicks, "lifting the finger that asked for the tooltip presses nothing")
+            onNodeWithTag("carrier").performTouchInput { click() }
+            mainClock.advanceTimeBy(200)
+            assertEquals(1, clicks, "a tap is the carrier's")
+            onNodeWithTag("carrier").performMouseInput {
+                moveTo(center)
+                press()
+            }
+            mainClock.advanceTimeBy(700)
+            onNodeWithTag("carrier").performMouseInput { release() }
+            mainClock.advanceTimeBy(200)
+            assertEquals(2, clicks, "a slow click of the mouse is still a click")
+        }
 }
