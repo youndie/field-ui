@@ -17,6 +17,7 @@ import io.github.youndie.field.engine.FieldPrim
 import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.host.FieldHostState
 import io.github.youndie.field.host.LocalFieldHost
+import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.shape.fieldShape
 import io.github.youndie.field.theme.FieldTheme
 import java.awt.image.BufferedImage
@@ -147,6 +148,13 @@ class OverlayLightTest {
                 FieldSheetItem("Share", {})
                 FieldSheetItem("Copy", {})
             }
+        }
+
+    @Test
+    fun `a modal drawer takes no light from the page beneath it`() =
+        check("drawer", 200, 100) {
+            val items = listOf(FieldNavItem("Inbox", FieldIcons.Close), FieldNavItem("Sent", FieldIcons.Close))
+            FieldModalNavigationDrawer(true, {}, items, 0, {})
         }
 
     @Test
