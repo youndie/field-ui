@@ -70,8 +70,9 @@ public fun FieldBadge(
 }
 
 /**
- * [content] — an icon — with a [badge] over its top right corner: the badge's right edge 10 dp past the content's
- * and its top 6 dp above it, as the page sets the badge on the bell. The badge takes no room in the layout.
+ * [content] — an icon — with a [badge] over its top end corner: the badge's end 10 dp past the content's and its top
+ * 6 dp above it, as the page sets the badge on the bell. A number wider than 20 dp keeps that badge's start and grows
+ * away from the content, so the icon shows whatever the count. The badge takes no room in the layout.
  */
 @Composable
 public fun FieldBadgedBox(
@@ -86,8 +87,12 @@ public fun FieldBadgedBox(
                 .align(Alignment.TopEnd)
                 .layout { m, c ->
                     val p = m.measure(c.copy(minWidth = 0, minHeight = 0))
-                    // Placed from the corner, taking no room: right edge +10, top −6.
-                    layout(0, 0) { p.place(OVER_RIGHT.dp.roundToPx() - p.width, -OVER_TOP.dp.roundToPx()) }
+                    // Placed from the corner, taking no room: a badge up to the number's 20 dp has its end 10 past
+                    // the content's and its top 6 above it, as the page sets the «3». A longer number keeps that
+                    // badge's start, 10 inside the content's end, and grows away from the content: grown from its end,
+                    // «999+» stood over the whole bell (B-89 F-badge-01).
+                    val start = OVER_RIGHT.dp.roundToPx() - minOf(p.width, HEIGHT.dp.roundToPx())
+                    layout(0, 0) { p.placeRelative(start, -OVER_TOP.dp.roundToPx()) }
                 },
             content = badge,
         )

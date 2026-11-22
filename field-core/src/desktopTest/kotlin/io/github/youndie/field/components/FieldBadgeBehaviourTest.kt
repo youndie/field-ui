@@ -1,15 +1,19 @@
 package io.github.youndie.field.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.host.FieldHostState
@@ -56,4 +60,47 @@ class FieldBadgeBehaviourTest {
             assertEquals(1, host.registered.count { it.k == "a" && it.h == 16.0 }, "the compact one is 16 tall")
             assertTrue(host.registered.all { it.e == null }, "static: no badge is a light source")
         }
+
+    /**
+     * B-89 F-badge-01: on an icon, the page's «3» has its end 10 dp past the icon's and its top 6 above; a longer
+     * number keeps that badge's start, 10 dp inside the icon's end, and grows away from the icon. Grown from its end,
+     * the compact «999+» stood over the whole 24 dp bell.
+     */
+    @Test
+    fun `a longer number on an icon grows away from the icon, not over it`() =
+        runComposeUiTest {
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(300.dp, 100.dp)) {
+                        Row(Modifier.padding(24.dp), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+                            for (n in listOf("3", "99", "999+")) {
+                                FieldBadgedBox({ FieldBadge(n, compact = true) }) {
+                                    FieldIcon(FieldIcons.Notifications, "bell $n", Modifier.testTag("bell $n"))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            for (n in listOf("3", "99", "999+")) {
+                val bell = onNodeWithTag("bell $n").getBoundsInRoot()
+                val badge = onNodeWithContentDescription(n).getBoundsInRoot()
+                assertNear(bell.top - 6.dp, badge.top, "$n: the badge's top 6 above the icon's")
+                if (n == "3") {
+                    assertNear(bell.right + 10.dp, badge.right, "the page's «3»: its end 10 past the icon's")
+                } else {
+                    assertTrue(
+                        badge.right - badge.left > 20.dp,
+                        "$n is wider than the «3»: ${badge.right - badge.left}",
+                    )
+                    assertNear(bell.right - 10.dp, badge.left, "$n: its start 10 inside the icon's end, as the «3»'s")
+                }
+            }
+        }
+
+    private fun assertNear(
+        expected: Dp,
+        actual: Dp,
+        what: String,
+    ) = assertTrue(kotlin.math.abs((expected - actual).value) <= 0.5f, "$what: expected $expected, was $actual")
 }
