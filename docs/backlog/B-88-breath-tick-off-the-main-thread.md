@@ -4,7 +4,7 @@ title: "Breathing over a quarter of the frame on a phone: the tick off the main 
 status: open
 priority: P2
 size: M
-stage: stage-5-owner
+stage: stage-6-later
 blocked_by: [B-86]
 ---
 
@@ -16,3 +16,13 @@ After [B-86](B-86-breath-rerecords-the-page.md) a breath on the Pixel 6a costs t
 - Rejected without the owner: (c) on the loop's own word — it changes what the design draws.
 
 - AC: the owner's choice recorded; under (a), B-57's bench on the Pixel 6a with breathing under 4 ms at p95 and the light's lag measured.
+
+## The owner's word (2026-11-22)
+
+Left as it is for now: (b), the measured numbers are the kit's. The idea of (a) is kept here for later, as it was weighed:
+
+- **What moves.** `FieldHostState.tick`'s compute — `medium.prune`/`fill`, `light.fill`, `LightImages.of` — to one background thread per host; the frame clock still stamps the time and fires pending events on the main thread, and hands the worker `(t, ct, prims snapshot)`.
+- **What the main thread keeps.** Taking the finished `images` and bumping `lightFrame`/`waveFrame` at the next frame: the light and the medium one frame behind their sources (16.7 ms at 60 Hz), a press's wave starting a frame later.
+- **What it buys.** 1.5–1.8 ms of the breathing frame's 2.6 (p50) on the Pixel 6a, so breathing's p95 would fall under 4 ms if the tail is the work and not the core.
+- **What it costs.** A second copy of the light's buffers (the worker writes one while the main thread draws the other), the prims handed across threads as an immutable list, and tests that now wait a frame for the light; B-85's fix (the light follows a scroll on the next frame) becomes two frames.
+- **How to check.** B-57's bench on the Pixel 6a, the lag measured as frames between a source's move and the light's.
