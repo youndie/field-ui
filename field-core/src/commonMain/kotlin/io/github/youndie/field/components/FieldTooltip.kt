@@ -199,7 +199,11 @@ public fun FieldTooltipBox(
     var shown by remember { mutableStateOf(false) }
     var dismissed by remember { mutableStateOf(false) }
     val over = overCarrier || overTip
+    // Whether the mouse was over it when the effect last ran: only the mouse leaving waits to hide.
+    val wasOver = remember { BooleanArray(1) }
     LaunchedEffect(over, focused, held) {
+        val mouseLeft = wasOver[0] && !over
+        wasOver[0] = over
         if (!over && !focused) dismissed = false
         when {
             held || focused -> {
@@ -212,7 +216,9 @@ public fun FieldTooltipBox(
             }
 
             !over -> {
-                delay(HIDE_MS)
+                // The time to cross to a rich tooltip's action is the mouse's; the focus moving on takes its
+                // tooltip at once, or it lies over the next one's for the delay (F-tooltip-03).
+                if (mouseLeft) delay(HIDE_MS)
                 shown = false
             }
         }

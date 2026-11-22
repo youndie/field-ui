@@ -167,4 +167,34 @@ class FieldTooltipInputTest {
             mainClock.advanceTimeBy(200)
             assertEquals(2, clicks, "a slow click of the mouse is still a click")
         }
+
+    @Test
+    fun `Tab from one carrier to the next shows one tooltip in every frame`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            setContent {
+                FieldTheme(breathe = false) {
+                    Box(Modifier.fillMaxSize()) {
+                        FieldTooltipBox(
+                            { FieldPlainTooltip("First", Modifier.testTag("tipA")) },
+                            Modifier.offset(200.dp, 300.dp),
+                        ) { FieldButton("A", {}, Modifier.testTag("a")) }
+                        FieldTooltipBox(
+                            { FieldPlainTooltip("Second", Modifier.testTag("tipB")) },
+                            Modifier.offset(320.dp, 300.dp),
+                        ) { FieldButton("B", {}, Modifier.testTag("b")) }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(200)
+            onNodeWithTag("a").requestFocus()
+            mainClock.advanceTimeBy(64)
+            assertNotNull(bounds("tipA"))
+            onNodeWithTag("a").performKeyInput { pressKey(Key.Tab) }
+            repeat(15) {
+                mainClock.advanceTimeBy(16)
+                assertNull(bounds("tipA"), "the first goes with the focus, frame ${it + 1}")
+            }
+            assertNotNull(bounds("tipB"), "the second shows")
+        }
 }
