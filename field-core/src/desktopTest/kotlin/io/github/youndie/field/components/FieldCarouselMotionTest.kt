@@ -219,8 +219,9 @@ class FieldCarouselMotionTest {
             }
             // One notch each way: a step each.
             wheel(1f)
-            render(800)
-            assertEquals("Item 1", atStart(), "one notch on")
+            // A step takes one settle, `field.merge`, from the wheel's end.
+            render(320)
+            assertEquals("Item 1", atStart(), "one notch on, in a settle")
             wheel(1f)
             render(800)
             assertEquals("Item 2", atStart(), "another")

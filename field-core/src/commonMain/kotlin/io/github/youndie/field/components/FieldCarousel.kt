@@ -242,7 +242,8 @@ public fun FieldCarousel(
             return
         }
         val from = position
-        val ms = carouselGlideMs(from, target, velocity)
+        // A finger's glide takes the time its speed asks for; a wheel's step, the settle's (`field.merge`).
+        val ms = if (scroll.byFinger) carouselGlideMs(from, target, velocity) else FieldTokens.Field.MERGE_MS.toInt()
         scroll.start = null
         scroll.heading = target
         scroll.gliding = true
