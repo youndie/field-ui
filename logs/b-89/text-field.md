@@ -165,6 +165,9 @@ room below (B-75).
 
 ### F-text-field-12 — an open panel's height jumps when its list changes (reported: a look the design does not draw)
 
+(The pick's own case — the panel turning from three rows to one in the frame it starts to close — is gone with
+`9a22fec`: a closing panel keeps the rows it showed. What stays is a list changing while the panel is open.)
+
 Typing «y» after «Ke» (three matches → two), or a pick, moves the panel's bottom 48 dp in one frame
 (`lab-dark-d1/search-type-y.png` +16: 16 099 px). The page draws one open list; whether an open panel tweens its height
 as its rows change is a new motion for the kit's panels (the combo field's and the menus' options can change while open
@@ -209,3 +212,88 @@ research H3) — the owner's call, not this group's.
   `sty('ierr', 'display', …)` do.
 - The line's colour passes a grey between the accent and the error, and between success and error: the prototype's
   mix in its order.
+
+## Fixed
+
+Each in `FieldTextField.kt` or `FieldSearch.kt`, with a kept test in `FieldTextFieldMotionTest`, and a mutant killed
+after the commit (the one line changed, the aimed test run, its `<failure>` read in the JUnit XML, the file checked out
+again):
+
+| Finding | Commit | Kept test | Mutant | Killed by |
+|---|---|---|---|---|
+| F-text-field-02 | `9f035b6` | selected text stands on the accent's fill, not the toolkit's blue | the `CompositionLocalProvider` skipped | «the selection's fill: 0 px of the accent's fill (Dark, search false)» |
+| F-text-field-06 | `9c20981` | a disabled field's placeholder is the disabled colour | the placeholder's colour `colors.muted` again | «no ink brighter than the disabled colour: 166.0» |
+| F-text-field-05 | `bb09b6d` | a long label and placeholder end in an ellipsis | the label's `TextOverflow.Ellipsis` → `Clip` | ««THE NAME OF THE NETWORK AS THE ROUTER ANNOUNCES IT» ends in an ellipsis ==> expected: <Ellipsis> but was: <Clip>» |
+| F-text-field-03 | `558d4af` | at font scale 2 the field and the search grow and their lines stand under the text | the label's height `16 × fontScale` → `16` | «the field's line at scale 2.0. Expected <90.0> … actual <74.0>» |
+| F-text-field-03 | `558d4af` | (same) | the search's row `row.dp` → `VALUE_H.dp` | «the search's line at scale 2.0. Expected <70.0> … actual <46.0>» |
+| F-text-field-04 | `558d4af` | a multiline field grows with its lines and sends its jolt from its line | the one-line branch taken always | «the line under three lines. Expected <98.0> … actual <50.0>» |
+| F-text-field-04 | `558d4af` | (same) | the jolt from the fixed `LINE_TOP` | «the jolt from the line's middle. Expected <99.0> … actual <51.0>» |
+| F-text-field-07 | `d08c39e` | a pick puts the suggestions away though it sets the query | `away = false` back in `LaunchedEffect(query, suggestions)` | «the query alone, no row under it ==> expected: <1> but was: <2>» |
+| F-text-field-08 | `728957f` | after a pick the caret stands at the query's end | the app's query kept the old selection (`held.copy(text = query)`) | «expected: <Kettles> but was: <Ksettle>» |
+| F-text-field-10 | `b49eaa5` | the suggestions grow as a block out of the line | the position provider records no source | «a block grows over frames: 0» |
+| F-text-field-09 | `b49eaa5` | when the suggestions run out the panel closes over frames | the kept list dropped (`shown = suggestions`) | «under reduced motion the rows fade out ==> expected: <1> but was: <0>» |
+| F-text-field-09 | `b49eaa5` | (same) | composed only while open (`if (open)`) | «the block shrinks back into the line» |
+| F-text-field-11 | `311c011` | at the window's bottom the suggestions open above the bar and never cover it | the room check `if (true)` | «frame 0: Rect.fromLTRB(16.0, 216.0, 156.0, 240.0) over the bar Rect.fromLTRB(0.0, 230.0, 300.0, 278.0)» |
+| F-text-field-10 | `7602b17` | focused again while its panel closes, the bar shows its suggestions again | `onDismissRequest = { away = true }` again | «open again ==> expected: <1> but was: <0>» |
+| F-text-field-09 | `9a22fec` | a pick closes the panel with the rows it showed | the closing panel takes the new suggestions | «the rows fade out as they stood ==> expected: <1> but was: <0>» |
+
+- F-text-field-02 (D14): the selection's background `accentFill` (`--acc-dim`), its handles the accent, in the text
+  field and the search, every theme and accent.
+- F-text-field-03 and -04: the label's line is `16 × fontScale`, the one-line value row `28 − 24 + 24 × fontScale`; a
+  multiline field's row is its lines plus 2 dp above and below (min the one-line row), an empty one the one-line row;
+  the line stands 2 dp under the row, the helper 4 dp under the line, the icon centred on the first line, the jolt from
+  the line where it is laid out. The search's row the same, the line 6 dp under it, the icon and the clear button
+  centred on the row, the suggestions under the bar's bottom. At font scale 1 and one line every number is the page's:
+  the `FieldTextField_*` and `FieldSearch_*` parity cells measure as before.
+- F-text-field-07, -08 (D14): only the user's own change of the query brings the suggestions back; a query the app
+  sets puts the caret at its end, typing keeps the caret where it was.
+- F-text-field-09, -10, -11 (D14, B-58 item 20 revised): the suggestions grow out of the line and close back into it
+  as the combo field's list (`GrowFromSource`, FieldMenu's): a block over `field.morph`, 280 ms on the smoothstep — the
+  clip's `field.merge`, 200 ms linear, is gone — the rows fading in over the last 15 %; under reduced motion the rows
+  fade over `overlay.fade`, 150 ms. A closing panel keeps the rows it last showed open and takes no dismissal (`7602b17`
+  came of looking at the after-frames: a click back into the bar while the longer close still ran put the suggestions
+  away). Where the window has no room under the bar the panel opens 6 dp above it.
+- `FieldSearchBehaviourTest`'s first test asserted the clip's hidden second row a quarter into the growth; it asserts
+  the growing block there now (`b49eaa5`). No golden or reference moved. No public API changed, so no
+  `updateKotlinAbi`.
+
+### After
+
+The same throwaway tests, re-run on `7602b17`, to `/private/tmp/b89-text-field/after/`:
+
+- F-02: `after/lab-dark-d1/name-select-all.png`, `after/lab-light-d1/name-select-part.png` — the selection on the
+  accent's fill, the text over it as at rest.
+- F-03: `after/lab-dark-font2/rest-all.png` — every label, placeholder and value whole, the lines under them;
+  `after/lab-dark-font2/name-error-in.png` — the error's icon on the value's line; the search 72 tall.
+- F-04: `after/lab-dark-d1/end-all.png` — five lines in the notes field, its line under the last.
+- F-05: `after/lab-dark-d1/name-long-label.png` — «THE NAME OF THE NETWORK AS THE ROUTER A…».
+- F-06: `after/lab-dark-d1/end-all.png` — the disabled placeholder «8080» in `color.disabled`.
+- F-07, F-08: `after/lab-dark-d1/search-enter.png` — Enter on «Keyboard»: the panel closes back into the line over
+  +66…+338, «Keyboard|» with the caret at its end; `after/sample-dark-d1/search-pick-click.png` — «Kettle|» picked, the
+  panel closing.
+- F-09: `after/lab-dark-d1/search-type-z.png`, `search-clear.png` — the panel shrinks back into the line over +48…+320
+  (log); `after/lab-dark-rm/log.txt` — under reduced motion the rows fade in and out over +48…+176.
+- F-10: `after/lab-dark-d1/search-type-K.png`, `after/lab-dark-d2/search-type-K.png` — a block out of the line,
+  taller each frame, its edge whole, the rows fading in at its end; `search-blur.png` the same closing.
+- F-11: `after/sample-dark-short/search-K.png` — the panel grows upward from the bar's top, clear of the query.
+- `9a22fec` came after these frames: `after/sample-dark-d1/search-pick-click.png` shows the one-row panel it removed,
+  and `after/lab-dark-d1/search-pick-kept-rows.png` (a throwaway capture on `9a22fec`, every 16 ms from the click) the
+  three rows fading as they stood, the click's wave through the panel, then the block shrinking into the line,
+  «Kettle|» with the caret at its end.
+- Everything else as before: the focus and its line, the caret and its blink, typing, the password's dots, the long
+  value's scroll, the error, success and their waves, the blur, hover, both themes, density 2, the form.
+
+## Not verified
+
+- The browser (wasm) and iOS: the selection colours, the TextFieldValue the search now holds and the popup's flip
+  were run on the desktop JVM only. Android's own caret (2 dp) and selection handles were not looked at.
+- A real IME's composition (an underlined, uncommitted word) in the search after a pick: the caret-to-end rule replaces
+  the value only when the app's query differs from the typed one; not exercised with a composing IME.
+- Two input events within one frame: a selection set and a letter typed in the same frame land at the old caret in the
+  search (the held value is read at the next composition); Compose's own `BasicTextField(String)` misplaces that letter
+  as well (a probe typed «nKettles» for a caret set after the «K»), so neither is a test of a user.
+
+## Gate
+
+`LOCAL=1 ./gradlew :field-core:desktopTest :sample:desktopTest :field-core:ktlintCheck :sample:ktlintCheck --continue`
+on `9a22fec`: exit 0; the JUnit XML holds no `<failure>` in `field-core` or `sample`. No public API changed.
