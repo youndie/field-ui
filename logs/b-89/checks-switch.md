@@ -94,3 +94,61 @@ the row should give the label `weight(1f)`, as row 3 of the same sheet does.
 The light one frame behind a source that switches at once: every reduced-motion change (`quick-r24-light-rm-d2`:
 17 042 then 19 309 px), the theme switch (`theme-dark-d1`: 84 457 then 7 675), the radio's light still on the old
 circle at clk+16. Not re-reported.
+
+## Fixes
+
+Each fix is in `field-core/src/commonMain/kotlin/io/github/youndie/field/components/FieldCheckbox.kt` (and, for
+F-checks-switch-02, `FieldSwitch.kt`), held by `FieldChecksMotionTest` (`field-core/src/desktopTest/.../components/`),
+which reads what the host draws — the forms' selection and the dot's alpha and size frame by frame, the drawn pixels
+of the check and the dash at density 2 — after a real click or touch. Each test was run red against the code before
+its fix, and each mutant was run after its commit, read from the JUnit XML, and reverted.
+
+| Finding | Commit | Kept test | Mutant (after the commit) | Killed |
+|---|---|---|---|---|
+| F-checks-switch-01 | `2f58768` | `a check and a radio turn over 160 ms with their marks, at once under reduced motion` | `tween(TURN_MS, …)` → `tween(0, …)` | yes: «box: the turn steps by 1.0 in a frame» |
+| | | | the check's `tint = mark.copy(alpha = mark.alpha * check)` → `tint = mark` | yes: «the check pops in: [16.3, 238.7, …]» |
+| | | | the dot's `alpha = turn` → `alpha = 1f` | yes: «dot: the turn steps by 1.0 in a frame» |
+| | | | `return if (FieldTheme.reducedMotion) target else eased` → `return eased` | yes: «reduced: the box is checked on the first frame … actual 0.216» |
+| | | | the dash's `drawRect(…, alpha = dash)` → no alpha | yes: «the dash vanishes in a frame» |
+| F-checks-switch-02 | `b279fe0` | `squeezed, the track and the forms keep their size` | the track's `.requiredSize(TRACK_W.dp, TRACK_H.dp)` → `.size(…)` | yes: «the switch: [n 20×22, a 20×22, …]» |
+| | | | the form's `.requiredSize(FORM.dp)` → `.size(FORM.dp)` | yes: «the box and the circle: [… o 10×20, o 10×20 …] expected 2 but was 0» |
+| F-checks-switch-03 | `add3fa3` | `the radio's dot keeps its size while the wave of a press passes` | `followsMedium = false` → `true` | yes: «113 at rest, then […, 104, 100, 106, …]» |
+
+No golden moved: `FieldCheckboxTest` and `FieldSwitchTest` (the states at rest against the references) pass
+unchanged, and the public API is unchanged (no `updateKotlinAbi`).
+
+**After-frames**, looked at, beside the before-frames, in `/private/tmp/b89-checks-switch/after/` (strips in
+`/private/tmp/b89-checks-switch/crops/after-*.png`):
+
+- F-checks-switch-01: `after/quick-r5-dark-mo-d1.png` (strip `crops/after-quick-r5.png`) — the old circle's dot and
+  fill fade while the new one's come, over clk+64 … clk+176, the light moving with them; the diff at clk+32 is 3 285 px
+  where it was 8 115. The new radio shows the press's tint first, then a dimmer frame (clk+64 … clk+80) where the
+  70 ms press has eased out and the 160 ms turn has not caught up, as the engine's chip does over the same two tweens
+  (B-89 F-buttons-02 saw the same). `after/press-cb-1-light-mo-d1.png` (strip `crops/after-press-cb1.png`) — unchecked
+  on release, the check and the fill fade over up+80 … up+176. `after/byapp-dark.png` (strip
+  `crops/after-byapp-on.png`) — set by the app, the box, the radios and the switch turn together, the dash giving way
+  to the check over ind+64 … ind+176 (46 px a frame where it was 73 in one). Under reduced motion
+  (`after/quick-*-light-rm-d2`) every change is in one frame, as before.
+- F-checks-switch-02: `crops/after-byapp-dark-f0.png` — the switch after a long label is whole, overlapping the
+  label's end (F-checks-switch-05); in 20 dp it stands whole, overflowing.
+- F-checks-switch-03: `after/press-r5-1-dark-mo-d2.png` (strip `crops/after-r5d2.png`) — the dot keeps its 9 dp
+  through up+112 … up+272 while the circle swells with the wave.
+- Unchanged, pixel for pixel in the per-frame diffs: every switch sheet (`quick-sw`, `double-sw`, `press-sw-*`), the
+  header's, the theme switch, the disabled controls.
+- Not traced: in the light theme, the empty box nearest a press turns a light grey for a few hundred milliseconds
+  after it (`before/press-cb-1-light-mo-d1.png` up+96 … up+288, the same after), gone at rest 2 s later; the boxes
+  farther from the press do not. It looks like the medium's brightness on the form while the wave decays — shared
+  drawing (`shape/FieldShape.kt` `drawShapeLight`), the engine's `layer` — and was not changed here.
+
+## Not verified
+
+- The browser, iOS and Android: not run; the changes are common code with no platform part.
+- A real mouse, touchscreen or keyboard: only the test's injection.
+- A screen reader: the semantics (`toggleableState`, `selected`, roles) are unchanged and were not walked here.
+- Right to left: the switch's knob travels to the right in either direction; not composed under RTL in this pass.
+
+## Gate
+
+On `add3fa3` with the scratch tests deleted: `LOCAL=1 ./gradlew :field-core:desktopTest :sample:desktopTest
+:field-core:ktlintCheck :sample:ktlintCheck --continue` exited 0 — 339 tests in `field-core`'s JUnit XML and 16 in
+the sample's, none failed or errored; both ktlint checks clean. No public API changed; `updateKotlinAbi` was not run.
