@@ -211,7 +211,17 @@ public fun FieldFabMenu(
                     radius = (EXT_HEIGHT / 2).dp,
                     selected = shown,
                     emission = 1f,
-                    color = if (turning) colors.accent.rgb().mix(colors.accentFill.rgb(), shown.toDouble()).color() else null,
+                    color =
+                        if (turning) {
+                            colors.accent
+                                .rgb()
+                                .mix(
+                                    colors.accentFill.rgb(),
+                                    shown.toDouble(),
+                                ).color()
+                        } else {
+                            null
+                        },
                     edgeColor = if (turning) colors.accent else null,
                 ),
             contentAlignment = Alignment.Center,
