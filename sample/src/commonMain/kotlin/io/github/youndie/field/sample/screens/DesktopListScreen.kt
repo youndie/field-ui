@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -91,7 +92,8 @@ fun DesktopListScreen(
         Column(Modifier.offset(128.dp, 184.dp).width(420.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val before = devices.take(open)
             val after = devices.drop(open + 1)
-            if (before.isNotEmpty()) DevicePanel(before) { open = it }
+            // New panels for each device opened, as the phone's (B-89 F-screens-01).
+            key(open) { if (before.isNotEmpty()) DevicePanel(before) { open = it } }
             FieldCardPanel(1, Modifier.fillMaxWidth(), rowHeight = 56.dp, selected = { true }) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     BasicText(
@@ -104,7 +106,7 @@ fun DesktopListScreen(
                     BasicText(devices[open].status, style = small.copy(color = colors.text))
                 }
             }
-            if (after.isNotEmpty()) DevicePanel(after) { open = open + 1 + it }
+            key(open) { if (after.isNotEmpty()) DevicePanel(after) { open = open + 1 + it } }
         }
         FieldCard(Modifier.offset(580.dp, 184.dp).size(652.dp, 472.dp), selected = true) {
             val scroll = rememberScrollState()

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -87,9 +88,11 @@ fun ListScreen(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val before = devices.take(open)
                 val after = devices.drop(open + 1)
-                if (before.isNotEmpty()) DevicePanel(before) { open = it }
+                // The panels around the open device are new for each one opened: composed by position, the panel under
+                // it gained or lost rows, and the kit grew a row in that arrived nowhere (B-89 F-screens-01).
+                key(open) { if (before.isNotEmpty()) DevicePanel(before) { open = it } }
                 OpenDevice(devices[open], words)
-                if (after.isNotEmpty()) DevicePanel(after) { open = open + 1 + it }
+                key(open) { if (after.isNotEmpty()) DevicePanel(after) { open = open + 1 + it } }
             }
         }
         FieldNavigationBar(
@@ -105,7 +108,7 @@ fun ListScreen(
     }
 }
 
-/** Closed devices as one panel of rows of 56: the name in `type.body`, the status muted at the end. */
+/** Closed devices as one panel of rows of 56: the name in `type.body`, the status at the end, muted off the fill. */
 @Composable
 internal fun DevicePanel(
     devices: List<Device>,
@@ -119,9 +122,13 @@ internal fun DevicePanel(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicText(devices[i].name, style = FieldTheme.typography.body.copy(color = colors.text))
+            // Muted at rest; the text colour while the row is pressed or dragged onto the accent fill (B-64).
             EndText(
                 devices[i].status,
-                FieldTheme.typography.label.copy(color = colors.muted, fontWeight = FontWeight.Normal),
+                FieldTheme.typography.label.copy(
+                    color = if (FieldTheme.onAccentFill) colors.text else colors.muted,
+                    fontWeight = FontWeight.Normal,
+                ),
             )
         }
     }
