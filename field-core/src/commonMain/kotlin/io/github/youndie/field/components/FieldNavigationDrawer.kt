@@ -307,13 +307,12 @@ private fun DrawerItem(
 
 /**
  * A modal navigation drawer (B-36): over a scrim of 50 % black, [FieldNavigationDrawer] at the start, as wide as the
- * screen less 60 within 260–300 and never wider than the screen, sliding in from the edge over `field.morph` while
- * [open] (designed here, research D14), and under reduced motion fading in and out where it stands over
- * `reducedMotion.morph`, 150 ms. A tap on the scrim and Escape call [onDismiss];
- * selecting an item calls [onSelect] and then [onDismiss], so the drawer slides out (components.json
- * `navigation-drawer` since 2026-11-21, B-70). The standing [FieldNavigationDrawer] stays open. The keyboard's focus
- * moves into it as it opens and stays; as it starts to go, [returnFocus] — the opener's — takes the focus back, and
- * without one the focus is left to the window.
+ * screen less 60 within 260–300, sliding in from the edge over `field.morph` while [open] (designed here, research
+ * D14), and under reduced motion fading in and out where it stands over `reducedMotion.morph`, 150 ms. A tap on the
+ * scrim and Escape call [onDismiss]; selecting an item calls [onSelect] and then [onDismiss], so the drawer slides out
+ * (components.json `navigation-drawer` since 2026-11-21, B-70). The standing [FieldNavigationDrawer] stays open. The
+ * keyboard's focus moves into it as it opens and stays; as it starts to go, [returnFocus] — the opener's — takes the
+ * focus back, and without one the focus is left to the window.
  */
 @Composable
 public fun FieldModalNavigationDrawer(
@@ -365,8 +364,7 @@ public fun FieldModalNavigationDrawer(
                 }
             },
     ) {
-        // Never wider than the screen: below the design's 320 phone it takes the screen's width (B-89, D14).
-        val w = (maxWidth - MODAL_LEAVES.dp).coerceIn(MODAL_MIN.dp, WIDTH.dp).coerceAtMost(maxWidth)
+        val w = (maxWidth - MODAL_LEAVES.dp).coerceIn(MODAL_MIN.dp, WIDTH.dp)
         Box(
             Modifier
                 .offset(x = if (reduced) 0.dp else -w * (1 - m))

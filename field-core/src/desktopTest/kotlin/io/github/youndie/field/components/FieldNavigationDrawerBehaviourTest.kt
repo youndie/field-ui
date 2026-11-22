@@ -134,9 +134,6 @@ class FieldNavigationDrawerBehaviourTest {
             drawer.assertWidthIsEqualTo(270.dp)
             w = 300
             drawer.assertWidthIsEqualTo(260.dp)
-            // B-89 F-nav-drawer-07: on a screen narrower than 260 it takes the screen's width, not more.
-            w = 240
-            drawer.assertWidthIsEqualTo(240.dp)
         }
 
     @Test
