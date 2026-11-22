@@ -275,4 +275,32 @@ class FieldBottomSheetBehaviourTest {
             assertEquals(0, p.dismissed)
             assertTrue(held > rest + 15, "held by the finger at $held, the sheet's place $rest")
         }
+
+    @Test
+    fun `reopened while a dragged-away sheet leaves, it moves without a jump`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            val p = page()
+            p.open = true
+            mainClock.advanceTimeBy(400)
+            val rest = top()
+            onNodeWithText("Row 1").performTouchInput {
+                down(center)
+                repeat(20) { moveBy(Offset(0f, 10f), 16) }
+                up()
+            }
+            mainClock.advanceTimeBy(16)
+            assertEquals(1, p.dismissed)
+            mainClock.advanceTimeBy(48)
+            // From the last frame of the exit on.
+            val ys = arrayListOf(top())
+            p.open = true
+            repeat(30) {
+                mainClock.advanceTimeBy(16)
+                ys += top()
+            }
+            val step = ys.zipWithNext { a, b -> kotlin.math.abs(b - a) }.max()
+            assertTrue(step <= 20f, "the largest step $step in $ys")
+            assertEquals(rest, ys.last(), 0.5f)
+        }
 }

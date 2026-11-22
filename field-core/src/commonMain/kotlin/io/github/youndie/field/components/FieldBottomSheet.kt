@@ -106,21 +106,32 @@ public fun FieldBottomSheet(
 ) {
     val reduced = FieldTheme.reducedMotion
     val scope = rememberCoroutineScope()
+    val morphMs =
+        if (reduced) FieldTokens.ReducedMotion.MORPH_CROSSFADE_MS.toInt() else FieldTokens.Field.MORPH_MS.toInt()
     val m by animateFloatAsState(
         if (visible) 1f else 0f,
-        tween(
-            if (reduced) FieldTokens.ReducedMotion.MORPH_CROSSFADE_MS.toInt() else FieldTokens.Field.MORPH_MS.toInt(),
-            easing = SmoothstepEasing,
-        ),
+        tween(morphMs, easing = SmoothstepEasing),
         label = "sheet",
     )
     var drag by remember { mutableFloatStateOf(0f) }
+    // The spring back after a short drag: a grab stops it, so the finger takes the sheet from where it stands (B-89).
+    val going = remember { arrayOfNulls<Job>(1) }
     // Measured in layout, read when a drag stops: no state, so the layout writes nothing it would read again.
     val sheetHeight = remember { floatArrayOf(0f) }
     var root by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    // The spring back after a short drag: a grab stops it, so the finger takes the sheet from where it stands (B-89).
-    val going = remember { arrayOfNulls<Job>(1) }
-    LaunchedEffect(visible) { if (visible) drag = 0f }
+    // Reopened while a dragged-away sheet still leaves, the drag folds back over the opening, not in one frame (B-89).
+    LaunchedEffect(visible) {
+        if (!visible || drag == 0f) return@LaunchedEffect
+        going[0]?.cancel()
+        if (m <= 0.004f) {
+            drag = 0f
+        } else {
+            going[0] =
+                scope.launch {
+                    animate(drag, 0f, animationSpec = tween(morphMs, easing = SmoothstepEasing)) { v, _ -> drag = v }
+                }
+        }
+    }
     if (m <= 0.004f) return
     val shown by rememberUpdatedState(visible)
     val first = remember { FocusRequester() }
