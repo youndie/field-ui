@@ -206,6 +206,25 @@ class FieldScrollbarBehaviourTest {
             assertTrue(rows(1, accent).isEmpty(), "let go")
         }
 
+    /** B-89 F-divider-scrollbar-03: the wheel over the bar scrolls what the bar shows. */
+    @Test
+    fun `the wheel over the bar scrolls the content`() =
+        runComposeUiTest {
+            val scroll = ScrollState(0)
+            setContent(content(scroll))
+            waitForIdle()
+            onNodeWithTag("bar").performMouseInput {
+                moveTo(Offset(4f, 150f))
+                scroll(3f)
+            }
+            waitForIdle()
+            assertTrue(scroll.value > 0, "scrolled by the wheel: ${scroll.value}")
+            val after = scroll.value
+            onNodeWithTag("bar").performMouseInput { scroll(-3f) }
+            waitForIdle()
+            assertTrue(scroll.value < after, "and back: ${scroll.value}")
+        }
+
     /**
      * B-89 F-divider-scrollbar-04: the thumb is laid out from the content's size of the same frame. Composed from it,
      * it stood a frame behind: the content shrunk at its end, or come to fit, under the old thumb.

@@ -1,8 +1,12 @@
 package io.github.youndie.field.components
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.ScrollableDefaults
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -20,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.shape.FieldShapeKind
@@ -37,7 +42,7 @@ private const val MIN_THUMB = 24
 
 /**
  * The content a scrollbar shows: how far it is scrolled, how long it is and how much of it shows, in px, given the
- * bar's [track]; and how to scroll it.
+ * bar's [track]; how to scroll it; and the state the wheel over the bar scrolls.
  */
 internal interface FieldScrollAdapter {
     val offset: Float
@@ -45,6 +50,8 @@ internal interface FieldScrollAdapter {
     fun content(track: Float): Float
 
     fun viewport(track: Float): Float
+
+    val wheel: ScrollableState
 
     suspend fun scrollTo(offset: Float)
 }
@@ -58,6 +65,8 @@ private class ScrollStateAdapter(
     override fun content(track: Float): Float = state.maxValue + track
 
     override fun viewport(track: Float): Float = track
+
+    override val wheel: ScrollableState get() = state
 
     override suspend fun scrollTo(offset: Float) {
         state.scrollTo(offset.roundToInt())
@@ -79,6 +88,8 @@ private class LazyListAdapter(
 
     override fun viewport(track: Float): Float =
         (state.layoutInfo.viewportEndOffset - state.layoutInfo.viewportStartOffset).toFloat()
+
+    override val wheel: ScrollableState get() = state
 
     override suspend fun scrollTo(offset: Float) {
         val a = average
@@ -119,8 +130,8 @@ private fun FieldScrollAdapter.geometry(
  * 8 dp wide, its thumb as long as the share of the content that shows (at least 24 dp) and where it shows. At rest
  * the thumb is 4 dp of the line, rounded at its ends; under a mouse it is 8; grabbed, 8 of the accent, a light
  * source. A press on the thumb grabs it, and the thumb stays under the pointer as it drags; a drag that starts beside
- * the thumb moves it from where it stands; a press on the track beside it scrolls a page towards the press. Nothing
- * shows while the content fits.
+ * the thumb moves it from where it stands; a press on the track beside it scrolls a page towards the press; the
+ * wheel over the bar scrolls the content. Nothing shows while the content fits.
  */
 @Composable
 public fun FieldVerticalScrollbar(
@@ -150,11 +161,20 @@ private fun Scrollbar(
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
     var grabbed by remember { mutableStateOf(false) }
+    val direction = LocalLayoutDirection.current
     Box(
         modifier
             .width(WIDE.dp)
             .fillMaxHeight()
             .hoverable(hover)
+            // The wheel over the bar scrolls the content, with the platform's own wheel (B-89). Touch drags on the
+            // bar are the thumb's: the gesture below consumes them first, and this one lets a consumed drag go.
+            .scrollable(
+                adapter.wheel,
+                Orientation.Vertical,
+                // As a column scrolls, not reversed: a notch down scrolls the content on.
+                reverseDirection = ScrollableDefaults.reverseDirection(direction, Orientation.Vertical, false),
+            )
             .pointerInput(adapter) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
