@@ -3,6 +3,7 @@ package io.github.youndie.field.components
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
@@ -94,7 +95,8 @@ private const val TURN_MS = 160
 /**
  * A search bar (B-45; components.json `search`): 48 tall, the text field's line and ticks under a `search` icon and
  * the [query] in `type.body` — the [placeholder] muted while it is empty — and, while there is a query, a clear
- * button (`FieldStrings.clear`). Focused, the line and the icon are the accent.
+ * button (`FieldStrings.clear`). Focused, the line and the icon are the accent, and the line lights its surroundings;
+ * under a mouse it lights them faintly.
  *
  * While it is focused and there are [suggestions], they grow out of the line as a list panel 6 dp under it — over it
  * where the window has no room below —, as wide
@@ -264,6 +266,9 @@ internal fun SearchBar(
         label = "line",
     )
     val fa = if (reduced) (if (focused && enabled) 1f else 0f) else eased
+    // Its line lights as the text field's: focused — open too — fully, under a mouse faintly (B-105).
+    val hover = remember { MutableInteractionSource() }
+    val light = lineLight(fa, hover, enabled)
     val line =
         if (!enabled) {
             colors.disabled
@@ -295,7 +300,7 @@ internal fun SearchBar(
                 held = v
                 if (v.text != query) onQueryChange(v.text)
             },
-            modifier.fillMaxWidth(),
+            modifier.fillMaxWidth().hoverable(hover, enabled),
             enabled = enabled,
             textStyle = typography.body.copy(color = if (enabled) colors.text else colors.disabled),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -331,7 +336,7 @@ internal fun SearchBar(
                         ClearButton({ onQueryChange("") }, Modifier.layoutId(CLEAR_ID))
                     }
                     // The text field's line stands 50 down in its box of 52; this one 46.
-                    Box(Modifier.layoutId(LINE_ID)) { FieldUnderline(line) }
+                    Box(Modifier.layoutId(LINE_ID)) { FieldUnderline(line, light) }
                     popup()
                 }) { measurables, c ->
                     val loose = Constraints(maxWidth = c.maxWidth)

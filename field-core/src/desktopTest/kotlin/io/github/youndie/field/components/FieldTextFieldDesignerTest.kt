@@ -3,6 +3,7 @@ package io.github.youndie.field.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
@@ -21,18 +22,25 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SkikoComposeUiTest
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.moveTo
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import io.github.youndie.field.host.FieldHost
+import io.github.youndie.field.host.FieldHostState
+import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.theme.FieldTheme
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** B-105: the text field and the search after the designer's answers 25, 29, 43 and 48 (2026-11-22). */
@@ -189,5 +197,82 @@ class FieldTextFieldDesignerTest {
             val partOut = fadingOut.count { it > full * 0.1 && it < full * 0.9 }
             assertTrue(partOut in 3..9, "between the whole and nothing for $partOut frames: $fadingOut")
             assertEquals(0.0, fadingOut.last(), "gone: $fadingOut")
+        }
+
+    /** The light of the line of the field or the search tagged [tag], as the host reads it: `null` when it emits none. */
+    private fun line(
+        host: FieldHostState,
+        top: Float,
+    ): Double? = host.registered.single { it.k == "l" && it.h == 2.0 && abs(it.y - top) < 80 }.e
+
+    /**
+     * The designer's 48, as R4-TextInputs draws it: a focused field's line lights its surroundings — a source of full
+     * strength — and a hovered one's faintly, the page's `#8A8A8A`; the search's the same. The kit's line was no
+     * source at all (B-89, F-text-field-16).
+     */
+    @Test
+    fun `a focused field's line lights its ground, a hovered one faintly`() =
+        runSkikoComposeUiTest(Size(400f, 260f), Density(1f)) {
+            mainClock.autoAdvance = false
+            var ground = Color.Unspecified
+            var state: FieldHostState? = null
+            setContent {
+                FieldTheme(breathe = false) {
+                    ground = FieldTheme.colors.ground
+                    FieldHost(Modifier.size(400.dp, 260.dp).background(ground)) {
+                        state = LocalFieldHost.current
+                        Column(Modifier.padding(start = 40.dp, top = 40.dp)) {
+                            FieldTextField("Home", {}, Modifier.width(300.dp).testTag("f"), label = "Name")
+                            Box(Modifier.padding(top = 40.dp)) { SampleSearch() }
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(200)
+            val host = assertNotNull(state)
+            val faint = 138.0 / 255
+
+            // The ground 10 to 26 px under the field's line, over its length.
+            fun glow(): Double {
+                val map = captureToImage().toPixelMap()
+                var sum = 0.0
+                for (y in 102 until 118) {
+                    for (x in 60 until 320) {
+                        val p = map[x, y]
+                        sum += maxOf(abs(p.red - ground.red), abs(p.green - ground.green), abs(p.blue - ground.blue))
+                    }
+                }
+                return sum
+            }
+            assertEquals(null, line(host, 90f), "at rest the line emits nothing")
+            assertEquals(0.0, glow(), "and its ground is bare")
+            onNodeWithTag("f").performMouseInput { moveTo(Offset(150f, 30f)) }
+            mainClock.advanceTimeBy(200)
+            assertEquals(faint, assertNotNull(line(host, 90f), "hovered, a source"), 0.002)
+            val hovered = glow()
+            assertTrue(hovered > 0.0, "hovered, the ground lit")
+            onNodeWithTag("f").performMouseInput { moveTo(Offset(150f, 200f)) }
+            mainClock.advanceTimeBy(200)
+            assertEquals(null, line(host, 90f), "the mouse gone, no light")
+            onRoot().performKeyInput { pressKey(Key.Tab) }
+            val turning =
+                List(12) {
+                    mainClock.advanceTimeBy(16)
+                    line(host, 90f) ?: 0.0
+                }
+            assertTrue(turning.zipWithNext().all { (a, b) -> b >= a }, "lighting with the line's turn: $turning")
+            assertTrue(turning.count { it > 0.05 && it < 0.95 } >= 3, "over frames, as the line turns: $turning")
+            mainClock.advanceTimeBy(200)
+            assertEquals(1.0, assertNotNull(line(host, 90f)), 0.001, "focused, a full source")
+            val focused = glow()
+            assertTrue(focused > hovered * 1.3, "focused the ground is lit more than hovered: $focused, $hovered")
+            // The search: hovered faintly, focused fully.
+            onNodeWithTag("s").performMouseInput { moveTo(Offset(150f, 24f)) }
+            mainClock.advanceTimeBy(200)
+            assertEquals(faint, assertNotNull(line(host, 186f), "the search hovered"), 0.002)
+            onNodeWithTag("s").performTouchInput { click(Offset(150f, 24f)) }
+            mainClock.advanceTimeBy(300)
+            assertEquals(1.0, assertNotNull(line(host, 186f), "the search focused"), 0.001)
+            assertEquals(null, line(host, 90f), "the field, blurred and left by the mouse, dark again")
         }
 }
