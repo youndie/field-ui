@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,9 +21,11 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
@@ -270,5 +273,54 @@ class FieldTextFieldMotionTest {
             mainClock.advanceTimeBy(32)
             val jolt = h.medium.live.first { it.lam == 20.0 }
             assertEquals(99.0, jolt.y, 0.5, "the jolt from the line's middle")
+        }
+
+    private val devices = listOf("Keyboard", "Keyboard Bluetooth", "Kettle", "Headphones")
+
+    /** The sample's search: the devices starting with the query, a pick setting the query to it. */
+    @Composable
+    private fun SampleSearch(onQuery: (String) -> Unit = {}) {
+        var query by remember { mutableStateOf("") }
+        onQuery(query)
+        val matches = if (query.isEmpty()) emptyList() else devices.filter { it.startsWith(query, ignoreCase = true) }
+        FieldSearchBar(
+            query,
+            { query = it },
+            Modifier.width(300.dp).testTag("s"),
+            suggestions = matches,
+            onSuggestionClick = { query = matches[it] },
+        )
+    }
+
+    /** How many nodes say [text]: the bar's query is one, each suggestion row another. */
+    private fun androidx.compose.ui.test.ComposeUiTest.saying(text: String): Int =
+        onAllNodes(hasText(text, substring = false), useUnmergedTree = true).fetchSemanticsNodes().size
+
+    /**
+     * F-text-field-07: a pick set `away`, and the query it set — the pick itself — reset it, so the suggestions stayed
+     * open on the picked word's matches: «Kettle» under «Kettle». A pick puts them away; typing brings them back.
+     */
+    @Test
+    fun `a pick puts the suggestions away though it sets the query`() =
+        runSkikoComposeUiTest(Size(400f, 400f), Density(1f)) {
+            mainClock.autoAdvance = false
+            var query = ""
+            setContent {
+                FieldTheme(
+                    breathe = false,
+                ) { Box(Modifier.size(400.dp, 400.dp)) { SampleSearch { query = it } } }
+            }
+            mainClock.advanceTimeBy(100)
+            onNodeWithTag("s").performTouchInput { click(Offset(100f, 24f)) }
+            onNodeWithTag("s").performTextInput("K")
+            mainClock.advanceTimeBy(400)
+            assertEquals(1, saying("Kettle"), "open: the row")
+            onNode(hasText("Kettle") and !hasSetTextAction(), useUnmergedTree = true).performTouchInput { click() }
+            mainClock.advanceTimeBy(600)
+            assertEquals("Kettle", query)
+            assertEquals(1, saying("Kettle"), "the query alone, no row under it")
+            onNodeWithTag("s").performTextInput("s")
+            mainClock.advanceTimeBy(600)
+            assertEquals(0, onAllNodes(hasText("Keyboard"), useUnmergedTree = true).fetchSemanticsNodes().size)
         }
 }

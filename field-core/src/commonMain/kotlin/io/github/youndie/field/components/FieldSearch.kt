@@ -96,7 +96,8 @@ private const val TURN_MS = 160
  * While it is focused and there are [suggestions], they grow out of the line as a list panel 6 dp under it, as wide
  * as the bar, over `field.merge` (at once under reduced motion); the first is highlighted. The arrow keys move the
  * highlight, Enter picks it — [onSuggestionClick] — or, with none, calls [onSearch]; Escape and a pick put the
- * suggestions away until the query changes. The focus stays in the bar.
+ * suggestions away until the user changes the query — not when the app sets it, as a pick does. The focus stays in the
+ * bar.
  */
 @Composable
 public fun FieldSearchBar(
@@ -115,10 +116,7 @@ public fun FieldSearchBar(
     var away by remember { mutableStateOf(false) }
     var highlighted by remember { mutableIntStateOf(0) }
     var width by remember { mutableIntStateOf(0) }
-    LaunchedEffect(query, suggestions) {
-        away = false
-        highlighted = 0
-    }
+    LaunchedEffect(query, suggestions) { highlighted = 0 }
     val open = focused && enabled && suggestions.isNotEmpty() && !away
     val reduced = FieldTheme.reducedMotion
     val eased by animateFloatAsState(
@@ -134,7 +132,12 @@ public fun FieldSearchBar(
     }
     SearchBar(
         query,
-        onQueryChange,
+        // Only the user's own change of the query brings the suggestions back: a pick sets the query too, and the
+        // suggestions opened again on the picked word's matches (B-89, F-text-field-07).
+        {
+            away = false
+            onQueryChange(it)
+        },
         modifier
             .onSizeChanged { width = it.width }
             .onPreviewKeyEvent { e ->
