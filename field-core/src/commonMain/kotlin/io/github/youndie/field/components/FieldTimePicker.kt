@@ -40,6 +40,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -68,6 +71,7 @@ import io.github.youndie.field.tokens.FieldTokens
 import io.github.youndie.field.tokens.FieldTypeRole
 import io.github.youndie.field.type.FieldLabel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -163,6 +167,44 @@ internal fun timePickerFlingSteps(
     return ((off + reach) / STEP).roundToInt().coerceIn(-count / 2, count / 2)
 }
 
+/**
+ * Digits typed on a focused drum (B-106, the designer's 43; decided here, D14): a digit sets its value at once, and a
+ * second typed within this long of it makes a two-digit value with it, if there is one — 1 then 4 is 14 — else it
+ * stands alone: 2 then 5 on the hours is 5. A third digit starts over. A second is a typist's pause between keys.
+ */
+private const val TYPING_MS = 1_000L
+
+/** The keys a digit is typed with, the row's and the keypad's, 0 to 9. */
+private val DIGIT_KEYS =
+    listOf(Key.Zero, Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine)
+private val KEYPAD_KEYS =
+    listOf(
+        Key.NumPad0,
+        Key.NumPad1,
+        Key.NumPad2,
+        Key.NumPad3,
+        Key.NumPad4,
+        Key.NumPad5,
+        Key.NumPad6,
+        Key.NumPad7,
+        Key.NumPad8,
+        Key.NumPad9,
+    )
+
+/**
+ * What a [digit] typed on a drum of [count] values sets, after the digit [open] typed just before it, if any: the
+ * two-digit value they make when the drum has it, else the digit alone. The second is the digit left open for the
+ * next one: none after a two-digit value.
+ */
+internal fun timePickerTyped(
+    open: Int?,
+    digit: Int,
+    count: Int,
+): Pair<Int, Int?> {
+    if (open != null && open * 10 + digit < count) return open * 10 + digit to null
+    return digit to digit
+}
+
 /** The bar's dividers, as the dialog's (B-30). */
 private const val DIVIDER_INSET = 2
 
@@ -172,8 +214,8 @@ private const val DIVIDER_INSET = 2
  * neighbours above and below in 22 / 28 · 300 muted. A drag turns a drum a value every 60 dp, leaving the medium's
  * wake; let go, it rolls on from the finger's speed and slows to rest on a value, never more than half way round,
  * or settles on the nearest value over `field.merge` (a mouse's let-go always does); the mouse wheel and the arrow
- * keys turn it by one, Up to the value above, and a tap on the value above or below turns it to that value; the
- * values wrap. Each turn calls [onTimeChange]. The bar's buttons —
+ * keys turn it by one, Up to the value above, and a tap on the value above or below turns it to that value; digits
+ * typed on a focused drum set its value, two within a second making a two-digit one; the values wrap. Each turn calls [onTimeChange]. The bar's buttons —
  * `FieldStrings.cancel`, `ok` — call [onDismiss] and [onConfirm].
  */
 @Composable
@@ -324,6 +366,32 @@ private fun Drum(
             }
     }
 
+    // The digit typed last, open for a second to make a two-digit value with it, and the wait that closes it.
+    var typed by remember { mutableStateOf<Int?>(null) }
+    var typing by remember { mutableStateOf<Job?>(null) }
+
+    // A typed value stands at once, as a value the app sets: typing is not a scroll, and a roll over as many as 30
+    // values in one settle is a blur of digits. No wake. Drawn around it until the app takes it, as a turn is.
+    fun type(digit: Int) {
+        val (next, open) = timePickerTyped(typed, digit, count)
+        typing?.cancel()
+        typed = open
+        typing =
+            if (open == null) {
+                null
+            } else {
+                scope.launch {
+                    delay(TYPING_MS)
+                    typed = null
+                }
+            }
+        stop()
+        off = 0f
+        own = next
+        change(next)
+        settle()
+    }
+
     val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
     // The pointer that pressed last was a mouse.
     var byMouse by remember { mutableStateOf(false) }
@@ -344,6 +412,8 @@ private fun Drum(
     // once under reduced motion. It cut to the new value in one frame (B-89 F-time-picker-03).
     fun step(by: Int) {
         stop()
+        // A turn by other means closes the digits being typed.
+        typed = null
         turn(by)
         off += STEP * by
         settle()
@@ -431,9 +501,21 @@ private fun Drum(
             }.onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (e.key) {
-                    Key.DirectionUp -> step(-1)
-                    Key.DirectionDown -> step(1)
-                    else -> return@onPreviewKeyEvent false
+                    Key.DirectionUp -> {
+                        step(-1)
+                    }
+
+                    Key.DirectionDown -> {
+                        step(1)
+                    }
+
+                    else -> {
+                        // A digit with a modifier is a shortcut, not a value.
+                        if (e.isCtrlPressed || e.isMetaPressed || e.isAltPressed) return@onPreviewKeyEvent false
+                        val digit = DIGIT_KEYS.indexOf(e.key).takeIf { it >= 0 } ?: KEYPAD_KEYS.indexOf(e.key)
+                        if (digit < 0) return@onPreviewKeyEvent false
+                        type(digit)
+                    }
                 }
                 true
             }.focusable(interactionSource = source)
@@ -486,7 +568,10 @@ private fun Drum(
                 Orientation.Vertical,
                 // A press on a drum still settling catches it where it stands, as a scrolling list is caught.
                 startDragImmediately = settling != null,
-                onDragStarted = { stop() },
+                onDragStarted = {
+                    stop()
+                    typed = null
+                },
                 // A mouse's let-go settles on the nearest value, as the carousel's (B-61): a fling is a finger's.
                 onDragStopped = { velocity -> release(if (byMouse) 0f else velocity / density.density) },
             ).drawWithContent {

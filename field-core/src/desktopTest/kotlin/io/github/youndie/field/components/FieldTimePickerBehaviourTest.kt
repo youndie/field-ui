@@ -31,6 +31,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldHost
@@ -671,5 +672,75 @@ class FieldTimePickerBehaviourTest {
             assertEquals(listOf(10), received, "the press hands the app only the value it settles on")
             assertEquals(10, hour, "the press caught the drum by 10, nearest where it stood, and did not turn to 09")
             assertEquals(0f, centreOf("10") - home, 0.5f)
+        }
+
+    @Test
+    fun `digits typed on a focused drum set its value, two within a second making one (B-106)`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var hour by mutableIntStateOf(10)
+            var minute by mutableIntStateOf(30)
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(600.dp, 600.dp)) {
+                        state = LocalFieldHost.current
+                        FieldTimePicker(hour, minute, { h, m ->
+                            hour = h
+                            minute = m
+                        }, {}, {})
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val host = assertNotNull(state)
+            val minutes = onNodeWithContentDescription("Minutes")
+            val hours = onNodeWithContentDescription("Hours")
+            val home = minutes.fetchSemanticsNode().boundsInRoot.top / density.density + 80f
+
+            fun type(
+                node: androidx.compose.ui.test.SemanticsNodeInteraction,
+                key: Key,
+                wait: Long = 100,
+            ) {
+                node.performKeyInput { pressKey(key) }
+                mainClock.advanceTimeBy(wait)
+            }
+            minutes.requestFocus()
+            type(minutes, Key.Four, 16)
+            assertEquals(4, minute, "a digit sets its value at once")
+            assertEquals(0f, centreOf("04") - home, 0.5f, "between the lines in the next frame")
+            type(minutes, Key.Five)
+            assertEquals(45, minute, "and a second within a second makes a two-digit value with it")
+            type(minutes, Key.Nine)
+            assertEquals(9, minute, "a third starts over")
+            type(minutes, Key.One, 1_100)
+            assertEquals(1, minute, "the minutes have no 91")
+            type(minutes, Key.Two)
+            assertEquals(2, minute, "a second after, a digit stands alone")
+            type(minutes, Key.NumPad7)
+            assertEquals(27, minute, "the keypad's digits as the row's")
+            type(minutes, Key.One, 900)
+            type(minutes, Key.Two)
+            assertEquals(12, minute, "900 ms apart still make one value")
+            minutes.performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.Three) } }
+            mainClock.advanceTimeBy(100)
+            assertEquals(12, minute, "a digit with Ctrl is a shortcut, not a value")
+            hours.requestFocus()
+            type(hours, Key.Two)
+            type(hours, Key.Five)
+            assertEquals(5, hour, "the hours have no 25: the 5 stands alone")
+            type(hours, Key.One)
+            assertEquals(1, hour, "and 51 neither")
+            type(hours, Key.Nine)
+            assertEquals(19, hour)
+            type(hours, Key.Two)
+            type(hours, Key.DirectionDown)
+            assertEquals(3, hour, "an arrow turns from the typed 2")
+            type(hours, Key.Three)
+            assertEquals(3, hour, "and closes the digits: 3, not 23")
+            mainClock.advanceTimeBy(400)
+            assertEquals(12, minute, "the minutes kept theirs")
+            assertTrue(host.medium.live.none { it.amp == 0.35 }, "typing is not a scroll: no wake")
         }
 }
