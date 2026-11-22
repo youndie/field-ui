@@ -120,6 +120,18 @@ accent fill and its words turn over (`scroll-d1-swipe.png` dn+16…mv+160, `lab-
 Compose's `clickable`, whose press is not delayed inside a scroll on the desktop JVM. A mouse wheel never presses; a
 phone's touch scroll was not run. Reported for `shape/` and B-57.
 
+### F-card-08 — a light whose last source switches off with no wave alive stays lit (reported: `host/`)
+
+When the last source on a host stops emitting while no impulse lives — any selection change under reduced motion,
+or a selection the app takes away without a press — the unselected block keeps its light: the glow round it, the
+accent cast on its edge and fill, and its muted subtitle standing on that cast at 5.07 (`dark-rm-d1-press-unselect.png`
+up+144 on and every later step of that pass, `lab-log-dark-rm-d1.txt`: `s 0.00 p 0.00`, `cr` 5.07 against 6.89 before
+the card was first selected; `extra-d1-panel-select.png` off+144…off+256, a panel row unselected by the app, `cr`
+10.84 against 14.75). It stays until something else wakes the clock with a source or a wave. Cause:
+`FieldHostState.run` sleeps without a tick when `anySource()` is false, so the wake-up sent by the source going off
+never refills the light, and `images` and `lightFrame` keep the last lit frame. Not the known one-frame lag: the frame
+never comes. Reported for `host/`.
+
 ### Seen, already known or not a defect, not reported
 
 - Two `FieldCard`s laid flush keep both edges and do not grow together (`extra-d1-flush.png`): B-25 gives merging to
@@ -139,4 +151,57 @@ phone's touch scroll was not run. Reported for `shape/` and B-57.
 
 ## Fixes
 
-Filled in below as each local finding is fixed.
+| Finding | Commit | Kept test (`FieldCardBehaviourTest`) | Mutant | Killed |
+|---|---|---|---|---|
+| F-card-01 | `18fe5b8` | `a card's words turn over with the fill they stand on, frame by frame` — two real presses (one selecting, one unselecting), 24 frames each; in every frame the subtitle's laid-out colour (unmerged text node, `GetTextLayoutResult`) is `text` exactly while the block's drawn `max(p, s)` is at least 0.5, `muted` otherwise | `onFill = selected \|\| drawnPress >= ON_FILL_FROM` → `selected \|\| (pressed && enabled)` (the state, as before) | yes: «frame 1: [p=0.0 s=0.0 text] ==> expected: <Color(0.6196…)> but was: <Color(0.9254…)>» |
+| F-card-02 | `fd7fc53` | `a card's selection turns over 160 ms, at once under reduced motion` — the app selects and unselects; the block's `s` frame by frame: no step of 0.25 or more, five frames or more between 0.05 and 0.95, settled; under reduced motion at its target in the first frame | `tween(TURN_MS, …)` → `tween(0, …)`; on the final code `drawnSelection = if (reduced) selectTarget else turn.value` → `turn.value` | yes, both: «the selection steps by 1.0 in a frame: [0.0, 1.0, …]»; «under reduced motion at once: [0.0, 1.0, …]» |
+| F-card-02, after | `abf0b3e` | `a press that selects hands its fill to the selection, with no dip between them` — a real press by touch and by mouse held 200 ms and let go; for 20 frames the block's `max(p, s)` stays above 0.99 | `if (turn.value < held) turn.snapTo(held)` removed | yes: «the card stays on its fill from the press into the selection: [1.0, 1.0, 0.867, 0.564, 0.234, 0.352, 0.5, …]» |
+
+How each is fixed:
+
+- F-card-01: `FieldCard` eases its own copy of the press over the shape's 70 ms (`PRESS_MS`, smoothstep; the target
+  itself under reduced motion), which runs in step with the block's, and reports the accent fill
+  (`LocalFieldOnAccentFill`) once the drawn press or the drawn selection is half-way (`ON_FILL_FROM` 0.5, the
+  `cmp-ui-component` §4 rule the panel's rows already follow). The press's target follows the shape's (`pressed &&
+  enabled`), no longer `onClick != null`.
+- F-card-02: the selection is an `Animatable` turned over 160 ms, smoothstep (`TURN_MS`: the prototype's
+  `tw('chip', …, 160)`, the chip's and the toggle button's), snapped under reduced motion. **Decided** (D14; the page
+  draws the selected card still), queued for the owner with the other D14 motion. The first version (`fd7fc53`)
+  made the sample's own click worse, and its after-frames showed it: a held press that selected eased out over 70 ms
+  while the selection eased in over 160, and the card dipped towards rest for three frames, its subtitle muted for two
+  (`max(p, s)` 1.0 → 0.23 → 1.0). `abf0b3e` starts the selection from where the press stands, so a press hands its
+  fill straight to the selection; unselecting needs nothing, as the slower selection already covers the faster
+  press.
+
+Goldens: none re-recorded. `FieldCardTest`'s parity against the Containment page reads the same pixels (every state
+is a still one). No public signature changed (the ABI dump was not updated).
+
+After-frames, looked at (the same lab and sample passes, `/private/tmp/b89-card/after/`; the frames above are under
+`before/`):
+
+- F-card-01: `after/dark-d1-press-unselect.png`, `after/light-d1-press-unselect.png`, `after/sample-dark-d1-unselect.png`
+  — «Connected» stays the text colour while the card stands on its fill and turns muted once the fill is under half:
+  the lowest muted contrast in any frame of any pass is 5.22 (dark) and 5.32 (light) on a third-lit fill, against
+  4.50…4.69 on the full fill before (`after/lab-log-*.txt`, `after/sample-log-*.txt`); on a press the word turns with
+  the fill at dn+80, not at dn+16 (`after/dark-d1-press-select.png`); a cancelled press the same
+  (`after/dark-d1-press-cancel.png` mv+224).
+- F-card-02: `after/dark-d1-quick-select.png`, `after/dark-d1-quick-unselect.png` — the selection turns over ten
+  frames, `s` 0.03, 0.10, 0.22, 0.35, 0.50 … 1.0, the light with it; `after/light-d1-press-select.png`,
+  `after/sample-dark-d1-select.png` — a press that selects stays on its fill from the press into the selection (`s` 1.0
+  from up+160 while `p` eases out); `after/dark-rm-d1-*.png` — under reduced motion every change in one frame, as
+  before.
+- Everything else as before: the press, the tap's ring, hover, the disabled card, the theme switch, density 2, the
+  panel (untouched).
+
+Gate, on the branch's head with the scratch tests deleted: `LOCAL=1 ./gradlew :field-core:desktopTest
+:sample:desktopTest :field-core:ktlintCheck :sample:ktlintCheck --continue --rerun-tasks` — 291 tests in 101 classes,
+none failed (read from the JUnit XML). ktlint found the three new tests' long lines; `ktlintDesktopTestSourceSetFormat`
+wrapped them (`style` commit), and both checks are clean on a second run, with `FieldCardBehaviourTest`'s 10 tests
+green after it.
+
+## Not verified
+
+- The browser, iOS and Android: not run; the change is common code with no platform part. F-card-07 depends on how
+  each platform delays a press in a scroll, and was seen on the desktop JVM only.
+- A screen reader: only the semantics tree was read; nothing about it changed.
+- F-card-03…08 are for the shared panel, `shape/`, `host/` and the owner; nothing was changed for them.
