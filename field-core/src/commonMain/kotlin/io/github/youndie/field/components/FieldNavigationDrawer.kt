@@ -3,6 +3,8 @@ package io.github.youndie.field.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -16,29 +18,45 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.engine.FieldEngineConstants
 import io.github.youndie.field.icons.FieldIcon
 import io.github.youndie.field.shape.FieldShapeKind
+import io.github.youndie.field.shape.PRESS_MS
 import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.shape.fieldClickable
 import io.github.youndie.field.shape.fieldControlShape
@@ -79,7 +97,8 @@ private const val SCRIM = 0.5f
  * sets one), its [title] a section header, and the [items] 48 tall 52 apart, each its icon 16 dp in and its label in
  * `type.label` 56 dp in — the [selected] one in the text colour at 500 with a 7 × 40 accent bar on the drawer's left
  * edge that lights its neighbours and travels over `field.morph`, the others muted at 400, an item not [enabled] in
- * `color.disabled`. A mouse over an item tints it, a press is a block 4 dp in.
+ * `color.disabled`. A mouse over an item tints it, a press is a block 4 dp in. Up and Down move the keyboard's focus
+ * to the neighbouring enabled item, wrapping, as the rail's do; Enter and Space select.
  */
 @Composable
 public fun FieldNavigationDrawer(
@@ -89,6 +108,18 @@ public fun FieldNavigationDrawer(
     modifier: Modifier = Modifier,
     title: String? = null,
     enabled: (Int) -> Boolean = { true },
+): Unit = NavigationDrawer(items, selected, onSelect, modifier, title, enabled, alpha = 1f)
+
+/** [FieldNavigationDrawer] drawn at [alpha]: the modal one's cross-fade under reduced motion. */
+@Composable
+private fun NavigationDrawer(
+    items: List<FieldNavItem>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier,
+    title: String?,
+    enabled: (Int) -> Boolean,
+    alpha: Float,
 ) {
     val reduced = FieldTheme.reducedMotion
     val eased by animateFloatAsState(
@@ -97,12 +128,55 @@ public fun FieldNavigationDrawer(
         label = "bar",
     )
     val pos = if (reduced) selected.toFloat() else eased
-    Box(
+    val tall = (ITEMS_TOP + STEP * items.size - (STEP - ITEM) + BOTTOM).dp
+    BoxWithConstraints(
         modifier
             .width(WIDTH.dp)
-            .height((ITEMS_TOP + STEP * items.size - (STEP - ITEM) + BOTTOM).dp)
-            .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp),
+            .height(tall)
+            .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp, alpha = alpha),
     ) {
+        // Given less room than its items need, the drawer scrolls them inside its block (B-89); with room enough it
+        // is no scroll container at all, so a touch on an item presses it at once.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState(), enabled = maxHeight < tall)
+                .then(if (alpha < 1f) Modifier.alpha(alpha) else Modifier),
+        ) {
+            Box(Modifier.fillMaxWidth().height(tall)) {
+                DrawerContent(items, selected, onSelect, title, enabled, pos, alpha)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrawerContent(
+    items: List<FieldNavItem>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    title: String?,
+    enabled: (Int) -> Boolean,
+    pos: Float,
+    alpha: Float,
+) {
+    val focus = remember(items.size) { List(items.size) { FocusRequester() } }
+
+    // The arrows move the focus to the next enabled item that way, round the ends; they select nothing (B-89, D14).
+    fun step(
+        from: Int,
+        by: Int,
+    ) {
+        var i = from
+        repeat(items.size - 1) {
+            i = (i + by).mod(items.size)
+            if (enabled(i)) {
+                focus[i].requestFocus()
+                return
+            }
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
         if (title != null) {
             FieldSectionHeader(title, Modifier.padding(start = PADDING.dp, end = PADDING.dp, top = HEADER_TOP.dp))
         }
@@ -113,13 +187,15 @@ public fun FieldNavigationDrawer(
                 enabled(i),
                 { onSelect(i) },
                 Modifier.offset(y = (ITEMS_TOP + STEP * i).dp),
+                focus[i],
+                { by -> step(i, by) },
             )
         }
         Box(
             Modifier
                 .offset(y = (ITEMS_TOP + STEP * pos + (ITEM - BAR) / 2f).dp)
                 .size(FieldTokens.Shape.SELECT_BAR.dp, BAR.dp)
-                .fieldShape(FieldShapeKind.Accent, radius = 1.dp, emission = 1f),
+                .fieldShape(FieldShapeKind.Accent, radius = 1.dp, emission = 1f, alpha = alpha),
         )
     }
 }
@@ -131,6 +207,8 @@ private fun DrawerItem(
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier,
+    focus: FocusRequester,
+    onStep: (Int) -> Unit,
 ) {
     val colors = FieldTheme.colors
     val state = rememberFieldControlState()
@@ -138,11 +216,16 @@ private fun DrawerItem(
     val hovered by state.source.collectIsHoveredAsState()
     val focused by state.source.collectIsFocusedAsState()
     val tint = hoverOverlay(FieldTheme.mode)
+    // The press block exists only while pressed: it and the word's colour follow the press's 70 ms, so the block
+    // neither pops in whole nor leaves in one frame (B-89, as F-buttons-01).
+    val pressTarget = if (pressed && enabled) 1f else 0f
+    val pressEased by animateFloatAsState(pressTarget, tween(PRESS_MS, easing = SmoothstepEasing), label = "shown")
+    val shown = if (FieldTheme.reducedMotion) pressTarget else pressEased
     val content =
         when {
             !enabled -> colors.disabled
-            selected || pressed -> colors.text
-            else -> colors.muted
+            selected -> colors.text
+            else -> lerp(colors.muted, colors.text, shown)
         }
     Box(
         modifier
@@ -159,6 +242,17 @@ private fun DrawerItem(
                             .toPx()
                     drawRect(tint, Offset(ew, 0f), Size(size.width - 2 * ew, size.height))
                 }
+            }.focusRequester(focus)
+            .onKeyEvent { e ->
+                val by =
+                    when {
+                        e.type != KeyEventType.KeyDown -> 0
+                        e.key == Key.DirectionDown -> 1
+                        e.key == Key.DirectionUp -> -1
+                        else -> 0
+                    }
+                if (by != 0) onStep(by)
+                by != 0
             }.fieldClickable(state, onClick, enabled, Role.Tab),
     ) {
         Box(
@@ -168,10 +262,11 @@ private fun DrawerItem(
                 .fieldControlShape(
                     state,
                     enabled = enabled,
-                    kind = if (pressed) FieldShapeKind.Block else FieldShapeKind.Plain,
+                    kind = if (shown > 0f) FieldShapeKind.Block else FieldShapeKind.Plain,
                     radius = FieldTokens.Shape.RADIUS.dp,
-                    color = if (pressed) null else colors.surface,
-                    visible = pressed,
+                    color = if (shown > 0f) null else colors.surface,
+                    alpha = shown,
+                    visible = shown > 0f,
                     ring = false,
                 ),
         )
@@ -190,7 +285,11 @@ private fun DrawerItem(
         Box(Modifier.fillMaxSize().padding(start = PADDING.dp), contentAlignment = Alignment.CenterStart) {
             FieldIcon(item.icon, null, tint = content)
         }
-        Box(Modifier.fillMaxSize().padding(start = LABEL_START.dp), contentAlignment = Alignment.CenterStart) {
+        // A label too long for the drawer ends in an ellipsis 16 dp before its end, the inset of its start (B-89, D14).
+        Box(
+            Modifier.fillMaxSize().padding(start = LABEL_START.dp, end = PADDING.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
             BasicText(
                 item.label,
                 style =
@@ -198,6 +297,8 @@ private fun DrawerItem(
                         color = content,
                         fontWeight = if (selected && enabled) FontWeight.Medium else FontWeight.Normal,
                     ),
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
                 maxLines = 1,
             )
         }
@@ -207,9 +308,11 @@ private fun DrawerItem(
 /**
  * A modal navigation drawer (B-36): over a scrim of 50 % black, [FieldNavigationDrawer] at the start, as wide as the
  * screen less 60 within 260–300, sliding in from the edge over `field.morph` while [open] (designed here, research
- * D14; at once under reduced motion). A tap on the scrim and Escape call [onDismiss]; selecting an item calls
- * [onSelect] and then [onDismiss], so the drawer slides out (components.json `navigation-drawer` since 2026-11-21,
- * B-70). The standing [FieldNavigationDrawer] stays open.
+ * D14), and under reduced motion fading in and out where it stands over `reducedMotion.morph`, 150 ms. A tap on the
+ * scrim and Escape call [onDismiss]; selecting an item calls [onSelect] and then [onDismiss], so the drawer slides out
+ * (components.json `navigation-drawer` since 2026-11-21, B-70). The standing [FieldNavigationDrawer] stays open. The
+ * keyboard's focus moves into it as it opens and stays; as it starts to go, [returnFocus] — the opener's — takes the
+ * focus back, and without one the focus is left to the window.
  */
 @Composable
 public fun FieldModalNavigationDrawer(
@@ -221,15 +324,32 @@ public fun FieldModalNavigationDrawer(
     modifier: Modifier = Modifier,
     title: String? = null,
     enabled: (Int) -> Boolean = { true },
+    returnFocus: FocusRequester? = null,
 ) {
     val reduced = FieldTheme.reducedMotion
-    val eased by animateFloatAsState(
+    // Under reduced motion the morph is `reducedMotion.morph`: a cross-fade of 150 ms where it stands (B-89).
+    val m by animateFloatAsState(
         if (open) 1f else 0f,
-        tween(FieldTokens.Field.MORPH_MS.toInt(), easing = SmoothstepEasing),
+        tween(
+            if (reduced) FieldTokens.ReducedMotion.MORPH_CROSSFADE_MS.toInt() else FieldTokens.Field.MORPH_MS.toInt(),
+            easing = SmoothstepEasing,
+        ),
         label = "drawer",
     )
-    val m = if (reduced) (if (open) 1f else 0f) else eased
     if (m <= 0.004f) return
+    val shown by rememberUpdatedState(open)
+    val first = remember { FocusRequester() }
+    // In as it opens, after a frame: the holder must be attached before it can take the focus. Back to the opener as
+    // it goes, not once it has slid out (B-89, as the side sheet's). With the focus inside, Escape reaches the scrim.
+    LaunchedEffect(open) {
+        if (open) {
+            withFrameMillis { }
+            first.requestFocus()
+        } else {
+            returnFocus?.requestFocus()
+        }
+    }
+    DisposableEffect(returnFocus) { onDispose { if (shown) returnFocus?.requestFocus() } }
     BoxWithConstraints(
         modifier
             .fillMaxSize()
@@ -245,19 +365,39 @@ public fun FieldModalNavigationDrawer(
             },
     ) {
         val w = (maxWidth - MODAL_LEAVES.dp).coerceIn(MODAL_MIN.dp, WIDTH.dp)
-        FieldNavigationDrawer(
-            items,
-            selected,
-            { i ->
-                onSelect(i)
-                if (open) onDismiss()
-            },
+        Box(
             Modifier
-                .offset(x = -w * (1 - m))
+                .offset(x = if (reduced) 0.dp else -w * (1 - m))
                 .width(w)
-                .pointerInput(Unit) { detectTapGestures { } },
-            title,
-            enabled,
-        )
+                // A tap on the drawer is the drawer's, not the scrim's.
+                .pointerInput(Unit) { detectTapGestures { } }
+                // Leaving, its items answer nothing (B-89): every pointer event is taken before the items see it, and
+                // every key before a focused item hears it, so no item is picked after the drawer was let go.
+                .pointerInput(open) {
+                    if (!open) {
+                        awaitPointerEventScope {
+                            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                        }
+                    }
+                }.onPreviewKeyEvent { !open }
+                // The focus stays inside while it is open; leaving, it may go back to the opener.
+                .focusProperties { onExit = { if (shown) cancelFocusChange() } }
+                .focusGroup(),
+        ) {
+            // The focus moves in onto this, which draws nothing, so no ring shows until a key moves it on.
+            Box(Modifier.focusRequester(first).focusable())
+            NavigationDrawer(
+                items,
+                selected,
+                { i ->
+                    onSelect(i)
+                    if (open) onDismiss()
+                },
+                Modifier.width(w),
+                title,
+                enabled,
+                alpha = if (reduced) m else 1f,
+            )
+        }
     }
 }
