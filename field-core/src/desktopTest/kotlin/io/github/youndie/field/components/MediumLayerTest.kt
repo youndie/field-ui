@@ -274,6 +274,83 @@ class MediumLayerTest {
         assertTrue(lit > 1000, "px of the ground below the snackbar lit by its source: $lit")
     }
 
+    /**
+     * The dialog's surface, 2 px in from its edge, over 40 frames from its opening over the page and [below]; with
+     * [pressOpen] the page's «Open» button is pressed for 96 ms and opens it as it is released, else it opens then.
+     */
+    private fun dialogOver(
+        pressOpen: Boolean,
+        below: @Composable () -> Unit = {},
+    ): List<IntArray> {
+        val shots = mutableListOf<IntArray>()
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var host: FieldHostState? = null
+            var open by mutableStateOf(false)
+            setContent {
+                FieldTheme(breathe = false) {
+                    FieldHost(Modifier.size(390.dp, 600.dp)) {
+                        host = LocalFieldHost.current
+                        Box(Modifier.fillMaxSize()) {
+                            page()
+                            FieldButton("Open", { open = true }, Modifier.offset(150.dp, 430.dp))
+                            below()
+                            FieldDialog(open, "Forget the network?", "Forget", {}, {}, text = "It will be forgotten.")
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(1000)
+            waitForIdle()
+            if (pressOpen) onNodeWithText("Open").performTouchInput { down(center) }
+            mainClock.advanceTimeBy(96)
+            waitForIdle()
+            if (pressOpen) onNodeWithText("Open").performTouchInput { up() } else open = true
+            val h = assertNotNull(host)
+            var surface: Rect? = null
+            repeat(40) {
+                mainClock.advanceTimeBy(FRAME_MS)
+                waitForIdle()
+                val image = onRoot().captureToImage().toAwtImage()
+                val s =
+                    surface ?: h.registered
+                        .filter { it.k == "n" }
+                        .maxBy { it.w * it.h }
+                        .let { Rect(it.x.toFloat(), it.y.toFloat(), (it.x + it.w).toFloat(), (it.y + it.h).toFloat()) }
+                surface = s
+                val x0 = s.left.toInt() + 2
+                val y0 = s.top.toInt() + 2
+                val w = s.width.toInt() - 4
+                val hh = s.height.toInt() - 4
+                shots += image.getRGB(x0, y0, w, hh, null, 0, w)
+            }
+            assertTrue(surface!!.width > 300f, "the dialog's surface is found: $surface")
+        }
+        return shots
+    }
+
+    private fun differing(
+        a: List<IntArray>,
+        b: List<IntArray>,
+    ): Int = a.indices.sumOf { k -> a[k].indices.count { a[k][it] != b[k][it] } }
+
+    @Test
+    fun `a page's wave does not reach a dialog opened over it`() {
+        // The press that opens the dialog waves on the page: the dialog takes the medium over without it.
+        val n = differing(dialogOver(pressOpen = true), dialogOver(pressOpen = false))
+        println("dialog opened by a press on the page: $n px of its surface moved by the page's wave")
+        assertEquals(0, n, "px of the dialog's surface moved by the page's wave beneath it")
+    }
+
+    @Test
+    fun `the page's own pulses under a scrim do not reach the dialog`() {
+        // A loading indicator on the page pulses every 1.2 s under the scrim, beside the dialog.
+        val loading = dialogOver(pressOpen = false) { FieldLoadingIndicator(Modifier.offset(300.dp, 440.dp)) }
+        val n = differing(loading, dialogOver(pressOpen = false))
+        println("a loader pulsing under the scrim: $n px of the dialog's surface moved")
+        assertEquals(0, n, "px of the dialog's surface moved by the page's pulses")
+    }
+
     /** The light's level 20 dp beside a selected block 80 × 40 at [alpha], and inside it. */
     private fun levels(alpha: Float): Pair<Float, Float> {
         var out: Pair<Float, Float>? = null
