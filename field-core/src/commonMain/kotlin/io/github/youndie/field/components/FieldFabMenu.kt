@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -62,6 +63,9 @@ private const val ITEM_HEIGHT = 48
 private const val ITEM_STEP = 56
 private const val ITEM_PADDING = 16
 private const val ITEM_GAP = 12
+
+/** The menu FAB's icons turn by this as they cross: the plus turned by it is the close icon (designed here, D14). */
+private const val ICON_TURN = 45f
 
 /** The page's items are 168 wide, the widest label's (R4-Actions, «Открыто»); the kit makes every item at least that. */
 private const val ITEM_MIN_WIDTH = 168
@@ -212,7 +216,8 @@ public fun FieldFabMenu(
         }
         // The FAB turns with its actions (B-89 F-fab-01): from the accent circle to the selected block — its fill from
         // the accent to `accent.fill`, its edge the accent throughout — and from its icon to the close icon, over the
-        // same eased value. Closed and still, it is the accent shape the FAB is.
+        // same eased value, the icons turning by an eighth as they cross (the plus lies on the close icon half-way).
+        // Closed and still, it is the accent shape the FAB is.
         val turning = shown > 0f
         Box(
             Modifier
@@ -242,12 +247,22 @@ public fun FieldFabMenu(
             contentAlignment = Alignment.Center,
         ) {
             if (shown < 1f) {
-                Box(Modifier.alpha(1f - shown)) {
+                Box(
+                    Modifier.graphicsLayer {
+                        alpha = 1f - shown
+                        rotationZ = ICON_TURN * shown
+                    },
+                ) {
                     FieldIcon(icon, if (expanded) null else contentDescription, tint = colors.ground)
                 }
             }
             if (turning) {
-                Box(Modifier.alpha(shown)) {
+                Box(
+                    Modifier.graphicsLayer {
+                        alpha = shown
+                        rotationZ = ICON_TURN * (shown - 1f)
+                    },
+                ) {
                     FieldIcon(FieldIcons.Close, if (expanded) FieldTheme.strings.close else null, tint = colors.text)
                 }
             }
