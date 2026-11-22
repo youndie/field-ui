@@ -3,6 +3,7 @@ package io.github.youndie.field.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -37,6 +38,7 @@ import io.github.youndie.field.shape.FieldShapeKind
 import io.github.youndie.field.shape.PRESS_MS
 import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.shape.fieldClickable
+import io.github.youndie.field.shape.fieldFocusRing
 import io.github.youndie.field.shape.fieldControlShape
 import io.github.youndie.field.shape.rememberFieldControlState
 import io.github.youndie.field.theme.FieldTheme
@@ -164,13 +166,27 @@ public fun FieldInputChip(
         clickable = onClick != null,
         trailing = {
             val remove = rememberFieldControlState()
-            Box(Modifier.width(REMOVE.dp).height(HEIGHT.dp), contentAlignment = Alignment.Center) {
+            val focused by remove.source.collectIsFocusedAsState()
+            // The remove's ring stands inside the chip around its 36 × 34, not around its 48 dp target, which would
+            // cross the label and stand past the chip (B-89, D14): the stroke centred `focus.offset` in.
+            Box(
+                Modifier
+                    .width(REMOVE.dp)
+                    .height(HEIGHT.dp)
+                    .fieldFocusRing(
+                        focused && enabled && !remove.byPointer,
+                        FieldTokens.Shape.RADIUS.dp,
+                        colors.focus,
+                        inset = FieldTokens.Field.FOCUS_OFFSET.dp,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
                 Box(
                     Modifier
                         .requiredSize(FieldTokens.Shape.TOUCH_MIN.dp)
                         .semantics(mergeDescendants = true) {}
                         .fieldClickable(remove, onRemove, enabled, Role.Button)
-                        .fieldControlShape(remove, enabled = enabled, radius = 2.dp, visible = false),
+                        .fieldControlShape(remove, enabled = enabled, radius = 2.dp, visible = false, ring = false),
                     contentAlignment = Alignment.Center,
                 ) {
                     FieldIcon(

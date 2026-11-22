@@ -1,6 +1,8 @@
 package io.github.youndie.field.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +31,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
@@ -38,6 +43,7 @@ import io.github.youndie.field.host.FieldHostState
 import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.theme.FieldTheme
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -313,4 +319,48 @@ class FieldChipBehaviourTest {
             }
         }
     }
+
+    @Test
+    fun `the remove's focus ring stands inside the chip around the remove (B-89)`() =
+        runSkikoComposeUiTest(Size(300f, 120f), Density(1f)) {
+            mainClock.autoAdvance = false
+            lateinit var colors: FieldColors
+            setContent {
+                FieldTheme {
+                    colors = FieldTheme.colors
+                    androidx.compose.foundation.layout.Box(
+                        Modifier.size(300.dp, 120.dp).background(FieldTheme.colors.ground),
+                    ) {
+                        FieldInputChip("Keyboard", {}, Modifier.offset(40.dp, 36.dp).testTag("c"))
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(100)
+            onNodeWithContentDescription("Clear").requestFocus()
+            mainClock.advanceTimeBy(100)
+            val chip = onNodeWithTag("c").fetchSemanticsNode().boundsInRoot
+            val top = (chip.top + 7f).toInt()
+            val bottom = (chip.bottom - 7f).toInt()
+            val removeLeft = (chip.right - 36f).toInt()
+            val image = onRoot().captureToImage().toPixelMap()
+
+            fun ring(
+                xs: IntRange,
+                ys: IntRange,
+            ) = xs.sumOf { x ->
+                ys.count { y ->
+                    val p = image[x, y]
+                    abs(p.red - colors.focus.red) + abs(p.green - colors.focus.green) + abs(p.blue - colors.focus.blue) < 0.1f
+                }
+            }
+            val remove = removeLeft until chip.right.toInt()
+            assertEquals(0, ring(remove, (top - 12) until top), "ring pixels above the chip")
+            assertEquals(0, ring(remove, bottom until bottom + 12), "ring pixels below the chip")
+            assertEquals(0, ring((chip.right.toInt())..(chip.right.toInt() + 10), top until bottom), "ring pixels past its end")
+            // Beside the label, above and below its words (the words themselves are near the ring's colour).
+            val beside = ((top + 1)..(top + 5)) + ((bottom - 5)..(bottom - 1))
+            val label = (removeLeft - 14) until removeLeft
+            assertEquals(0, beside.sumOf { ring(label, it..it) }, "ring pixels beside the label")
+            assertTrue(ring(remove, (top + 1)..(top + 5)) > 20, "the ring's top stroke inside the chip")
+        }
 }
