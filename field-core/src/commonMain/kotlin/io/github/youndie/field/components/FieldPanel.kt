@@ -312,7 +312,9 @@ internal fun SwipePanel(
         list.mapIndexed { i, s ->
             SwipeRow(
                 dx = s.dx.toDouble(),
-                on = s.gone == null,
+                // A row about to grow in is left out until it has a height: at 0 the engine joins it to its
+                // neighbours and draws a divider where the panel's edge is (B-89 F-list-03).
+                on = s.gone == null && !(s.born == 0f && !reduced),
                 gone = s.gone?.toDouble(),
                 born = s.born?.toDouble(),
                 apart = if (s.apart > 0f) s.apart.toDouble() else null,

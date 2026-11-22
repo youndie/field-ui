@@ -497,4 +497,31 @@ class FieldListBehaviourTest {
             drag("Bravo", -160f)
             assertEquals(listOf("Alpha", "Charlie"), items.toList(), "a row let go past 110 dp is deleted at once")
         }
+
+    @Test
+    fun `a row arriving at the top never takes the panel's top edge`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            val items = mutableStateListOf("Alpha", "Bravo")
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 400.dp)) {
+                        state = LocalFieldHost.current
+                        FieldList(items, { it }, Modifier.offset(16.dp, 20.dp).width(358.dp)) { BasicText(it) }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val host = assertNotNull(state)
+            items.add(0, "Zulu")
+            // Every frame of the arrival: the topmost row with a height draws the panel's top edge (B-89 F-list-03).
+            repeat(20) { f ->
+                mainClock.advanceTimeBy(16)
+                val top = host.registered.filter { it.k == "n" && it.h > 0.5 }.minBy { it.y }
+                assertEquals(1.5, top.it, "frame ${f + 1}: the top edge, not a divider, at y ${top.y} (h ${top.h})")
+                assertTrue(host.registered.none { it.k == "v" && it.y < top.y + 1 }, "frame ${f + 1}: a divider on top")
+            }
+            assertEquals(3, rows(host).size)
+        }
 }
