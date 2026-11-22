@@ -397,4 +397,19 @@ class SampleAppTest {
             val b = switch.fetchSemanticsNode().boundsInRoot
             assertTrue(b.width >= 40f && b.right <= row.right + 0.5f && b.right <= 300f, "the switch at $b in $row")
         }
+
+    @Test
+    fun `the bell carries the compact badge on its corner (B-96)`() =
+        runSkikoComposeUiTest(window, Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample(initialSection = SampleSection.Communication) }
+            mainClock.advanceTimeBy(300)
+            val bell = onNode(hasContentDescription("Notifications")).fetchSemanticsNode().boundsInRoot
+            val badge = onNode(hasContentDescription("3")).fetchSemanticsNode().boundsInRoot
+            // The page's bell: a 24 dp icon, the badge 16 tall, its end 10 past the bell's and its top 6 above it.
+            assertEquals(24f, bell.width, 0.5f, "the bell itself: $bell")
+            assertEquals(16f, badge.height, 0.5f, "the compact badge: $badge")
+            assertEquals(bell.right + 10f, badge.right, 0.5f, "its end: $badge by $bell")
+            assertEquals(bell.top - 6f, badge.top, 0.5f, "its top: $badge by $bell")
+        }
 }

@@ -106,6 +106,7 @@ import io.github.youndie.field.components.FieldTooltipBox
 import io.github.youndie.field.components.FieldTopAppBar
 import io.github.youndie.field.components.FieldTriStateCheckbox
 import io.github.youndie.field.components.FieldVerticalScrollbar
+import io.github.youndie.field.icons.FieldIcon
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.sample.screens.DesktopFormScreen
 import io.github.youndie.field.sample.screens.DesktopListScreen
@@ -298,7 +299,11 @@ internal fun CommunicationSection() {
             Line {
                 FieldBadge("12")
                 FieldBadge(null)
-                FieldBadgedBox({ FieldBadge("3") }) { FieldIconButton(FieldIcons.Notifications, "Notifications", {}) }
+                // The compact badge on the bell itself, as the page draws it «На иконке» (R4-Communication): set on an
+                // icon button, whose box is its 48 dp target, it floated 12 dp off the bell (B-89 F-badge-03).
+                FieldBadgedBox(
+                    { FieldBadge("3", compact = true) },
+                ) { FieldIcon(FieldIcons.Notifications, "Notifications") }
             }
         }
         Group("Progress and loading") {
