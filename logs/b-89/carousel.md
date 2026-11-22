@@ -122,8 +122,73 @@ the row (one Tab stop, arrows between items) changes the kit's behaviour: report
 
 ## Fixes
 
-(Filled in after the fixes.)
+| Finding | Commit | Kept test (`FieldCarouselMotionTest`) | Mutant | Killed |
+|---|---|---|---|---|
+| F-carousel-02 | `e3c6b0f` | `a let-go row glides to its item without standing still on the way` — a flick, a slow drag past half an item, a short one, one the other way, by a real touch; every frame from the first move after letting go to resting on an item differs from the one before, the row rests within 640 ms | `flingBehavior = snapFling` → `ScrollableDefaults.flingBehavior()` | yes: «drag -40.0 × 8: frames standing still … expected: <[]> but was: <[40, 41, 42, 43, 44]>» |
+| F-carousel-02 | `e3c6b0f` | `under reduced motion a let-go row is on its item at once` — the frame the row moves in is on an item, and it stays | the reduced-motion branch of `glide` removed | yes: «on an item in the frame it moves: [(-35.0, 121.0), …]» |
+| F-carousel-02 | `e3c6b0f` | `a glide leaves at the let-go's speed and comes to rest on its item` — the pure curve: ends exact, no step of 0.02 item in a millisecond, no overshoot, leaves at the let-go's speed | (held by the two above) | |
+| F-carousel-03 | `377316c` | `a finger takes a settling row at once and it follows the finger` — a row settling after a mouse drag and one Tab is bringing to the start, a real touch dragging right; «Item 2» never moves left, and follows | the settle run on a `ScrollScope` of its own (`dispatchRawDelta`), outside the scrollable | yes: «mouse: the row moves against a finger dragging right: [-6.0, -14.0, -15.0, -12.0, -7.0, 3.0, …]» |
+| F-carousel-04 | `9abfdb1` | `a wheel's turn ends on the next item the way it turned` — one notch on, another, one back, two turns 150 ms apart, ten back; a finger's short drag still returns; `carouselStepTarget` cases | the wheel's end rounded to the nearest (`projected.roundToInt()`) | yes: «one notch on … expected: <Item 1> but was: <Item 0>» |
+| F-carousel-04 | `9abfdb1` | the same, «two turns» | `scroll.base = scroll.heading ?: before` → `before` (a turn under way forgotten) | yes: «two turns ==> expected: <Item 3> but was: <Item 2>» |
+| F-carousel-04, after | `3d007cb` | the same, «one notch on, in a settle» (320 ms) | the wheel's step timed as a finger's glide | yes: «one notch on, in a settle … but was: <Item 0@-36.0/118.0, …>» |
+| F-carousel-01 | `6fbaba2` | `Tab and Shift+Tab reach the items past either edge of the row`, `Tab pressed faster than the row moves reaches the item past its end` — the focused node's label and the item at the start, by real keys | the focus place removed (`if (!shown) continue`) | yes, both: «Shift+Tab from the item at the start ==> expected: <Item 1> but was: <Item 5>»; «expected: <Item 2> but was: <Item 0>» |
+| F-carousel-01, after | `268bb7e` | `an item Shift+Tab brings back from past the edge wears the ring` — pixels of the focus colour above the item at the start, after Tab and after Shift+Tab | the item's own ring removed, the shape's ring back | yes: «Shift+Tab: the ring round the item come back, 0 px» |
+
+How each is fixed, all in `FieldCarousel.kt`:
+
+- F-carousel-02: the scrollable's fling is the carousel's own. It takes the item the decay would carry the row
+  nearest to and glides there in one cubic that leaves at the let-go's speed and comes to rest on the item. **Decided**
+  (D14; the design draws the row at rest): the glide takes 1.5 times the distance at the let-go's speed
+  (`GLIDE_REACH`), within one to three settles (`field.merge`, 200…600 ms, `GLIDE_LONGEST`); from rest it is the
+  smoothstep of the settle; the start's slope is held to three times the distance, so it never overshoots. Under
+  reduced motion the row is on its item in the frame it is let go. A place within a thousandth of an item of one is that
+  item (`onItem`), so a glide ends exactly on it.
+- F-carousel-03: `settle` runs as the scrollable's own scroll (`MutatePriority.Default`): a drag or a wheel cancels it,
+  and while it runs a finger takes the row at once (no slop: the scrollable starts a drag at once while it scrolls).
+- F-carousel-04: a scroll with no finger on it (a wheel, a trackpad; the desktop's wheel ends in the fling) ends on
+  the next item the way it moved, at least one on from the item it began from or from the one a glide it interrupted was
+  heading to (`carouselStepTarget`), over one settle; a finger's let-go still ends on the nearest. **Decided** (D14):
+  one notch, one item. `3d007cb` came from the after-frames: the first version timed the wheel's step as a finger's
+  glide from the wheel's small end speed, 600 ms a notch (`sample-log-dark-d1.txt` of that run, wh1 still moving at
+  end+320).
+- F-carousel-01: with `onClick`, the one item past each edge of the row stays composed as a focus place only — no
+  block, content or label, so nothing draws past the row — and comes to the start when focused, as any item does. The
+  after-frames of the first version showed Shift+Tab bringing «Item 2» back without its ring (the shape's ring listens
+  for focus only from when it is attached, and the item took the focus before it had a shape); `268bb7e` draws the ring
+  from the item's own focus node, the same `fieldFocusRing` with the same radius and colour, the shape's ring off.
+  `FieldCarouselBehaviourTest` asserted that the item past the start does not exist; two of those assertions now read
+  `assertIsNotDisplayed()` (the row without `onClick` keeps no focus place, and its assertion is unchanged).
+
+Goldens: none re-recorded. `FieldCarouselTest`'s eight references read the same pixels (at rest, pressed and focused
+0 px; hovered 78 and 93 px, as measured). No public signature changed (the ABI dump was not updated).
+
+After-frames, looked at (the same lab and sample passes, `/private/tmp/b89-carousel/after/`; the wheel steps now pause
+300 ms of real time after each turn, see below):
+
+- F-carousel-02: `after/dark-d1-fling-p1.png`…`-p3.png` — the flick glides 400 ms and rests, no still frame between
+  (`after/lab-log-dark-d1.txt` `fling`: 24 frames of motion, then diff 0); `after/dark-d1-touch-drag-p3.png`…`-p6.png` —
+  the slow let-go goes on at the finger's speed for 460 ms and rests; `after/sample-dark-d1-touch-p2.png`,
+  `after/sample-log-*.txt` `touch` (dark, light, density 2): one glide, no still frame; `after/dark-rm-d1-fling-*`,
+  `after/sample-dark-d1-reduced-*`: on the item in the frame of the let-go.
+- F-carousel-03: `after/dark-d1-tab-grab-*` — the row follows the finger right from the first frame and rests on «Item
+  1» where the finger left it; `after/dark-d1-grab-settle-*` — the finger takes the row and it moves with it.
+- F-carousel-04: `after/sample-log-dark-d1.txt` `wheel` — 1 unit steps «Item 1» → «Item 2», 3 → «Item 3», 10 →
+  «Item 4», −10 → «Item 3», each over 200 ms; `after/dark-d1-wheel-fight-*` — two turns, two items, no reversal.
+- F-carousel-01: `after/dark-d1-keys-p4.png`…`-p8.png` — Shift+Tab brings «Item 2» and then «Item 1» back from past
+  the start with the ring on it; nothing draws left of the row.
+- Everything else as before: the keylines, the labels' fade, the tap, Enter, Tab, both themes, density 2, the theme
+  switch; no item's remembered content moved to another index (`mixed=[]` in every log).
+
+Gate, on the branch's head with the scratch tests deleted: `LOCAL=1 ./gradlew :field-core:desktopTest
+:sample:desktopTest :field-core:ktlintCheck :sample:ktlintCheck --continue --rerun-tasks` — 306 tests in 102 classes,
+none failed (read from the JUnit XML); both ktlint checks clean.
 
 ## Not verified
 
-(Filled in after the fixes.)
+- The browser, iOS and Android: not run; the change is common code with no platform part. The fling's decay is the
+  platform's spline (`rememberSplineBasedDecay`), so a flick may carry a different number of items on each.
+- A real wheel and a trackpad: the desktop's wheel ends its scroll on a timeout of real time, not on the test's clock,
+  so the wheel test and the wheel frames pause 300 ms of real time after a turn; a test unit of the wheel moved the row
+  7–10 dp, and what a notch of a real mouse moves was not measured.
+- A screen reader over the focus places past the edges (they keep their label): only the semantics tree was read.
+- F-carousel-05 and F-carousel-06 are the owner's; nothing was changed for them.
