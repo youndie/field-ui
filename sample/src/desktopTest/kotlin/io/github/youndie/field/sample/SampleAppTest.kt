@@ -442,4 +442,37 @@ class SampleAppTest {
             assertEquals(8, drawn.length, "drawn: $drawn")
             assertTrue(drawn.none { it.isLetterOrDigit() }, "drawn in clear: $drawn")
         }
+
+    /** The list demo's rows by name: the card above it shows «Keyboard» too, so the list's are the last. */
+    private fun ComposeUiTest.listed(name: String): Int = onAllNodes(hasText(name)).fetchSemanticsNodes().size - 1
+
+    private fun ComposeUiTest.swipeAway(name: String) {
+        onAllNodes(hasText(name)).fetchSemanticsNodes().size.let { n ->
+            onAllNodes(hasText(name))[n - 1].performTouchInput {
+                down(center)
+                repeat(10) { moveBy(Offset(20f, 0f)) }
+                up()
+            }
+        }
+    }
+
+    @Test
+    fun `restore during a row's exit keeps that row (B-96)`() =
+        runSkikoComposeUiTest(Size(1280f, 1800f), Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample(initialSection = SampleSection.Containment) }
+            mainClock.advanceTimeBy(300)
+            // The control: let go, the row leaves and the app removes it.
+            swipeAway("Speaker")
+            repeat(15) { mainClock.advanceTimeBy(100) }
+            assertEquals(0, listed("Speaker"), "a swiped row is deleted")
+            // Pressed while «Keyboard» is still flying off: every device comes back, «Keyboard» included, for good.
+            swipeAway("Keyboard")
+            mainClock.advanceTimeBy(160)
+            onNodeWithText("Restore").performMouseInput { click() }
+            repeat(20) { mainClock.advanceTimeBy(100) }
+            for (name in listOf("Headphones", "Keyboard", "Speaker", "Watch")) {
+                assertEquals(1, listed(name), "$name restored")
+            }
+        }
 }

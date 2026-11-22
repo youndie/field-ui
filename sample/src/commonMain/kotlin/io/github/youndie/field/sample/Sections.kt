@@ -437,13 +437,18 @@ internal fun ContainmentSection() {
             }
         }
         Group("List, swipe a row to delete") {
-            val items = remember { mutableStateListOf("Headphones", "Keyboard", "Speaker", "Watch") }
-            FieldList(items, { it }, Modifier.width(420.dp), onClick = {}, onDelete = { items.remove(it) }) { name ->
-                BasicText(name, style = FieldTheme.typography.body.copy(color = FieldTheme.colors.text))
+            // «Restore» brings every device back under a new generation, so a row still flying off when it is pressed
+            // is no longer listed when its late onDelete comes: the kit then calls nothing, and the restored row stays
+            // (B-89 F-list-07). Restored under the same keys, that row kept leaving and was then removed.
+            var generation by remember { mutableIntStateOf(0) }
+            val items = remember { mutableStateListOf<ListedDevice>().apply { addAll(devices(0)) } }
+            FieldList(items, { it }, Modifier.width(420.dp), onClick = {}, onDelete = { items.remove(it) }) { device ->
+                BasicText(device.name, style = FieldTheme.typography.body.copy(color = FieldTheme.colors.text))
             }
             FieldButton("Restore", {
+                generation++
                 items.clear()
-                items.addAll(listOf("Headphones", "Keyboard", "Speaker", "Watch"))
+                items.addAll(devices(generation))
             }, style = FieldButtonStyle.Text)
         }
         Group("Carousel") {
@@ -475,6 +480,15 @@ internal fun ContainmentSection() {
         }
     }
 }
+
+/** A row of the list demo: its device's [name] in the [generation] of «Restore» that listed it, its key in the list. */
+private data class ListedDevice(
+    val name: String,
+    val generation: Int,
+)
+
+private fun devices(generation: Int): List<ListedDevice> =
+    listOf("Headphones", "Keyboard", "Speaker", "Watch").map { ListedDevice(it, generation) }
 
 @Composable
 internal fun NavigationSection() {
