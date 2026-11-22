@@ -119,9 +119,44 @@ The Actions section's «Loading» button loads for ever with a looping bar: a vi
 
 ## Fixes
 
-| Finding | Commit | Kept test | Mutant | Killed |
+Each fix is in `field-core/src/commonMain/kotlin/io/github/youndie/field/components/FieldButton.kt`, held by
+`FieldButtonMotionTest` (`field-core/src/desktopTest/.../components/`), which reads what the host draws — the
+primitive's alpha, selection and outset frame by frame — after a real touch (`performTouchInput`). Each test was run
+red against the code before its fix, and each mutant was run after its commit, read from the JUnit XML, and reverted.
+
+| Finding | Commit | Kept test | Mutant (after the commit) | Killed |
 |---|---|---|---|---|
-| F-buttons-01 | | | | |
-| F-buttons-02 | | | | |
-| F-buttons-03 | | | | |
-| F-buttons-04 | | | | |
+| F-buttons-01 | `085ffb0` | `a shapeless button's press block comes and goes over the press, not in one frame` | the text button's `alpha = if (shapeless && !plate) shown else 1f` → `alpha = 1f` | yes: «t: the block's alpha steps by 1.0 in a frame» |
+| F-buttons-02 | `e7fe586` | `a toggle button's selection turns over 160 ms on a quick click` | the turn's `tween(TOGGLE_TURN_MS, …)` → `tween(0, …)` | yes: «l: the selection steps by 1.0 in a frame» |
+| F-buttons-03 | `9a3965d` | `a loading button's contour eases back when loading ends`; `FieldButtonBehaviourTest`'s loading test now reads the outset after the ease | `if (from > 0f && !reduced)` → `if (from > 5f && !reduced)` (no ease) | yes: «the contour steps by 1.999 dp in a frame» |
+| F-buttons-04 | `ee83416` | `a loading text button shows its surface, breathing and lit` | `plate = hovered \|\| (loading && enabled)` → `plate = hovered` | yes: «the surface shows ==> expected 1.0 but was 0.0» |
+
+**After-frames**, looked at, beside the before-frames in `/private/tmp/b89-buttons/before/`:
+
+- F-buttons-01: `after-01/press-text-light-mo-d1.png` — the block fades in over dn+32 … dn+80 and out over
+  up+48 … up+96, its word turning with it, and no cloud of light without a shape at up+16; the text button's diff at
+  dn+16 is 92 px (was 3 964) and at release no frame above 10 156 spread over five frames (was 11 857 in one).
+  `after-01/toggle-bell-1-dark-mo-d1.png`: the icon toggle turned off eases out. Under reduced motion
+  (`after-01/press-*-dark-rm-d1`) the block is instant, as it must be, and F-buttons-06's one-frame light remains.
+- F-buttons-02: `after-02/quick-1-light.png`, `after-02/quick-3-dark.png` — the selection turns over 160 ms. A
+  click still shows the press's tint first and then the turn, with a lighter frame between (+64 … +112) where the
+  70 ms press has eased out and the 160 ms turn has not yet caught up: the engine's chip, which the number comes
+  from, does the same (`q1 = max(s, 0.9 · p)` over the same two tweens).
+- F-buttons-03: `after-03/loading-end-*-mo-d1.png` — the contour comes back over 280 ms. The light still goes
+  out in one frame at the end, as the engine's `e = max(press, loading · 0.6)` does.
+- F-buttons-04: `after-04/loading-end-600-mo-d2.png` — «Txt» stands on its surface while loading, breathing and
+  lit. When loading ends its surface leaves in one frame, as the icon button's always has and as hover does
+  (F-buttons-07); not changed here.
+
+## Gate
+
+`LOCAL=1 ./gradlew :field-core:desktopTest :sample:desktopTest :field-core:ktlintCheck :sample:ktlintCheck --continue`
+at `ee83416`, read from the JUnit XML: `field-core` 252 cases in 93 classes, `sample` 16 cases, no failure, none
+skipped; ktlint clean. No goldens moved (`FieldButtonTest`, `FieldToggleButtonTest` and the screens' parity green),
+and the public API is unchanged, so no `updateKotlinAbi`.
+
+## Not verified
+
+- wasm and iOS were not run; the changes are common code with no platform branch.
+- The findings were read in the test runtime on the desktop JVM only, never in a window (B-89's rule).
+- F-buttons-07 and F-buttons-08 are not fixed; F-buttons-05 and F-buttons-06 need shared code (`shape/`, `host/`).
