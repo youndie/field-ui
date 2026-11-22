@@ -121,7 +121,7 @@ public fun FieldTriStateCheckbox(
 
 /**
  * A radio button (B-37): a circle of 20 on a 48 dp target, selected with the accent edge and fill and a dot of 9
- * in the accent at its middle, turning over 160 ms with the dot; a press squashes the circle, not the dot.
+ * in the accent at its middle, turning over 160 ms with the dot; a press or a wave moves the circle, not the dot.
  */
 @Composable
 public fun FieldRadio(
@@ -143,7 +143,9 @@ public fun FieldRadio(
         enabled = enabled,
         interactionSource = interactionSource,
     ) {
-        // The dot fades with the turn, and leaves the composition once it has turned out.
+        // The dot fades with the turn, and leaves the composition once it has turned out. It is the radio's mark, as
+        // the check is the checkbox's: a wave moves the circle, not the dot, which at 9 dp it would pull in by half
+        // (B-89 F-checks-switch-03; the engine's `med: 0`).
         if (turn > 0f) {
             Box(
                 Modifier
@@ -152,6 +154,7 @@ public fun FieldRadio(
                         FieldShapeKind.Accent,
                         radius = (DOT / 2f).dp,
                         alpha = turn,
+                        followsMedium = false,
                         color = if (enabled) null else colors.disabled,
                     ),
             )

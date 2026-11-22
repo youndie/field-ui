@@ -19,6 +19,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -29,6 +30,7 @@ import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.theme.FieldMode
 import io.github.youndie.field.theme.FieldTheme
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -164,5 +166,52 @@ class FieldChecksMotionTest {
             assertEquals(listOf("n 44×22", "a 22×22"), shapes.take(2).sorted().reversed(), "the switch: $shapes")
             assertEquals(2, shapes.count { it.endsWith("20×20") }, "the box and the circle: $shapes")
             assertEquals(1, shapes.count { it == "a 9×9" }, "the dot: $shapes")
+        }
+
+    /**
+     * F-checks-switch-03: the radio's dot is its mark, as the check is the checkbox's, and stands still while a wave
+     * passes. Before, the medium pulled its 9 dp contour in by up to 2 dp, and after a press the dot stood at half
+     * its size for about 100 ms.
+     */
+    @Test
+    fun `the radio's dot keeps its size while the wave of a press passes`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(2f)) {
+                    FieldTheme(FieldMode.Dark) {
+                        FieldHost(Modifier.size(200.dp, 100.dp)) {
+                            Row { FieldRadio(true, {}, Modifier.testTag("r")) }
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(500)
+
+            // The pixels within 6 px of the centre (the dot is 9 px in radius at density 2) close to the dot's colour.
+            fun dotPixels(): Int {
+                val map = onNodeWithTag("r").captureToImage().toPixelMap()
+                val dot = map[48, 48]
+                var n = 0
+                for (y in 42..54) {
+                    for (x in 42..54) {
+                        if ((x - 48) * (x - 48) + (y - 48) * (y - 48) > 36) continue
+                        val c = map[x, y]
+                        val d = max(max(abs(c.red - dot.red), abs(c.green - dot.green)), abs(c.blue - dot.blue))
+                        if (d * 255f <= 40f) n++
+                    }
+                }
+                return n
+            }
+            val rest = dotPixels()
+            onNodeWithTag("r").performTouchInput { down(center) }
+            mainClock.advanceTimeBy(96)
+            onNodeWithTag("r").performTouchInput { up() }
+            val counts = mutableListOf<Int>()
+            repeat(30) {
+                mainClock.advanceTimeBy(16)
+                counts += dotPixels()
+            }
+            assertTrue(counts.min() >= rest - 3, "the dot shrinks as the wave passes: $rest at rest, then $counts")
         }
 }
