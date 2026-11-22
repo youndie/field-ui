@@ -60,13 +60,12 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (11)
+## Open (10)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
 | [B-57](docs/backlog/B-57-device-pass.md) `[ ]` | Device pass: Android, iOS and a phone's browser — frame cost, insets, real widths, gestures | P1 | M | B-53 |
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
-| [B-104](docs/backlog/B-104-grid-focus-and-month.md) `[ ]` | One Tab stop for the date grid and the carousel; the day grid cross-fades on a month change; the carousel's glide without overshoot | P2 | S | B-97 |
 | [B-105](docs/backlog/B-105-text-field-after-the-designer.md) `[ ]` | The text field: the helper's room reserved, the line's light, the caret in the accent; the suggestions' height over `field.merge` | P2 | S | B-97 |
 | [B-106](docs/backlog/B-106-time-picker-momentum-and-input.md) `[ ]` | The time picker: momentum, a tap on a neighbour value, typed digits | P2 | M | B-97 |
 | [B-107](docs/backlog/B-107-hover-fab-and-bar-overflow.md) `[ ]` | Hover eases over `press.fade`; the FAB menu's button stands still; app bars put what does not fit in an overflow menu | P2 | M | B-97 |
@@ -76,7 +75,7 @@ picker's day cell is the one exception to the touch target.
 | [B-109](docs/backlog/B-109-after-mvp.md) `[ ]` | After the MVP: a device opening by split and morph; the time picker's 12-hour format | P3 | M | - |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (98)
+## Closed (99)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -153,6 +152,7 @@ picker's day cell is the one exception to the touch target.
 - [B-101](docs/backlog/B-101-progress-value-change.md) `[x]` - A progress runs to its new value over `value.change`; value and indeterminate cross-fade
 - [B-102](docs/backlog/B-102-snackbar-queue-and-dismiss.md) `[x]` - The snackbar: a new message displaces the old; swipe, Escape and a timer dismiss it
 - [B-103](docs/backlog/B-103-removal-and-tall-rows.md) `[x]` - An item the app removes fades and its place closes; a row grows to three lines; the plate only under a swipe with an action
+- [B-104](docs/backlog/B-104-grid-focus-and-month.md) `[x]` - One Tab stop for the date grid and the carousel; the day grid cross-fades on a month change; the carousel's glide without overshoot
 - [B-64](docs/backlog/B-64-text-on-accent-fill.md) `[x]` - Text on an accent fill is set in color.text
 - [B-65](docs/backlog/B-65-top-bar-title-56.md) `[x]` - The top app bar's title starts at 56 after a navigation button
 - [B-66](docs/backlog/B-66-slider-value-on-release.md) `[x]` - The slider's value moves on release or past the horizontal slop, not on press
