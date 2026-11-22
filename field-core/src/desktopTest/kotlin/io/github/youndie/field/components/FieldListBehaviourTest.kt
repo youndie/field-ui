@@ -589,4 +589,54 @@ class FieldListBehaviourTest {
             }
         }
     }
+
+    @Test
+    fun `a row selected and unselected by the app turns over 160 ms, at once under reduced motion`() {
+        for (reduced in listOf(false, true)) {
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                var state: FieldHostState? = null
+                var pick by mutableStateOf<String?>(null)
+                setContent {
+                    FieldTheme(reducedMotion = reduced) {
+                        FieldHost(Modifier.size(390.dp, 400.dp)) {
+                            state = LocalFieldHost.current
+                            FieldList(
+                                listOf("Alpha", "Bravo", "Charlie"),
+                                { it },
+                                Modifier.width(358.dp),
+                                selected = { it == pick },
+                                onClick = {},
+                            ) { BasicText(it) }
+                        }
+                    }
+                }
+                mainClock.advanceTimeBy(32)
+                val host = assertNotNull(state)
+
+                fun lit(): List<Double> =
+                    (1..14).map {
+                        mainClock.advanceTimeBy(16)
+                        rows(host)[1].s ?: 0.0
+                    }
+                pick = "Bravo"
+                val on = lit()
+                pick = null
+                val off = lit()
+                if (reduced) {
+                    assertEquals(1.0, on.first(), "at once: $on")
+                    assertEquals(0.0, off.first(), "at once: $off")
+                } else {
+                    // B-89 F-list-09: no frame turns more than half the way; done by 176 ms.
+                    for ((name, xs, from) in listOf(Triple("on", on, 0.0), Triple("off", off, 1.0))) {
+                        val steps = (listOf(from) + xs).zipWithNext { a, b -> abs(b - a) }
+                        assertTrue(steps.all { it < 0.5 }, "$name turns over frames: $xs")
+                        assertTrue(xs.any { it > 0.05 && it < 0.95 }, "$name passes between: $xs")
+                    }
+                    assertEquals(1.0, on.last(), 1e-6)
+                    assertEquals(0.0, off.last(), 1e-6)
+                }
+            }
+        }
+    }
 }

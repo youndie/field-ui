@@ -119,6 +119,12 @@ private const val ACTION_LEFT = 12
 private const val ACTION_FROM = 40.0
 private const val ACTION_OVER = 24.0
 
+/**
+ * A row's selection turns over 160 ms, smoothstep: the prototype's `tw('chip', …, 160)`, which the kit's chip, toggle
+ * button and card take for the same block turned selected (D14, B-89 F-list-09).
+ */
+private const val TURN_MS = 160
+
 /** The keyboard's ring inside a row of a panel: the stroke's middle 5 dp in, its corner 2 (R4-Containment, «Фокус: кольцо внутри панели»). */
 private val RING_INSET = 5.dp
 
@@ -267,6 +273,13 @@ internal fun SwipePanel(
                     tween(if (reduced) 0 else PRESS_MS, easing = SmoothstepEasing),
                     label = "held",
                 )
+                // The selection turns over 160 ms, at once under reduced motion (B-89 F-list-09).
+                val chosenTarget = if (selected(i)) 1f else 0f
+                val turned by animateFloatAsState(
+                    chosenTarget,
+                    tween(TURN_MS, easing = SmoothstepEasing),
+                    label = "selected",
+                )
                 val apartTarget = if (separated(i)) 1f else 0f
                 LaunchedEffect(s, apartTarget, reduced) {
                     if (reduced) {
@@ -306,7 +319,12 @@ internal fun SwipePanel(
                         }
                     }
                 }
-                RowLook(held, on && (hovered || highlighted(i)) && !pressedNow, on && focused && !s.control.byPointer)
+                RowLook(
+                    held,
+                    on && (hovered || highlighted(i)) && !pressedNow,
+                    on && focused && !s.control.byPointer,
+                    if (reduced) chosenTarget else turned,
+                )
             }
         }
     val rows =
@@ -319,7 +337,8 @@ internal fun SwipePanel(
                 gone = s.gone?.toDouble(),
                 born = s.born?.toDouble(),
                 apart = if (s.apart > 0f) s.apart.toDouble() else null,
-                selected = selected(i),
+                // The selection is the row's own turn, handed to its shape below, not the engine's boolean.
+                selected = false,
                 pressed = looks[i].pressed.toDouble(),
             )
         }
@@ -333,6 +352,7 @@ internal fun SwipePanel(
         modifier.onPlaced { panel = it },
         style,
         rowEnabled = enabled,
+        selection = { looks[it].selection },
         hovered = { looks[it].hovered },
         ringed = { looks[it].ringed },
         onRowPlaced = { i, c -> list[i].control.coordinates = c },
@@ -395,6 +415,8 @@ private class RowLook(
     val pressed: Float,
     val hovered: Boolean,
     val ringed: Boolean,
+    /** The row's selection, 0..1, turning. */
+    val selection: Float,
 )
 
 /**
@@ -491,6 +513,7 @@ internal fun PanelLayout(
     modifier: Modifier = Modifier,
     style: PanelStyle = PanelStyle(disabledBlock = true, hoverTint = false, deletes = false),
     rowEnabled: (Int) -> Boolean = { true },
+    selection: (Int) -> Float = { if (rows[it].selected) 1f else 0f },
     hovered: (Int) -> Boolean = { false },
     ringed: (Int) -> Boolean = { false },
     onRowPlaced: (Int, LayoutCoordinates) -> Unit = { _, _ -> },
@@ -547,7 +570,8 @@ internal fun PanelLayout(
             val i = live[j]
             // A selected or pressed row stands as a block of its own over the panel, above its dividers, its edges
             // drawn and its slot left as it was (the list page's «Выбрана», «Нажатие»; B-26).
-            val standing = rows[i].selected || rows[i].pressed > 0
+            val chosen = selection(i)
+            val standing = chosen > 0f || rows[i].pressed > 0
             // The content fades in over the last 30 % of a row's growth (the prototype's labels: `(vis − 0.7) / 0.3`).
             val shown = ((p.h / rh - 0.7) / 0.3).coerceIn(0.0, 1.0).toFloat()
             // A row's composition follows its item, not its place: a row above leaving the list must not start the
@@ -576,6 +600,7 @@ internal fun PanelLayout(
                 PanelRow(
                     i,
                     p,
+                    chosen,
                     rowEnabled(i),
                     style,
                     standing,
@@ -613,6 +638,7 @@ internal fun PanelLayout(
 private fun PanelRow(
     index: Int,
     p: FieldPrim,
+    chosen: Float,
     enabled: Boolean,
     style: PanelStyle,
     standing: Boolean,
@@ -626,6 +652,8 @@ private fun PanelRow(
     val colors = FieldTheme.colors
     val tint = hoverOverlay(FieldTheme.mode)
     val block = enabled || !style.disabledBlock
+    // Lit by its drag (the engine's `s`) or by its selection's turn, whichever is the more.
+    val lit = maxOf((p.s ?: 0.0).toFloat(), chosen)
     Box(
         Modifier
             .zIndex(if (standing) 2f else 0f)
@@ -637,7 +665,7 @@ private fun PanelRow(
             .fieldShape(
                 kind = if (block) FieldShapeKind.Block else FieldShapeKind.Disabled,
                 radius = p.r.dp,
-                selected = if (block) (p.s ?: 0.0).toFloat() else 0f,
+                selected = if (block) lit else 0f,
                 pressed = (p.p ?: 0.0).toFloat(),
                 emission = if (block) null else 0f,
                 insetTop = if (standing) FieldEngineConstants.EDGE_WIDTH.dp else p.it?.dp,
@@ -657,7 +685,7 @@ private fun PanelRow(
     ) {
         // A row selected, pressed or lit past half by its drag stands on the accent fill: its words are the text
         // colour there (B-64).
-        val onFill = block && ((p.s ?: 0.0) >= 0.5 || (p.p ?: 0.0) >= 0.5)
+        val onFill = block && (lit >= 0.5f || (p.p ?: 0.0) >= 0.5)
         CompositionLocalProvider(LocalFieldOnAccentFill provides onFill) { row(index) }
     }
 }
