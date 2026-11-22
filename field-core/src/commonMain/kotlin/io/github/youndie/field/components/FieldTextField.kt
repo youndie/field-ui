@@ -1,9 +1,12 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -30,11 +33,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.VisualTransformation
@@ -88,6 +93,13 @@ private const val VALUE_ID = "value"
 private const val ICON_ID = "icon"
 private const val LINE_ID = "line"
 
+/** The helper's text drawn: the app's, or the one fading out after the app dropped it. */
+private class ShownHelper(
+    initial: String?,
+) {
+    var text by mutableStateOf(initial)
+}
+
 /** Where the line stands in the field, in px, written by its layout and read by the jolt's position. */
 private class DrawnLine {
     var lineTop: Int? = null
@@ -113,11 +125,14 @@ private const val TURN_MS = 160
 
 /**
  * A text field (B-44; components.json `text-field`): a [label] in small capitals, the value in `type.body` 4 dp in,
- * a 2 dp line under it with ticks 1.5 × 6 at its ends, and a [helper] under the line. The line is `color.line`,
+ * a 2 dp line under it with ticks 1.5 × 6 at its ends, and a [helper] under the line — in a room of one line kept
+ * for it whether there is one or not, its text fading in and out over `overlay.fade`. The line is `color.line`,
  * the accent while focused, `color.error` with [FieldTextFieldStatus.Error] and `color.success` with
  * [FieldTextFieldStatus.Success], turning over 160 ms; an error or a success shows its icon at the right and sends
- * `medium.jolt` or `medium.swell` from the line's middle when it arrives. The whole field takes the pointer and the
- * focus. Disabled, the line and the value are `color.disabled`.
+ * `medium.jolt` or `medium.swell` from the line's middle when it arrives. Focused, the line lights its surroundings
+ * as a light source; under a mouse, faintly. The caret is the platform's in the accent: Compose lets a caller set its
+ * colour, not its width — 2 dp on Android and iOS, 1 dp on the desktop (the designer's 43, B-105). The whole field
+ * takes the pointer and the focus. Disabled, the line and the value are `color.disabled`, and it lights nothing.
  */
 @Composable
 public fun FieldTextField(
@@ -153,6 +168,8 @@ public fun FieldTextField(
         return if (reduced) (if (on) 1f else 0f) else eased
     }
     val fa = turn(focused && enabled)
+    val hover = remember { MutableInteractionSource() }
+    val light = lineLight(fa, hover, enabled)
     val fe = turn(status == FieldTextFieldStatus.Error)
     val fo = turn(status == FieldTextFieldStatus.Success)
     val lineColour =
@@ -188,6 +205,23 @@ public fun FieldTextField(
             }
         at?.let { host?.emit(event, it.x.toDouble(), it.y.toDouble(), fieldLayer) }
     }
+    // The helper drawn: the app's, or the one leaving while it fades out. A new text fades in from nothing; the
+    // helper's colour follows the status at once, as the prototype's `sty` switches it.
+    val shownHelper = remember { ShownHelper(helper) }
+    val helperAlpha = remember { Animatable(if (helper != null) 1f else 0f) }
+    LaunchedEffect(helper) {
+        val fade = tween<Float>(FieldTokens.Motion.OVERLAY_FADE_MS.toInt(), easing = SmoothstepEasing)
+        if (helper != null) {
+            if (helper != shownHelper.text) {
+                shownHelper.text = helper
+                helperAlpha.snapTo(0f)
+            }
+            helperAlpha.animateTo(1f, fade)
+        } else {
+            helperAlpha.animateTo(0f, fade)
+            shownHelper.text = null
+        }
+    }
     val family = typography.body.fontFamily!!
     // The value row for one line: the page's 28, its line of 24 scaled by the font (B-89, F-text-field-03).
     val row = VALUE_H - BODY_LINE + BODY_LINE * density.fontScale
@@ -198,6 +232,7 @@ public fun FieldTextField(
             modifier
                 .fillMaxWidth()
                 .onPlaced { coordinates = it }
+                .hoverable(hover, enabled)
                 .semantics { if (status == FieldTextFieldStatus.Error && helper != null) error(helper) },
             enabled = enabled,
             textStyle = typography.body.copy(color = if (enabled) colors.text else colors.disabled),
@@ -206,6 +241,9 @@ public fun FieldTextField(
             singleLine = singleLine,
             visualTransformation = visualTransformation,
             interactionSource = source,
+            // The designer's 43: 2 dp in the accent where the width can be set, else the system's in the accent.
+            // `BasicTextField` takes the caret's colour only (its `DefaultCursorThickness` is internal), and a caret
+            // drawn by the kit falls outside the field's scroll and off its letter under a transformation (B-59).
             cursorBrush = SolidColor(colors.accent),
             decorationBox = { inner ->
                 Column {
@@ -265,7 +303,7 @@ public fun FieldTextField(
                                 }
                             }
                         }
-                        Box(Modifier.layoutId(LINE_ID)) { FieldUnderline(lineColour) }
+                        Box(Modifier.layoutId(LINE_ID)) { FieldUnderline(lineColour, light) }
                     }) { measurables, c ->
                         val loose = Constraints(maxWidth = c.maxWidth)
                         val labelP = measurables.first { it.layoutId == LABEL_ID }.measure(loose)
@@ -291,22 +329,36 @@ public fun FieldTextField(
                             lineP.place(0, lineTop - LINE_TOP.dp.roundToPx())
                         }
                     }
-                    if (helper != null) {
-                        BasicText(
-                            helper,
-                            Modifier.padding(top = (HELPER_TOP - LINE_TOP - 2).dp),
-                            style =
-                                style(HELPER, family, density).copy(
-                                    color =
-                                        if (enabled &&
-                                            status == FieldTextFieldStatus.Error
-                                        ) {
-                                            colors.error
-                                        } else {
-                                            colors.muted
-                                        },
-                                ),
-                        )
+                    // The helper's room is always there, one line of 16 under the line: a helper arriving, changing
+                    // or leaving moves nothing under the field, its text fading in or out over `overlay.fade` (the
+                    // designer's 25; B-89 F-text-field-14: it pushed the page down 20 dp in one frame). A helper
+                    // longer than a line wraps and grows the room.
+                    Box(
+                        Modifier
+                            .padding(top = (HELPER_TOP - LINE_TOP - 2).dp)
+                            .heightIn(min = (HELPER.lineHeight * density.fontScale).dp),
+                    ) {
+                        val text = shownHelper.text
+                        if (text != null) {
+                            BasicText(
+                                text,
+                                Modifier
+                                    .graphicsLayer { alpha = helperAlpha.value }
+                                    // A helper leaving is drawn, not said: the field's error is its semantics.
+                                    .then(if (helper == null) Modifier.clearAndSetSemantics { } else Modifier),
+                                style =
+                                    style(HELPER, family, density).copy(
+                                        color =
+                                            if (enabled &&
+                                                status == FieldTextFieldStatus.Error
+                                            ) {
+                                                colors.error
+                                            } else {
+                                                colors.muted
+                                            },
+                                    ),
+                            )
+                        }
                     }
                 }
             },
@@ -328,17 +380,54 @@ internal fun FieldSelectionColors(content: @Composable () -> Unit) {
 }
 
 /**
- * The line of a field and its ticks, in a box whose top is the field's: the prototype's `add('l', X, fy + 50, PW, 2,
- * 1)` and its two ticks at fy + 45, 1.5 × 6, radius 0.5 — for the text field and the combo field (B-41).
+ * A hovered field's line lights at R4-TextInputs' half source: its light mask draws the hovered field and search at
+ * `#8A8A8A`, 138 / 255 of the focused ones' `#FFFFFF` (the designer's 48, B-105).
+ */
+private const val HOVER_LIGHT = 138f / 255f
+
+/**
+ * How strongly a field's line lights (the designer's 48, as R4-TextInputs draws it; B-105): fully while focused —
+ * with the line's own turn to the accent, [focus], so the light never lags its line — and at [HOVER_LIGHT] under a
+ * mouse, turning over `press.fade` as a hover does (the designer's 27). A disabled field lights nothing.
  */
 @Composable
-internal fun BoxScope.FieldUnderline(colour: Color) {
+internal fun lineLight(
+    focus: Float,
+    hover: MutableInteractionSource,
+    enabled: Boolean,
+): Float {
+    val hovered by hover.collectIsHoveredAsState()
+    val on = hovered && enabled
+    val eased by animateFloatAsState(
+        if (on) 1f else 0f,
+        tween(FieldTokens.Motion.PRESS_FADE_MS.toInt(), easing = SmoothstepEasing),
+        label = "hover light",
+    )
+    val h = if (FieldTheme.reducedMotion) (if (on) 1f else 0f) else eased
+    return if (enabled) maxOf(focus, h * HOVER_LIGHT) else 0f
+}
+
+/**
+ * The line of a field and its ticks, in a box whose top is the field's: the prototype's `add('l', X, fy + 50, PW, 2,
+ * 1)` and its two ticks at fy + 45, 1.5 × 6, radius 0.5 — for the text field and the combo field (B-41). The line is
+ * a light source of strength [light], 0..1 (B-105).
+ */
+@Composable
+internal fun BoxScope.FieldUnderline(
+    colour: Color,
+    light: Float = 0f,
+) {
     Box(
         Modifier
             .offset(y = LINE_TOP.dp)
             .fillMaxWidth()
             .height(2.dp)
-            .fieldShape(FieldShapeKind.Line, radius = 1.dp, color = colour),
+            .fieldShape(
+                FieldShapeKind.Line,
+                radius = 1.dp,
+                emission = if (light > 0f) light else null,
+                color = colour,
+            ),
     )
     // The ticks are 1.5 wide, so their nodes are 2 and the primitive stands at its fraction inside.
     val tick = DpSize(TICK_W.dp, TICK_H.dp)

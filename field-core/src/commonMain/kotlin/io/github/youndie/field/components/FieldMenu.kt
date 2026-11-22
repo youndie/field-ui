@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
@@ -557,10 +558,25 @@ internal fun ComboField(
     }
 }
 
-/** An options list: the list's panel, hover tint and dividers, with no swipe to delete. */
-private val OPTION_PANEL = PanelStyle(disabledBlock = false, hoverTint = true, deletes = false)
+/** An options list: the list's panel, hover tint and dividers, with no swipe to delete; a dropped option fades its word. */
+private val OPTION_PANEL =
+    PanelStyle(disabledBlock = false, hoverTint = true, deletes = false, fadesContentOnly = true)
 
-/** The combo field's list: its options in a list panel, the selected one marked with the check 16 dp from the right. */
+/** One option of a [ComboList]: its word, and which of the options with that word it is. */
+private data class ComboOption(
+    val text: String,
+    val nth: Int,
+)
+
+/**
+ * The combo field's list: its options in a list panel, the selected one marked with the check 16 dp from the right.
+ *
+ * A row is its option's word, not its place (B-105): when the options change while the list is open — the search's
+ * suggestions as the query is typed — a word that goes fades over `overlay.fade` and its place closes over
+ * `field.merge`, one that comes grows in over `field.merge`, and the words that stay stand still, so the panel's height
+ * changes over `field.merge` (the designer's 29). Keyed by place, a dropped last row was drawn from an index past the
+ * new list and threw.
+ */
 @Composable
 internal fun ComboList(
     options: List<String>,
@@ -571,12 +587,22 @@ internal fun ComboList(
     highlighted: Int = -1,
 ) {
     val colors = FieldTheme.colors
+    val items =
+        remember(options) {
+            val seen = HashMap<String, Int>()
+            options.map { text ->
+                val nth = seen[text] ?: 0
+                seen[text] = nth + 1
+                ComboOption(text, nth)
+            }
+        }
+    val current by rememberUpdatedState(items)
     // A list panel whose rows do not drag: options, not items.
     // An overlay: its surface and what it holds take light only from the sources inside it, never from the page
     // beneath (B-91). With no scrim, its waves go to the page under it (B-98).
     FieldOverlay(scrim = false) {
         SwipePanel(
-            items = options.indices.toList(),
+            items = items,
             key = { it },
             rowHeight = ITEM.dp,
             modifier = modifier.then(if (width != null) Modifier.width(width) else Modifier),
@@ -585,18 +611,19 @@ internal fun ComboList(
             separated = { false },
             enabled = { true },
             draggable = false,
-            onClick = onSelect,
+            // A row still fading after its option went is no option to pick.
+            onClick = { o -> current.indexOf(o).takeIf { it >= 0 }?.let(onSelect) },
             onDelete = null,
-            highlighted = { it == highlighted },
-        ) { i ->
+            highlighted = { it == items.getOrNull(highlighted) },
+        ) { o ->
             Box(Modifier.fillMaxWidth()) {
                 BasicText(
-                    options[i],
+                    o.text,
                     Modifier.align(Alignment.CenterStart),
                     style = FieldTheme.typography.body.copy(color = colors.text, fontWeight = FontWeight.Normal),
                     maxLines = 1,
                 )
-                if (i == selected) {
+                if (o == items.getOrNull(selected)) {
                     Box(Modifier.align(Alignment.CenterEnd)) { FieldIcon(FieldIcons.Check, null, tint = colors.accent) }
                 }
             }

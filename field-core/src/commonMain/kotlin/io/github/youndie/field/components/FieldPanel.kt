@@ -154,6 +154,12 @@ internal class PanelStyle(
      * an ellipsis ending in one (the designer's 42, components.json `list-item`; B-103); 0 keeps every row at its height.
      */
     val lines: Int = 0,
+    /**
+     * A row the app drops fades only its content, its surface and dividers staying until its place has closed: an
+     * options list whose options change while it is open, so its height changes over `field.merge` rather than its
+     * last row fading into the ground (the designer's 29, B-105). Else the row fades as one (B-103).
+     */
+    val fadesContentOnly: Boolean = false,
 )
 
 /** One row's live state: its drag, its share of the gap when set apart, its removal and arrival. */
@@ -275,9 +281,16 @@ internal fun <T> SwipePanel(
     val listed = keys.toHashSet()
     val rowItems = shown.map { k -> seen.getValue(k) }
 
-    suspend fun grow(s: PanelRowState) {
+    suspend fun grow(
+        s: PanelRowState,
+        from: Float = 0f,
+    ) {
         if (!currentReduced) {
-            animate(0f, 1f, animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt(), easing = LinearEasing)) { v, _ ->
+            animate(
+                from,
+                1f,
+                animationSpec = tween((FieldTokens.Field.MERGE_MS * (1 - from)).toInt(), easing = LinearEasing),
+            ) { v, _ ->
                 s.born =
                     v
             }
@@ -307,6 +320,26 @@ internal fun <T> SwipePanel(
                     }
                 }
                 s.fade = 0f
+                if (style.fadesContentOnly) {
+                    // An option's surface stays: it shrinks into the panel as a row grows in, backwards, over
+                    // `field.merge`, and the panel's edge comes up with it (the designer's 29, B-105). A gap closing
+                    // under the last row drew nothing, and the panel's edge jumped up a row once the word had faded.
+                    val shrinkFrom = s.born ?: 1f
+                    if (!currentReduced) {
+                        animate(
+                            shrinkFrom,
+                            0f,
+                            animationSpec =
+                                tween((FieldTokens.Field.MERGE_MS * shrinkFrom).toInt(), easing = LinearEasing),
+                        ) { v, _ ->
+                            s.born =
+                                v
+                        }
+                    }
+                    s.born = 0f
+                    s.exited = true
+                    return@launch
+                }
                 val start = s.born?.let { b -> smoothstepInverse(1 - smoothstep(b.toDouble())).toFloat() } ?: 0f
                 s.born = null
                 s.closeGaps = s.apart.toDouble()
@@ -350,6 +383,10 @@ internal fun <T> SwipePanel(
                             s.gone = null
                             s.born = 0f
                             s.motion = scope.launch { grow(s) }
+                        } else if (s.born != null) {
+                            // An option shrinking into the panel grows back from where it stands.
+                            val from = s.born ?: 0f
+                            s.motion = scope.launch { grow(s, from) }
                         }
                     }
                 }
@@ -834,7 +871,8 @@ internal fun PanelLayout(
                     // The content fades in over the last 30 % of a row's growth (the prototype's labels:
                     // `(vis − 0.7) / 0.3`).
                     val shown = ((p.h / rh - 0.7) / 0.3).coerceIn(0.0, 1.0).toFloat()
-                    val faded = rowAlpha(i)
+                    val faded = if (style.fadesContentOnly) 1f else rowAlpha(i)
+                    val content = if (style.fadesContentOnly) shown * rowAlpha(i) else shown
                     // A row's composition follows its item, not its place: a row above leaving the list must not
                     // start the rows under it over, a drag, a focus and their content with them (B-89 F-list-01).
                     key(rowKey(i)) {
@@ -869,7 +907,7 @@ internal fun PanelLayout(
                             standing,
                             hovered(i),
                             ringed(i),
-                            shown,
+                            content,
                             faded,
                             RowSize(rh, vpad, cap, grows) { fulls[k] = it },
                             onRowPlaced,
@@ -887,7 +925,7 @@ internal fun PanelLayout(
                             for ((p, j) in over) {
                                 if (j !in ys.indices) continue
                                 val bottom = ys[j] + hs[j]
-                                val a = rowAlpha(live[j])
+                                val a = if (style.fadesContentOnly) 1f else rowAlpha(live[j])
                                 if (p.k == "v") {
                                     drawRect(
                                         paints.divider.color(),
