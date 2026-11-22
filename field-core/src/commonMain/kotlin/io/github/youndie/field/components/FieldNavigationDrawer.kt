@@ -44,6 +44,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -351,6 +352,15 @@ public fun FieldModalNavigationDrawer(
                 .width(w)
                 // A tap on the drawer is the drawer's, not the scrim's.
                 .pointerInput(Unit) { detectTapGestures { } }
+                // Leaving, its items answer nothing (B-89): every pointer event is taken before the items see it, and
+                // every key before a focused item hears it, so no item is picked after the drawer was let go.
+                .pointerInput(open) {
+                    if (!open) {
+                        awaitPointerEventScope {
+                            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                        }
+                    }
+                }.onPreviewKeyEvent { !open }
                 // The focus stays inside while it is open; leaving, it may go back to the opener.
                 .focusProperties { onExit = { if (shown) cancelFocusChange() } }
                 .focusGroup(),

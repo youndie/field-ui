@@ -306,4 +306,45 @@ class FieldNavigationDrawerBehaviourTest {
             onNodeWithText("Home").assertDoesNotExist()
             onNodeWithTag("opener").assertIsFocused()
         }
+
+    @Test
+    fun `a leaving modal's items answer no tap and no key`() =
+        runComposeUiTest {
+            var open by mutableStateOf(false)
+            var picked = 0
+            setContent {
+                FieldTheme {
+                    Box(Modifier.size(390.dp, 600.dp).testTag("screen")) {
+                        FieldModalNavigationDrawer(open, { open = false }, items, 0, { picked++ })
+                    }
+                }
+            }
+            open = true
+            waitForIdle()
+            mainClock.autoAdvance = false
+            // B-89 F-nav-drawer-02: tapped where it stands 64 ms into the slide out, an item is not picked…
+            open = false
+            mainClock.advanceTimeBy(64)
+            val settings = onNodeWithText("Settings").fetchSemanticsNode().boundsInRoot
+            onNodeWithTag("screen").performTouchInput { click(settings.center) }
+            mainClock.advanceTimeBy(32)
+            assertEquals(0, picked, "a tap on a leaving item")
+            mainClock.advanceTimeBy(400)
+            // …and focused (no returnFocus takes the focus out) and given Enter 48 ms into the slide out, neither.
+            open = true
+            mainClock.advanceTimeBy(600)
+            onRoot().performKeyInput { pressKey(Key.Tab) }
+            onRoot().performKeyInput { pressKey(Key.Tab) }
+            onNodeWithText("Search").assertIsFocused()
+            open = false
+            mainClock.advanceTimeBy(48)
+            onRoot().performKeyInput { pressKey(Key.Enter) }
+            mainClock.advanceTimeBy(32)
+            assertEquals(0, picked, "Enter on a leaving item")
+            mainClock.advanceTimeBy(400)
+            open = true
+            mainClock.advanceTimeBy(600)
+            onNodeWithText("Search").performClick()
+            assertEquals(1, picked, "open, an item answers")
+        }
 }
