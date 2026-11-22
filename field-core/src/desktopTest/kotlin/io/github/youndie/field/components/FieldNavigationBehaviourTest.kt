@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -214,5 +215,54 @@ class FieldNavigationBehaviourTest {
             assertTrue(shown >= 2, "the fill fades over frames after the press ends: $shown")
             assertEquals(colors.muted, word.colour(), "once the fill is gone")
             bar.performMouseInput { release() }
+        }
+
+    @Test
+    fun `a selection outside the items draws no mark, and the first one stands at once (B-89)`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var selected by mutableIntStateOf(-1)
+            var past by mutableIntStateOf(7)
+            var empty by mutableStateOf(emptyList<FieldNavItem>())
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(600.dp, 800.dp)) {
+                        state = LocalFieldHost.current
+                        androidx.compose.foundation.layout.Column {
+                            FieldNavigationBar(items, selected, { selected = it }, Modifier.width(390.dp))
+                            FieldNavigationBar(empty, 0, {}, Modifier.width(390.dp))
+                            FieldNavigationRail(items, past, { past = it }, Modifier.height(300.dp))
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(64)
+            val host = assertNotNull(state)
+
+            fun marks() = host.registered.filter { it.k == "a" && it.e == 1.0 }
+            assertEquals(emptyList(), marks().map { it.x to it.y }, "-1, an empty bar and 7 of 3 draw no mark")
+            // The first item chosen: the mark stands on it from its first frame, with no run from outside.
+            selected = 0
+            for (frame in 1..20) {
+                mainClock.advanceTimeBy(16)
+                assertEquals(listOf(8.0), marks().map { it.x }, "frame $frame")
+            }
+            // A mark already standing still travels.
+            selected = 2
+            mainClock.advanceTimeBy(160)
+            assertTrue(marks().single().x in 30.0..250.0, "mid-way at ${marks().single().x}")
+            // 7 of 3 brought into the rail's range: its mark stands on the second item from its first frame.
+            mainClock.advanceTimeBy(400)
+            past = 1
+            for (frame in 1..20) {
+                mainClock.advanceTimeBy(16)
+                val rail = marks().filter { it.w == 7.0 }
+                assertEquals(listOf(128.0 + 4 + 76 + 8), rail.map { it.y }, "the rail's mark, frame $frame")
+            }
+            // Items arriving under a selection of 0 show their mark.
+            empty = items
+            mainClock.advanceTimeBy(64)
+            assertEquals(3, marks().size)
         }
 }

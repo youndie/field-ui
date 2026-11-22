@@ -1,5 +1,6 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -16,7 +17,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -97,15 +102,34 @@ private const val RAIL_HOVER = 2
 @Composable
 private fun navLabel() = style(NAV_LABEL, FieldTheme.typography.body.fontFamily!!, LocalDensity.current)
 
-/** The selection's place, eased over `field.morph`, or the selection itself under reduced motion. */
+/**
+ * The selection's place, eased over `field.morph`, or the selection itself under reduced motion; `null` while
+ * [selected] is not one of the [count] items, which draws no mark (B-89). A mark that arrives from none stands at once
+ * where it is chosen, with no run from outside.
+ */
 @Composable
-private fun barPosition(selected: Int): Float {
-    val eased by animateFloatAsState(
-        selected.toFloat(),
-        tween(FieldTokens.Field.MORPH_MS.toInt(), easing = SmoothstepEasing),
-        label = "bar",
-    )
-    return if (FieldTheme.reducedMotion) selected.toFloat() else eased
+private fun barPosition(
+    selected: Int,
+    count: Int,
+): Float? {
+    val valid = selected in 0 until count
+    val eased = remember { Animatable(selected.coerceAtLeast(0).toFloat()) }
+    var placed by remember { mutableStateOf(valid) }
+    LaunchedEffect(selected, valid) {
+        if (!valid) {
+            placed = false
+        } else if (!placed) {
+            eased.snapTo(selected.toFloat())
+            placed = true
+        } else {
+            eased.animateTo(selected.toFloat(), tween(FieldTokens.Field.MORPH_MS.toInt(), easing = SmoothstepEasing))
+        }
+    }
+    return when {
+        !valid -> null
+        FieldTheme.reducedMotion || !placed -> selected.toFloat()
+        else -> eased.value
+    }
 }
 
 /**
@@ -122,7 +146,7 @@ public fun FieldNavigationBar(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val pos = barPosition(selected)
+    val pos = barPosition(selected, items.size)
     BoxWithConstraints(modifier.fillMaxWidth().height(BAR_HEIGHT.dp).fieldShape(FieldShapeKind.Plain, radius = 0.dp)) {
         val n = items.size.coerceAtLeast(1)
         val w = maxWidth / n
@@ -159,12 +183,14 @@ public fun FieldNavigationBar(
                 .height(FieldTokens.Shape.LINE.dp)
                 .fieldShape(FieldShapeKind.Accent, radius = 0.dp),
         )
-        Box(
-            Modifier
-                .offset(x = w * pos + BAR_INSET.dp)
-                .size(w - (2 * BAR_INSET).dp, FieldTokens.Shape.SELECT_BAR.dp)
-                .fieldShape(FieldShapeKind.Accent, radius = 1.dp, emission = 1f),
-        )
+        if (pos != null) {
+            Box(
+                Modifier
+                    .offset(x = w * pos + BAR_INSET.dp)
+                    .size(w - (2 * BAR_INSET).dp, FieldTokens.Shape.SELECT_BAR.dp)
+                    .fieldShape(FieldShapeKind.Accent, radius = 1.dp, emission = 1f),
+            )
+        }
     }
 }
 
@@ -180,7 +206,7 @@ public fun FieldNavigationRail(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val pos = barPosition(selected)
+    val pos = barPosition(selected, items.size)
     val pitch = RAIL_ITEM + RAIL_GAP
     Box(
         modifier
@@ -214,13 +240,15 @@ public fun FieldNavigationRail(
                 .fillMaxHeight()
                 .fieldShape(FieldShapeKind.Accent, radius = 0.dp),
         )
-        Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                .offset(y = (RAIL_GAP + pitch * pos + (RAIL_ITEM - RAIL_BAR) / 2f).dp)
-                .size(FieldTokens.Shape.SELECT_BAR.dp, RAIL_BAR.dp)
-                .fieldShape(FieldShapeKind.Accent, radius = 1.dp, emission = 1f),
-        )
+        if (pos != null) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(y = (RAIL_GAP + pitch * pos + (RAIL_ITEM - RAIL_BAR) / 2f).dp)
+                    .size(FieldTokens.Shape.SELECT_BAR.dp, RAIL_BAR.dp)
+                    .fieldShape(FieldShapeKind.Accent, radius = 1.dp, emission = 1f),
+            )
+        }
     }
 }
 
