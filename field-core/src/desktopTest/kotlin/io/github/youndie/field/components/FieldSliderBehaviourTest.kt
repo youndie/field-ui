@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -15,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
@@ -31,6 +33,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.engine.FieldPrim
 import io.github.youndie.field.host.FieldHost
@@ -374,6 +377,60 @@ class FieldSliderBehaviourTest {
             }
         }
     }
+
+    @Test
+    fun `right to left, the knob follows the finger and the arrows (B-89)`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var v by mutableFloatStateOf(0.5f)
+            setContent {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    FieldTheme {
+                        FieldHost(Modifier.size(400.dp, 100.dp)) {
+                            state = LocalFieldHost.current
+                            // Right to left the slider stands at the right: 100 to 400, its start at 400.
+                            Column { FieldSlider(v, { v = it }, Modifier.width(300.dp).testTag("s")) }
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(100)
+            val host = assertNotNull(state)
+
+            fun centre() = knob(host).let { it.x + it.w / 2 }
+            assertEquals(250.0, centre(), 0.5, "0.5 at the centre")
+            val s = onNodeWithTag("s")
+            s.performTouchInput {
+                down(Offset(150f, 24f))
+                repeat(10) { moveBy(Offset(6f, 0f)) }
+            }
+            mainClock.advanceTimeBy(16)
+            assertEquals(0.3f, v, 0.005f, "a drag right moves toward the start")
+            assertEquals(310.0, centre(), 1.0, "the knob under the finger")
+            assertTrue(
+                host.medium.live.filter { it.amp == 0.35 }.all { it.x > 255 },
+                "the wake behind the knob: ${host.medium.live.filter { it.amp == 0.35 }.map { it.x }}",
+            )
+            s.performTouchInput { up() }
+            mainClock.advanceTimeBy(300)
+            s.performTouchInput {
+                down(Offset(30f, 24f))
+                up()
+            }
+            mainClock.advanceTimeBy(16)
+            assertEquals(0.9f, v, 0.005f, "a tap near the left end")
+            assertEquals(130.0, centre(), 1.0, "the knob where the tap was")
+            val k = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))[0]
+            k.requestFocus()
+            k.performKeyInput { pressKey(Key.DirectionRight) }
+            assertEquals(0.89f, v, 1e-4f, "the right arrow moves toward the start, to the right")
+            k.performKeyInput { pressKey(Key.DirectionLeft) }
+            k.performKeyInput { pressKey(Key.DirectionLeft) }
+            assertEquals(0.91f, v, 1e-4f, "the left arrow toward the end")
+            k.performKeyInput { pressKey(Key.DirectionUp) }
+            assertEquals(0.92f, v, 1e-4f, "up still raises the value")
+        }
 
     @Test
     fun `a disabled slider is not moved and lights nothing`() =
