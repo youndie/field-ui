@@ -107,4 +107,48 @@ tween to a jumped value (and how a value hands over to the segment) is a look th
 
 ## Fixes
 
-(Filled in after the fixes.)
+| Finding | Commit | Kept test (`FieldProgressBehaviourTest`) | Mutant | Killed |
+|---|---|---|---|---|
+| F-progress-01 | `e4d570d` | `an indeterminate bar enters from the track's start from its first frame, never from its still place`; `a loading indicator breathes from its first frame, with no jump from its still size` — the host's prims frame by frame after `null` is given, after the dot is composed | the phase's first value `mutableStateOf<Float?>(0f)` → `(null)` (as before) | yes, both: «frame 1: [(112.0, 96.0), (200.0, 8.0)], the segment entering at 16»; «no jump: [24.0, 36.0, …]» |
+| F-progress-02 | `293d830` | `a ring lights as a whole, at 0_6, and its light stands while the indeterminate arc turns` — one `s` source per ring, its own 32 × 32 box, r 16, e 0.6, unmoved 400 ms later | `RING_LIGHT = 0.6f` → `1f` | yes: «each ring one source, its own box: [[16.0, 40.0, 32.0, 32.0, 16.0, 1.0], …]» |
+| F-progress-03 | `d6d22e0` | `a running segment is a light source along its whole length` — mid-period, the emitting prims cover the drawn 96 dp | the segment's `emission = 1f` dropped | yes: «the light covers the segment: lit [], drawn [(126.0, 96.0)]» |
+| F-progress-04 | `5f3e000` | `a progress at or below 0_004 draws and lights nothing, on the bar as on the ring` — 0.003, 0.0001, 0.004: no accent or source prim, the light not lit; 0.005: the fill and its light | the bar's `progress.fraction() > SHOWN` dropped (back to its width in dp) | yes: «at 0.003 nothing drawn or lit: [(a, 1.0), (a, 1.0)]» |
+| F-progress-05 | `e4fcea1` | `an indeterminate bar, an indeterminate ring and the loading indicator read as indeterminate progress` — `ProgressBarRangeInfo.Indeterminate` on each by semantics | the bar's `ProgressBarRangeInfo.Indeterminate` → `ProgressBarRangeInfo(0f, 0f..1f)` | yes: «Failed to assert … Tag: 'linear'» |
+
+Numbers decided here (D14), each from the design: the ring's source is its own box at 0.6 (the engine's 18 × 18 at
+0.6 round its radius-9 ring, scaled to the page's 32); the running segment is a source along its whole length (the
+page's mask); nothing is drawn or lit at a share of 0.004 or less (the engine's `s.prog > 0.004`).
+
+Goldens: none re-recorded. `FieldProgressTest`'s parity of the indeterminate bar against the page went from 2 px to
+0 (the segment is one box now, no head drawn over its end), and its known number is tightened from 2 to 0 in
+`d6d22e0`; every other cell reads the same pixels. The light is not in those cells (they render without a host). No
+public signature changed (the ABI dump was not updated). `pulsePhase` is shared with `FieldPullToRefresh`, which
+reads `phase ?: 0f`: its arc is unchanged, its first pulse leaves one frame sooner; its tests pass.
+
+After-frames, looked at (the same lab and sample passes, `/private/tmp/b89-progress/after/`; the frames above are under
+`before/`):
+
+- F-progress-01: `after/dark-d1-start.png`, `after/lab-log.txt` `start`, `dot-on`, `rm-off` — the bar's track is
+  empty for the switching frame and the next (the segment off the track, phase 0), then the segment enters at the
+  start, 5–6 dp a frame; the dot comes at its widest (36) and breathes down a dp at a time; no frame of the still pose.
+- F-progress-02: `after/crops/dotzone3.png` against `before/crops/dotzone3.png` — an even, fainter glow round each
+  ring instead of a spot at the arc's end; on the indeterminate ring it stands while the arc turns.
+- F-progress-03: `after/crops/seg-mid.png` against `before/crops/seg-mid.png` — the running segment glows and lights
+  the track along all of it, not at its head alone.
+- F-progress-04: `after/crops/t003bz.png` against `before/crops/t003bz.png` — at 0.003 the bar's track is bare, as the
+  ring is.
+- The wrap is still seamless and the period, pulses and reduced motion unchanged (`after/lab-log.txt`, `rest`,
+  `rm-still`: zeros); the sample's group composes as before (`after/sample-dark-d1-rest.png`).
+
+Gate, on the branch's head with the scratch tests deleted: `LOCAL=1 ./gradlew :field-core:desktopTest
+:sample:desktopTest :field-core:ktlintCheck :sample:ktlintCheck --continue` — 281 tests in 101 classes (265 in
+`field-core`, 16 in `sample`), none failed (read from the JUnit XML), both ktlint checks clean.
+
+## Not verified
+
+- The look of the new ring light in the browser and on iOS and Android: not run; the change is common code with no
+  platform part.
+- A screen reader reading `ProgressBarRangeInfo.Indeterminate` on desktop, wasm, iOS and Android: only the semantics
+  tree was read.
+- The owner's view of F-progress-02's fainter, standing ring light: it is the engine's number, but it changes the look
+  of every ring.
