@@ -15,11 +15,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -29,12 +32,16 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -46,6 +53,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import io.github.youndie.field.shape.FieldShapeKind
 import io.github.youndie.field.shape.fieldClickable
+import io.github.youndie.field.shape.fieldControlShape
 import io.github.youndie.field.shape.fieldShape
 import io.github.youndie.field.shape.rememberFieldControlState
 import io.github.youndie.field.theme.FieldTheme
@@ -142,11 +150,16 @@ public fun FieldRichTooltip(
                 title,
                 style = FieldTheme.typography.label.copy(color = colors.text, fontWeight = FontWeight.Medium),
                 maxLines = 1,
+                // A one-line label of the kit says it goes on (F-tooltip-06).
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Box(Modifier.heightIn(min = TEXT_H.dp), contentAlignment = Alignment.CenterStart) {
             BasicText(text, style = style(TEXT_ROLE, family, density).copy(color = colors.muted))
         }
+        // Its action takes presses, so its plate does too (F-tooltip-01).
+        val plate = LocalTooltipPlate.current
+        SideEffect { plate?.takesPresses = action != null }
         if (action != null) {
             val state = rememberFieldControlState()
             // The page's line of 40; the target reaches 4 dp over and under it, to 48.
@@ -156,13 +169,17 @@ public fun FieldRichTooltip(
                         .requiredHeight(FieldTokens.Shape.TOUCH_MIN.dp)
                         .widthIn(min = FieldTokens.Shape.TOUCH_MIN.dp)
                         .semantics(mergeDescendants = true) {}
-                        .fieldClickable(state, onAction, true, Role.Button),
+                        .fieldClickable(state, onAction, true, Role.Button)
+                        // A text button at rest: no block, but its press and release go through the field as a
+                        // wave over the plate, as the snackbar's action's do (F-tooltip-08).
+                        .fieldControlShape(state, radius = FieldTokens.Shape.RADIUS.dp, visible = false),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     BasicText(
                         action,
                         style = FieldTheme.typography.label.copy(color = colors.accent, fontWeight = FontWeight.Medium),
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -174,7 +191,8 @@ public fun FieldRichTooltip(
  * A carrier and its [tooltip] (B-31): the tooltip shows 500 ms after a mouse comes over the [content], at once when
  * the keyboard's focus reaches it or a finger holds it, in a popup 4 dp above it, centred on it, or below where
  * there is no room above; it goes 150 ms after the mouse leaves the carrier and the tooltip, when the focus leaves,
- * on Escape, or on a tap elsewhere.
+ * on Escape, or on a tap elsewhere, and it is not shown while none of the carrier is in view (scrolled out of its
+ * viewport). A plain tooltip takes no press: what its plate lies over is pressed through it.
  */
 @Composable
 public fun FieldTooltipBox(
@@ -192,8 +210,17 @@ public fun FieldTooltipBox(
     var shown by remember { mutableStateOf(false) }
     var dismissed by remember { mutableStateOf(false) }
     val over = overCarrier || overTip
+    // Whether the mouse was over it when the effect last ran: only the mouse leaving waits to hide.
+    val wasOver = remember { BooleanArray(1) }
     LaunchedEffect(over, focused, held) {
-        if (!over && !focused) dismissed = false
+        val mouseLeft = wasOver[0] && !over
+        wasOver[0] = over
+        if (!over && !focused && dismissed) {
+            // Put away for this visit, and the visit is over: it stays away rather than show again for the hide
+            // delay (F-tooltip-04).
+            dismissed = false
+            shown = false
+        }
         when {
             held || focused -> {
                 shown = true
@@ -205,14 +232,22 @@ public fun FieldTooltipBox(
             }
 
             !over -> {
-                delay(HIDE_MS)
+                // The time to cross to a rich tooltip's action is the mouse's; the focus moving on takes its
+                // tooltip at once, or it lies over the next one's for the delay (F-tooltip-03).
+                if (mouseLeft) delay(HIDE_MS)
                 shown = false
             }
         }
     }
     val gap = with(LocalDensity.current) { GAP.dp.roundToPx() }
+    val plate = remember { TooltipPlate() }
+    // Whether any of the carrier shows: a popup stands by the carrier's unclipped bounds, and would stay drawn over
+    // whatever lies there once a scroll has taken the carrier out of its viewport (F-tooltip-05). The bounds are
+    // clipped by every ancestor's, so a carrier laid out wholly outside its parent counts as out of view too.
+    var inView by remember { mutableStateOf(true) }
     Box(
         modifier
+            .onGloballyPositioned { inView = !it.boundsInWindow().isEmpty }
             .hoverable(carrier)
             .onFocusChanged {
                 // The keyboard's focus only: a press focuses the carrier too, and a tap is not a request for its tooltip.
@@ -232,37 +267,91 @@ public fun FieldTooltipBox(
                 // Seen before the carrier's own handling, which takes the press: so a focus a press brings is known
                 // as the pointer's, and a finger held past the long-press timeout shows the tooltip.
                 awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     pressed = true
+                    // A mouse has its hover; a slow click of it is still a click.
+                    if (down.type == PointerType.Mouse) return@awaitEachGesture
                     val released =
                         withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                             do {
                                 val event = awaitPointerEvent(PointerEventPass.Initial)
                             } while (event.changes.any { it.pressed })
                         }
-                    if (released == null) held = true
+                    if (released == null) {
+                        held = true
+                        // The finger asked for the tooltip, not for the carrier: its lifting is taken before the
+                        // carrier sees it, which then lets its press go without a click (F-tooltip-02).
+                        do {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            event.changes.forEach { it.consume() }
+                        } while (event.changes.any { it.pressed })
+                    }
                 }
             },
     ) {
         content()
-        if (shown && !dismissed) {
+        if (shown && !dismissed && inView) {
             Popup(
-                popupPositionProvider = remember(gap) { AboveCentre(gap) },
+                popupPositionProvider = remember(gap, plate) { AboveCentre(gap, plate) },
                 onDismissRequest = {
                     held = false
                     dismissed = true
                 },
                 properties = PopupProperties(focusable = false),
             ) {
-                Box(Modifier.hoverable(tip)) { tooltip() }
+                TooltipPlateLayout(plate) {
+                    Box(Modifier.hoverable(tip)) {
+                        CompositionLocalProvider(LocalTooltipPlate provides plate) { tooltip() }
+                    }
+                }
             }
         }
     }
 }
 
-/** A popup centred on its anchor, [gap] px above it, or below it where it does not fit above. */
+/**
+ * What a tooltip's popup knows of its plate: whether anything on it takes a press (a rich tooltip's action), and the
+ * size it measured, which a popup of no size still stands by.
+ */
+private class TooltipPlate {
+    var takesPresses by mutableStateOf(false)
+    var size = IntSize.Zero
+}
+
+private val LocalTooltipPlate = staticCompositionLocalOf<TooltipPlate?> { null }
+
+/**
+ * Whether a popup draws what lies past its bounds. A popup's layer takes every press inside its bounds, whether or
+ * not anything in it wants one (plakat-ui B-72); one of no size takes none, so where it still draws what lies past
+ * them a plate that takes no press is laid out at no size, and a press goes to what it lies over (F-tooltip-01).
+ * Android's popup is a window of its own, as big as its content, so it keeps its size there.
+ */
+internal expect val FieldPopupDrawsPastItsBounds: Boolean
+
+/** The tooltip's plate in its popup: at no size where nothing on it takes a press and the popup still draws it. */
+@Composable
+private fun TooltipPlateLayout(
+    plate: TooltipPlate,
+    content: @Composable () -> Unit,
+) {
+    Layout(content) { m, c ->
+        val p = m.single().measure(c.copy(minWidth = 0, minHeight = 0))
+        plate.size = IntSize(p.width, p.height)
+        if (plate.takesPresses || !FieldPopupDrawsPastItsBounds) {
+            layout(p.width, p.height) { p.place(0, 0) }
+        } else {
+            layout(0, 0) { p.place(0, 0) }
+        }
+    }
+}
+
+/**
+ * A popup centred on its anchor, [gap] px above it, or below it where it does not fit above; a popup laid out at no
+ * size is placed by its [plate]'s measured size.
+ */
 private class AboveCentre(
     val gap: Int,
+    val plate: TooltipPlate,
 ) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
@@ -270,10 +359,11 @@ private class AboveCentre(
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
     ): IntOffset {
+        val size = if (popupContentSize == IntSize.Zero) plate.size else popupContentSize
         val x =
-            (anchorBounds.left + (anchorBounds.width - popupContentSize.width) / 2)
-                .coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
-        val above = anchorBounds.top - gap - popupContentSize.height
+            (anchorBounds.left + (anchorBounds.width - size.width) / 2)
+                .coerceIn(0, (windowSize.width - size.width).coerceAtLeast(0))
+        val above = anchorBounds.top - gap - size.height
         val y = if (above >= 0) above else anchorBounds.bottom + gap
         return IntOffset(x, y)
     }
