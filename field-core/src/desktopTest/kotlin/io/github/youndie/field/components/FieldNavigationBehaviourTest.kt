@@ -22,12 +22,14 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
@@ -330,5 +332,53 @@ class FieldNavigationBehaviourTest {
             mainClock.advanceTimeBy(600)
             assertEquals(4, selected)
             assertEquals(4.0 + 4 * 76 + 8, host.registered.single { it.k == "a" && it.e == 1.0 }.y)
+        }
+
+    @Test
+    fun `the arrows move the keyboard's focus along the bar and the rail, wrapping, and select nothing (B-89)`() =
+        runComposeUiTest {
+            var bar by mutableIntStateOf(0)
+            var rail by mutableIntStateOf(0)
+            setContent {
+                FieldTheme {
+                    androidx.compose.foundation.layout.Column {
+                        FieldNavigationBar(items, bar, { bar = it }, Modifier.width(390.dp))
+                        FieldNavigationRail(items, rail, { rail = it })
+                    }
+                }
+            }
+            val tabs = onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+            onRoot().performKeyInput { pressKey(Key.Tab) }
+            tabs[0].assertIsFocused()
+
+            fun key(k: Key) = onRoot().performKeyInput { pressKey(k) }
+            key(Key.DirectionRight)
+            tabs[1].assertIsFocused()
+            // The ring is drawn on the item the arrow moved to: it differs from the same item unfocused.
+            val ringed = tabs[1].captureToImage().toPixelMap()
+            key(Key.DirectionRight)
+            tabs[2].assertIsFocused()
+            val plain = tabs[1].captureToImage().toPixelMap()
+            var differ = 0
+            for (x in 0 until plain.width) for (y in 0 until plain.height) if (plain[x, y] != ringed[x, y]) differ++
+            assertTrue(differ > 200, "the ring on the item focused by an arrow: $differ px")
+            key(Key.DirectionRight)
+            tabs[0].assertIsFocused()
+            key(Key.DirectionLeft)
+            tabs[2].assertIsFocused()
+            assertEquals(0, bar, "an arrow selects nothing")
+            key(Key.Enter)
+            assertEquals(2, bar)
+            // Into the rail: Down and Up, wrapping.
+            key(Key.Tab)
+            tabs[3].assertIsFocused()
+            key(Key.DirectionDown)
+            tabs[4].assertIsFocused()
+            key(Key.DirectionUp)
+            key(Key.DirectionUp)
+            tabs[5].assertIsFocused()
+            key(Key.DirectionRight)
+            tabs[5].assertIsFocused()
+            assertEquals(0, rail)
         }
 }
