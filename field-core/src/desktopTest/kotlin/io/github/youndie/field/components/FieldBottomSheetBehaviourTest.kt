@@ -359,6 +359,20 @@ class FieldBottomSheetBehaviourTest {
         }
 
     @Test
+    fun `a full sheet leaves a strip of scrim of 56 above it, and a tap there lets it go`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            val p = page(rows = 16)
+            p.open = true
+            mainClock.advanceTimeBy(400)
+            // The designer's 41, `sheet.scrimStrip`: the rows start 22 under the sheet's top, which stands at 56.
+            assertEquals(56f + 22f, top(), 0.5f)
+            onNodeWithTag("host").performTouchInput { click(Offset(195f, 28f)) }
+            mainClock.advanceTimeBy(48)
+            assertEquals(1, p.dismissed, "a tap on the strip")
+        }
+
+    @Test
     fun `a finger drags it down through scrolling rows at their top, a wheel does not`() =
         runComposeUiTest {
             mainClock.autoAdvance = false

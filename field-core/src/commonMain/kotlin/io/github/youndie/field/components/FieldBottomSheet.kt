@@ -107,7 +107,8 @@ private const val CONTENT_FROM = 0.85f
 
 /**
  * A bottom sheet (B-28; components.json `bottom-sheet`): the screen's width, as tall as its [content], over a scrim
- * of 50 % black — fill the screen with it. It grows from [source] — a rectangle in root coordinates, as
+ * of 50 % black — fill the screen with it — and never higher than the screen less `sheet.scrimStrip` (56), so a strip
+ * of the scrim stays above it (B-99). It grows from [source] — a rectangle in root coordinates, as
  * `boundsInRoot()` gives, of what opened it — with the FAB's morph over `field.morph`, its content showing over
  * the last 15 %; without a source it comes up from the bottom edge. A handle of 32 × 2 stands 10 dp from its top.
  * A tap on the scrim, Escape, or a drag down past a third of its height calls [onDismiss]. Under reduced motion it
@@ -158,6 +159,11 @@ public fun FieldBottomSheet(
     // a row on its way down (B-89, B-99).
     val focus = rememberModalFocus(visible, returnFocus)
     val flick = with(LocalDensity.current) { FLICK.dp.toPx() }
+    val strip =
+        with(LocalDensity.current) {
+            FieldTokens.Layers.SHEET_SCRIM_STRIP.dp
+                .roundToPx()
+        }
 
     // Let go: past a third, or moving down faster than a flick, it is dismissed; else it springs back (B-28, B-89).
     fun settle(velocity: Float) {
@@ -294,7 +300,12 @@ public fun FieldBottomSheet(
         ) { measurables, c ->
             val w = c.maxWidth
             val h = c.maxHeight
-            val column = measurables[2].measure(Constraints(minWidth = w, maxWidth = w, maxHeight = h))
+            // Content taller than the screen leaves a strip of scrim above the sheet, to see and to tap out of it (the
+            // designer's 41, `sheet.scrimStrip`).
+            val column =
+                measurables[2].measure(
+                    Constraints(minWidth = w, maxWidth = w, maxHeight = (h - strip).coerceAtLeast(0)),
+                )
             val sh = column.height.toFloat()
             sheetHeight[0] = sh
             val final = Rect(0f, h - sh, w.toFloat(), h.toFloat())
