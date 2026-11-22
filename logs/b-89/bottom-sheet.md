@@ -167,4 +167,73 @@ After F-02 the sheet returns the focus only to a `returnFocus` it is given; the 
 
 ## Fixes
 
-(Filled in as each fix lands.)
+Every kept test is in `FieldBottomSheetBehaviourTest` and composes the sheet as an app does: a `FieldHost` of
+390 × 600 with an «Open» button (the opener, its `FocusRequester` passed as `returnFocus`) and a «Behind» button,
+the sheet filling it, rows «Row 1…n»; the clock held, real touch, mouse and key input.
+
+| Finding | Commit | Kept test | Mutant | Killed |
+|---|---|---|---|---|
+| F-bottom-sheet-01, -02 | `78b2339` | `the focus moves in as it opens, stays in, and goes back to the opener as it closes` — the opener focused, opened: the focus off the opener; five Tabs each on a row; Escape dismisses and the opener has the focus 48 ms later | (a) `first.requestFocus()` removed; (b) the exit's `returnFocus?.requestFocus()` removed; (c) the trap's `focusProperties { onExit = … }` emptied | yes, all three: «the focus left the opener: [Open]»; «the opener has the focus back as the sheet goes ==> expected: <[Open]> but was: <[Row 3]>»; «Tab 4 on [Open]» |
+| F-bottom-sheet-03 | `c5b72dc` | `leaving, its rows take no tap and no key` — the scrim tapped, «Row 2» tapped 48 ms later; a row tabbed to, Escape, Enter 48 ms later; `onClick` never called | (a) `.then(if (visible) Modifier else Modifier.leaving())` → `.then(Modifier)`; (b) the key half `.onPreviewKeyEvent { true }` removed | yes, both: «a row tapped while the sheet goes ==> expected: <0> but was: <1>»; «a key on a row while the sheet goes ==> expected: <0> but was: <1>» |
+| F-bottom-sheet-05 | `1231ba9` | `grabbed while it springs back, it follows the finger` — a slow 50 dp drag let go; 48 ms into the spring a finger down and held 40 dp lower for 300 ms: the sheet stays more than 15 dp below its place | `onDragStarted = { going[0]?.cancel() }` → `{ }` | yes: «held by the finger at 434.0, the sheet's place 434.0» |
+| F-bottom-sheet-06 | `91fed6a` | `reopened while a dragged-away sheet leaves, it moves without a jump` — dragged 200 px and dismissed, reopened 64 ms later: from the exit's last frame on, no step above 20 dp, home at the end | the fold `if (m <= 0.004f)` → `if (true)` (the drag reset in one frame) | yes: «the largest step 84.0 in [533.0, 449.0, …]» |
+| F-bottom-sheet-04 | `8b08424` | `a flick down lets it go, a slow short drag does not` — 42 dp in 48 ms dismisses; 40 dp over 400 ms springs back | (a) `(drag > 0f && velocity > flick)` → `(false)`; (b) → `(drag > 0f && velocity > 0f)` | yes, both: «a flick ==> expected: <1> but was: <0>»; «a slow drag ==> expected: <1> but was: <2>» |
+| F-bottom-sheet-07, -08 | `a71b217` | `rows that do not fit scroll inside it, and the last one is reached` — 16 rows: «Row 16» not displayed, two swipes up, displayed above the sheet's bottom 22 and tapped; `a finger drags it down through scrolling rows at their top, a wheel does not` — a wheel up at the top leaves it in place; a finger on «Row 3» held 60 dp down moves it more than 20; on past a third and let go, dismissed | (a) the rows' `.verticalScroll(rememberScrollState())` removed; (b) `onPostScroll` returning `Offset.Zero` always; (c) the wheel guard `!pressed[0] \|\|` removed | (a) yes: «… 'Row 16' … is not displayed!»; (b) yes: «held by the finger at 22.0, its place 22.0»; (c) **no** — on the desktop JVM a wheel at the top leaves no remainder to the nested-scroll parent (a probe without the guard: wheel up at the top, the sheet stays), so the guard is not held by a test; kept, as `FieldPullToRefresh` keeps the same guard for the browser's wheel |
+
+How each is fixed (all in `FieldBottomSheet.kt`):
+
+- F-01, F-02: as `FieldModalSideSheet`: an invisible focusable holder in the handle's strip takes the focus a frame
+  after the sheet composes open; `focusProperties { onExit = { cancelFocusChange() } }` and `focusGroup()` hold it
+  while open; a new `returnFocus: FocusRequester? = null` takes it back as the exit starts (or on disposal while
+  open). **Public API change**: `FieldBottomSheet` gained `returnFocus` before `content`; the ABI dumps were updated
+  (`:field-core:updateKotlinAbi`) in the same commit. Callers by position with a trailing lambda are unaffected.
+- F-03: while leaving, `Modifier.leaving()` on the sheet's column consumes every pointer event in the initial pass
+  and every key in preview.
+- F-04: released with a downward speed above 500 dp/s (`FLICK`, designed here, D14) and any drag, it is dismissed;
+  the distance rule (a third) stays.
+- F-05: the spring back is kept as a `Job` and cancelled when a drag starts (or a finger's scroll drags it).
+- F-06: reopened with a drag offset, the offset is animated to 0 over the opening's duration and smoothstep; a sheet
+  that has fully gone starts from 0 as before.
+- F-07, F-08: the rows sit in a `Column(Modifier.weight(1f, fill = false).verticalScroll(…))` between the handle's
+  22 and the bottom 22; a `NestedScrollConnection` on the sheet takes what the rows leave at their top while a pointer
+  is down (the drag), gives way first when pushed back up, and lets go on the fling through the same rule as the
+  drag. The mouse keeps the sheet's `draggable` (`MouseGestureTest` «Bottom sheet drag down» passes).
+
+Goldens and references: none re-recorded. `FieldBottomSheetTest` (the R4 page's phone, open and pressed, both
+themes) stays at 0 px in every cell with the rows inside the scroll's clip.
+
+After-frames, looked at (the same lab and sample passes, `/private/tmp/b89-bottom-sheet/after/`; the frames above are
+under `before/`):
+
+- F-01: `after/dark-d1/escape-after-open.png` — Escape right after the opener's tap takes it down (`log.txt`
+  `escape-after-open`: `dismissed=1` at +16); `after/sample-dark-d1-mouse/log.txt` — after open the focus is on the
+  sheet's holder and three Tabs land on its rows, none on the page behind.
+- F-02: in the lab and the sample no `returnFocus` is passed, so the focus still ends nowhere there (F-11); with one,
+  the kept test above.
+- F-03: `after/dark-d1/exit-click.png`, `log.txt` `exit-click`: `acted=0` through the exit.
+- F-04: `after/probes-d1/log.txt` `flick dismissed=1`, `p-flick` leaving from 414.
+- F-05: the lab's `p-regrab` first drag is now fast enough to be a flick and leaves; the slow case is the kept test.
+- F-06: `after/probes-d1/p-reopen.png`, `log.txt` `p-reopen`: 504, 506, 511, 519 (the exit's last frame), 519, 517,
+  514 … 412 — it turns back where it stood.
+- F-07: `after/dark-d1/long-swipe.png` — the swipe scrolls the rows under the handle's strip to «Row 16», the rows
+  clipped at the strip and above the bottom 22.
+- F-08: `after/probes-d1/p-scroll-top-drag.png`, `log.txt` `p-scroll-top-drag` — a finger on the consumer's own
+  scrolled rows at their top drags the sheet down and lets it go (`scroll-top dismissed=1`).
+- Everything else as before, frame for frame where comparable: the open and the scrim close (`open`, `scrim-close`
+  logs equal), the mouse's drags, reduced motion, both themes, density 2.
+
+Gate, on the branch's head with the scratch tests deleted: `LOCAL=1 ./gradlew :field-core:desktopTest
+:sample:desktopTest :field-core:ktlintCheck :sample:ktlintCheck --continue --rerun-tasks` — exit 0, 310 tests, none
+failed (read from the JUnit XML), both ktlint checks clean.
+
+## Not verified
+
+- The browser, iOS and Android: not run; the change is common code. The wheel guard (F-08's (c)) is for a wheel that
+  hands a remainder on, which the desktop JVM's does not.
+- A screen reader during the exit: the rows keep their semantics click while the sheet leaves (only pointer and keys
+  are taken); the sheet has no semantics Dismiss or pane title (the kit's overlays have none either, the dialog's
+  pane title aside).
+- The keyboard bringing a row below the fold into view: `verticalScroll` answers bring-into-view, but no test tabs to
+  a hidden row.
+- The sample's touch pass: its first tap on «Bottom sheet» after the semantics scroll opened nothing, before and
+  after, so that pass's open, Tab and Escape steps ran with no sheet; its later taps did open it.
