@@ -4,6 +4,8 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
@@ -20,16 +22,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
@@ -82,7 +90,8 @@ private const val CONTENT_FROM = 0.85f
  * `boundsInRoot()` gives, of what opened it — with the FAB's morph over `field.morph`, its content showing over
  * the last 15 %; without a source it comes up from the bottom edge. A handle of 32 × 2 stands 10 dp from its top.
  * A tap on the scrim, Escape, or a drag down past a third of its height calls [onDismiss]. Under reduced motion it
- * fades in and out over 150 ms where it stands.
+ * fades in and out over 150 ms where it stands. The keyboard's focus moves into it as it opens and stays in it; as it
+ * goes, [returnFocus] — the opener's — takes the focus back, and without one the focus is left to the window.
  */
 @Composable
 public fun FieldBottomSheet(
@@ -90,6 +99,7 @@ public fun FieldBottomSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     source: Rect? = null,
+    returnFocus: FocusRequester? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val reduced = FieldTheme.reducedMotion
@@ -108,6 +118,19 @@ public fun FieldBottomSheet(
     var root by remember { mutableStateOf<LayoutCoordinates?>(null) }
     LaunchedEffect(visible) { if (visible) drag = 0f }
     if (m <= 0.004f) return
+    val shown by rememberUpdatedState(visible)
+    val first = remember { FocusRequester() }
+    // In as it opens, after a frame: the holder must be attached before it can take the focus (B-89, as the dialog's).
+    // Back to the opener as it goes, not once it has gone, so no key reaches a row on its way down.
+    LaunchedEffect(visible) {
+        if (visible) {
+            withFrameMillis { }
+            first.requestFocus()
+        } else {
+            returnFocus?.requestFocus()
+        }
+    }
+    DisposableEffect(returnFocus) { onDispose { if (shown) returnFocus?.requestFocus() } }
     val dragState =
         rememberDraggableState { delta -> if (visible) drag = (drag + delta).coerceAtLeast(0f) }
     Layout(
@@ -133,7 +156,11 @@ public fun FieldBottomSheet(
                             source == null -> 1f
                             else -> ((m - CONTENT_FROM) / (1 - CONTENT_FROM)).coerceIn(0f, 1f)
                         },
-                    ).draggable(
+                    )
+                    // The focus stays inside while it is open (B-89); leaving, it may go back to the opener.
+                    .focusProperties { onExit = { if (shown) cancelFocusChange() } }
+                    .focusGroup()
+                    .draggable(
                         dragState,
                         Orientation.Vertical,
                         onDragStopped = {
@@ -155,6 +182,8 @@ public fun FieldBottomSheet(
                     ),
             ) {
                 Box(Modifier.fillMaxWidth().height(CONTENT_TOP.dp)) {
+                    // The focus moves in onto this, which draws nothing, so no ring shows until a key moves it on.
+                    Box(Modifier.focusRequester(first).focusable())
                     Box(
                         Modifier
                             .align(Alignment.TopCenter)

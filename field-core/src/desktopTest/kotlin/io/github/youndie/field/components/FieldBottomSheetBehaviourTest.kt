@@ -1,5 +1,6 @@
 package io.github.youndie.field.components
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
@@ -7,11 +8,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -141,5 +148,74 @@ class FieldBottomSheetBehaviourTest {
             onNodeWithText("Connect").performTouchInput { up() }
             mainClock.advanceTimeBy(150)
             assertEquals(1, acted)
+        }
+
+    /** A page with an opener and a control behind the sheet, as the sample composes it (B-89). */
+    private class Page {
+        var open by mutableStateOf(false)
+        var dismissed = 0
+        var acted = 0
+        val opener = FocusRequester()
+    }
+
+    private fun ComposeUiTest.page(
+        rows: Int = 3,
+        returnFocus: Boolean = true,
+    ): Page {
+        val p = Page()
+        setContent {
+            FieldTheme {
+                FieldHost(Modifier.size(390.dp, 600.dp).testTag("host")) {
+                    Column {
+                        FieldButton("Open", { p.open = true }, Modifier.focusRequester(p.opener))
+                        FieldButton("Behind", {})
+                    }
+                    FieldBottomSheet(
+                        p.open,
+                        {
+                            p.dismissed++
+                            p.open = false
+                        },
+                        Modifier.fillMaxSize(),
+                        returnFocus = if (returnFocus) p.opener else null,
+                    ) {
+                        repeat(rows) { i -> FieldSheetItem("Row ${i + 1}", { p.acted++ }) }
+                    }
+                }
+            }
+        }
+        mainClock.advanceTimeBy(32)
+        return p
+    }
+
+    private fun ComposeUiTest.focusedText(): List<String> =
+        onAllNodes(isFocused()).fetchSemanticsNodes().map { n ->
+            n.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text } ?: "?"
+        }
+
+    @Test
+    fun `the focus moves in as it opens, stays in, and goes back to the opener as it closes`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            val p = page()
+            runOnUiThread { p.opener.requestFocus() }
+            mainClock.advanceTimeBy(32)
+            assertEquals(listOf("Open"), focusedText())
+            p.open = true
+            mainClock.advanceTimeBy(400)
+            assertTrue("Open" !in focusedText(), "the focus left the opener: ${focusedText()}")
+            // Every Tab lands on a row of the sheet, never on the page behind the scrim.
+            repeat(5) {
+                onNodeWithTag("host").performKeyInput { pressKey(Key.Tab) }
+                mainClock.advanceTimeBy(32)
+                val f = focusedText()
+                assertTrue(f.size == 1 && f[0].startsWith("Row"), "Tab ${it + 1} on $f")
+            }
+            onNodeWithTag("host").performKeyInput { pressKey(Key.Escape) }
+            mainClock.advanceTimeBy(48)
+            assertEquals(1, p.dismissed)
+            assertEquals(listOf("Open"), focusedText(), "the opener has the focus back as the sheet goes")
+            mainClock.advanceTimeBy(400)
+            assertEquals(listOf("Open"), focusedText())
         }
 }
