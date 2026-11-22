@@ -264,27 +264,30 @@ class SampleAppTest {
         }
 
     @Test
-    fun `the snackbar rises at the window's bottom edge and goes by itself (B-96)`() =
+    fun `the snackbar rises at the window's bottom edge and goes by the kit's timer (B-96, B-102)`() =
         runSkikoComposeUiTest(window, Density(1f)) {
             mainClock.autoAdvance = false
             setContent { FieldUiSample(initialSection = SampleSection.Communication) }
             mainClock.advanceTimeBy(500)
             onNodeWithText("Show a snackbar").performMouseInput { click() }
+            val clicked = mainClock.currentTime
             repeat(5) { mainClock.advanceTimeBy(100) }
             val shown = onNodeWithText("Settings restored", useUnmergedTree = true).fetchSemanticsNode()
             val block = shown.parent?.boundsInRoot ?: shown.boundsInRoot
             // The kit's 16 dp from the screen's bottom edge, centred: the window's, not a box's mid-page.
             assertTrue(abs(block.bottom - (window.height - 16f)) <= 4f, "its bottom at ${block.bottom}")
             assertTrue(abs(block.center.x - window.width / 2) <= 2f, "centred: $block")
-            repeat(30) { mainClock.advanceTimeBy(100) }
+            // With its action «Close», the kit's 10 s from the moment it stands in its place, then its 200 ms down. The
+            // clock advances by whole frames: read its time.
+            mainClock.advanceTimeBy(9_500 - (mainClock.currentTime - clicked))
             assertTrue(
                 onAllNodes(hasText("Settings restored"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(),
-                "still shown at 3.5 s",
+                "still shown at 9.5 s",
             )
-            repeat(10) { mainClock.advanceTimeBy(100) }
+            mainClock.advanceTimeBy(1_200)
             assertTrue(
                 onAllNodes(hasText("Settings restored"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty(),
-                "gone by itself after 4 s",
+                "gone by itself after 10 s",
             )
         }
 
