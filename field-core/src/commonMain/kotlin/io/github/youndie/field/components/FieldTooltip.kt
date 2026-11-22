@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -148,6 +149,8 @@ public fun FieldRichTooltip(
                 title,
                 style = FieldTheme.typography.label.copy(color = colors.text, fontWeight = FontWeight.Medium),
                 maxLines = 1,
+                // A one-line label of the kit says it goes on (F-tooltip-06).
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Box(Modifier.heightIn(min = TEXT_H.dp), contentAlignment = Alignment.CenterStart) {
@@ -172,6 +175,7 @@ public fun FieldRichTooltip(
                         action,
                         style = FieldTheme.typography.label.copy(color = colors.accent, fontWeight = FontWeight.Medium),
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

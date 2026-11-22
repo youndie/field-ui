@@ -275,4 +275,35 @@ class FieldTooltipInputTest {
             mainClock.advanceTimeBy(48)
             assertNotNull(bounds("tip"), "back with the carrier, the focus still on it")
         }
+
+    @Test
+    fun `a rich tooltip's long title and action end in an ellipsis`() =
+        runComposeUiTest {
+            setContent {
+                FieldTheme(breathe = false) {
+                    Box(Modifier.fillMaxSize()) {
+                        FieldTooltipBox(
+                            {
+                                FieldRichTooltip(
+                                    "A title much longer than the tooltip's two hundred and fifty six",
+                                    "Text.",
+                                    action = "Understood, thank you very much indeed",
+                                )
+                            },
+                            Modifier.offset(400.dp, 400.dp),
+                        ) { FieldButton("Long", {}, Modifier.testTag("carrier")) }
+                    }
+                }
+            }
+            onNodeWithTag("carrier").requestFocus()
+            waitForIdle()
+            for (word in listOf("A title much longer", "Understood, thank")) {
+                val layouts = mutableListOf<TextLayoutResult>()
+                onNodeWithText(word, substring = true, useUnmergedTree = true)
+                    .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                val layout = layouts.single()
+                assertEquals(TextOverflow.Ellipsis, layout.layoutInput.overflow, word)
+                assertTrue(layout.hasVisualOverflow, "$word is longer than its line")
+            }
+        }
 }
