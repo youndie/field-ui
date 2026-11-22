@@ -67,17 +67,17 @@ internal fun pulsePhase(
     at: () -> Offset?,
 ): Float? {
     val host = LocalFieldHost.current
-    val reduced = FieldTheme.reducedMotion
-    var phase by remember { mutableStateOf<Float?>(null) }
-    LaunchedEffect(running, reduced, host) {
-        if (!running || reduced) {
-            phase = null
-            return@LaunchedEffect
-        }
-        val start = withFrameMillis { it }
+    val moving = running && !FieldTheme.reducedMotion
+    // Phase 0 from the composition that starts the motion: left null until the effect's first frames, the indicator
+    // stood two frames in its still pose and then jumped to its first (B-89 F-progress-01).
+    var phase by remember(moving, host) { mutableStateOf<Float?>(0f) }
+    LaunchedEffect(moving, host) {
+        if (!moving) return@LaunchedEffect
+        var start = -1L
         var next = 0.0
         while (true) {
             withFrameMillis { now ->
+                if (start < 0) start = now
                 val el = (now - start) / 1000.0
                 phase = ((el / PERIOD_S) % 1.0).toFloat()
                 if (el >= next) {
@@ -87,7 +87,7 @@ internal fun pulsePhase(
             }
         }
     }
-    return phase
+    return if (moving) phase else null
 }
 
 /**

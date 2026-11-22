@@ -1,0 +1,79 @@
+package io.github.youndie.field.components
+
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import io.github.youndie.field.host.FieldHost
+import io.github.youndie.field.host.FieldHostState
+import io.github.youndie.field.host.LocalFieldHost
+import io.github.youndie.field.theme.FieldTheme
+import kotlin.test.Test
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/** B-89: the progress indicators and the loading indicator as they start, light and read. */
+@OptIn(ExperimentalTestApi::class)
+class FieldProgressBehaviourTest {
+    private fun host(
+        content: @Composable () -> Unit,
+        check: (FieldHostState, (Long) -> Unit) -> Unit,
+    ) = runComposeUiTest {
+        mainClock.autoAdvance = false
+        var state: FieldHostState? = null
+        setContent {
+            FieldTheme {
+                FieldHost(Modifier.size(390.dp, 200.dp)) {
+                    state = LocalFieldHost.current
+                    content()
+                }
+            }
+        }
+        mainClock.advanceTimeBy(32)
+        check(assertNotNull(state)) { mainClock.advanceTimeBy(it) }
+    }
+
+    @Test
+    fun `an indeterminate bar enters from the track's start from its first frame, never from its still place`() {
+        var progress by mutableStateOf<Float?>(0.6f)
+        host({ FieldLinearProgress(progress, Modifier.offset(16.dp, 40.dp).width(300.dp)) }) { host, advance ->
+            advance(160)
+            progress = null
+            // Still, the segment stands at 32 % of the track (16 + 96 = 112); running, it enters at the start, 5 dp a
+            // frame. Before B-89 it stood two frames at 112 and then jumped back 96 dp.
+            repeat(8) { frame ->
+                advance(16)
+                val drawn = host.registered.filter { it.k == "a" }
+                assertTrue(
+                    drawn.all { it.x < 112.0 - 0.5 && it.x + it.w <= 16 + 6.0 * (frame + 1) + 0.5 },
+                    "frame ${frame + 1}: ${drawn.map { it.x to it.w }}, the segment entering at 16",
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `a loading indicator breathes from its first frame, with no jump from its still size`() {
+        var shown by mutableStateOf(false)
+        host({ if (shown) FieldLoadingIndicator(Modifier.offset(16.dp, 100.dp)) }) { host, advance ->
+            advance(160)
+            shown = true
+            // The halo breathes 24 ↔ 36 over 1.2 s, under 1 dp a frame. Before B-89 it stood two frames at 24 (the
+            // still size) and then popped to 36.
+            val halos = mutableListOf<Double>()
+            repeat(10) {
+                advance(16)
+                host.registered.singleOrNull { it.k == "h" }?.let { halos += it.w }
+            }
+            assertTrue(halos.size >= 9, "the halo is drawn: $halos")
+            assertTrue(halos.zipWithNext().all { (a, b) -> kotlin.math.abs(a - b) <= 2.0 }, "no jump: $halos")
+        }
+    }
+}
