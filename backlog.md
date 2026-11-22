@@ -60,13 +60,12 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (13)
+## Open (12)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
 | [B-57](docs/backlog/B-57-device-pass.md) `[ ]` | Device pass: Android, iOS and a phone's browser — frame cost, insets, real widths, gestures | P1 | M | B-53 |
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
-| [B-89](docs/backlog/B-89-look-and-motion-pass.md) `[~]` | A look-and-motion pass, one agent per component, on the desktop JVM | P1 | L | - |
 | [B-90](docs/backlog/B-90-light-redraw-on-switch.md) `[ ]` | The light redraws when a source switches off or on at once | P1 | S | - |
 | [B-91](docs/backlog/B-91-overlay-surfaces-take-no-light-from-beneath.md) `[ ]` | An overlay's surfaces take no light from the page beneath it | P1 | M | - |
 | [B-92](docs/backlog/B-92-invisible-shapes-draw-nothing.md) `[ ]` | A shape at alpha 0 draws neither the medium's brightness nor the light | P1 | S | - |
@@ -78,7 +77,7 @@ picker's day cell is the one exception to the touch target.
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 | [B-95](docs/backlog/B-95-fab-sheet-handle-centred.md) `[ ]` | The FAB sheet's handle at the sheet's centre, whatever its width | P3 | S | - |
 
-## Closed (83)
+## Closed (84)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -175,6 +174,7 @@ picker's day cell is the one exception to the touch target.
 - [B-85](docs/backlog/B-85-light-follows-scroll.md) `[x]` - The light follows its sources on a scroll
 - [B-86](docs/backlog/B-86-breath-rerecords-the-page.md) `[x]` - A breath re-records the whole page: shapes and labels get layers of their own
 - [B-87](docs/backlog/B-87-sample-insets.md) `[x]` - The sample under a phone's system bars
+- [B-89](docs/backlog/B-89-look-and-motion-pass.md) `[x]` - A look-and-motion pass, one agent per component, on the desktop JVM
 
 **Built only when the owner asks**
 

@@ -50,6 +50,38 @@ The owner takes part only at the end (research D16). Every choice the loop made 
 31. The sample at a phone's width ([B-62](B-62-mac-pass-jvm-and-wasm.md) F03): below 840 wide the header takes three lines (name; theme and accent; the two switches) and the section tabs, 128 wide each, scroll sideways.
 32. The sample's overlays ([B-62](B-62-mac-pass-jvm-and-wasm.md) F04, lifted in [B-63](B-63-wasm-frame-and-sample-overlays.md)): a section's dialog and sheets now open over the whole window, their scrim over the header too.
 
+## Queued for the owner — the B-89 pass (2026-11-22)
+
+Decided by B-89's agents where the design is silent (D14); each is in the component's report under `logs/b-89/`, to confirm or change:
+
+29. A selection turns over 160 ms smoothstep, starting from where a press stands — the toggle button, the card, the list row, the chip, the checkbox and radio, a date picker's day and range band; at once under reduced motion. A shapeless control's press block eases over the press's 70 ms.
+30. Words on an accent fill stay the text colour while any of the fill is drawn, a press that ends without a click and an unselection included (the navigation bar and rail, the tabs, the chip).
+31. The loading button's contour eases back over `field.morph` when loading ends; a loading text button shows its surface.
+32. The FAB menu: the button turns from the accent to `accent.fill` with its actions; the + turns into the × by 45° as they cross-fade.
+33. Pull to refresh: the ring closes to 0.8 as the content comes down to 48; the arc stops where the spin left it when a refresh ends.
+34. The bottom sheet: a flick down faster than 500 dp/s lets it go; rows scroll inside, and a finger's scroll left over at their top drags the sheet.
+35. The carousel: one wheel notch steps one item; a let-go glides 1.5× the distance at the let-go speed, over one to three settles.
+36. The dialog: an `open` overload that fades out the way it fades in (150 ms); at most the window's height less 16 above and below, its body scrolling between title and actions; a long title ends in an ellipsis.
+37. Arrow keys move the focus along a navigation bar, rail, drawer and the tabs (wrapping, selecting nothing; Enter and Space select).
+38. A navigation mark is drawn only for a selection that is one of the items; a rail is at least as tall as its items.
+39. The tabs: a label that does not fit gets 8 dp of room each side; with no width the control is as wide as its widest label plus 16, at least 48 a cell.
+40. The chip: as wide as its word at the selected weight; the input chip's remove ring inside the chip.
+41. The date picker: the arrows skip unavailable days; the headline and title end in an ellipsis.
+42. The time picker: value size and colour blend between 15 and 45 dp from the centre; a wheel notch or a key rolls one step over `field.merge`; a press on a moving drum catches it.
+43. The search's suggestions grow and close as the combo field's list (280 ms, `field.morph`), revising 20 above.
+44. The large top bar grows with its title's font scale; the overlay sheets cross-fade over 150 ms under reduced motion.
+
+Asked by B-89's agents, not decided:
+
+45. Animations the design does not draw: the tooltip's show and hide (others fade over `overlay.fade`); the badge's arrival and count; a progress value's change; a second snackbar message; a removed list row or input chip; the date picker's month; the helper text's arrival under a field (22 dp in one frame); the opening of a device on the list screens; hover on shapeless controls (a cut).
+46. Keyboard: does Tab wrap inside the dialog, the bottom sheet and the modal side sheet (Shift+Tab now lands on an invisible holder); one Tab stop for the date grid and the carousel (roving focus) instead of one per item; no overlay has a semantics Dismiss.
+47. The slider: the knob stands through the 18 dp slop, then jumps to the finger (B-66) — trail by the slop, or catch up with a tween; a stepped slider marks no stops.
+48. Does a press inside a modal send its waves through the page under the scrim (F-side-sheet-06, F-dialog-06)?
+49. Layout: a menu near the window's start touches its edge; the FAB menu moves its FAB unless aligned bottom-end; app bars squeeze actions that do not fit (an overflow menu, a scroll, or a stated limit); a full bottom sheet's band of scrim above it; the dialog's empty band with no text.
+50. API: a badge on a navigation item; a labelled switch/checkbox the label of which toggles it; a snackbar dismissed by swipe or Escape, and a timeout in the kit; cancelling a list row's pending removal; a time picker's 12-hour mode and typing; a tap on a time picker's neighbour value.
+51. The text field's caret: Compose desktop's is 1 dp, the page's 2 — keep the platform's or draw the kit's own; the page lights a focused field's line, the kit's line never emits.
+52. Momentum: a flick of the time picker's drum has none.
+
 ## The owner's answers (2026-11-21)
 
 The owner went through the queue beside the kit running on the desktop and in the browser, before the devices of B-57. With the answers came a new export of the design: `tokens.json` (`overlay.fade`, the rule for text on an accent fill), `components.json` (the answers written into the components' notes) and the six component pages (label weights and tracking, text on the fill, the widths of the extended FAB and the badge, the side sheet at 256, the selected row parting from its panel), vendored by [B-55](B-55-re-vendor-the-design.md). The six screens and the prototypes were not rebuilt: their button labels are still at 400.
