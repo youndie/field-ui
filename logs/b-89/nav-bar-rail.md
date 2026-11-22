@@ -136,3 +136,71 @@ of the kit with arrows. Read from their sources; not looked at frame by frame.
 - A finger's tap in one frame shows no fill (the press and release land in one frame): `bar-tap.png`.
 - Already known and reported elsewhere: the light a frame behind the moving mark, hover as a one-frame cut, the page's
   scroll starting on an item pressing it for a few frames (`bar-cancel-touch` in the first run), waves under overlays.
+
+## Fixed
+
+Each in `FieldNavigation.kt`, with a kept test in `FieldNavigationBehaviourTest`, and a mutant killed after the
+commit (the one line changed, the aimed test run, its `<failure>` read in the JUnit XML, the file checked out again):
+
+| Finding | Commit | Kept test | Mutant | Killed by |
+|---|---|---|---|---|
+| F-nav-bar-rail-01 | `b1d08cd` | a press that ends without a click keeps the word the text colour while its fill shows | the word's colour from `selected \|\| pressedNow` again | «frame 1, the fill 0 from the accent fill (at rest 77): expected text but was muted» |
+| F-nav-bar-rail-04 | `634781b` | a selection outside the items draws no mark, and the first one stands at once | `valid = true` | «-1, an empty bar and 7 of 3 draw no mark: expected [] but was [(-2.0, 0.0), (8.0, 64.0), (89.0, 672.0)]» |
+| F-nav-bar-rail-04 | `634781b` | (same) | the snap never taken | «mid-way at 268.0» (the mark no longer travels at all) |
+| F-nav-bar-rail-04 | `634781b` | (same) | the eased place read before the mark is placed | «the rail's mark, frame 1: expected [216.0] but was [672.0]» |
+| F-nav-bar-rail-02 | `bc40354` | the rail's line runs its whole height in a scrolled column too | the line's box not matching the rail's size | «expected [(0.0, 232.0), (232.0, 400.0)] but was [(0.0, 0.0), …]» |
+| F-nav-bar-rail-03 | `d3fbe09` | a rail in a slot shorter than its items keeps its plate and line under them | no minimum (`h = c.minHeight`) | «the plate: expected 384.0 but was 200.0» (and the line test above) |
+| F-nav-bar-rail-03 | `d3fbe09` | (same) | the rail's full height reported to the slot | «expected 4 but was 0» (the slot coerces and re-centres the rail; the click lands elsewhere) |
+| F-nav-bar-rail-05 | `873c421` | the arrows move the keyboard's focus along the bar and the rail, wrapping, and select nothing | the arrows ignored | «Failed to assert (Focused = 'true'), Node [Search]» |
+| F-nav-bar-rail-05 | `873c421` | (same) | no wrap (`coerceIn`) | «Failed to assert (Focused = 'true'), Node [Home]» |
+| F-nav-bar-rail-05 | `873c421` | (same) | key-up steps too | «Failed to assert (Focused = 'true'), Node [Search]» |
+
+- F-01: the word is `color.text` while `held > 0`, i.e. while any of the fill is drawn; the word turns muted in the
+  frame the fill is gone. Rejected: plakat-ui's «turns over when the ground is halfway back» — tokens.json's rule
+  names every pressed fill, and the text colour on the ground for a frame or two breaks nothing.
+- F-04: the mark is an `Animatable` driven from an effect: no mark while `selected !in items.indices`; the first
+  valid selection snaps it into place; later ones travel as before (280 ms smoothstep, instant under reduced motion).
+- F-02 and F-03: the rail measures itself at least `4 + 76 · n` tall under any bound and reports the bound's height
+  to its parent, the rest of the rail standing past it, as B-35 decided; the line is laid in a box matching the
+  rail's measured size. The rail's KDoc says so, and that nothing scrolls the items.
+- F-05: Left/Right in the bar (mirrored right to left, as the items' `offset` is) and Up/Down in the rail move the
+  focus through a `FocusRequester` per item, wrapping; the keys are consumed only when they move; the ring is drawn
+  on the item moved to (the test compares the item focused and not, > 200 px); Enter and Space still select. Both
+  KDocs say so. No public API changed, so no `updateKotlinAbi`.
+- The goldens `FieldNavigationTest` (12 states, both themes) pass unchanged; `ComputedValuesTest` and the rest of
+  the QA sweep pass.
+
+### After
+
+The same throwaway test, re-run on `873c421`, to `/private/tmp/b89-nav-bar-rail/after/`:
+
+- F-01: `after/sample-dark-d1/bar-cancel-mouse.png` +160…+208 — `SETTINGS` stays the text colour over the fill
+  (the cell's pixel `(25, 62, 76)` → `(26, 50, 60)` → `(30, 37, 42)`, the same fade as before) and turns muted once
+  it is gone; `bar-cancel-touch.png`, `rail-cancel-mouse.png`, `sample-light-d1/bar-cancel-mouse.png` the same.
+- F-02: `after/sample-*/rail-rest.png`, `rail-click.png` — the line runs the rail's right edge in the sample's
+  «Rail and drawer», the mark standing against it as in the reference.
+- F-03: `after/lab-*/rest.png`, `short-rail.png` — the rails of 5 in 200 dp slots keep their plate and line under
+  «ACCOUNT SETT…» and «MORE»; a click on «MORE» selects it and the mark travels down the line.
+- F-04: `after/lab-*/rest.png` — no mark on the `-1` bar, the empty bar or the `7` bar, nothing lit over the third
+  rail; `none-then-first.png` — the mark stands on «HOME» from the frame of the click.
+- F-05: `after/sample-*/log.txt` «bar-keys» — Tab to Home, Right to Search, Right to Settings, the ring on each
+  (`bar-keys.png`); «rail-keys» — Down to Search, Down to Settings; `lab-*/log.txt` «five-keys» — Right and Left
+  move along the 5-item bar. Density 2 the same (`after/sample-dark-d2/log.txt`).
+- Everything else as before: the travel, the double selection, the press and release, the hover, both themes,
+  density 2, reduced motion; the desktop screen at 800 tall (`after/desktop-tall/click-last.png`).
+
+## Not verified
+
+- Android, iOS and the browser: not run; `compileAndroidMain`, `compileKotlinWasmJs` and
+  `compileKotlinIosSimulatorArm64` of `field-core` compile. The arrow keys on a hardware keyboard there: not tried.
+- Right-to-left: the bar's mirrored keys are read from `LocalLayoutDirection`; no RTL frame was taken.
+- A rail standing past a short slot draws over what lies below the slot (the consumer's next element); the lab's
+  slots had nothing below them. Hit testing reaches the items past the slot (the kept test clicks the fifth).
+- A real touchscreen and trackpad: only the test's touch and mouse injection.
+
+## Gate
+
+On `873c421` with the scratch test deleted: `LOCAL=1 ./gradlew :field-core:desktopTest :sample:desktopTest
+:field-core:ktlintCheck :sample:ktlintCheck --continue` (with `:field-core:compileKotlinWasmJs`,
+`compileKotlinIosSimulatorArm64` and `compileAndroidMain`) — 343 tests (327 in `field-core`, 16 in `sample`), none
+failed or errored (read from the JUnit XML); both ktlint checks clean; the three other targets compile.
