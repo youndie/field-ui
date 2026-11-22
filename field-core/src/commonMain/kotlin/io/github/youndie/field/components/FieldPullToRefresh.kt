@@ -75,12 +75,16 @@ private const val SPIN_SWEEP = 0.8f
 private const val WAKE_EVERY = 14f
 
 /**
- * Pull to refresh (B-24; components.json `pull-to-refresh`): pulled down at its top — by a finger, a mouse or a
- * trackpad's scroll — the [content] follows at half the travel and an arc of 18 in the gap above it fills with the
- * accent; let go past 56 dp it calls [onRefresh] and stands 48 dp down, the arc turning with a `medium.pulse` each
- * turn, until [refreshing] is false, when it goes back up over `field.merge`. The pull wakes the medium every 14 dp.
- * F5 and the screen reader's [io.github.youndie.field.theme.FieldStrings.refresh] action refresh as well. Under
- * reduced motion the content moves without easing and the arc does not turn.
+ * Pull to refresh (B-24; components.json `pull-to-refresh`): pulled down at its top — by a finger or a mouse's drag —
+ * the [content] follows at half the travel and an arc of 18 in the gap above it fills with the accent; let go past
+ * 56 dp it calls [onRefresh] and stands 48 dp down, the arc turning with a `medium.pulse` each turn, until [refreshing]
+ * is false, when it goes back up over `field.merge`. The pull wakes the medium every 14 dp. F5 and the screen reader's
+ * [io.github.youndie.field.theme.FieldStrings.refresh] action refresh as well. Under reduced motion the content moves
+ * without easing and the arc does not turn.
+ *
+ * A wheel's or a trackpad's scroll scrolls the content and never pulls: it has no letting go. Whether a scrolling
+ * content stands at its top is read from the scrolls that pass through, a finger's or a wheel's; one scrolled only by
+ * keys or by code is taken to stand where a scroll last left it.
  */
 @Composable
 public fun FieldPullToRefresh(
@@ -104,6 +108,10 @@ public fun FieldPullToRefresh(
 
     // The content going back or down, one at a time; a finger or a button put down on it holds it (B-89).
     var going by remember { mutableStateOf<Job?>(null) }
+
+    // Whether the content stands at its top, read from the scrolls that pass through the connection, a finger's or a
+    // wheel's: a mouse's drag, which scrolls nothing, pulls only there (B-89).
+    var atTop by remember { mutableStateOf(true) }
 
     fun arcAt(): Offset? =
         coordinates?.let { c -> with(density) { host?.positionOf(c, Offset(c.size.width / 2f, (pull / 2).dp.toPx())) } }
@@ -174,6 +182,8 @@ public fun FieldPullToRefresh(
                     available: Offset,
                     source: NestedScrollSource,
                 ): Offset {
+                    if (consumed.y < 0f) atTop = false
+                    if (available.y > 0f) atTop = true
                     if (available.y <= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
                     dragging = true
                     return Offset(0f, drag(available.y))
@@ -223,9 +233,10 @@ public fun FieldPullToRefresh(
                     if (!dragging && !isRefreshing && pull > 0f) release()
                 }
             }.nestedScroll(connection)
-            // A mouse drags what a finger scrolls: the drag the content leaves is the pull (plakat-ui B-73).
+            // A mouse drags what a finger scrolls: the drag the content leaves is the pull (plakat-ui B-73), where
+            // the content stands at its top or is already pulled.
             .draggable(
-                rememberDraggableState { drag(it) },
+                rememberDraggableState { if (atTop || pull > 0f) drag(it) },
                 Orientation.Vertical,
                 onDragStarted = { dragging = true },
                 onDragStopped = { release() },

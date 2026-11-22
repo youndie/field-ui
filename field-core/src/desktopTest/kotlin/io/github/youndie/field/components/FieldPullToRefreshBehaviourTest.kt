@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -355,6 +357,74 @@ class FieldPullToRefreshBehaviourTest {
             // Past the slop every step pulls down; none goes up.
             assertTrue(pulled.last() > 30f, "the pull took it on the way back: $pulled")
             pulled.drop(4).zipWithNext().forEach { (a, b) -> assertTrue(b >= a - 0.5f, "pulled, it went up, $a to $b in $pulled") }
+        }
+
+    @Test
+    fun `a mouse's drag pulls a list at its top, not a list scrolled down`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var refreshing by mutableStateOf(false)
+            var refreshed = 0
+            var list: LazyListState? = null
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 600.dp)) {
+                        FieldPullToRefresh(refreshing, {
+                            refreshed++
+                            refreshing = true
+                        }, Modifier.fillMaxSize().testTag("p")) {
+                            val state = rememberLazyListState()
+                            list = state
+                            LazyColumn(
+                                Modifier.fillMaxSize().testTag("content"),
+                                state,
+                            ) { items(40) { BasicText("Row $it", Modifier.height(48.dp)) } }
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val p = onNodeWithTag("p")
+
+            fun top() = onNodeWithTag("content").getUnclippedBoundsInRoot().top.value
+
+            fun mouseDrag(): Float {
+                var most = 0f
+                p.performMouseInput {
+                    moveTo(Offset(195f, 100f))
+                    press()
+                }
+                mainClock.advanceTimeBy(16)
+                repeat(40) {
+                    p.performMouseInput { moveBy(Offset(0f, 4f)) }
+                    mainClock.advanceTimeBy(16)
+                    most = maxOf(most, top())
+                }
+                p.performMouseInput { release() }
+                mainClock.advanceTimeBy(400)
+                return most
+            }
+            // At its top, the control: the drag pulls and refreshes.
+            assertTrue(mouseDrag() > 56f)
+            assertEquals(1, refreshed)
+            refreshing = false
+            mainClock.advanceTimeBy(400)
+            // A finger scrolls the list down; the mouse's drag then moves nothing and refreshes nothing.
+            p.performMouseInput { exit() }
+            p.performTouchInput {
+                down(Offset(195f, 500f))
+                repeat(30) { moveBy(Offset(0f, -8f)) }
+                up()
+            }
+            mainClock.advanceTimeBy(2000)
+            val state = assertNotNull(list)
+
+            fun at() = state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset
+            val scrolled = at()
+            assertTrue(scrolled != 0 to 0, "the list is scrolled: $scrolled")
+            assertEquals(0f, mouseDrag(), 0.5f, "the list is not at its top: no pull")
+            assertEquals(1, refreshed)
+            assertEquals(scrolled, at(), "the list stays where it was")
         }
 
     @Test
