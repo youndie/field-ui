@@ -118,6 +118,9 @@ import kotlinx.coroutines.delay
 /** The demo refresh's length: an app's load (B-78). */
 private const val REFRESH_DEMO_MS = 2000L
 
+/** How long the demo snackbar stays: a short message's 4 s (designed here, D14; the kit leaves it to the app, B-23). */
+private const val SNACKBAR_DEMO_MS = 4000L
+
 /** A section's page: its groups in a scrolled column, and its overlays over it. */
 @Composable
 private fun Page(
@@ -275,7 +278,19 @@ internal fun ActionsSection() {
 
 @Composable
 internal fun CommunicationSection() {
-    Page {
+    var message by remember { mutableStateOf<String?>(null) }
+    // As an app's would, the snackbar goes by itself after a while; «Close» or the button take it away before (B-96).
+    LaunchedEffect(message) {
+        if (message != null) {
+            delay(SNACKBAR_DEMO_MS)
+            message = null
+        }
+    }
+    // The host fills the window, as an app gives it the screen: it rises from the window's bottom edge, not from a box
+    // in the middle of the page over the next group's header (B-89 F-snackbar-05).
+    Page(overlays = {
+        FieldSnackbarHost(message, actionLabel = "Close", onAction = { message = null })
+    }) {
         Group("Badges") {
             Line {
                 FieldBadge("12")
@@ -297,24 +312,12 @@ internal fun CommunicationSection() {
             }
         }
         Group("Snackbar") {
-            var message by remember { mutableStateOf<String?>(null) }
             FieldSnackbar("Network saved", actionLabel = "Undo", onAction = {})
-            FieldButton("Show a snackbar", {
-                message =
-                    if (message ==
-                        null
-                    ) {
-                        "Settings restored"
-                    } else {
-                        null
-                    }
-            }, style = FieldButtonStyle.Tonal)
-            Box(Modifier.height(64.dp).width(480.dp)) {
-                FieldSnackbarHost(message, actionLabel = "Close", onAction = {
-                    message =
-                        null
-                })
-            }
+            FieldButton(
+                "Show a snackbar",
+                { message = if (message == null) "Settings restored" else null },
+                style = FieldButtonStyle.Tonal,
+            )
         }
         Group("Tooltips") {
             Line {

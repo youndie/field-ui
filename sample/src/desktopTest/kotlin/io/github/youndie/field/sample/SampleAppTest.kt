@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -245,5 +246,30 @@ class SampleAppTest {
                 mainClock.advanceTimeBy(16)
                 assertTrue(shares().all { abs(it - 0.6f) < 1e-3f }, "reduced, frame $t of a replay: ${shares()}")
             }
+        }
+
+    @Test
+    fun `the snackbar rises at the window's bottom edge and goes by itself (B-96)`() =
+        runSkikoComposeUiTest(window, Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample(initialSection = SampleSection.Communication) }
+            mainClock.advanceTimeBy(500)
+            onNodeWithText("Show a snackbar").performMouseInput { click() }
+            repeat(5) { mainClock.advanceTimeBy(100) }
+            val shown = onNodeWithText("Settings restored", useUnmergedTree = true).fetchSemanticsNode()
+            val block = shown.parent?.boundsInRoot ?: shown.boundsInRoot
+            // The kit's 16 dp from the screen's bottom edge, centred: the window's, not a box's mid-page.
+            assertTrue(abs(block.bottom - (window.height - 16f)) <= 4f, "its bottom at ${block.bottom}")
+            assertTrue(abs(block.center.x - window.width / 2) <= 2f, "centred: $block")
+            repeat(30) { mainClock.advanceTimeBy(100) }
+            assertTrue(
+                onAllNodes(hasText("Settings restored"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(),
+                "still shown at 3.5 s",
+            )
+            repeat(10) { mainClock.advanceTimeBy(100) }
+            assertTrue(
+                onAllNodes(hasText("Settings restored"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty(),
+                "gone by itself after 4 s",
+            )
         }
 }
