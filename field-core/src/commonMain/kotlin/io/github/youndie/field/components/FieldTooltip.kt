@@ -53,6 +53,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import io.github.youndie.field.shape.FieldShapeKind
 import io.github.youndie.field.shape.fieldClickable
+import io.github.youndie.field.shape.fieldControlShape
 import io.github.youndie.field.shape.fieldShape
 import io.github.youndie.field.shape.rememberFieldControlState
 import io.github.youndie.field.theme.FieldTheme
@@ -168,7 +169,10 @@ public fun FieldRichTooltip(
                         .requiredHeight(FieldTokens.Shape.TOUCH_MIN.dp)
                         .widthIn(min = FieldTokens.Shape.TOUCH_MIN.dp)
                         .semantics(mergeDescendants = true) {}
-                        .fieldClickable(state, onAction, true, Role.Button),
+                        .fieldClickable(state, onAction, true, Role.Button)
+                        // A text button at rest: no block, but its press and release go through the field as a
+                        // wave over the plate, as the snackbar's action's do (F-tooltip-08).
+                        .fieldControlShape(state, radius = FieldTokens.Shape.RADIUS.dp, visible = false),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     BasicText(

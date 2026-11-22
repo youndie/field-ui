@@ -277,6 +277,51 @@ class FieldTooltipInputTest {
         }
 
     @Test
+    fun `a press on the rich tooltip's action sends its wave over the plate`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            setContent {
+                FieldTheme(breathe = false) {
+                    FieldHost(Modifier.fillMaxSize().background(FieldTheme.colors.ground).testTag("window")) {
+                        Box(Modifier.fillMaxSize()) {
+                            FieldTooltipBox(
+                                {
+                                    FieldRichTooltip(
+                                        "Reset settings",
+                                        "Back to the defaults.",
+                                        Modifier.testTag("rich"),
+                                        action = "Got it",
+                                    )
+                                },
+                                Modifier.offset(400.dp, 400.dp),
+                            ) { FieldIconButton(FieldIcons.Tune, "Tune", {}, Modifier.testTag("carrier")) }
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(200)
+            onNodeWithTag("carrier").performMouseInput { moveTo(center) }
+            mainClock.advanceTimeBy(600)
+            val plate = assertNotNull(bounds("rich"))
+            val action = onNodeWithText("Got it").fetchSemanticsNode().boundsInWindow
+            onNodeWithTag("window").performMouseInput {
+                moveTo(Offset(action.center.x, plate.bottom + 2f))
+                moveTo(action.center)
+            }
+            mainClock.advanceTimeBy(200)
+            val rest = onNodeWithTag("window").captureToImage().toPixelMap()
+            onNodeWithTag("window").performMouseInput { press() }
+            mainClock.advanceTimeBy(64)
+            val pressed = onNodeWithTag("window").captureToImage().toPixelMap()
+            onNodeWithTag("window").performMouseInput { release() }
+            var moved = 0
+            for (y in plate.top.toInt() until plate.bottom.toInt()) {
+                for (x in plate.left.toInt() until plate.right.toInt()) if (pressed[x, y] != rest[x, y]) moved++
+            }
+            assertTrue(moved > 300, "the press moves the plate: $moved pixels differ")
+        }
+
+    @Test
     fun `a rich tooltip's long title and action end in an ellipsis`() =
         runComposeUiTest {
             setContent {
