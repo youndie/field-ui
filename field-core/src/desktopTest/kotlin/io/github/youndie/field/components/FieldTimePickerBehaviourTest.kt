@@ -1,7 +1,9 @@
 package io.github.youndie.field.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -15,6 +17,9 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -31,11 +36,6 @@ import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.host.FieldHostState
 import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.theme.FieldTheme
-import androidx.compose.foundation.layout.Column
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasTestTag
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.test.Test
@@ -175,7 +175,8 @@ class FieldTimePickerBehaviourTest {
         val node = onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
         val out = mutableListOf<TextLayoutResult>()
         node.config[SemanticsActions.GetTextLayoutResult].action!!(out)
-        return out[0].layoutInput.style.fontSize.value
+        return out[0]
+            .layoutInput.style.fontSize.value
     }
 
     @Test
@@ -317,6 +318,7 @@ class FieldTimePickerBehaviourTest {
             mainClock.advanceTimeBy(32)
             val host = assertNotNull(state)
             val drum = onNodeWithContentDescription("Minutes")
+
             fun wakes() = host.medium.live.filter { it.amp == 0.35 }
             drum.requestFocus()
             drum.performKeyInput { pressKey(Key.DirectionDown) }
@@ -434,10 +436,11 @@ class FieldTimePickerBehaviourTest {
             val refusing = onNode(hasContentDescription("Hours") and hasAnyAncestor(hasTestTag("refusing")))
             val home = refusing.fetchSemanticsNode().boundsInRoot.top / d + 80f
             // Let go, the refusing app's drum rolls back to its 05 from where 05 stood, 62 dp up, not by a cut.
-            val back = List(40) {
-                mainClock.advanceTimeBy(16)
-                centreOf("05") - home
-            }
+            val back =
+                List(40) {
+                    mainClock.advanceTimeBy(16)
+                    centreOf("05") - home
+                }
             val backSteps = (listOf(-62f) + back).zipWithNext { a, b -> abs(b - a) }
             assertTrue(backSteps.max() < 10f, "the refusing drum rolls back with no step over 10 dp a frame: $back")
             mainClock.advanceTimeBy(1_000)

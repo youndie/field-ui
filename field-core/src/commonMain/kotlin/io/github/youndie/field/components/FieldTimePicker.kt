@@ -405,29 +405,31 @@ private fun Drum(
             val drawn = own ?: value
             val first = ceil((-CENTRE - VALUE_H / 2f - shown) / STEP).toInt()
             val last = floor((DRUM_H - CENTRE + VALUE_H / 2f - shown) / STEP).toInt()
-            for (k in first..last) key(k) {
-                val v = (drawn + k).mod(count)
-                // Every value centred on its place: the page's boxes of 56 and 40 centre their text alike.
-                val boxH = VALUE_H
-                val away = STEP * k + shown
-                val share = timePickerValueShare(away)
-                val role =
-                    FieldTypeRole(
-                        size = lerp(NEIGHBOUR_ROLE.size, VALUE_ROLE.size, share),
-                        lineHeight = lerp(NEIGHBOUR_ROLE.lineHeight, VALUE_ROLE.lineHeight, share),
-                        weight = VALUE_ROLE.weight,
-                        caps = false,
-                        tracking = 0.0,
-                    )
-                Box(
-                    Modifier.offset(y = (CENTRE + away - boxH / 2f).dp).size(DRUM_W.dp, boxH.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    FieldLabel(
-                        v.toString().padStart(2, '0'),
-                        style(role, family, density).copy(color = lerp(colors.muted, colors.text, share)),
-                        Modifier.width(DRUM_W.dp),
-                    )
+            for (k in first..last) {
+                key(k) {
+                    val v = (drawn + k).mod(count)
+                    // Every value centred on its place: the page's boxes of 56 and 40 centre their text alike.
+                    val boxH = VALUE_H
+                    val away = STEP * k + shown
+                    val share = timePickerValueShare(away)
+                    val role =
+                        FieldTypeRole(
+                            size = lerp(NEIGHBOUR_ROLE.size, VALUE_ROLE.size, share),
+                            lineHeight = lerp(NEIGHBOUR_ROLE.lineHeight, VALUE_ROLE.lineHeight, share),
+                            weight = VALUE_ROLE.weight,
+                            caps = false,
+                            tracking = 0.0,
+                        )
+                    Box(
+                        Modifier.offset(y = (CENTRE + away - boxH / 2f).dp).size(DRUM_W.dp, boxH.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        FieldLabel(
+                            v.toString().padStart(2, '0'),
+                            style(role, family, density).copy(color = lerp(colors.muted, colors.text, share)),
+                            Modifier.width(DRUM_W.dp),
+                        )
+                    }
                 }
             }
         }
