@@ -17,14 +17,19 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,13 +46,16 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.shape.FieldShapeKind
@@ -93,15 +101,9 @@ private const val RING_INSET = 6
 private const val SCRIM = 0.5f
 
 /**
- * A dialog (B-30; components.json `dialog`): fill the screen with it. A block 320 wide — the screen less 32 where
- * that is narrower, and no less than 280 — centred over a scrim of 50 % black: its [title] in 18 / 24 · 500 in the
- * accent over a 2 dp accent line 48 from the top, its [text] in 14 / 20, and a bar of 48 with [confirmLabel] at
- * weight 500 and [dismissLabel] at 400, split by 1 dp dividers. The keyboard's focus moves into it and stays in it;
- * Escape and a tap on the scrim call [onDismissRequest]; when it goes, [returnFocus] — the opener's — takes the
- * focus back.
- *
- * It appears by fading in together with its scrim over `overlay.fade` (150 ms), with no scale or travel; under
- * reduced motion the same, a fade being motion's reduced form (components.json `dialog` since 2026-11-21, B-69).
+ * A dialog (B-30; components.json `dialog`) shown while it is composed: [FieldDialog] with `open` always true, so it
+ * fades in as it enters the composition and goes at once when it leaves it. Prefer the overload taking `open`, which
+ * also fades out (B-89).
  */
 @Composable
 public fun FieldDialog(
@@ -114,23 +116,66 @@ public fun FieldDialog(
     dismissLabel: String? = null,
     returnFocus: FocusRequester? = null,
 ) {
+    FieldDialog(true, title, confirmLabel, onConfirm, onDismissRequest, modifier, text, dismissLabel, returnFocus)
+}
+
+/**
+ * A dialog (B-30; components.json `dialog`): fill the screen with it. A block 320 wide — the screen less 32 where
+ * that is narrower, and no less than 280 — centred over a scrim of 50 % black: its [title] in 18 / 24 · 500 in the
+ * accent over a 2 dp accent line 48 from the top, its [text] in 14 / 20, and a bar of 48 with [confirmLabel] at
+ * weight 500 and [dismissLabel] at 400, split by 1 dp dividers. The keyboard's focus moves into it and stays in it;
+ * Escape and a tap on the scrim call [onDismissRequest]; as it goes, [returnFocus] — the opener's — takes the focus
+ * back, and without one the focus is left to the window.
+ *
+ * It appears by fading in together with its scrim over `overlay.fade` (150 ms), with no scale or travel; under
+ * reduced motion the same, a fade being motion's reduced form (components.json `dialog` since 2026-11-21, B-69). When
+ * [open] turns false it fades out the same way and then leaves the composition; while it leaves, nothing in it answers
+ * a pointer, a key or a reader (designed here, research D14, B-89).
+ *
+ * It stands at most the screen's height less 16 above and below; a body taller than what the title and the buttons
+ * leave scrolls between them, and they stay on the screen (B-89). A title longer than its line ends in an ellipsis, as
+ * a button's label longer than its half does.
+ */
+@Composable
+public fun FieldDialog(
+    open: Boolean,
+    title: String,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    text: String? = null,
+    dismissLabel: String? = null,
+    returnFocus: FocusRequester? = null,
+) {
+    // The dialog and its scrim fade in as one (B-69), and out the same way (B-89): the layer holds every drawing of
+    // both, the block's shape too.
+    val shown = remember { Animatable(0f) }
+    LaunchedEffect(open) {
+        val fade = tween<Float>(FieldTokens.Field.OVERLAY_FADE_MS.toInt(), easing = SmoothstepEasing)
+        shown.animateTo(if (open) 1f else 0f, fade)
+    }
+    val gone by remember { derivedStateOf { shown.value <= 0f } }
+    if (!open && gone) return
     val colors = FieldTheme.colors
     val density = LocalDensity.current
+    val isOpen by rememberUpdatedState(open)
     val first = remember { FocusRequester() }
-    // After a frame: the target must be attached before it can take the focus.
-    LaunchedEffect(Unit) {
-        withFrameMillis { }
-        first.requestFocus()
+    // In as it opens, after a frame: the target must be attached before it can take the focus. Back to the opener as
+    // it starts to go, not once it has gone, so no key reaches a button on its way out (B-89, as the bottom sheet's).
+    LaunchedEffect(open) {
+        if (open) {
+            withFrameMillis { }
+            first.requestFocus()
+        } else {
+            returnFocus?.requestFocus()
+        }
     }
-    DisposableEffect(returnFocus) { onDispose { returnFocus?.requestFocus() } }
-    // The dialog and its scrim fade in as one (B-69): the layer holds every drawing of both, the block's shape too.
-    val shown = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        shown.animateTo(1f, tween(FieldTokens.Field.OVERLAY_FADE_MS.toInt(), easing = SmoothstepEasing))
-    }
+    DisposableEffect(returnFocus) { onDispose { if (isOpen) returnFocus?.requestFocus() } }
     BoxWithConstraints(
         modifier
             .fillMaxSize()
+            .then(if (open) Modifier else Modifier.leaving())
             .graphicsLayer { alpha = shown.value }
             .background(Color.Black.copy(alpha = SCRIM))
             // Taps only: a clickable would also take the keyboard's focus.
@@ -149,11 +194,13 @@ public fun FieldDialog(
         Column(
             Modifier
                 .width(width)
+                // As on the sides, 16 above and below on a screen too short for it (B-89, D14): the body scrolls.
+                .heightIn(max = (maxHeight - (2 * MARGIN).dp).coerceAtLeast(0.dp))
                 .semantics { paneTitle = title }
                 // A tap on the dialog is the dialog's, not the scrim's.
                 .pointerInput(Unit) { detectTapGestures { } }
-                // The focus stays inside the dialog.
-                .focusProperties { onExit = { cancelFocusChange() } }
+                // The focus stays inside the dialog while it is open; leaving, it may go back to the opener.
+                .focusProperties { onExit = { if (isOpen) cancelFocusChange() } }
                 .focusGroup()
                 .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp)
                 .drawBehind {
@@ -183,6 +230,8 @@ public fun FieldDialog(
                             density,
                         ).copy(color = colors.accent),
                     maxLines = 1,
+                    // A word ends in an ellipsis: cut at a space, a question looks finished (B-89).
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Box(
@@ -194,6 +243,9 @@ public fun FieldDialog(
             Box(
                 Modifier
                     .fillMaxWidth()
+                    // What the title, the line and the bar leave, scrolled where the text is taller (B-89, B-62).
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
                     .padding(start = PADDING.dp, end = PADDING.dp, top = TEXT_TOP.dp, bottom = TEXT_BOTTOM.dp)
                     .defaultMinSize(minHeight = TEXT_MIN.dp),
                 contentAlignment = Alignment.CenterStart,
@@ -214,6 +266,18 @@ public fun FieldDialog(
         }
     }
 }
+
+/**
+ * Leaving, the dialog answers nothing (B-89): every pointer event is taken before the scrim and the buttons see it,
+ * every key before a focused button hears it, and a reader no longer finds it.
+ */
+private fun Modifier.leaving(): Modifier =
+    clearAndSetSemantics { }
+        .pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+            }
+        }.onPreviewKeyEvent { true }
 
 @Composable
 internal fun DialogButton(
