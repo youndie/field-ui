@@ -16,6 +16,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -69,9 +70,10 @@ class FieldSearchBehaviourTest {
             onNodeWithText("Search devices").assertExists()
             mainClock.autoAdvance = false
             onNodeWithTag("search").performTextInput("Key")
-            // The panel grows out of the line over `field.merge`, 200 ms: a quarter in, its second row is still hidden.
+            // The panel grows out of the line as the combo field's list, over `field.morph`, 280 ms (B-89, F-text-field-10):
+            // a quarter in, a block is growing.
             mainClock.advanceTimeBy(66)
-            onNodeWithText("Keyboard Bluetooth").assertIsNotDisplayed()
+            onNode(hasTestTag(MENU_GROWTH_TAG), useUnmergedTree = true).assertExists()
             mainClock.advanceTimeBy(250)
             onNodeWithText("Keyboard Bluetooth").assertIsDisplayed()
             mainClock.autoAdvance = true

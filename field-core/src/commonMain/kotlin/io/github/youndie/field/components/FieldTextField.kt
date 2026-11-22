@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,7 +17,10 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,12 +30,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -48,6 +56,7 @@ import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.theme.style
 import io.github.youndie.field.tokens.FieldTokens
 import io.github.youndie.field.tokens.FieldTypeRole
+import kotlin.math.roundToInt
 
 /** What a text field says of its value: nothing yet, an error, or that it is good. */
 public enum class FieldTextFieldStatus {
@@ -66,6 +75,22 @@ private const val LINE_TOP = 50
 private const val TICK_W = 1.5f
 private const val TICK_H = 6
 private const val TICK_TOP = 45
+
+/** The value row's text stands 2 dp in from its top and bottom: a line of `type.body`, 24, in the row's 28. */
+private val VALUE_PAD = (VALUE_H - FieldTokens.Type.Body.lineHeight) / 2
+
+/** `type.body`'s line, the one a row of 28 is drawn for. */
+private val BODY_LINE = FieldTokens.Type.Body.lineHeight
+
+private const val LABEL_ID = "label"
+private const val VALUE_ID = "value"
+private const val ICON_ID = "icon"
+private const val LINE_ID = "line"
+
+/** Where the line stands in the field, in px, written by its layout and read by the jolt's position. */
+private class DrawnLine {
+    var lineTop: Int? = null
+}
 
 /** The value and the status icon stand 4 dp in (R4-TextInputs: the value at +4, the icon's 24 at the right less 4). */
 private const val INSET = 4
@@ -117,6 +142,7 @@ public fun FieldTextField(
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val drawn = remember { DrawnLine() }
 
     @Composable
     fun turn(on: Boolean): Float {
@@ -154,86 +180,148 @@ public fun FieldTextField(
                 host?.positionOf(
                     c,
                     androidx.compose.ui.geometry
-                        .Offset(c.size.width / 2f, (LINE_TOP + 1).dp.toPx()),
+                        .Offset(c.size.width / 2f, (drawn.lineTop ?: LINE_TOP.dp.roundToPx()) + 1.dp.toPx()),
                 )
             }
         at?.let { host?.emit(event, it.x.toDouble(), it.y.toDouble()) }
     }
     val family = typography.body.fontFamily!!
-    BasicTextField(
-        value,
-        onValueChange,
-        modifier
-            .fillMaxWidth()
-            .onPlaced { coordinates = it }
-            .semantics { if (status == FieldTextFieldStatus.Error && helper != null) error(helper) },
-        enabled = enabled,
-        textStyle = typography.body.copy(color = if (enabled) colors.text else colors.disabled),
-        keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-        singleLine = singleLine,
-        visualTransformation = visualTransformation,
-        interactionSource = source,
-        cursorBrush = SolidColor(colors.accent),
-        decorationBox = { inner ->
-            Column {
-                Box(Modifier.fillMaxWidth().height((LINE_TOP + 2).dp)) {
-                    if (label != null) {
-                        BasicText(
-                            label.uppercase(),
-                            Modifier.height(LABEL_H.dp),
-                            style = style(LABEL, family, density).copy(color = colors.muted),
-                            maxLines = 1,
-                        )
-                    }
-                    Box(
-                        Modifier
-                            .offset(y = VALUE_TOP.dp)
-                            .fillMaxWidth()
-                            .height(VALUE_H.dp)
-                            .padding(start = INSET.dp, end = (INSET + 24 + INSET).dp),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        if (value.isEmpty() && placeholder != null) {
-                            BasicText(placeholder, style = typography.body.copy(color = colors.muted), maxLines = 1)
-                        }
-                        inner()
-                    }
-                    if (enabled && status != FieldTextFieldStatus.Neutral) {
-                        Box(
-                            Modifier
-                                .align(Alignment.TopEnd)
-                                .offset(x = (-INSET).dp, y = (VALUE_TOP + (VALUE_H - 24) / 2).dp),
-                        ) {
-                            if (status == FieldTextFieldStatus.Error) {
-                                FieldIcon(FieldIcons.Alert, null, tint = colors.error)
-                            } else {
-                                FieldIcon(FieldIcons.Check, null, tint = colors.success)
+    // The value row for one line: the page's 28, its line of 24 scaled by the font (B-89, F-text-field-03).
+    val row = VALUE_H - BODY_LINE + BODY_LINE * density.fontScale
+    FieldSelectionColors {
+        BasicTextField(
+            value,
+            onValueChange,
+            modifier
+                .fillMaxWidth()
+                .onPlaced { coordinates = it }
+                .semantics { if (status == FieldTextFieldStatus.Error && helper != null) error(helper) },
+            enabled = enabled,
+            textStyle = typography.body.copy(color = if (enabled) colors.text else colors.disabled),
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            singleLine = singleLine,
+            visualTransformation = visualTransformation,
+            interactionSource = source,
+            cursorBrush = SolidColor(colors.accent),
+            decorationBox = { inner ->
+                Column {
+                    // The page's heights — the label's 16, the value row's 28, the line 2 under it — hold at font
+                    // scale 1 and one line; a larger font, or more lines, grows them and moves the line, its ticks
+                    // and the helper down, rather than cut the text in a fixed box (B-89, F-text-field-03, -04).
+                    Layout({
+                        // The label's line is `type.section`'s 16, times the font scale, as its style sets it.
+                        Box(Modifier.layoutId(LABEL_ID).height((LABEL_H * density.fontScale).dp)) {
+                            if (label != null) {
+                                BasicText(
+                                    label.uppercase(),
+                                    style = style(LABEL, family, density).copy(color = colors.muted),
+                                    maxLines = 1,
+                                    // A long label ends in an ellipsis, not cut at a space into a finished phrase
+                                    // (B-89, F-text-field-05); so does the placeholder.
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
-                    }
-                    FieldUnderline(lineColour)
-                }
-                if (helper != null) {
-                    BasicText(
-                        helper,
-                        Modifier.padding(top = (HELPER_TOP - LINE_TOP - 2).dp),
-                        style =
-                            style(HELPER, family, density).copy(
-                                color =
-                                    if (enabled &&
-                                        status == FieldTextFieldStatus.Error
-                                    ) {
-                                        colors.error
+                        Box(
+                            Modifier
+                                .layoutId(VALUE_ID)
+                                .fillMaxWidth()
+                                .then(
+                                    // One line: the row's 28 with `type.body`'s line scaled by the font. More lines:
+                                    // as tall as they are, 2 dp above and below, as the one line stands in its 28.
+                                    if (singleLine || value.isEmpty()) {
+                                        Modifier.height(row.dp)
                                     } else {
-                                        colors.muted
+                                        Modifier.heightIn(min = row.dp).padding(vertical = VALUE_PAD.dp)
                                     },
-                            ),
-                    )
+                                ).padding(start = INSET.dp, end = (INSET + 24 + INSET).dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            if (value.isEmpty() && placeholder != null) {
+                                // Disabled, the placeholder is `color.disabled` with the line, as the search's (B-89,
+                                // F-text-field-06: it stayed the enabled muted under a disabled line).
+                                BasicText(
+                                    placeholder,
+                                    style =
+                                        typography.body.copy(
+                                            color = if (enabled) colors.muted else colors.disabled,
+                                        ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            inner()
+                        }
+                        if (enabled && status != FieldTextFieldStatus.Neutral) {
+                            Box(Modifier.layoutId(ICON_ID)) {
+                                if (status == FieldTextFieldStatus.Error) {
+                                    FieldIcon(FieldIcons.Alert, null, tint = colors.error)
+                                } else {
+                                    FieldIcon(FieldIcons.Check, null, tint = colors.success)
+                                }
+                            }
+                        }
+                        Box(Modifier.layoutId(LINE_ID)) { FieldUnderline(lineColour) }
+                    }) { measurables, c ->
+                        val loose = Constraints(maxWidth = c.maxWidth)
+                        val labelP = measurables.first { it.layoutId == LABEL_ID }.measure(loose)
+                        val valueP = measurables.first { it.layoutId == VALUE_ID }.measure(loose)
+                        val iconP = measurables.firstOrNull { it.layoutId == ICON_ID }?.measure(loose)
+                        val width = if (c.hasBoundedWidth) c.maxWidth else maxOf(valueP.width, labelP.width)
+                        val valueTop = labelP.height + (VALUE_TOP - LABEL_H).dp.roundToPx()
+                        val lineTop = valueTop + valueP.height + (LINE_TOP - VALUE_TOP - VALUE_H).dp.roundToPx()
+                        val lineP =
+                            measurables
+                                .first { it.layoutId == LINE_ID }
+                                .measure(Constraints.fixed(width, (LINE_TOP + 2).dp.roundToPx()))
+                        drawn.lineTop = lineTop
+                        // The icon stands centred on the first line of the value, 4 dp from the end.
+                        val firstLine = row.dp.toPx()
+                        layout(width, lineTop + 2.dp.roundToPx()) {
+                            labelP.place(0, 0)
+                            valueP.place(0, valueTop)
+                            iconP?.place(
+                                width - INSET.dp.roundToPx() - iconP.width,
+                                valueTop + ((firstLine - iconP.height) / 2).roundToInt(),
+                            )
+                            lineP.place(0, lineTop - LINE_TOP.dp.roundToPx())
+                        }
+                    }
+                    if (helper != null) {
+                        BasicText(
+                            helper,
+                            Modifier.padding(top = (HELPER_TOP - LINE_TOP - 2).dp),
+                            style =
+                                style(HELPER, family, density).copy(
+                                    color =
+                                        if (enabled &&
+                                            status == FieldTextFieldStatus.Error
+                                        ) {
+                                            colors.error
+                                        } else {
+                                            colors.muted
+                                        },
+                                ),
+                        )
+                    }
                 }
-            }
-        },
-    )
+            },
+        )
+    }
+}
+
+/**
+ * Selected text in the kit's colours (B-89, F-text-field-02; D14 — the page draws no selection): the accent's fill
+ * behind it, `--acc-dim`, under `color.text` at 9.9:1 dark and 10.1:1 light, and the handles in the accent. Without
+ * it a selection was the toolkit's blue in every accent and theme.
+ */
+@Composable
+internal fun FieldSelectionColors(content: @Composable () -> Unit) {
+    val colors = FieldTheme.colors
+    val selection =
+        remember(colors) { TextSelectionColors(handleColor = colors.accent, backgroundColor = colors.accentFill) }
+    CompositionLocalProvider(LocalTextSelectionColors provides selection, content = content)
 }
 
 /**
