@@ -7,17 +7,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -134,8 +134,16 @@ class FieldDatePickerMotionTest {
             mainClock.advanceTimeBy(300)
             onNodeWithText("4").requestFocus()
             mainClock.advanceTimeBy(100)
-            assertEquals("7", key(Key.DirectionRight, 6) { focusedDay() }.last(), "Right from the 4th, past the 5th and 6th")
-            assertEquals("4", key(Key.DirectionLeft, 6) { focusedDay() }.last(), "Left from the 7th, past the 6th and 5th")
+            assertEquals(
+                "7",
+                key(Key.DirectionRight, 6) { focusedDay() }.last(),
+                "Right from the 4th, past the 5th and 6th",
+            )
+            assertEquals(
+                "4",
+                key(Key.DirectionLeft, 6) { focusedDay() }.last(),
+                "Left from the 7th, past the 6th and 5th",
+            )
             onNodeWithText("29").requestFocus()
             mainClock.advanceTimeBy(100)
             val down =
@@ -153,7 +161,10 @@ class FieldDatePickerMotionTest {
         picker: String = "picker",
     ): FieldPrim {
         val d = density.density
-        val c = onNode(hasText(n.toString()) and hasAnyAncestor(hasTestTag(picker))).fetchSemanticsNode().boundsInRoot.center
+        val c =
+            onNode(
+                hasText(n.toString()) and hasAnyAncestor(hasTestTag(picker)),
+            ).fetchSemanticsNode().boundsInRoot.center
         return host.registered
             .filter { it.w == DAY_DP && it.h == DAY_DP }
             .minBy { abs(it.x + it.w / 2 - c.x / d) + abs(it.y + it.h / 2 - c.y / d) }
@@ -221,7 +232,14 @@ class FieldDatePickerMotionTest {
                 FieldTheme(breathe = false) {
                     FieldHost(Modifier.size(400.dp, 480.dp)) {
                         state = LocalFieldHost.current
-                        FieldDatePicker(picked, { picked = it }, FieldDate(2026, 11, 19), {}, {}, Modifier.testTag("picker"))
+                        FieldDatePicker(
+                            picked,
+                            { picked = it },
+                            FieldDate(2026, 11, 19),
+                            {},
+                            {},
+                            Modifier.testTag("picker"),
+                        )
                     }
                 }
             }
@@ -313,16 +331,30 @@ class FieldDatePickerMotionTest {
                     monthTitle = { y, _ -> "Septembre et Novembre de l'année $y" },
                 )
             setContent {
-                FieldTheme(breathe = false, strings = FieldStrings(selectDate = "Veuillez sélectionner une date de départ", dates = names)) {
+                FieldTheme(
+                    breathe = false,
+                    strings = FieldStrings(selectDate = "Veuillez sélectionner une date de départ", dates = names),
+                ) {
                     Box(Modifier.size(400.dp, 480.dp)) {
-                        FieldDatePicker(FieldDate(2026, 11, 24), {}, FieldDate(2026, 11, 19), {}, {}, Modifier.testTag("picker"))
+                        FieldDatePicker(
+                            FieldDate(2026, 11, 24),
+                            {},
+                            FieldDate(2026, 11, 19),
+                            {},
+                            {},
+                            Modifier.testTag("picker"),
+                        )
                     }
                 }
             }
             val d = density.density
             val picker = onNodeWithTag("picker").fetchSemanticsNode().boundsInRoot
             val arrow = onNode(hasContentDescription("Previous month")).fetchSemanticsNode().boundsInRoot
-            for (text in listOf("VEUILLEZ SÉLECTIONNER UNE DATE DE DÉPART", "Donnerstag, 24. September 2026", "Septembre et Novembre de l'année 2026")) {
+            for (text in listOf(
+                "VEUILLEZ SÉLECTIONNER UNE DATE DE DÉPART",
+                "Donnerstag, 24. September 2026",
+                "Septembre et Novembre de l'année 2026",
+            )) {
                 val node = onNode(hasText(text), useUnmergedTree = true)
                 val b = node.fetchSemanticsNode().boundsInRoot
                 val room = if (text.startsWith("Sept")) arrow.left else picker.right - 16 * d
