@@ -91,6 +91,8 @@ class FieldButtonBehaviourTest {
             loading = false
             mainClock.advanceTimeBy(48)
             assertTrue(host.medium.live.any { it.amp == 0.9 && it.lam == 80.0 }, "a swell when loading ends")
+            // The contour eases back over `field.morph` (B-89 F-buttons-03).
+            mainClock.advanceTimeBy(300)
             assertEquals(0.0, host.registered.single().o)
         }
 

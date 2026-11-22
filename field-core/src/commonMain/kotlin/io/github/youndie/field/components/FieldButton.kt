@@ -1,5 +1,7 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -26,6 +28,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
@@ -38,6 +41,8 @@ import io.github.youndie.field.host.FieldEvent
 import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.icons.FieldIcon
 import io.github.youndie.field.shape.FieldShapeKind
+import io.github.youndie.field.shape.PRESS_MS
+import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.shape.fieldClickable
 import io.github.youndie.field.shape.fieldControlShape
 import io.github.youndie.field.shape.fieldFocusRing
@@ -47,6 +52,7 @@ import io.github.youndie.field.theme.hoverOverlay
 import io.github.youndie.field.tokens.FieldTokens
 import io.github.youndie.field.type.FieldLabel
 import kotlin.math.PI
+import kotlin.math.max
 import kotlin.math.sin
 
 /** The four button styles of the component page (components.json `button`). */
@@ -89,8 +95,9 @@ private const val BAR_BOTTOM = 5
  *
  * A press squashes the shape by `field.press` and sends a tap and a release through the field; a filled, tonal or
  * outlined button keeps its shape under a hovering mouse, a text button shows the surface under it (the component
- * page). [loading] makes the button a light source whose contour breathes out to 2 dp every 1.2 s while a
- * `medium.pulse` leaves it at the same period; when loading ends, one `medium.swell` (the prototype's success).
+ * page). [loading] — a text button's surface shown under it — makes the button a light source whose contour breathes out to 2 dp every 1.2 s while a
+ * `medium.pulse` leaves it at the same period; when loading ends, one `medium.swell` (the prototype's success), and
+ * the contour eases back over `field.morph`.
  * [progress], when given, draws the loading's bar at that share. The visible shape is 44 dp tall; the touch target
  * is 48.
  */
@@ -127,11 +134,14 @@ internal fun ButtonImpl(
     val pressed by state.source.collectIsPressedAsState()
     val hovered by state.source.collectIsHoveredAsState()
     val breath = rememberLoadingBreath(loading && enabled, state)
+    // A text button's block comes and goes with the press's tween, its word turning with it (B-89 F-buttons-01).
+    val shown = rememberPressShown(pressed && enabled)
+    val shapeless = style == FieldButtonStyle.Text
     val content =
         when {
             !enabled -> colors.disabled
             style == FieldButtonStyle.Filled -> colors.ground
-            style == FieldButtonStyle.Text && !pressed -> colors.accent
+            shapeless -> lerp(colors.accent, colors.text, shown)
             else -> colors.text
         }
     val kind =
@@ -139,9 +149,11 @@ internal fun ButtonImpl(
             FieldButtonStyle.Filled -> if (enabled) FieldShapeKind.Accent else FieldShapeKind.Disabled
             FieldButtonStyle.Tonal -> FieldShapeKind.Block
             FieldButtonStyle.Outlined -> if (enabled) FieldShapeKind.Ground else FieldShapeKind.Disabled
-            FieldButtonStyle.Text -> if (pressed) FieldShapeKind.Block else FieldShapeKind.Plain
+            FieldButtonStyle.Text -> if (shown > 0f) FieldShapeKind.Block else FieldShapeKind.Plain
         }
-    val shapeVisible = style != FieldButtonStyle.Text || (enabled && (pressed || hovered))
+    // Loading, a text button shows its surface, breathing and lit, as the icon button does (B-89 F-buttons-04).
+    val plate = hovered || (loading && enabled)
+    val shapeVisible = !shapeless || (enabled && (shown > 0f || plate))
     TouchTarget(
         modifier
             .fieldClickable(state, onClick, enabled, Role.Button)
@@ -156,8 +168,9 @@ internal fun ButtonImpl(
                     kind = kind,
                     radius = FieldTokens.Shape.RADIUS.dp,
                     emission = if (loading) LOADING_EMISSION else null,
-                    color = if (style == FieldButtonStyle.Text && !pressed) colors.surface else null,
+                    color = if (shapeless && shown == 0f) colors.surface else null,
                     outset = breath.dp,
+                    alpha = if (shapeless && !plate) shown else 1f,
                     visible = shapeVisible,
                 ).loadingBar(
                     if (loading &&
@@ -207,6 +220,10 @@ public fun FieldIconButton(
     val inBar = LocalFieldBar.current
     val focused by state.source.collectIsFocusedAsState()
     val tint = hoverOverlay(FieldTheme.mode, BAR_HOVER)
+    // The pressed block comes and goes with the press's tween (B-89 F-buttons-01); the surface a mouse or loading
+    // shows stays whole under it.
+    val shown = rememberPressShown(pressed && enabled)
+    val plate = (hovered && !inBar) || loading
     TouchTarget(modifier.fieldClickable(state, onClick, enabled, Role.Button)) {
         Box(
             Modifier
@@ -214,13 +231,14 @@ public fun FieldIconButton(
                 .fieldControlShape(
                     state,
                     enabled = enabled,
-                    kind = if (pressed) FieldShapeKind.Block else FieldShapeKind.Plain,
+                    kind = if (shown > 0f) FieldShapeKind.Block else FieldShapeKind.Plain,
                     radius = FieldTokens.Shape.RADIUS.dp,
                     emission = if (loading) LOADING_EMISSION else null,
-                    color = if (!pressed) colors.surface else null,
+                    color = if (shown == 0f) colors.surface else null,
                     outset = breath.dp,
+                    alpha = if (plate) 1f else shown,
                     // On a bar's surface the surface would not show: there a mouse tints it instead.
-                    visible = enabled && (pressed || (hovered && !inBar) || loading),
+                    visible = enabled && (shown > 0f || plate),
                     ring = !inBar,
                 ).then(
                     if (inBar) {
@@ -247,7 +265,7 @@ public fun FieldIconButton(
  * A toggle button with a label (B-16; components.json `toggle-button`): a button of 44 whose block is the tonal
  * one while off — the line round the surface — and the selected one while [checked] — the accent edge and fill, a
  * light source; its label in `type.label` at 500 in both states (components.json `toggle-button` since 2026-11-21,
- * B-68). A press squashes it; the touch target is 48.
+ * B-68). It turns over 160 ms, as the chip does. A press squashes it; the touch target is 48.
  */
 @Composable
 public fun FieldToggleButton(
@@ -262,6 +280,7 @@ public fun FieldToggleButton(
     val colors = FieldTheme.colors
     val state = rememberFieldControlState(interactionSource)
     val content = if (enabled) colors.text else colors.disabled
+    val turn = rememberToggleTurn(checked)
     TouchTarget(
         modifier
             .semantics { toggleableState = ToggleableState(checked) }
@@ -275,7 +294,7 @@ public fun FieldToggleButton(
                     enabled = enabled,
                     kind = FieldShapeKind.Block,
                     radius = FieldTokens.Shape.RADIUS.dp,
-                    selected = if (checked) 1f else 0f,
+                    selected = turn,
                 ),
             icon = icon?.let { { FieldIcon(it, null, tint = content) } },
         ) {
@@ -290,7 +309,8 @@ public fun FieldToggleButton(
 /**
  * A toggle button that is one icon (B-16): 44 × 44 on a 48 dp target. Off, no shape at rest — a hovering mouse
  * shows the surface, a press the pressed block — and the icon in `color.muted`; [checked], the selected block, a
- * light source, with the icon in the text colour. Disabled, the disabled block, as the page draws it.
+ * light source, with the icon in the text colour, turning over 160 ms. Disabled, the disabled block, as the page
+ * draws it.
  */
 @Composable
 public fun FieldIconToggleButton(
@@ -306,7 +326,12 @@ public fun FieldIconToggleButton(
     val state = rememberFieldControlState(interactionSource)
     val pressed by state.source.collectIsPressedAsState()
     val hovered by state.source.collectIsHoveredAsState()
-    val shaped = !enabled || checked || pressed
+    // The pressed block comes and goes with the press's tween (B-89 F-buttons-01), the selected one with the turn
+    // (F-buttons-02).
+    val shown = rememberPressShown(pressed && enabled)
+    val turn = rememberToggleTurn(checked)
+    val held = max(turn, shown)
+    val shaped = !enabled || held > 0f
     TouchTarget(
         modifier
             .semantics { toggleableState = ToggleableState(checked) }
@@ -320,8 +345,9 @@ public fun FieldIconToggleButton(
                     enabled = enabled,
                     kind = if (shaped) FieldShapeKind.Block else FieldShapeKind.Plain,
                     radius = FieldTokens.Shape.RADIUS.dp,
-                    selected = if (checked) 1f else 0f,
+                    selected = turn,
                     color = if (shaped) null else colors.surface,
+                    alpha = if (!enabled || hovered) 1f else held,
                     visible = shaped || hovered,
                 ),
             contentAlignment = Alignment.Center,
@@ -332,8 +358,7 @@ public fun FieldIconToggleButton(
                 tint =
                     when {
                         !enabled -> colors.disabled
-                        checked || pressed -> colors.text
-                        else -> colors.muted
+                        else -> lerp(colors.muted, colors.text, held)
                     },
             )
         }
@@ -344,8 +369,36 @@ public fun FieldIconToggleButton(
 private const val LOADING_EMISSION = 0.6f
 
 /**
+ * A toggle button turns selected over the chip's 160 ms (the prototype's `tw('chip' + i, s.chip[i], 160)`): no
+ * prototype has a toggle button, and the chip is the same block turned selected (B-89 F-buttons-02, research D14).
+ * Instant under reduced motion, as the engine's `tw` without `keep`.
+ */
+private const val TOGGLE_TURN_MS = 160
+
+/** A toggle button's selection, 0..1, turning over [TOGGLE_TURN_MS]. */
+@Composable
+private fun rememberToggleTurn(checked: Boolean): Float {
+    val target = if (checked) 1f else 0f
+    val eased by animateFloatAsState(target, tween(TOGGLE_TURN_MS, easing = SmoothstepEasing), label = "turn")
+    return if (FieldTheme.reducedMotion) target else eased
+}
+
+/**
+ * The press as the shape draws it — the engine's `held`, 70 ms of smoothstep, the target itself under reduced
+ * motion — for a control whose block exists only while pressed: the block's alpha and its word's colour follow it,
+ * so the block neither pops in whole nor leaves while its press is still easing out (B-89 F-buttons-01).
+ */
+@Composable
+private fun rememberPressShown(pressed: Boolean): Float {
+    val target = if (pressed) 1f else 0f
+    val eased by animateFloatAsState(target, tween(PRESS_MS, easing = SmoothstepEasing), label = "shown")
+    return if (FieldTheme.reducedMotion) target else eased
+}
+
+/**
  * While [loading], the breath of the contour in dp (0 under reduced motion) on the frame clock, with a
- * `medium.pulse` from the shape's centre every 1.2 s from the start; when it ends, one `medium.swell`.
+ * `medium.pulse` from the shape's centre every 1.2 s from the start; when it ends, one `medium.swell`, and the
+ * breath eases from where it stands to 0 over `field.morph`, 280 ms of smoothstep.
  */
 @Composable
 private fun rememberLoadingBreath(
@@ -362,9 +415,19 @@ private fun rememberLoadingBreath(
             return host?.positionOf(c, Offset(c.size.width / 2f, c.size.height / 2f))
         }
         if (!loading) {
-            breath = 0f
             if (wasLoading) centre()?.let { host?.emit(FieldEvent.Swell, it.x.toDouble(), it.y.toDouble()) }
             wasLoading = false
+            // The engine's loading always ends after three whole breaths, at 0; the kit's ends where the caller says,
+            // so the contour eases back from wherever it stands over `field.morph` (B-89 F-buttons-03).
+            val from = breath
+            if (from > 0f && !reduced) {
+                val start = withFrameMillis { it }
+                do {
+                    val p = withFrameMillis { now -> ((now - start) / FieldTokens.Field.MORPH_MS).coerceIn(0.0, 1.0) }
+                    breath = from * (1 - SmoothstepEasing.transform(p.toFloat()))
+                } while (p < 1.0)
+            }
+            breath = 0f
             return@LaunchedEffect
         }
         wasLoading = true
