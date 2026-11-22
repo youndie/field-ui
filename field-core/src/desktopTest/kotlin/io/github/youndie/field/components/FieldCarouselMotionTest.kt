@@ -1,9 +1,13 @@
 package io.github.youndie.field.components
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -273,6 +277,39 @@ class FieldCarouselMotionTest {
             key(back = true)
             assertEquals("Item 0", focused())
             assertEquals("Item 0", atStart())
+        }
+
+    @Test
+    fun `an item Shift+Tab brings back from past the edge wears the ring`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var focus = Color.Unspecified
+            setContent {
+                FieldTheme {
+                    focus = FieldTheme.colors.focus
+                    FieldHost(Modifier.size(768.dp, 168.dp).testTag("host")) {
+                        Box(Modifier.padding(24.dp)) {
+                            FieldCarousel(6, Modifier.width(720.dp).testTag("c"), label = { "Item $it" }, onClick = {})
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(64)
+
+            fun ringAbove(): Int {
+                // The ring's top edge stands 3 to 5 dp above the item at the start (x 24…224, y 24).
+                val px = onNodeWithTag("host").captureToImage().toPixelMap()
+                return (60 until 190).count { x -> (18..22).any { y -> px[x, y] == focus } }
+            }
+            repeat(3) {
+                onNodeWithTag("c").performKeyInput { pressKey(Key.Tab) }
+                mainClock.advanceTimeBy(400)
+            }
+            assertTrue(ringAbove() > 100, "Tab: the ring round the item at the start, ${ringAbove()} px")
+            onNodeWithTag("c").performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.Tab) } }
+            mainClock.advanceTimeBy(400)
+            assertEquals("Item 1", focused())
+            assertTrue(ringAbove() > 100, "Shift+Tab: the ring round the item come back, ${ringAbove()} px")
         }
 
     @Test

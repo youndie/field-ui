@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.shape.fieldClickable
 import io.github.youndie.field.shape.fieldControlShape
+import io.github.youndie.field.shape.fieldFocusRing
 import io.github.youndie.field.shape.rememberFieldControlState
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.tokens.FieldTokens
@@ -371,14 +372,19 @@ private fun CarouselItem(
 ) {
     val colors = FieldTheme.colors
     val state = rememberFieldControlState()
+    // The ring follows this node's own focus: an item focused while past the edge took it before its shape was
+    // there to hear it (B-89 F-carousel-01).
+    var focused by remember { mutableStateOf(false) }
     Box(
         Modifier
             .offset(x = x.dp)
             .size(width.dp, HEIGHT.dp)
             .semantics { if (label != null) contentDescription = label }
             // Focus from the keyboard brings the item to the start; a press focuses it too, and leaves it where it is.
-            .onFocusChanged { if (it.isFocused && !state.byPointer) onFocused() }
-            .then(
+            .onFocusChanged {
+                focused = it.isFocused
+                if (it.isFocused && !state.byPointer) onFocused()
+            }.then(
                 if (onClick !=
                     null
                 ) {
@@ -386,8 +392,15 @@ private fun CarouselItem(
                 } else {
                     Modifier
                 },
-            ).then(if (shown) Modifier.fieldControlShape(state, radius = FieldTokens.Shape.RADIUS.dp) else Modifier)
-            .clipToBounds(),
+            ).then(
+                if (shown) {
+                    Modifier
+                        .fieldFocusRing(focused && !state.byPointer, FieldTokens.Shape.RADIUS.dp, colors.focus)
+                        .fieldControlShape(state, radius = FieldTokens.Shape.RADIUS.dp, ring = false)
+                } else {
+                    Modifier
+                },
+            ).clipToBounds(),
     ) {
         // Past the row's edge an item is a place for the focus only: no block, no content, no label.
         if (!shown) return@Box
