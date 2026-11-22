@@ -61,14 +61,14 @@ public fun FieldSectionHeader(
     Layout(
         content = {
             BasicText(
-            text.uppercase(),
-            Modifier.semantics { heading() },
-            style =
-                style(
-                    SECTION,
-                    FieldTheme.typography.body.fontFamily!!,
-                    LocalDensity.current,
-                ).copy(color = colors.muted),
+                text.uppercase(),
+                Modifier.semantics { heading() },
+                style =
+                    style(
+                        SECTION,
+                        FieldTheme.typography.body.fontFamily!!,
+                        LocalDensity.current,
+                    ).copy(color = colors.muted),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -80,7 +80,8 @@ public fun FieldSectionHeader(
         // As wide as it is given; with no width at all, as wide as its words (cmp-ui-component §9).
         val width = constraints.constrainWidth(if (constraints.hasBoundedWidth) constraints.maxWidth else label.width)
         val top = maxOf(RULE_TOP.dp.roundToPx(), label.height + RULE_GAP.dp.roundToPx())
-        val rule = measurables[1].measure(Constraints.fixed(width, FieldTokens.Shape.LINE.dp.roundToPx()))
+        val line = FieldTokens.Shape.LINE.dp
+        val rule = measurables[1].measure(Constraints.fixed(width, line.roundToPx()))
         layout(width, constraints.constrainHeight(top + rule.height)) {
             label.place(0, 0)
             rule.place(0, top)

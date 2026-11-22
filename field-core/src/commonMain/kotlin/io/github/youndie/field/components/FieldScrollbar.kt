@@ -174,8 +174,7 @@ private fun Scrollbar(
                 Orientation.Vertical,
                 // As a column scrolls, not reversed: a notch down scrolls the content on.
                 reverseDirection = ScrollableDefaults.reverseDirection(direction, Orientation.Vertical, false),
-            )
-            .pointerInput(adapter) {
+            ).pointerInput(adapter) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     val track = size.height.toFloat()
