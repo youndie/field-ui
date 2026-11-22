@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -37,7 +38,9 @@ import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
@@ -253,10 +256,18 @@ internal fun SearchBar(
                 .color()
         }
     val row = VALUE_H - BODY_LINE + BODY_LINE * LocalDensity.current.fontScale
+    // The query with its caret: typed, the caret is where the typing left it; set by the app — a pick — it stands at the
+    // query's end, where it stood in the old query before (B-89, F-text-field-08: «K|ettle» after a pick from «K»).
+    var held by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
+    val shown = if (held.text == query) held else TextFieldValue(query, TextRange(query.length))
+    SideEffect { held = shown }
     FieldSelectionColors {
         BasicTextField(
-            query,
-            onQueryChange,
+            shown,
+            { v ->
+                held = v
+                if (v.text != query) onQueryChange(v.text)
+            },
             modifier.fillMaxWidth(),
             enabled = enabled,
             textStyle = typography.body.copy(color = if (enabled) colors.text else colors.disabled),

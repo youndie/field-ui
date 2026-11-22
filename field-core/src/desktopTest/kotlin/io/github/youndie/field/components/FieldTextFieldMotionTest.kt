@@ -16,6 +16,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -24,10 +25,12 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
@@ -322,5 +325,38 @@ class FieldTextFieldMotionTest {
             onNodeWithTag("s").performTextInput("s")
             mainClock.advanceTimeBy(600)
             assertEquals(0, onAllNodes(hasText("Keyboard"), useUnmergedTree = true).fetchSemanticsNodes().size)
+        }
+
+    /**
+     * F-text-field-08: after a pick the caret stayed where it was in the old query, after the «K» of «Kettle», so the
+     * next letter landed inside the word. A query the app sets puts the caret at its end; typing keeps it where it is.
+     */
+    @Test
+    fun `after a pick the caret stands at the query's end`() =
+        runSkikoComposeUiTest(Size(400f, 400f), Density(1f)) {
+            mainClock.autoAdvance = false
+            var query = ""
+            setContent {
+                FieldTheme(
+                    breathe = false,
+                ) { Box(Modifier.size(400.dp, 400.dp)) { SampleSearch { query = it } } }
+            }
+            mainClock.advanceTimeBy(100)
+            onNodeWithTag("s").performTouchInput { click(Offset(100f, 24f)) }
+            onNodeWithTag("s").performTextInput("K")
+            mainClock.advanceTimeBy(400)
+            onNode(hasText("Kettle") and !hasSetTextAction(), useUnmergedTree = true).performTouchInput { click() }
+            mainClock.advanceTimeBy(100)
+            onNodeWithTag("s").performTextInput("s")
+            mainClock.advanceTimeBy(100)
+            assertEquals("Kettles", query)
+            // Typing in the middle stays in the middle.
+            onNodeWithTag("s").performKeyInput {
+                pressKey(Key.MoveHome)
+                pressKey(Key.DirectionRight)
+            }
+            onNodeWithTag("s").performTextInput("n")
+            mainClock.advanceTimeBy(100)
+            assertEquals("Knettles", query)
         }
 }
