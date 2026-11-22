@@ -3,6 +3,7 @@ package io.github.youndie.field.sample
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -10,7 +11,9 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
@@ -18,9 +21,11 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -271,5 +276,65 @@ class SampleAppTest {
                 onAllNodes(hasText("Settings restored"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty(),
                 "gone by itself after 4 s",
             )
+        }
+
+    /** Opened with the mouse, closed with Escape: the opener holds the keyboard's focus again (B-89 F-bottom-sheet-11). */
+    private fun ComposeUiTest.closesBackTo(
+        opener: SemanticsNodeInteraction,
+        what: String,
+    ) {
+        opener.performMouseInput { click() }
+        repeat(5) { mainClock.advanceTimeBy(100) }
+        opener.assertIsNotFocused()
+        onNodeWithTag("sample-root").performKeyInput { pressKey(Key.Escape) }
+        repeat(6) { mainClock.advanceTimeBy(100) }
+        assertTrue(opener.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Focused) == true, "$what: back")
+    }
+
+    @Test
+    fun `every overlay gives the focus back to its opener (B-96)`() {
+        runSkikoComposeUiTest(Size(1280f, 1800f), Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample(initialSection = SampleSection.Containment) }
+            mainClock.advanceTimeBy(500)
+            for (name in listOf("Dialog", "Bottom sheet", "Side sheet")) closesBackTo(onNodeWithText(name), name)
+        }
+        runSkikoComposeUiTest(Size(1280f, 1800f), Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample(initialSection = SampleSection.Navigation) }
+            mainClock.advanceTimeBy(500)
+            closesBackTo(onNode(hasContentDescription("Menu")), "the bar's menu")
+            closesBackTo(onNodeWithText("Modal drawer"), "Modal drawer")
+        }
+    }
+
+    @Test
+    fun `the dialog fades out as it fades in (B-96)`() =
+        runSkikoComposeUiTest(Size(1280f, 1800f), Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample(initialSection = SampleSection.Containment) }
+            mainClock.advanceTimeBy(500)
+
+            // The ground right of the page's groups, which only the scrim darkens.
+            fun ground(): Float =
+                onNodeWithTag(
+                    "sample-root",
+                ).captureToImage().toPixelMap()[1200, 1700].let { it.red + it.green + it.blue }
+            val bare = ground()
+            onNodeWithText("Dialog").performMouseInput { click() }
+            repeat(5) { mainClock.advanceTimeBy(100) }
+            val dimmed = ground()
+            assertTrue(dimmed < bare * 0.8f, "the scrim: $bare → $dimmed")
+            onNodeWithText("Cancel").performMouseInput { click() }
+            val frames =
+                (1..20).map {
+                    mainClock.advanceTimeBy(16)
+                    ground()
+                }
+            val values = listOf(dimmed) + frames
+            val steps = values.zipWithNext { a, b -> b - a }
+            assertTrue(steps.all { it <= (bare - dimmed) / 3 }, "no cut: ${values.map { "%.3f".format(it) }}")
+            assertTrue(abs(values.last() - bare) < 0.03f, "the ground at the end: ${values.last()} of $bare")
+            assertTrue(onAllNodes(hasText("Cancel")).fetchSemanticsNodes().isEmpty(), "it has left")
         }
 }

@@ -35,6 +35,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
@@ -368,18 +370,28 @@ internal fun ContainmentSection() {
     var dialog by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf(false) }
     var side by remember { mutableStateOf(false) }
+    // Each overlay gives the keyboard's focus back to the button that opened it as it goes (B-89 F-bottom-sheet-11).
+    val dialogOpener = remember { FocusRequester() }
+    val sheetOpener = remember { FocusRequester() }
+    val sideOpener = remember { FocusRequester() }
     Page(overlays = {
-        if (dialog) {
-            FieldDialog("Forget the device?", "Forget", {
-                dialog = false
-            }, { dialog = false }, text = "The keyboard will stop connecting by itself.", dismissLabel = "Cancel")
-        }
-        FieldBottomSheet(sheet, { sheet = false }) {
+        // Composed always and given `open`, so it fades out as it fades in (B-89 F-dialog-07).
+        FieldDialog(
+            dialog,
+            "Forget the device?",
+            "Forget",
+            { dialog = false },
+            { dialog = false },
+            text = "The keyboard will stop connecting by itself.",
+            dismissLabel = "Cancel",
+            returnFocus = dialogOpener,
+        )
+        FieldBottomSheet(sheet, { sheet = false }, returnFocus = sheetOpener) {
             FieldSheetItem("Connect", { sheet = false })
             FieldSheetItem("Rename", { sheet = false })
             FieldSheetItem("Forget", { sheet = false })
         }
-        FieldModalSideSheet(side, { side = false }, "Filters") {
+        FieldModalSideSheet(side, { side = false }, "Filters", returnFocus = sideOpener) {
             var near by remember { mutableStateOf(true) }
             Row(Modifier.height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                 FieldCheckbox(near, { near = it }, Modifier.semantics { contentDescription = "Only nearby" })
@@ -440,9 +452,14 @@ internal fun ContainmentSection() {
         }
         Group("Overlays") {
             Line {
-                FieldButton("Dialog", { dialog = true }, style = FieldButtonStyle.Tonal)
-                FieldButton("Bottom sheet", { sheet = true }, style = FieldButtonStyle.Tonal)
-                FieldButton("Side sheet", { side = true }, style = FieldButtonStyle.Tonal)
+                FieldButton("Dialog", { dialog = true }, Modifier.focusRequester(dialogOpener), FieldButtonStyle.Tonal)
+                FieldButton(
+                    "Bottom sheet",
+                    { sheet = true },
+                    Modifier.focusRequester(sheetOpener),
+                    FieldButtonStyle.Tonal,
+                )
+                FieldButton("Side sheet", { side = true }, Modifier.focusRequester(sideOpener), FieldButtonStyle.Tonal)
             }
         }
     }
@@ -460,14 +477,32 @@ internal fun NavigationSection() {
     var bar by remember { mutableIntStateOf(0) }
     var rail by remember { mutableIntStateOf(1) }
     var nav by remember { mutableIntStateOf(0) }
+    // The drawer opens from the bar's menu button or from «Modal drawer», and gives the focus back to the one that
+    // opened it (B-89 F-bottom-sheet-11).
+    val menuOpener = remember { FocusRequester() }
+    val buttonOpener = remember { FocusRequester() }
+    var opener by remember { mutableStateOf(menuOpener) }
     Page(overlays = {
-        FieldModalNavigationDrawer(drawer, { drawer = false }, items, nav, { nav = it }, title = "Sections")
+        FieldModalNavigationDrawer(
+            drawer,
+            { drawer = false },
+            items,
+            nav,
+            { nav = it },
+            title = "Sections",
+            returnFocus = opener,
+        )
     }) {
         Group("Top app bar") {
             FieldTopAppBar(
                 "Devices",
                 Modifier.width(390.dp),
-                navigationIcon = { FieldIconButton(FieldIcons.Menu, "Menu", { drawer = true }) },
+                navigationIcon = {
+                    FieldIconButton(FieldIcons.Menu, "Menu", {
+                        opener = menuOpener
+                        drawer = true
+                    }, Modifier.focusRequester(menuOpener))
+                },
                 actions = { FieldIconButton(FieldIcons.Search, "Search", {}) },
             )
         }
@@ -477,7 +512,10 @@ internal fun NavigationSection() {
                 FieldNavigationRail(items, rail, { rail = it })
                 FieldNavigationDrawer(items, nav, { nav = it }, title = "Sections")
             }
-            FieldButton("Modal drawer", { drawer = true }, style = FieldButtonStyle.Tonal)
+            FieldButton("Modal drawer", {
+                opener = buttonOpener
+                drawer = true
+            }, Modifier.focusRequester(buttonOpener), FieldButtonStyle.Tonal)
         }
         Group("Bottom app bar and toolbars") {
             FieldBottomAppBar(
