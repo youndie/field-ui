@@ -52,8 +52,19 @@ Found in [B-89](B-89-look-and-motion-pass.md), F-card-07, F-list-05, F-nav-drawe
   finger waits out the timeout, then presses and clicks; a quick tap still clicks and sends its tap and release; a
   mouse presses within 48 ms; a drag across the modal drawer picks nothing and lets the press go. Goldens and
   references unchanged; the whole `:field-core:desktopTest` and `:sample:desktopTest` green.
-- **Mutants** (after the commit, the aimed test run, the `<failure>` read in the JUnit XML, the file checked out):
-  see the table below.
+- **Mutants** (after the commit `267715f`, `FieldPressInScrollTest` run, the `<failure>` read in the JUnit XML,
+  `FieldControl.kt` checked out again):
+
+  | Mutant | Killed by |
+  |---|---|
+  | never hold (`gate.holding = false`) | «no press frame: [0.0, 0.0, 0.436, 0.979, 1.0, 0.564, 0.021, …]»; «within the tap timeout the press waits: expected 0.0 but was 0.766» |
+  | the lift after the slop not consumed | «the drag picks nothing: expected [] but was [2]» |
+  | no slop rule | «the drag picks nothing: expected [] but was [2]» |
+  | a held press dropped at its release | «the tap and its release reach the medium: expected [1.0, -1.0] but was []» |
+  | a mouse held like a finger | «pressed within 48 ms: 0.0» |
+
+  The fourth survived the first version of the quick-tap test, whose down and up came in one injection, so the
+  press reached the gate after the gesture had ended and was never held; the test now lifts 32 ms after the down.
 - **Not verified**: a real touchscreen, a phone (B-57), the browser and iOS; only the desktop JVM's injected touch.
   The list row's own swipe gesture (`FieldPanel`) still sends the medium a tap where the finger goes down — the swipe
   prototype's `onDown` — so a scroll started on a row shows its wave, though no longer its press.

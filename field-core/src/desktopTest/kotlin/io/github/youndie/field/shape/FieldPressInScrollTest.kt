@@ -99,12 +99,12 @@ class FieldPressInScrollTest {
         }
 
     @Test
-    fun `a quick tap on a card in a scroll still sends its press and clicks`() =
+    fun `a quick tap on a card in a scroll sends its held press at the lift and clicks`() =
         cards { host, clicks ->
-            onNodeWithTag("card2").performTouchInput {
-                down(center)
-                up()
-            }
+            onNodeWithTag("card2").performTouchInput { down(center) }
+            mainClock.advanceTimeBy(32)
+            assertTrue(host.medium.live.isEmpty(), "within the tap timeout the press is held")
+            onNodeWithTag("card2").performTouchInput { up() }
             mainClock.advanceTimeBy(32)
             assertEquals(1, clicks())
             assertEquals(
