@@ -35,7 +35,6 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sin
 
 /*
  * The progress indicators and the loading indicator (components.json `progress`, `loading-indicator`), as the
@@ -49,9 +48,21 @@ private const val HEAD = 8
 /** The indeterminate segment: 32 % of the track, where the page draws it (designed here, research D14). */
 private const val SEGMENT = 0.32f
 
+/**
+ * The least share drawn: at or below it the prototype draws no fill, no arc and no source (`if (s.prog > 0.004)`). The
+ * bar tested its width in dp instead until B-89, and a progress of 0.003 drew a 1 dp sliver with a whole cloud of light.
+ */
+private const val SHOWN = 0.004f
+
 private const val RING = 32
 private const val RING_TRACK = 2f
 private const val RING_ARC = 4f
+
+/**
+ * The ring's light: a source the ring's size, centred on it, at 0.6 — the prototype's `add('s', R - 20, g.progY - 7,
+ * 18, 18, 9, { e: 0.6 })` round its ring of radius 9; the page's light mask lies round the whole ring.
+ */
+private const val RING_LIGHT = 0.6f
 
 /** One period of the medium's pulse, s: an indeterminate indicator's and the loading indicator's beat. */
 private val PERIOD_S = FieldTokens.Medium.PULSE_PERIOD_MS / 1000
@@ -67,17 +78,17 @@ internal fun pulsePhase(
     at: () -> Offset?,
 ): Float? {
     val host = LocalFieldHost.current
-    val reduced = FieldTheme.reducedMotion
-    var phase by remember { mutableStateOf<Float?>(null) }
-    LaunchedEffect(running, reduced, host) {
-        if (!running || reduced) {
-            phase = null
-            return@LaunchedEffect
-        }
-        val start = withFrameMillis { it }
+    val moving = running && !FieldTheme.reducedMotion
+    // Phase 0 from the composition that starts the motion: left null until the effect's first frames, the indicator
+    // stood two frames in its still pose and then jumped to its first (B-89 F-progress-01).
+    var phase by remember(moving, host) { mutableStateOf<Float?>(0f) }
+    LaunchedEffect(moving, host) {
+        if (!moving) return@LaunchedEffect
+        var start = -1L
         var next = 0.0
         while (true) {
             withFrameMillis { now ->
+                if (start < 0) start = now
                 val el = (now - start) / 1000.0
                 phase = ((el / PERIOD_S) % 1.0).toFloat()
                 if (el >= next) {
@@ -87,7 +98,7 @@ internal fun pulsePhase(
             }
         }
     }
-    return phase
+    return if (moving) phase else null
 }
 
 /**
@@ -112,11 +123,15 @@ public fun FieldLinearProgress(
             .height(4.dp)
             .onPlaced { coordinates = it }
             .semantics {
-                if (progress !=
-                    null
-                ) {
-                    progressBarRangeInfo = ProgressBarRangeInfo(progress.fraction(), 0f..1f)
-                }
+                // Unknown is still progress to a reader: indeterminate, not nothing (B-89 F-progress-05).
+                progressBarRangeInfo =
+                    if (progress !=
+                        null
+                    ) {
+                        ProgressBarRangeInfo(progress.fraction(), 0f..1f)
+                    } else {
+                        ProgressBarRangeInfo.Indeterminate
+                    }
             },
     ) {
         val lw = maxWidth
@@ -138,7 +153,16 @@ public fun FieldLinearProgress(
             }
         val left = max(from.value, 0f).dp
         val right = min((from + width).value, lw.value).dp
-        if (right - left > 0.004.dp) {
+        if (right - left > 0.004.dp && progress == null) {
+            // The running segment is a source as a whole: the page's light mask lies round all of it, where the 60 %
+            // bar's lies round its head alone. Before B-89 it carried the fill's 8 dp head.
+            Box(
+                Modifier
+                    .offset(x = left)
+                    .size(right - left, 4.dp)
+                    .fieldShape(FieldShapeKind.Accent, radius = 1.dp, emission = 1f),
+            )
+        } else if (right - left > 0.004.dp && progress != null && progress.fraction() > SHOWN) {
             Box(
                 Modifier
                     .offset(x = left)
@@ -158,7 +182,7 @@ public fun FieldLinearProgress(
 
 /**
  * A circular progress indicator (B-22): a ring of 32 drawn in a 2 dp line, an arc of the accent 4 dp wide from the
- * top clockwise to [progress], its head a light source. `null` is indeterminate: a third of the ring turns once
+ * top clockwise to [progress], the ring a light source at 0.6. `null` is indeterminate: a third of the ring turns once
  * every 1.2 s with a `medium.pulse` each turn (designed here); still under reduced motion.
  */
 @Composable
@@ -179,12 +203,15 @@ public fun FieldCircularProgress(
         modifier
             .size(RING.dp)
             .onPlaced { coordinates = it }
-            .semantics { if (progress != null) progressBarRangeInfo = ProgressBarRangeInfo(sweep, 0f..1f) },
+            .semantics {
+                progressBarRangeInfo =
+                    if (progress != null) ProgressBarRangeInfo(sweep, 0f..1f) else ProgressBarRangeInfo.Indeterminate
+            },
     ) {
         Canvas(Modifier.matchParentSize()) {
             val r = size.minDimension / 2
             drawCircle(colors.line, r, style = Stroke(RING_TRACK.dp.toPx()))
-            if (sweep > 0.004f) {
+            if (sweep > SHOWN) {
                 drawArc(
                     colors.accent,
                     -90f + start,
@@ -196,16 +223,13 @@ public fun FieldCircularProgress(
                 )
             }
         }
-        // The arc's head lights its neighbours: a source that draws nothing, 8 dp across, where the arc ends.
-        val a = (-90f + start + 360f * sweep) * PI.toFloat() / 180f
-        val cx = RING / 2 + RING / 2 * cos(a) - HEAD / 2
-        val cy = RING / 2 + RING / 2 * sin(a) - HEAD / 2
-        if (sweep > 0.004f) {
+        // The ring lights its neighbours: a source that draws nothing, the ring's size, standing while the arc turns.
+        // Before B-89 it was 8 dp at the arc's end at 1, lighting one point of the ring, and orbiting it.
+        if (sweep > SHOWN) {
             Box(
                 Modifier
-                    .offset(cx.dp, cy.dp)
-                    .size(HEAD.dp)
-                    .fieldShape(FieldShapeKind.Source, radius = (HEAD / 2).dp, emission = 1f),
+                    .matchParentSize()
+                    .fieldShape(FieldShapeKind.Source, radius = (RING / 2).dp, emission = RING_LIGHT),
             )
         }
     }
@@ -226,7 +250,12 @@ public fun FieldLoadingIndicator(modifier: Modifier = Modifier) {
         }
     // 0 at the smallest, 1 at the widest: a sine that starts at its widest with the pulse.
     val k = if (phase == null) 0f else (0.5f + 0.5f * cos(2 * PI.toFloat() * phase))
-    LoadingDot(k, modifier.onPlaced { coordinates = it })
+    LoadingDot(
+        k,
+        modifier
+            .onPlaced { coordinates = it }
+            .semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
+    )
 }
 
 /** The loading indicator at breath [k], 0 smallest to 1 widest. */

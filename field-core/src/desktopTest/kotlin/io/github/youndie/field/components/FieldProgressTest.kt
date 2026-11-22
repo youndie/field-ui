@@ -141,7 +141,8 @@ class FieldProgressTest {
     private companion object {
         /**
          * Pixels apart, measured 2026-11-20: anti-aliased pixels at the fill's rounded end (2), along the ring's
-         * arcs (23–25; the page draws 62 of 101 for its 60 %, 61.7 %) and the dot's and halo's circles (8–9).
+         * arcs (23–25; the page draws 62 of 101 for its 60 %, 61.7 %) and the dot's and halo's circles (8–9). The
+         * running segment is one box since B-89 (2026-11-22), no longer a fill with a head on its end: 0.
          */
         val KNOWN =
             mapOf(
@@ -149,8 +150,8 @@ class FieldProgressTest {
                 "FieldProgress_Circular60_Light" to 25,
                 "FieldProgress_Linear60_Dark" to 2,
                 "FieldProgress_Linear60_Light" to 2,
-                "FieldProgress_LinearIndeterminate_Dark" to 2,
-                "FieldProgress_LinearIndeterminate_Light" to 2,
+                "FieldProgress_LinearIndeterminate_Dark" to 0,
+                "FieldProgress_LinearIndeterminate_Light" to 0,
                 "FieldProgress_LoadingSmall_Dark" to 8,
                 "FieldProgress_LoadingSmall_Light" to 9,
                 "FieldProgress_LoadingWide_Dark" to 8,
