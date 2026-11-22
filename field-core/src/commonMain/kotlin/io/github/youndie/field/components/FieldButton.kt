@@ -1,5 +1,7 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -26,6 +28,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
@@ -38,6 +41,8 @@ import io.github.youndie.field.host.FieldEvent
 import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.icons.FieldIcon
 import io.github.youndie.field.shape.FieldShapeKind
+import io.github.youndie.field.shape.PRESS_MS
+import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.shape.fieldClickable
 import io.github.youndie.field.shape.fieldControlShape
 import io.github.youndie.field.shape.fieldFocusRing
@@ -127,11 +132,14 @@ internal fun ButtonImpl(
     val pressed by state.source.collectIsPressedAsState()
     val hovered by state.source.collectIsHoveredAsState()
     val breath = rememberLoadingBreath(loading && enabled, state)
+    // A text button's block comes and goes with the press's tween, its word turning with it (B-89 F-buttons-01).
+    val shown = rememberPressShown(pressed && enabled)
+    val shapeless = style == FieldButtonStyle.Text
     val content =
         when {
             !enabled -> colors.disabled
             style == FieldButtonStyle.Filled -> colors.ground
-            style == FieldButtonStyle.Text && !pressed -> colors.accent
+            shapeless -> lerp(colors.accent, colors.text, shown)
             else -> colors.text
         }
     val kind =
@@ -139,9 +147,10 @@ internal fun ButtonImpl(
             FieldButtonStyle.Filled -> if (enabled) FieldShapeKind.Accent else FieldShapeKind.Disabled
             FieldButtonStyle.Tonal -> FieldShapeKind.Block
             FieldButtonStyle.Outlined -> if (enabled) FieldShapeKind.Ground else FieldShapeKind.Disabled
-            FieldButtonStyle.Text -> if (pressed) FieldShapeKind.Block else FieldShapeKind.Plain
+            FieldButtonStyle.Text -> if (shown > 0f) FieldShapeKind.Block else FieldShapeKind.Plain
         }
-    val shapeVisible = style != FieldButtonStyle.Text || (enabled && (pressed || hovered))
+    val plate = hovered
+    val shapeVisible = !shapeless || (enabled && (shown > 0f || plate))
     TouchTarget(
         modifier
             .fieldClickable(state, onClick, enabled, Role.Button)
@@ -156,8 +165,9 @@ internal fun ButtonImpl(
                     kind = kind,
                     radius = FieldTokens.Shape.RADIUS.dp,
                     emission = if (loading) LOADING_EMISSION else null,
-                    color = if (style == FieldButtonStyle.Text && !pressed) colors.surface else null,
+                    color = if (shapeless && shown == 0f) colors.surface else null,
                     outset = breath.dp,
+                    alpha = if (shapeless && !plate) shown else 1f,
                     visible = shapeVisible,
                 ).loadingBar(
                     if (loading &&
@@ -207,6 +217,10 @@ public fun FieldIconButton(
     val inBar = LocalFieldBar.current
     val focused by state.source.collectIsFocusedAsState()
     val tint = hoverOverlay(FieldTheme.mode, BAR_HOVER)
+    // The pressed block comes and goes with the press's tween (B-89 F-buttons-01); the surface a mouse or loading
+    // shows stays whole under it.
+    val shown = rememberPressShown(pressed && enabled)
+    val plate = (hovered && !inBar) || loading
     TouchTarget(modifier.fieldClickable(state, onClick, enabled, Role.Button)) {
         Box(
             Modifier
@@ -214,13 +228,14 @@ public fun FieldIconButton(
                 .fieldControlShape(
                     state,
                     enabled = enabled,
-                    kind = if (pressed) FieldShapeKind.Block else FieldShapeKind.Plain,
+                    kind = if (shown > 0f) FieldShapeKind.Block else FieldShapeKind.Plain,
                     radius = FieldTokens.Shape.RADIUS.dp,
                     emission = if (loading) LOADING_EMISSION else null,
-                    color = if (!pressed) colors.surface else null,
+                    color = if (shown == 0f) colors.surface else null,
                     outset = breath.dp,
+                    alpha = if (plate) 1f else shown,
                     // On a bar's surface the surface would not show: there a mouse tints it instead.
-                    visible = enabled && (pressed || (hovered && !inBar) || loading),
+                    visible = enabled && (shown > 0f || plate),
                     ring = !inBar,
                 ).then(
                     if (inBar) {
@@ -306,7 +321,9 @@ public fun FieldIconToggleButton(
     val state = rememberFieldControlState(interactionSource)
     val pressed by state.source.collectIsPressedAsState()
     val hovered by state.source.collectIsHoveredAsState()
-    val shaped = !enabled || checked || pressed
+    // The pressed block comes and goes with the press's tween (B-89 F-buttons-01).
+    val shown = rememberPressShown(pressed && enabled)
+    val shaped = !enabled || checked || shown > 0f
     TouchTarget(
         modifier
             .semantics { toggleableState = ToggleableState(checked) }
@@ -322,6 +339,7 @@ public fun FieldIconToggleButton(
                     radius = FieldTokens.Shape.RADIUS.dp,
                     selected = if (checked) 1f else 0f,
                     color = if (shaped) null else colors.surface,
+                    alpha = if (!enabled || checked || hovered) 1f else shown,
                     visible = shaped || hovered,
                 ),
             contentAlignment = Alignment.Center,
@@ -332,8 +350,8 @@ public fun FieldIconToggleButton(
                 tint =
                     when {
                         !enabled -> colors.disabled
-                        checked || pressed -> colors.text
-                        else -> colors.muted
+                        checked -> colors.text
+                        else -> lerp(colors.muted, colors.text, shown)
                     },
             )
         }
@@ -342,6 +360,18 @@ public fun FieldIconToggleButton(
 
 /** The prototype's loading source: `e = max(press, loading · 0.6)`. */
 private const val LOADING_EMISSION = 0.6f
+
+/**
+ * The press as the shape draws it — the engine's `held`, 70 ms of smoothstep, the target itself under reduced
+ * motion — for a control whose block exists only while pressed: the block's alpha and its word's colour follow it,
+ * so the block neither pops in whole nor leaves while its press is still easing out (B-89 F-buttons-01).
+ */
+@Composable
+private fun rememberPressShown(pressed: Boolean): Float {
+    val target = if (pressed) 1f else 0f
+    val eased by animateFloatAsState(target, tween(PRESS_MS, easing = SmoothstepEasing), label = "shown")
+    return if (FieldTheme.reducedMotion) target else eased
+}
 
 /**
  * While [loading], the breath of the contour in dp (0 under reduced motion) on the frame clock, with a
