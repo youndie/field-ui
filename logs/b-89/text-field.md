@@ -50,17 +50,20 @@ density 1 at twice the pixels.
 
 ## Findings
 
-### F-text-field-01 — the caret at the end of the value is half drawn: 1 dp of its 2 (local)
+### F-text-field-01 — on the desktop the caret is 1 dp, where the page draws 2 (reported: the caret accepted)
 
 Typed «Home», the caret after the «e» is 1 px wide at density 1 and 2 px at density 2 (`lab-dark-d1/name-typed.png`,
-`lab-dark-d2/name-typed.png`, enlarged `z/caret-d2.png`; pixels: one accent column at density 1, two at density 2).
-The same at the end of a long scrolled value (`name-long-end.png`) and in the search (`search-type-K.png`). The inner
-text field is laid out as wide as its text in the value row (a `Box` with `CenterStart` passes no minimum width), so
-the caret at the end is pushed back to the node's edge and clipped there.
+`lab-dark-d2/name-typed.png`, enlarged `z/caret-d2.png`), the same at the start, at the end of a long scrolled value
+(`name-long-end.png`, `name-long-home.png`), between a password's dots and in the search (`search-type-K.png`). The page
+draws it 2 wide (`width: 2px` on «Фокус», R4-TextInputs).
 
-- The page: a caret 2 wide (`width: 2px` on «Фокус», R4-TextInputs). Compose's default is 2 dp too; only the clip
-  halves it.
-- Local: `FieldTextField.kt`, `FieldSearch.kt` (the value row's `inner()`).
+- First read here as the caret clipped at the end of a text field laid out as wide as its text. The kept test written
+  for that fix measured 1 dp with the field as wide as its row: the cause is Compose's desktop caret,
+  `DefaultCursorThickness = 1.dp` in `TextFieldCursor.desktop.kt` (foundation-desktop 1.12.1; 2 dp on Android and
+  iOS), which `BasicTextField` does not let a caller set. The change was not committed.
+- The caret is accepted (B-58 item 8 → B-67) for its height and place, not its width. A drawn caret is
+  `cmp-ui-component` §9's trap (outside the field's scroll, on the wrong letter under a transformation). The owner's
+  call: keep the platform's caret on the desktop, or draw one.
 
 ### F-text-field-02 — selected text is the toolkit's blue, not the kit's (local; D14)
 
