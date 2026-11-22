@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.shape.FieldShapeKind
@@ -132,7 +133,8 @@ public fun FieldDialog(
  * a pointer, a key or a reader (designed here, research D14, B-89).
  *
  * It stands at most the screen's height less 16 above and below; a body taller than what the title and the buttons
- * leave scrolls between them, and they stay on the screen (B-89).
+ * leave scrolls between them, and they stay on the screen (B-89). A title longer than its line ends in an ellipsis, as
+ * a button's label longer than its half does.
  */
 @Composable
 public fun FieldDialog(
@@ -228,6 +230,8 @@ public fun FieldDialog(
                             density,
                         ).copy(color = colors.accent),
                     maxLines = 1,
+                    // A word ends in an ellipsis: cut at a space, a question looks finished (B-89).
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Box(

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -11,9 +12,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.theme.FieldTheme
@@ -21,7 +25,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** B-89: text that does not fit — a body taller than the screen scrolls between a title and buttons that stay on it. */
+/** B-89: text that does not fit — a body taller than the screen scrolls, a title longer than its line ends in an ellipsis. */
 @OptIn(ExperimentalTestApi::class)
 class FieldDialogLongTextTest {
     private val body =
@@ -77,5 +81,27 @@ class FieldDialogLongTextTest {
             assertEquals(forget, onNodeWithText("Forget").fetchSemanticsNode().boundsInRoot)
             onNodeWithText("Forget").performTouchInput { click() }
             assertEquals(1, confirmed)
+        }
+
+    @Test
+    fun `a title longer than its line ends in an ellipsis`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            val title = "Forget the keyboard Keychron K3 Pro and every device paired with it?"
+            setContent {
+                FieldTheme(breathe = false) {
+                    FieldHost(Modifier.size(390.dp, 400.dp)) {
+                        Box { FieldDialog(true, title, "Forget", {}, {}, text = "Gone.") }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(400)
+            val layouts = mutableListOf<TextLayoutResult>()
+            onNodeWithText(title).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            val layout = layouts.single()
+            // Cut at a space, a question looks finished; an ellipsis says there is more (cmp-ui-component §9).
+            assertEquals(TextOverflow.Ellipsis, layout.layoutInput.overflow)
+            assertEquals(1, layout.lineCount)
+            assertTrue(layout.hasVisualOverflow, "the title is longer than its line")
         }
 }
