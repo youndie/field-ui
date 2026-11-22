@@ -3,6 +3,8 @@ package io.github.youndie.field.components
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -264,5 +266,30 @@ class FieldNavigationBehaviourTest {
             empty = items
             mainClock.advanceTimeBy(64)
             assertEquals(3, marks().size)
+        }
+
+    @Test
+    fun `the rail's line runs its whole height in a scrolled column too (B-89)`() =
+        runComposeUiTest {
+            var state: FieldHostState? = null
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(600.dp, 600.dp)) {
+                        state = LocalFieldHost.current
+                        // The sample's «Rail and drawer»: the rail in a row of a scrolled page, no height given.
+                        androidx.compose.foundation.layout.Column(
+                            Modifier.verticalScroll(rememberScrollState()),
+                        ) {
+                            androidx.compose.foundation.layout
+                                .Row { FieldNavigationRail(items, 1, {}) }
+                            FieldNavigationRail(items, 1, {}, Modifier.height(400.dp))
+                        }
+                    }
+                }
+            }
+            waitForIdle()
+            val host = assertNotNull(state)
+            val lines = host.registered.filter { it.k == "a" && it.w == 2.0 }.sortedBy { it.y }
+            assertEquals(listOf(0.0 to 4.0 + 3 * 76, 232.0 to 400.0), lines.map { it.y to it.h })
         }
 }

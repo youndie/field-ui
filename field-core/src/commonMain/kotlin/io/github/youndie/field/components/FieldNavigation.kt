@@ -233,13 +233,17 @@ public fun FieldNavigationRail(
                 labelGap = RAIL_LABEL_GAP.dp,
             )
         }
-        Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                .width(line.dp)
-                .fillMaxHeight()
-                .fieldShape(FieldShapeKind.Accent, radius = 0.dp),
-        )
+        // The line runs the rail's whole height whether or not the rail was given one: under no bound (a rail in a
+        // scrolled column) `fillMaxHeight` alone has nothing to fill and leaves the line 0 tall (B-89).
+        Box(Modifier.matchParentSize()) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .width(line.dp)
+                    .fillMaxHeight()
+                    .fieldShape(FieldShapeKind.Accent, radius = 0.dp),
+            )
+        }
         if (pos != null) {
             Box(
                 Modifier
