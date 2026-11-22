@@ -143,6 +143,12 @@ internal class FieldHostState {
     val light: FieldLight get() = page.light.also { refresh() }
 
     var coordinates: LayoutCoordinates? = null
+
+    /**
+     * What an Escape that nothing focused took lets go (B-102): the overlays without a scrim that can be dismissed —
+     * a snackbar — the one added last first. A modal overlay takes its own Escape before it gets here.
+     */
+    val escapes: MutableList<() -> Unit> = ArrayList()
     private var density: Density = Density(1f)
     var reducedMotion: Boolean = false
         private set

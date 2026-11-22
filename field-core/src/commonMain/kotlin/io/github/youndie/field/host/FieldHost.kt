@@ -13,6 +13,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -96,7 +101,17 @@ public fun FieldHost(
                     it.width / density.density.toDouble(),
                     it.height / density.density.toDouble(),
                 )
-            }.onPlaced { state.coordinates = it },
+            }.onPlaced { state.coordinates = it }
+            // An Escape no focused node took, from anywhere in the host, dismisses a snackbar (B-102, the designer's 43).
+            .onKeyEvent { e ->
+                val escape = state.escapes.lastOrNull()
+                if (escape != null && e.type == KeyEventType.KeyDown && e.key == Key.Escape) {
+                    escape()
+                    true
+                } else {
+                    false
+                }
+            },
     ) {
         // The light on the ground, under everything the host holds (`light.ground`). It reads the light's frame, so
         // it is a node with a layer of its own (B-86): drawn by the host's node, a breath re-recorded the host's
