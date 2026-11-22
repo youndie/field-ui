@@ -393,6 +393,71 @@ class FieldCarouselMotionTest {
             assertEquals("Item 2", atStart())
         }
 
+    /** Every composed item's place by its label: index → left in dp. */
+    private fun ComposeUiTest.places(): Map<Int, Float> =
+        (0 until 6)
+            .mapNotNull { i ->
+                onAllNodes(hasContentDescription("Item $i")).fetchSemanticsNodes().firstOrNull()?.let {
+                    i to it.boundsInRoot.left / density.density
+                }
+            }.toMap()
+
+    /**
+     * The designer's 7 (B-104): the carousel's glide lands without overshoot. Let-gos of every speed, both ways, by a
+     * real touch: the item the row comes to rest on reaches the start from one side and never passes it.
+     */
+    @Test
+    fun `a let-go row lands on its item without passing it`() {
+        val cases =
+            listOf(-6f, -12f, -16f, -20f, -30f, -40f, -60f, 8f, 16f, 30f, 60f).flatMap { dx ->
+                listOf(4, 8, 14).map {
+                    dx to
+                        it
+                }
+            }
+        val seen = mutableListOf<String>()
+        for ((dx, moves) in cases) {
+            runComposeUiTest {
+                carousel()
+                if (dx > 0) {
+                    // From the far items for the drags back.
+                    onNodeWithTag("c").performTouchInput {
+                        down(Offset(600f, 60f))
+                        repeat(30) { moveBy(Offset(-20f, 0f)) }
+                        up()
+                    }
+                    mainClock.advanceTimeBy(1500)
+                }
+                onNodeWithTag("c").performTouchInput { down(Offset(if (dx < 0) 600f else 100f, 60f)) }
+                mainClock.advanceTimeBy(16)
+                repeat(moves) {
+                    onNodeWithTag("c").performTouchInput { moveBy(Offset(dx, 0f)) }
+                    mainClock.advanceTimeBy(16)
+                }
+                onNodeWithTag("c").performTouchInput { up() }
+                val track =
+                    List(60) {
+                        mainClock.advanceTimeBy(16)
+                        places()
+                    }
+                val rest =
+                    track
+                        .last()
+                        .entries
+                        .single { abs(it.value) < 0.5f }
+                        .key
+                val xs = track.mapNotNull { it[rest] }
+                seen += "drag $dx × $moves → Item $rest: ${xs.take(30).map { "%.1f".format(it) }}"
+                assertTrue(
+                    xs.none { it < -0.5f } || xs.none { it > 0.5f },
+                    "drag $dx × $moves: Item $rest passes the start and comes back: ${xs.map { "%.1f".format(it) }}",
+                )
+            }
+        }
+        // Not all of them rest where they were let go.
+        assertTrue(seen.map { it.substringAfter("→ ").substringBefore(":") }.toSet().size >= 4, seen.joinToString("\n"))
+    }
+
     @Test
     fun `a glide leaves at the let-go's speed and comes to rest on its item`() {
         for ((from, to, v) in listOf(
@@ -400,6 +465,9 @@ class FieldCarouselMotionTest {
             Triple(0.3f, 0f, 0f),
             Triple(1.6f, 4f, 9f),
             Triple(0.45f, 0f, 1f),
+            // Fast and near its item: the start's slope is held, or the glide would pass the item and come back (B-104).
+            Triple(0.9f, 1f, 6f),
+            Triple(2.2f, 2f, -5f),
         )) {
             val ms = carouselGlideMs(from, to, v)
             assertTrue(ms in 200..600, "$from → $to at $v: $ms ms")
@@ -417,7 +485,8 @@ class FieldCarouselMotionTest {
             // It leaves at the speed it was let go at, as long as that does not overshoot.
             val leave = (path[1] - path[0]) * 1000f
             if (v != 0f &&
-                sign(v) == sign(to - from)
+                sign(v) == sign(to - from) &&
+                abs(v) * ms / 1000f <= 3 * abs(to - from)
             ) {
                 assertEquals(v, leave, abs(v) * 0.05f, "$from → $to: leaves at $leave")
             }
