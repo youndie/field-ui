@@ -237,7 +237,7 @@ private fun DrawScope.layer(
     for (p in prims) {
         if (p.z != z) continue
         val al = p.al ?: 1.0
-        if (al < 0.004) continue
+        if (al < c.ALPHA_SHOWN) continue
         if (p.k == "a" || p.k == "h") {
             acc += p
             continue

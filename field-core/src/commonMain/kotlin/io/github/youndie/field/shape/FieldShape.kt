@@ -393,6 +393,7 @@ internal fun DrawScope.drawShapeBody(
     reduced: Boolean,
 ) {
     val c = FieldEngineConstants
+    if ((p.al ?: 1.0) < c.ALPHA_SHOWN) return
     val alpha = (p.al ?: 1.0).toFloat()
     scale(density, Offset.Zero) {
         when (p.k) {
@@ -433,6 +434,12 @@ internal fun DrawScope.drawShapeBody(
  * `light.fill`, to a line at `light.edge`; then the medium's brightness clipped to the outer contour. A source
  * itself (a selected or pressed block, `q1 ≥ 0.5`), a coloured shape, a disabled block and an accent shape take
  * no light, as in the engine. A shape in an overlay ([layer]) takes that overlay's own light, not the page's (B-91).
+ *
+ * A shape under `al` 0.004 takes neither, as the engine skips it; above that it takes both at its `al` (B-92). The
+ * engine draws these passes once per layer over the union of its contours, so a shape fading over a lit neighbour
+ * adds nothing there; drawn here per shape over its own body, at full strength they would add a second pass, and at
+ * `al` they sum to the engine's one: `(1 − al) · L + al · L`. Over the ground, where the engine draws the whole pass
+ * from `al` 0.004 on, a fading shape here takes `al · L` and never steps: a departure while it fades, none at rest.
  */
 internal fun DrawScope.drawShapeLight(
     p: FieldPrim,
@@ -446,6 +453,7 @@ internal fun DrawScope.drawShapeLight(
     if (images == null && light == null) return
     val c = FieldEngineConstants
     val al = p.al ?: 1.0
+    if (al < c.ALPHA_SHOWN) return
     val q = c.LIGHT_STEP
     val dst = IntSize((host.light.lightWidth * q).toInt(), (host.light.lightHeight * q).toInt())
 
@@ -460,7 +468,7 @@ internal fun DrawScope.drawShapeLight(
                 IntSize(image.width, image.height),
                 IntOffset.Zero,
                 dst,
-                alpha.toFloat(),
+                (alpha * al).toFloat(),
                 filterQuality = FilterQuality.Low,
             )
         }
