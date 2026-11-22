@@ -12,16 +12,22 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
@@ -251,4 +257,42 @@ class FieldFabMenuBehaviourTest {
             }
         }
     }
+
+    /**
+     * B-89 F-fab-03: a key that closes the menu from an action — Escape, or Enter on it — hands focus back to the
+     * menu's FAB, instead of leaving it on an action that stops answering; a mouse's click on an action does not.
+     */
+    @Test
+    fun `a key that closes the menu from an action hands focus back to its FAB`() =
+        runComposeUiTest {
+            var open by mutableStateOf(true)
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 400.dp)) {
+                        FieldFabMenu(
+                            open,
+                            { open = it },
+                            listOf(FieldFabMenuItem("Note", FieldIcons.Edit) {}),
+                            contentDescription = "Actions",
+                        )
+                    }
+                }
+            }
+            for (key in listOf(Key.Escape, Key.Enter)) {
+                open = true
+                waitForIdle()
+                onNodeWithText("Note").performSemanticsAction(SemanticsActions.RequestFocus)
+                onNodeWithText("Note").assertIsFocused()
+                onNodeWithText("Note").performKeyInput { pressKey(key) }
+                waitForIdle()
+                assertEquals(false, open, "$key closes the menu")
+                onNodeWithContentDescription("Actions").assertIsFocused()
+            }
+            open = true
+            waitForIdle()
+            onNodeWithText("Note").performMouseInput { click(center) }
+            waitForIdle()
+            assertEquals(false, open)
+            onNodeWithContentDescription("Actions").assertIsNotFocused()
+        }
 }

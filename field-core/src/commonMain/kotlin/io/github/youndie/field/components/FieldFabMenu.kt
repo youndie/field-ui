@@ -19,10 +19,13 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -176,9 +179,13 @@ public fun FieldFabMenu(
     )
     val shown = if (FieldTheme.reducedMotion) (if (expanded) 1f else 0f) else eased
     val fab = rememberFieldControlState()
+    // A key that closes the menu from an action hands focus back to the FAB (B-89 F-fab-03): the actions stop
+    // answering as the exit starts, and the focus they held went nowhere. A pointer's close leaves it be.
+    val fabFocus = remember { FocusRequester() }
     Column(
         modifier.onKeyEvent { e ->
             if (expanded && e.type == KeyEventType.KeyDown && e.key == Key.Escape) {
+                fabFocus.requestFocus()
                 onExpandedChange(false)
                 true
             } else {
@@ -195,7 +202,8 @@ public fun FieldFabMenu(
                 verticalArrangement = Arrangement.spacedBy((ITEM_STEP - ITEM_HEIGHT).dp),
             ) {
                 items.forEach { item ->
-                    MenuItem(item, enabled = expanded) {
+                    MenuItem(item, enabled = expanded) { byKey ->
+                        if (byKey) fabFocus.requestFocus()
                         item.onClick()
                         onExpandedChange(false)
                     }
@@ -209,6 +217,7 @@ public fun FieldFabMenu(
         Box(
             Modifier
                 .size(EXT_HEIGHT.dp)
+                .focusRequester(fabFocus)
                 .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
                 .fieldClickable(fab, { onExpandedChange(!expanded) }, true, Role.Button)
                 .fieldControlShape(
@@ -250,7 +259,7 @@ public fun FieldFabMenu(
 private fun MenuItem(
     item: FieldFabMenuItem,
     enabled: Boolean,
-    onClick: () -> Unit,
+    onClick: (byKey: Boolean) -> Unit,
 ) {
     val colors = FieldTheme.colors
     val state = rememberFieldControlState()
@@ -260,7 +269,7 @@ private fun MenuItem(
             .widthIn(min = ITEM_MIN_WIDTH.dp)
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {}
-            .fieldClickable(state, onClick, enabled, Role.Button)
+            .fieldClickable(state, { onClick(!state.byPointer) }, enabled, Role.Button)
             .fieldControlShape(state, radius = (ITEM_HEIGHT / 2).dp)
             .padding(start = ITEM_PADDING.dp, end = ITEM_PADDING.dp),
         verticalAlignment = Alignment.CenterVertically,
