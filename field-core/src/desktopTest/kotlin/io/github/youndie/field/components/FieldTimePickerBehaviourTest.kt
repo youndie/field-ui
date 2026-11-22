@@ -70,11 +70,13 @@ class FieldTimePickerBehaviourTest {
             assertEquals(picker.left + 70 * d, drum.left, 0.5f)
             assertEquals(80 * d, drum.width, 0.5f)
             assertEquals(160 * d, drum.height, 0.5f)
-            // Up by 70 dp: past half a step once, the next value, 10 dp short of resting.
+            // Up by 70 dp: past half a step once, the next value, 10 dp short of resting; held still, then let go, so
+            // that no speed carries it on (B-106).
             onNodeWithContentDescription("Hours").performTouchInput {
                 down(center)
                 moveBy(Offset(0f, -20f * d))
                 moveBy(Offset(0f, -50f * d))
+                advanceEventTime(200)
                 up()
             }
             waitForIdle()
@@ -84,6 +86,7 @@ class FieldTimePickerBehaviourTest {
                 down(center)
                 moveBy(Offset(0f, 20f * d))
                 moveBy(Offset(0f, 110f * d))
+                advanceEventTime(200)
                 up()
             }
             waitForIdle()
@@ -237,11 +240,12 @@ class FieldTimePickerBehaviourTest {
             val d = density.density
             val drum = onNodeWithContentDescription("Hours")
             val rest = centreOf("10")
-            // Down 40 dp less the slop's 18: 22 dp off, short of the half step, and let go.
+            // Down 40 dp less the slop's 18: 22 dp off, short of the half step, held still and let go (B-106).
             drum.performTouchInput {
                 down(center)
                 moveBy(Offset(0f, 20f * d))
                 moveBy(Offset(0f, 20f * d))
+                advanceEventTime(200)
                 up()
             }
             mainClock.advanceTimeBy(48)
@@ -458,4 +462,116 @@ class FieldTimePickerBehaviourTest {
                 "the refusing app's drum rolls back to its 05",
             )
         }
+
+    @Test
+    fun `a fling reaches as far as the decay carries its speed, at most half the drum round (B-106)`() {
+        assertEquals(0, timePickerFlingSteps(0f, 0f, 24), "at rest with no speed it stays")
+        assertEquals(0, timePickerFlingSteps(29f, 0f, 24), "no speed: the nearest value")
+        assertEquals(1, timePickerFlingSteps(31f, 0f, 24))
+        // 1000 dp/s carries the drum 1000 / 4.2 = 238 dp: four values.
+        assertEquals(-4, timePickerFlingSteps(0f, -1000f, 24))
+        assertEquals(4, timePickerFlingSteps(0f, 1000f, 60))
+        // 18 dp off and 500 dp/s on: 18 + 119 = 137 dp, two values.
+        assertEquals(2, timePickerFlingSteps(18f, 500f, 60))
+        assertEquals(-12, timePickerFlingSteps(0f, -100_000f, 24), "the hours: at most 12")
+        assertEquals(30, timePickerFlingSteps(0f, 100_000f, 60), "the minutes: at most 30")
+    }
+
+    @Test
+    fun `a flung drum rolls on, slowing, waking the medium, and rests on a value without passing it (B-106)`() {
+        for (way in listOf("touch", "mouse", "reduced")) {
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                var state: FieldHostState? = null
+                var hour by mutableIntStateOf(10)
+                setContent {
+                    FieldTheme(reducedMotion = way == "reduced") {
+                        FieldHost(Modifier.size(600.dp, 600.dp)) {
+                            state = LocalFieldHost.current
+                            FieldTimePicker(hour, 30, { h, _ -> hour = h }, {}, {})
+                        }
+                    }
+                }
+                mainClock.advanceTimeBy(32)
+                val host = assertNotNull(state)
+                val d = density.density
+                val drum = onNodeWithContentDescription("Hours")
+                val home = drum.fetchSemanticsNode().boundsInRoot.top / d + 80f
+
+                // How far the drum has rolled up, in dp: the app's value in steps of 60, less its label's place.
+                fun roll() = hour * 60f - (centreOf(hour.toString().padStart(2, '0')) - home)
+                val wakes = HashSet<Pair<Double, Double>>()
+
+                fun frame(): Float {
+                    mainClock.advanceTimeBy(16)
+                    host.medium.live
+                        .filter { it.amp == 0.35 }
+                        .forEach { wakes += it.x to it.t0 }
+                    return roll()
+                }
+                // Up 20 dp a frame for six frames, 1250 dp/s, and let go at that speed.
+                if (way == "mouse") {
+                    drum.performMouseInput {
+                        moveTo(center)
+                        press()
+                    }
+                } else {
+                    drum.performTouchInput { down(center) }
+                }
+                frame()
+                val drag =
+                    List(6) {
+                        if (way == "mouse") {
+                            drum.performMouseInput { moveBy(Offset(0f, -20f * d), 0L) }
+                        } else {
+                            drum.performTouchInput { moveBy(Offset(0f, -20f * d), 0L) }
+                        }
+                        frame()
+                    }
+                if (way == "mouse") drum.performMouseInput { release() } else drum.performTouchInput { up() }
+                val letGo = drag.last()
+                val dragged = wakes.size
+                val after = List(50) { frame() }
+                val path = listOf(letGo) + after
+                val steps = path.zipWithNext { a, b -> b - a }
+                val end = after.last()
+                assertEquals(0f, end % 60f, 0.5f, "$way: rests on a value: $path")
+                assertEquals(end, after[after.size - 10], 0.5f, "$way: and stands there: $path")
+                assertTrue(steps.all { it > -0.5f }, "$way: never rolls back past it: $steps")
+                when (way) {
+                    "mouse" -> {
+                        assertTrue(end - letGo < 30f, "a mouse's let-go settles on the nearest value: $path")
+                    }
+
+                    "reduced" -> {
+                        assertTrue(end - letGo > 120f, "under reduced motion it is flung as far: $path")
+                        assertEquals(end, after.first(), 0.5f, "and is there in the first frame: $path")
+                    }
+
+                    else -> {
+                        val drag1 = drag.last() - drag[drag.size - 2]
+                        assertTrue(end - letGo > 120f, "flung, it rolls on two values and more: $path")
+                        // It leaves at the finger's speed (from the second frame: the first holds, as the carousel's).
+                        val first = steps.take(2).max()
+                        assertTrue(first > 0.75f * drag1, "it leaves at the finger's $drag1 dp a frame: $steps")
+                        val moving = steps.dropWhile { it < first }.takeWhile { it > 0.5f }
+                        assertTrue(
+                            moving.zipWithNext().all { (a, b) -> b <= a + 1.5f },
+                            "and slows to its stop, within the labels' whole pixels: $moving",
+                        )
+                        val sent = wakes.size - dragged
+                        // As a drag's: a wake once 14 dp have gone by since the last, at most one a frame.
+                        var since = 0f
+                        val due =
+                            steps.count {
+                                since += it
+                                (since >= 14f).also { woke -> if (woke) since = 0f }
+                            }
+                        assertTrue(sent in due - 2..due + 2, "the roll wakes the medium as a drag does: $sent for $due")
+                        assertTrue(steps.indexOfLast { it > 0.5f } < 40, "at rest within 640 ms: $steps")
+                    }
+                }
+            }
+        }
+    }
 }

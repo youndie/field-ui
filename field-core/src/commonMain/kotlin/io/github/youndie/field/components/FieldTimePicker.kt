@@ -1,6 +1,9 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.calculateTargetValue
+import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.Orientation
@@ -40,7 +43,9 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
@@ -135,6 +140,28 @@ private const val WAKE_EVERY = 14
  */
 private const val WHEEL_NOTCH = 1f
 
+/**
+ * How far a let-go drum rolls on (B-106, the designer's 31; decided here, D14): as far as Compose's exponential decay
+ * at its default friction carries the finger's speed — a reach of the speed over 4.2 a second, 238 dp (four values)
+ * for 1000 dp/s — to the value nearest that place, and never more than half the drum round: further would come
+ * nearer the other way.
+ */
+private val FLING = exponentialDecay<Float>()
+
+/**
+ * How many steps a drum of [count] values let go [off] dp off its rest at [velocity] dp/s, down positive, rolls
+ * before it rests: the place the decay carries it to, rounded to a value, at most half the drum's values each way.
+ * Positive turns it down, to the values above.
+ */
+internal fun timePickerFlingSteps(
+    off: Float,
+    velocity: Float,
+    count: Int,
+): Int {
+    val reach = FLING.calculateTargetValue(0f, velocity)
+    return ((off + reach) / STEP).roundToInt().coerceIn(-count / 2, count / 2)
+}
+
 /** The bar's dividers, as the dialog's (B-30). */
 private const val DIVIDER_INSET = 2
 
@@ -142,8 +169,9 @@ private const val DIVIDER_INSET = 2
  * A time picker (B-43; components.json `time-picker`): the block, 328 wide, its title `FieldStrings.selectTime`, and
  * two drums — the [hour] 0–23 and the [minute] 0–59 — between two accent lines, the value in 40 / 48 · 300 and its
  * neighbours above and below in 22 / 28 · 300 muted. A drag turns a drum a value every 60 dp, leaving the medium's
- * wake, and lets it settle on the nearest value over `field.merge`; the mouse wheel and the arrow keys turn it by
- * one, Up to the value above; the values wrap. Each turn calls [onTimeChange]. The bar's buttons —
+ * wake; let go, it rolls on from the finger's speed and slows to rest on a value, never more than half way round,
+ * or settles on the nearest value over `field.merge` (a mouse's let-go always does); the mouse wheel and the arrow
+ * keys turn it by one, Up to the value above; the values wrap. Each turn calls [onTimeChange]. The bar's buttons —
  * `FieldStrings.cancel`, `ok` — call [onDismiss] and [onConfirm].
  */
 @Composable
@@ -295,6 +323,8 @@ private fun Drum(
     }
 
     val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    // The pointer that pressed last was a mouse.
+    var byMouse by remember { mutableStateOf(false) }
     // The wheel's scroll since its last turn; a turn with each whole notch, at most one an event.
     val wheel = remember { FloatArray(1) }
 
@@ -334,6 +364,46 @@ private fun Drum(
             wake()
         }
     }
+
+    // A let-go drum rolls on from the finger's [velocity], dp/s, to the value its decay reaches, and comes to rest on it
+    // along the carousel's glide (B-89 F-carousel-02): it leaves at the finger's speed and slows to a stop on the
+    // value, with no overshoot, taking 1.5 times the distance at that speed, within one to three `field.merge`. The
+    // roll is the drag carried on: it turns the values as it passes them and leaves the wake every 14 dp (B-106).
+    // With no speed it is the settle on the nearest value over `field.merge`, as before. At once under reduced motion.
+    fun release(velocity: Float) {
+        stop()
+        val distance = timePickerFlingSteps(off, velocity, count) * STEP - off
+        if (reduced) {
+            follow(distance)
+            off = 0f
+            travel = 0f
+            rest()
+            return
+        }
+        settling =
+            scope.launch {
+                val ms = carouselGlideMs(0f, distance, velocity)
+                var done = 0f
+                animate(0f, 1f, animationSpec = tween(ms, easing = LinearEasing)) { s, _ ->
+                    val at = carouselGlide(0f, distance, velocity, ms, s)
+                    follow(at - done)
+                    done = at
+                }
+                off = 0f
+                travel = 0f
+                while (rest()) {
+                    animate(
+                        off,
+                        0f,
+                        animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt(), easing = SmoothstepEasing),
+                    ) { v, _ ->
+                        off = v
+                    }
+                }
+                settling = null
+            }
+    }
+
     val drag = rememberDraggableState { px -> follow(px / density.density) }
     val shown = off + held
     Box(
@@ -355,7 +425,11 @@ private fun Drum(
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
-                        val e = awaitPointerEvent()
+                        // Seen before the drag below, so that a press reads the drum as it stood.
+                        val e = awaitPointerEvent(PointerEventPass.Initial)
+                        if (e.type == PointerEventType.Press) {
+                            byMouse = e.changes.any { it.type == PointerType.Mouse }
+                        }
                         if (e.type != PointerEventType.Scroll) continue
                         val dy = e.changes.sumOf { it.scrollDelta.y.toDouble() }.toFloat()
                         if (dy != 0f) {
@@ -378,10 +452,8 @@ private fun Drum(
                 // A press on a drum still settling catches it where it stands, as a scrolling list is caught.
                 startDragImmediately = settling != null,
                 onDragStarted = { stop() },
-                onDragStopped = {
-                    travel = 0f
-                    settle()
-                },
+                // A mouse's let-go settles on the nearest value, as the carousel's (B-61): a fling is a finger's.
+                onDragStopped = { velocity -> release(if (byMouse) 0f else velocity / density.density) },
             ).drawWithContent {
                 drawContent()
                 // The keyboard's ring, 6 dp round the drum; a drag does not focus it.
