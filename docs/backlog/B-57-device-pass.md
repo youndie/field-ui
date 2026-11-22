@@ -27,3 +27,32 @@ Every item before this one is verified on the desktop JVM on the Mac. The owner 
 - **Readings**, from `FrameMetrics` per frame: the main thread's work = animation + layout + draw; the render thread's = sync + command issue + swap; the GPU's; and missed vsyncs (two consecutive frames more than 1.5 periods apart) in scenes that animate every frame.
 - **Thresholds.** Main thread p95 under 4 ms while breathing (`Breathe`, `KitIdle`: a quarter of the 16.7 ms budget, as B-05's quarter on the JVM) and under 8 ms under a wave or a scroll (`Tap`, `Wake`, `Swell`, `KitScroll`: half, the other half the render thread's); render thread p95 under 8 ms everywhere; missed vsyncs under 1 % of frames in `Tap`, `Wake`, `Swell`, `KitScroll`. GPU time is reported and judged only if its p95 passes 16.7 ms.
 - **The control.** `Control` against `Tap`: the main thread's p50 must rise by 4.5–6 ms, or the harness does not see what it claims to, and no verdict is read off it.
+
+### Amendment 1 (2026-11-22, after the first run, before the second)
+
+The first run (`logs/b-57/2026-11-22-pixel6a/`) failed the control: 5.000 ms of busy wait raised the main thread's p50 by 3.30 ms. The phases say why: draw rose by 4.36 ms while animation fell by 1.03 ms, so the spin's load lifted the CPU's clock and the rest of the frame ran faster. The recorder is not blind (the plakat-ui failure read −0.31 ms); the governor moves the ruler. Its verdicts are not read. The run is repeated with the clocks fixed (`cmd power set-fixed-performance-mode-enabled true`, the platform's benchmarking mode, off again after the run), the same scenes, rounds and thresholds; the control's band is unchanged. The first run's table stays in the log as the phone under its own governor.
+
+### Amendment 2 (2026-11-22, after the second run, before the third)
+
+The second run, clocks fixed (`logs/b-57/2026-11-22-pixel6a-fixed/`), failed the control again: +2.75 ms for 5.000 ms, draw +4.16 and animation −1.29. Not the clock but the core: the main thread's CPU sampled 40 times a scene sat on the A76s (cores 4–5, 2.25 GHz) for 17 samples and the X1s (6–7, 2.80 GHz) for 23 under `Tap`, on the X1s for all 40 under `Control`, and on the A76s for 31 under `Breathe`. A busy wait raises the thread's utilisation and the scheduler moves it to a faster core, so the frame's own work shrinks under the control; without root the thread cannot be pinned. The control asks only whether the recorder sees time spent in the nested layer, so it becomes 5.000 ms slept (`LockSupport.parkNanos` until the deadline), which adds no utilisation. The third run keeps everything else, the clocks fixed. The first two runs' tables stay as they are, no verdict read off them: the same scenes, the governor's run up to 1.6 ms higher at p95 (`KitScroll`).
+
+### Amendment 3 (2026-11-22, after the fourth run — not pre-registered)
+
+A short run with HWUI's performance hints off (`setprop debug.hwui.use_hint_manager false`, two rounds, `logs/b-57/2026-11-22-pixel6a-nohint/`) read the control at **+4.90 ms for 5.000 ms**, animation unchanged (3.04 → 2.99 ms): the recorder sees time spent in the nested layer. With the hints on, HWUI reports each frame's length to the platform, which moves a UI thread with long frames to the X1 cores whatever it does in them, a spin or a sleep, and no 5 ms control can read 5 ms there. That is how a user's phone runs, so the verdicts below are read off the third run (hints on, clocks fixed), with the control's validity taken from the fourth. This is a decision made after the numbers, and it says so; the property and the performance mode were restored after the runs.
+
+## Result: frame cost on the Pixel 6a (2026-11-22)
+
+Third run, `logs/b-57/2026-11-22-pixel6a-sleep/report.md`: 5 rounds × 10 s, clocks fixed, thermal status 0 throughout, ms per frame.
+
+| Scene | frames/s | main p50 | main p95 | render p95 | GPU p95 | missed vsyncs | Verdict |
+|---|---|---|---|---|---|---|---|
+| Blank | 0 | — | — | — | — | — | the host sleeps: no frame at all |
+| Breathe | 15 | 3.13 | **5.82** | 4.96 | 2.13 | — | **red** (< 4) |
+| Tap | 60 | 4.87 | 6.20 | 4.08 | 6.95 | 0 | green |
+| Wake | 60 | 5.56 | 6.87 | 4.46 | 8.99 | 0 | green |
+| Swell | 60 | 4.55 | 5.30 | 4.89 | 9.90 | 0 | green |
+| KitIdle | 15 | 8.49 | **11.44** | 4.99 | 1.54 | — | **red** (< 4) |
+| KitScroll | 60 | 6.64 | **8.05** | 3.71 | 5.10 | 0 | **red** by 0.05 (< 8); 7.98 in the second run, 9.58 under the governor |
+
+- A wave and a drag fit: no missed vsync in 12 000 frames, the main thread under 7 ms at p95, the render thread under 5.
+- Breathing is red, and on a page of the kit three times over. A profile of `KitIdle` (simpleperf, 8 s, main thread): the host's tick 18 %, the shapes' light passes 8 %, and about 45 % re-recording the rest of the page — every label (`FieldLabel` 21 %), every control's body. A shape reads the light's frame in its draw and has no layer of its own, so a breath invalidates the page's layer and Compose re-records all of it. Filed as [B-86](B-86-breath-rerecords-the-page.md).

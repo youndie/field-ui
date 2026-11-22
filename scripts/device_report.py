@@ -32,9 +32,12 @@ def main(run: Path):
     order = ["Blank", "Breathe", "Tap", "Wake", "Swell", "Control", "KitIdle", "KitScroll"]
     stats = {}
     print()
-    print("| Scene | frames/s | main p50 | main p95 | main p99 | render p50 | render p95 | GPU p50 | GPU p95 | missed vsyncs |")
-    print("|---|---|---|---|---|---|---|---|---|---|")
-    seconds = sum(int(s["frames"]) for s in scenes) and None
+    per = next(int(l.split("seconds a scene:")[1]) for l in open(run / "scenes.csv") if "seconds a scene" in l)
+    print("| Scene | frames/s | anim p50 | layout p50 | draw p50 | main p50 | main p95 | main p99 | render p50 | render p95 | GPU p50 | GPU p95 | missed vsyncs |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for name in order:
+        if name not in by and any(s["scene"] == name for s in scenes):
+            print(f"| {name} | 0 | — | — | — | — | — | — | — | — | — | — | — |")
     for name in order:
         rs = by.get(name, [])
         if not rs:
@@ -55,12 +58,13 @@ def main(run: Path):
         if name in ANIMATING:
             missed = sum(1 for g in gaps if g > 1.5 * 16_666_667)
         n_rounds = len(rounds)
-        secs = sum(1 for s in scenes if s["scene"] == name) * 10
+        secs = sum(1 for s in scenes if s["scene"] == name) * per
         fps = len(rs) / secs if secs else float("nan")
         share = missed / len(rs) * 100 if name in ANIMATING else float("nan")
         stats[name] = dict(main50=pct(main_, 0.5), main95=pct(main_, 0.95), render95=pct(render, 0.95), gpu95=pct(gpu, 0.95), missed=share)
         print(
-            f"| {name} | {fps:.1f} | {pct(main_, .5):.2f} | {pct(main_, .95):.2f} | {pct(main_, .99):.2f} | "
+            f"| {name} | {fps:.1f} | {pct([int(r['animation_ns'])/1e6 for r in rs], .5):.2f} | "
+            f"{pct([int(r['layout_ns'])/1e6 for r in rs], .5):.2f} | {pct([int(r['draw_ns'])/1e6 for r in rs], .5):.2f} | {pct(main_, .5):.2f} | {pct(main_, .95):.2f} | {pct(main_, .99):.2f} | "
             f"{pct(render, .5):.2f} | {pct(render, .95):.2f} | {pct(gpu, .5):.2f} | {pct(gpu, .95):.2f} | "
             + (f"{missed} ({share:.2f} %)" if name in ANIMATING else "—")
             + " |"

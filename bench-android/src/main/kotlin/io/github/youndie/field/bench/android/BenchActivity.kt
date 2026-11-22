@@ -62,6 +62,7 @@ import io.github.youndie.field.theme.FieldTheme
 import kotlinx.coroutines.delay
 import java.io.BufferedWriter
 import java.io.File
+import java.util.concurrent.locks.LockSupport
 
 private const val TAG = "FieldBench"
 
@@ -76,7 +77,7 @@ private const val METRICS_HEADER =
     "scene,round,since_ns,vsync_ns,input_ns,animation_ns,layout_ns,draw_ns," +
         "sync_ns,command_ns,swap_ns,total_ns,gpu_ns,deadline_ns,first"
 
-/** The control's known cost, in a layer nested in another, as the field's own light layer is (research D17). */
+/** The control's known time, in a layer nested in another, as the field's own light layer is (research D17). */
 private const val SPIN_NS = 5_000_000L
 
 /** B-05's cadences: a tap and its release every 400 ms (release after 120), a drag at 700 dp/s, a swell every 700 ms. */
@@ -322,7 +323,12 @@ private fun SettingsScene(
                         { level = it },
                         Modifier.fillMaxWidth().onGloballyPositioned { slider = it.boundsInWindow() },
                     )
-                    FieldList(listOf("Network", "Sound", "Display"), { it }, selected = { it == "Sound" }, onClick = {}) {
+                    FieldList(
+                        listOf("Network", "Sound", "Display"),
+                        { it },
+                        selected = { it == "Sound" },
+                        onClick = {},
+                    ) {
                         BasicText(
                             it,
                             Modifier.align(Alignment.CenterStart).padding(horizontal = 16.dp),
@@ -351,10 +357,10 @@ private fun SettingsScene(
                 Modifier.fillMaxSize().graphicsLayer { }.drawBehind {
                     frame
                     if (scene == Scene.Control) {
+                        // The control: a known time, by the clock, slept rather than spun. A spin lifted the main
+                        // thread from the A76 cores to the X1s and the frame's own work ran faster (B-57 amendment 2).
                         val until = System.nanoTime() + SPIN_NS
-                        while (System.nanoTime() < until) {
-                            // The control: a known cost, by the clock.
-                        }
+                        while (System.nanoTime() < until) LockSupport.parkNanos(until - System.nanoTime())
                     }
                 },
             )

@@ -4,6 +4,8 @@
     <application
         android:label="field-ui"
         android:theme="@android:style/Theme.Material.NoActionBar">
+        <!-- simpleperf from the shell reads a release build only when it says so (B-57's profiles). -->
+        <profileable android:shell="true" />
         <activity
             android:name=".BenchActivity"
             android:exported="true"

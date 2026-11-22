@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
@@ -71,7 +72,9 @@ fun FieldUiSample(
         FieldHost(Modifier.fillMaxSize().background(colors.ground).testTag("sample-root")) {
             CompositionLocalProvider(LocalOverlaySlot provides overlay) {
                 Box(Modifier.fillMaxSize()) {
-                    Column(Modifier.fillMaxSize()) {
+                    // A phone's system bars and cut-out (B-57 F01): the ground and the light go under them, the
+                    // controls do not. Zero on the desktop and in the browser.
+                    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                         BoxWithConstraints(Modifier.fillMaxWidth()) {
                             // A phone's width (B-62): the switches on lines of their own, the sections scrolled sideways.
                             val compact = maxWidth < COMPACT_BELOW
