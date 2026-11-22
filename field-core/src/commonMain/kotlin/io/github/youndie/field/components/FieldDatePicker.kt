@@ -446,8 +446,11 @@ private fun DayCell(
     }
 }
 
-/** A day's selection turns over 160 ms on the smoothstep (B-89, D14: the chip's, the toggle button's, the checks'). */
-private const val TURN_MS = 160
+/**
+ * A day's selection turns over `motion.select.change`, 160 ms, on the smoothstep (B-89, D14: the chip's, the toggle
+ * button's, the checks'; the token since 2026-11-22, B-97).
+ */
+private const val TURN_MS = FieldTokens.Motion.SELECT_CHANGE_MS.toInt()
 
 /** A selection's turn, 0..1, over [TURN_MS]; the target itself under reduced motion (`tw` without `keep`). */
 @Composable

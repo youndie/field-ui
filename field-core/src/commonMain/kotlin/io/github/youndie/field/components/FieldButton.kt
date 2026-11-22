@@ -370,10 +370,11 @@ private const val LOADING_EMISSION = 0.6f
 
 /**
  * A toggle button turns selected over the chip's 160 ms (the prototype's `tw('chip' + i, s.chip[i], 160)`): no
- * prototype has a toggle button, and the chip is the same block turned selected (B-89 F-buttons-02, research D14).
+ * prototype has a toggle button, and the chip is the same block turned selected (B-89 F-buttons-02, research D14);
+ * `motion.select.change` since 2026-11-22 (B-97).
  * Instant under reduced motion, as the engine's `tw` without `keep`.
  */
-private const val TOGGLE_TURN_MS = 160
+private const val TOGGLE_TURN_MS = FieldTokens.Motion.SELECT_CHANGE_MS.toInt()
 
 /** A toggle button's selection, 0..1, turning over [TOGGLE_TURN_MS]. */
 @Composable

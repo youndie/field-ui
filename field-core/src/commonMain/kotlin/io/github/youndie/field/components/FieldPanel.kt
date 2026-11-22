@@ -120,10 +120,11 @@ private const val ACTION_FROM = 40.0
 private const val ACTION_OVER = 24.0
 
 /**
- * A row's selection turns over 160 ms, smoothstep: the prototype's `tw('chip', …, 160)`, which the kit's chip, toggle
- * button and card take for the same block turned selected (D14, B-89 F-list-09).
+ * A row's selection turns over `motion.select.change` (160 ms), smoothstep: the prototype's `tw('chip', …, 160)`,
+ * which the kit's chip, toggle button and card take for the same block turned selected (D14, B-89 F-list-09), named
+ * by the designer on 2026-11-22 (B-97).
  */
-private const val TURN_MS = 160
+private const val TURN_MS = FieldTokens.Motion.SELECT_CHANGE_MS.toInt()
 
 /** The keyboard's ring inside a row of a panel: the stroke's middle 5 dp in, its corner 2 (R4-Containment, «Фокус: кольцо внутри панели»). */
 private val RING_INSET = 5.dp
