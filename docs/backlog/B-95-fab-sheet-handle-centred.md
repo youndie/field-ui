@@ -1,7 +1,7 @@
 ---
 id: B-95
 title: "The FAB sheet's handle at the sheet's centre, whatever its width"
-status: open
+status: done
 blocked_by: [B-97]
 priority: P3
 size: S
@@ -50,3 +50,7 @@ a parity check against the design's own page, and a reference is not moved to pa
 ## The designer's answer (2026-11-22)
 
 Option (a): centre the handle; the designer fixed the Actions page to draw it centred. Done with the re-vendor in [B-97](B-97-re-vendor-2026-11-22.md).
+
+## Result (2026-11-22)
+
+Option (a), with [B-97](B-97-re-vendor-2026-11-22.md)'s export: `fabHandleX(width) = width / 2 − FAB_HANDLE_WIDTH / 2` (`engine/FieldContainers.kt`), 179 at 390, so `ContainerGoldenTest`'s goldens hold (the 34 FAB frames unchanged); at 600 the handle stands at 284–316. The Actions page now draws the handle centred in its 160-wide cell (x 1156 of 1092–1252), and `FieldFab_Morph100_Dark`/`_Light` meet it at 0 px — the departure option (1) would have pinned is gone. Kept: «the sheet's handle stands at the sheet's centre whatever its width» (engine: 320, 390, 600 wide, m 0.8 and 1, with and without reduced motion) and «the open sheet's handle stands at its centre, whatever its width» (`FieldFabSheet` 390 and 600 wide). Mutant (the handle back at 179), killed after committing: both kept tests (centre 195 for 300) and `Morph100` at 64 px.
