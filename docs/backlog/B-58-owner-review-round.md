@@ -84,6 +84,10 @@ Asked by B-89's agents, not decided:
 53. A departure from the engine ([B-92](B-92-invisible-shapes-draw-nothing.md)): the engine skips a shape under alpha 0.004 and draws its light and medium passes whole, once a layer; the kit draws them per shape and scales them by the shape's alpha, so a shape fading over a lit neighbour does not double its pass. At rest the two agree; over bare ground mid-fade the kit draws `al·L` where the engine draws `L`.
 54. The FAB sheet's handle ([B-95](B-95-fab-sheet-handle-centred.md)): centred at any width moves the Actions page's `Morph100` cells from 0 to 64 px, because the page's 160-wide thumbnail drops the prototype's handle at 179. (1) take the departure and pin 64 px with its cause; (2) `max(179, width/2 − 16)`, off-centre between 211 and 390; (3) keep 179.
 
+Decided since the designer's answers (D14):
+
+55. The snackbar ([B-102](B-102-snackbar-queue-and-dismiss.md)): its timer is 4 s for a message alone and 10 s with an action (Material's `Short` and `Long`: a message only has to be read; an action also has to be reached, and a missed undo is work lost), counted from the moment it stands in its place, lengthened where the platform recommends it for a reader; it waits under the mouse, under a finger or button held on it and while the keyboard is on its action, then runs on for what it had left; an app passes another `duration` or `null`. A swipe past half its width, or a throw faster than 500 dp/s, sends it off sideways within `field.split`, fading; Escape dismisses it from anywhere in the host that nothing took; without `onDismiss` nothing but the app takes it away.
+
 ## The designer's answers to the B-89 questions (2026-11-22)
 
 The 48 questions went to the designer as one numbered list (the owner's page «field-ui: вопросы дизайнеру»); the answers came back with a new `tokens.json` (sections `motion` and `layers`), a new `components.json` (bottom sheet, list item, slider) and two changed canvas pages (Actions: the FAB sheet's handle centred; Selection: the slider's step ticks), vendored by [B-97](B-97-re-vendor-2026-11-22.md). By the list's numbers:
