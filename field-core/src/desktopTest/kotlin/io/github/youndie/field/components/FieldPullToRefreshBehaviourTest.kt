@@ -513,8 +513,8 @@ class FieldPullToRefreshBehaviourTest {
             val start = listOf(armed) + frames(30)
             assertTrue(refreshing)
             assertTrue(start.last().share < 0.9f, "refreshing, the arc is 0.8 of a turn: ${start.last().share}")
-            // Half a pulse period on, the spin stands far from the top; the refresh ends there.
-            mainClock.advanceTimeBy(FieldTokens.Medium.PULSE_PERIOD_MS.toLong() / 2)
+            // Half a pulse period after the release, the spin stands across from the top; the refresh ends there.
+            mainClock.advanceTimeBy(FieldTokens.Medium.PULSE_PERIOD_MS.toLong() / 2 - 16L * start.size)
             val before = frame()
             refreshing = false
             val end = listOf(before) + frames(24)
