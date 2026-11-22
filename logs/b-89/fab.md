@@ -94,3 +94,65 @@ sheet (`sheet/dark-mo-d1/close/t0256.png` … `t0288.png`). The light one frame 
 (F-buttons-06, `host/`) shows under reduced motion too (`dark-rm-d1/ext-collapse.diff.txt`: 4 927 then 7 821 px).
 
 ## Fixes
+
+All in `field-core/src/commonMain/kotlin/io/github/youndie/field/components/FieldFabMenu.kt`, held in
+`FieldFabMenuBehaviourTest`; after-frames from the same throwaway test in `/private/tmp/b89-fab/after/<pass>/`.
+No golden or reference moved: the parity counts of every extended FAB and menu state are the same before and after
+(the menu closed 103 / 108 px, open 189 / 326, pressed 278 / 380; the extended FAB 200–605).
+
+### F-fab-01 — the menu's FAB turns with its actions (`c6477ee`, `ef93495`, `fe941bd`; `e5d2179` the ktlint wrap)
+
+The FAB turns over the actions' own eased value (`field.morph`, smoothstep, at once under reduced motion): a block
+whose fill goes from the accent to `accent.fill` (the engine's `mix`, so both ends are exactly the accent shape's
+and the selected block's colours) with the accent edge throughout and `selected` the same value; closed and still it
+is the accent shape as before. The icons cross-fade, each turning by an eighth (`ICON_TURN`, 45°, decided here,
+D14): the plus turned by 45° is the close icon, so half-way they lie on one another instead of drawing an
+eight-armed star, as the first version did (`after/dark-mo-d1/menu-open.png`, recorded before `ef93495`, t+240). The
+accessible name stays the state's: «Create» closed, «Close» open.
+
+- Test `the menu's FAB turns with its actions, not in one frame`: the fill left of the icon read every frame while
+  the menu opens and closes moves by under a quarter of the way per frame, with at least six frames on the way, and
+  half-way the icons' ink is under 1.4 × the plus's.
+- Mutants: the fill mixed by `expanded` instead of the eased value — killed (`open = true, the largest step in one
+  frame is 1.0`); `ICON_TURN = 0f` — killed (`half-way the icons draw 99 px against the plus's 60`).
+- After: the fill `#4CCCF1` at t+112, `#4CC4E6` t+176, `#45A6C3` t+240, `#327C93` t+304, `#265563` t+400
+  (`after/dark-mo-d1/menu-open/`); `after/dark-mo-d2/menu-open.png` and `after/turn2.png` (the icon turning, density
+  2), `after/light-mo-d1/menu-close.png`.
+
+### F-fab-02 — the extended FAB's label fades before its edge cuts it (`5cec30f`)
+
+The label's alpha is the smaller of B-20's (`2e − 1`, gone at half) and the room left past its end over the 16 dp of
+padding it has when whole (`room / 16 dp`), placed with a layer at layout where the label's width is known. Whole the
+label is drawn as before; with «Create» it is gone a frame earlier on a collapse, with a longer label (the test's
+«Create a note») from a third of the way.
+
+- Test `the extended FAB's label is gone before its edge cuts it`: at density 1 and 2, every expansion from 1 to 0.3
+  whose edge stands inside the label's end leaves no pixel of the label off the accent inside the capsule; whole,
+  the label is drawn.
+- Mutant: the room term dropped — killed (`density 1.0, expansion 0.83: the edge at 132 px cuts the label ending
+  at 132 ==> expected: <0> but was: <415>`).
+- After: `after/ext-collapse-d2.png` (t+224 … t+288 at density 2: «Create» faint and whole at t+240, gone at t+256),
+  `after/dark-mo-d1/ext-expand.png`.
+
+### F-fab-03 — a key that closes the menu hands focus back to its FAB (`42ed388`)
+
+Escape from the menu, or an action activated by a key (or by an accessibility click, which is not a pointer), moves
+focus to the menu's FAB through a `FocusRequester` before closing; a pointer's click on an action leaves focus where
+it was, so no ring follows a click (D18).
+
+- Test `a key that closes the menu from an action hands focus back to its FAB`: Escape and Enter on a focused action
+  close the menu with its FAB focused; a mouse click on an action closes it with the FAB not focused.
+- Mutants: no `requestFocus` on Escape — killed; none on an action's key (`if (false)`) — killed (both `Failed to
+  assert the following: (Focused = 'true')`); a pointer's click moving focus too (`if (true)`) — killed
+  (`(Focused = 'false')`).
+- After: `after/dark-mo-d1/menu-escape.png` — the ring leaves «Note» for the FAB at t+66 and stays on it as the menu
+  closes.
+
+## Not verified
+
+- wasm and iOS were not run; the changes are common code with no platform branch.
+- The icons' contrast half-way: the plus in the ground's colour on the accent and the close icon in the text's colour
+  on `accent.fill` both stand at half alpha for two or three frames, low against a fill half-way between (looked at,
+  `after/turn2.png` t+240 … t+256; not measured, and inherent to crossing a dark-on-light icon into a light-on-dark
+  one, B-68's case).
+- F-fab-04 and F-fab-05 are reported, not fixed.
