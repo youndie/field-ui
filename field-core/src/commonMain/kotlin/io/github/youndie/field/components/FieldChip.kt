@@ -277,32 +277,29 @@ private fun ChipImpl(
                         // Shown in full, or by the selection's turn for a filter chip's check (B-80): its place
                         // goes from the padding to the icon's start, the icon and its gap.
                         val f = if (leadingWithSelection) s else 1f
-                        Spacer(Modifier.width((PADDING + (ICON_START - PADDING) * f).dp))
-                        Box(
-                            Modifier.width((ICON * f).dp).height(ICON.dp).clipToBounds(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            FieldIcon(
-                                leading,
-                                null,
-                                Modifier
-                                    .requiredSize(ICON.dp)
-                                    .graphicsLayer {
-                                        alpha = f
-                                        scaleX = ICON_FROM + (1 - ICON_FROM) * f
-                                        scaleY = scaleX
-                                    },
-                                tint =
-                                    if (!enabled) {
-                                        colors.disabled
-                                    } else if (onFill) {
-                                        colors.text
-                                    } else {
-                                        colors.muted
-                                    },
-                            )
+                        LeadingPlace(f) {
+                            Box(Modifier.clipToBounds(), contentAlignment = Alignment.Center) {
+                                FieldIcon(
+                                    leading,
+                                    null,
+                                    Modifier
+                                        .requiredSize(ICON.dp)
+                                        .graphicsLayer {
+                                            alpha = f
+                                            scaleX = ICON_FROM + (1 - ICON_FROM) * f
+                                            scaleY = scaleX
+                                        },
+                                    tint =
+                                        if (!enabled) {
+                                            colors.disabled
+                                        } else if (onFill) {
+                                            colors.text
+                                        } else {
+                                            colors.muted
+                                        },
+                                )
+                            }
                         }
-                        Spacer(Modifier.width((ICON_GAP * f).dp))
                     } else {
                         Spacer(Modifier.width(PADDING.dp))
                     }
@@ -331,5 +328,24 @@ private fun ChipLabel(
         val max = if (c.hasBoundedWidth) (c.maxWidth - reserve).coerceAtLeast(0) else Constraints.Infinity
         val p = m.single().measure(Constraints(maxWidth = max, maxHeight = c.maxHeight))
         layout(p.width + reserve, p.height) { p.place(0, 0) }
+    }
+}
+
+/**
+ * A leading icon's place, as one length (B-80, B-89): from the padding's 12 dp to the icon's start, the icon and the
+ * gap after it, `12 + 26 · f` dp at the turn [f], rounded once, so the label after it and the chip's end only ever
+ * move one way as the turn runs; three pieces each rounded on their own summed to a length that stepped back by a
+ * pixel. The icon's box, `24 · f` wide and clipping the icon, stands at the icon's start.
+ */
+@Composable
+private fun LeadingPlace(
+    f: Float,
+    icon: @Composable () -> Unit,
+) {
+    Layout(icon) { m, _ ->
+        val start = (PADDING + (ICON_START - PADDING) * f).dp
+        val total = (start + ((ICON + ICON_GAP) * f).dp).roundToPx()
+        val p = m.single().measure(Constraints.fixed((ICON * f).dp.roundToPx(), ICON.dp.roundToPx()))
+        layout(total, p.height) { p.place(start.roundToPx(), 0) }
     }
 }

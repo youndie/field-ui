@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
@@ -29,6 +30,8 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.v2.runSkikoComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.host.FieldHostState
@@ -270,4 +273,44 @@ class FieldChipBehaviourTest {
             assertEquals(0.0, turn())
             assertEquals(colors.muted, word.colour(), "the fill gone, the word muted")
         }
+
+    @Test
+    fun `a filter chip's end only moves one way as its check comes and goes, at whole pixels (B-89)`() {
+        for (back in listOf(64L, 96L, 320L)) {
+            runSkikoComposeUiTest(Size(400f, 200f), Density(1f)) {
+                mainClock.autoAdvance = false
+                var on by mutableStateOf(false)
+                setContent {
+                    FieldTheme {
+                        androidx.compose.foundation.layout.Box(Modifier.size(400.dp, 100.dp)) {
+                            FieldFilterChip(on, { on = !on }, "Nearby", Modifier.testTag("chip"))
+                        }
+                    }
+                }
+                mainClock.advanceTimeBy(100)
+
+                fun w() = onNodeWithTag("chip").fetchSemanticsNode().boundsInRoot.width
+                val widths = mutableListOf(w())
+                on = true
+                var t = 0L
+                while (t < back) {
+                    mainClock.advanceTimeBy(16)
+                    t += 16
+                    widths += w()
+                }
+                on = false
+                repeat(16) {
+                    mainClock.advanceTimeBy(16)
+                    widths += w()
+                }
+                // The turn back starts a frame after the app's change; the widest frame is where it turns.
+                val peak = widths.indexOf(widths.max())
+                val out = widths.subList(0, peak + 1)
+                val home = widths.subList(peak, widths.size)
+                assertTrue(out.zipWithNext().all { (a, b) -> b >= a }, "widening, never narrower ($back ms): $widths")
+                assertTrue(home.zipWithNext().all { (a, b) -> b <= a }, "narrowing, never wider ($back ms): $widths")
+                assertEquals(widths.first(), widths.last(), "back where it started: $widths")
+            }
+        }
+    }
 }
