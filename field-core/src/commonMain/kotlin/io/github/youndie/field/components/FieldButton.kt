@@ -96,7 +96,8 @@ private const val BAR_BOTTOM = 5
  * A press squashes the shape by `field.press` and sends a tap and a release through the field; a filled, tonal or
  * outlined button keeps its shape under a hovering mouse, a text button shows the surface under it (the component
  * page). [loading] makes the button a light source whose contour breathes out to 2 dp every 1.2 s while a
- * `medium.pulse` leaves it at the same period; when loading ends, one `medium.swell` (the prototype's success).
+ * `medium.pulse` leaves it at the same period; when loading ends, one `medium.swell` (the prototype's success), and
+ * the contour eases back over `field.morph`.
  * [progress], when given, draws the loading's bar at that share. The visible shape is 44 dp tall; the touch target
  * is 48.
  */
@@ -395,7 +396,8 @@ private fun rememberPressShown(pressed: Boolean): Float {
 
 /**
  * While [loading], the breath of the contour in dp (0 under reduced motion) on the frame clock, with a
- * `medium.pulse` from the shape's centre every 1.2 s from the start; when it ends, one `medium.swell`.
+ * `medium.pulse` from the shape's centre every 1.2 s from the start; when it ends, one `medium.swell`, and the
+ * breath eases from where it stands to 0 over `field.morph`, 280 ms of smoothstep.
  */
 @Composable
 private fun rememberLoadingBreath(
@@ -412,9 +414,19 @@ private fun rememberLoadingBreath(
             return host?.positionOf(c, Offset(c.size.width / 2f, c.size.height / 2f))
         }
         if (!loading) {
-            breath = 0f
             if (wasLoading) centre()?.let { host?.emit(FieldEvent.Swell, it.x.toDouble(), it.y.toDouble()) }
             wasLoading = false
+            // The engine's loading always ends after three whole breaths, at 0; the kit's ends where the caller says,
+            // so the contour eases back from wherever it stands over `field.morph` (B-89 F-buttons-03).
+            val from = breath
+            if (from > 0f && !reduced) {
+                val start = withFrameMillis { it }
+                do {
+                    val p = withFrameMillis { now -> ((now - start) / FieldTokens.Field.MORPH_MS).coerceIn(0.0, 1.0) }
+                    breath = from * (1 - SmoothstepEasing.transform(p.toFloat()))
+                } while (p < 1.0)
+            }
+            breath = 0f
             return@LaunchedEffect
         }
         wasLoading = true

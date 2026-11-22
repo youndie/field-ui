@@ -130,4 +130,36 @@ class FieldButtonMotionTest {
             assertEquals(true, sound)
             assertEquals(false, bell)
         }
+
+    /**
+     * F-buttons-03: loading that ends at the top of a breath. The engine's ends after three whole breaths, at 0; the
+     * kit's contour stood 2 dp out and jumped back in one frame. It eases back over `field.morph`.
+     */
+    @Test
+    fun `a loading button's contour eases back when loading ends`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var loading by mutableStateOf(true)
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 200.dp)) {
+                        state = LocalFieldHost.current
+                        FieldButton("Load", {}, loading = loading)
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(600)
+            val host = assertNotNull(state)
+            val outsets = mutableListOf(host.registered.single().o ?: 0.0)
+            assertTrue(outsets.single() > 1.8, "at the top of the breath: ${outsets.single()} dp")
+            loading = false
+            repeat(24) {
+                mainClock.advanceTimeBy(16)
+                outsets += host.registered.single().o ?: 0.0
+            }
+            val steps = outsets.zipWithNext { a, b -> abs(b - a) }
+            assertTrue(steps.max() <= 0.3, "the contour steps by ${steps.max()} dp in a frame: $outsets")
+            assertEquals(0.0, outsets.last(), "and comes to rest")
+        }
 }
