@@ -11,37 +11,37 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performMouseInput
-import androidx.compose.ui.text.TextLayoutResult
-import io.github.youndie.field.theme.FieldColors
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.host.FieldHostState
 import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.icons.FieldIcons
+import io.github.youndie.field.theme.FieldColors
 import io.github.youndie.field.theme.FieldTheme
 import kotlin.math.abs
 import kotlin.test.Test
@@ -192,7 +192,9 @@ class FieldChipBehaviourTest {
     private fun SemanticsNodeInteraction.colour(): Color {
         val out = mutableListOf<TextLayoutResult>()
         fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(out)
-        return out.single().layoutInput.style.color
+        return out
+            .single()
+            .layoutInput.style.color
     }
 
     @Test
@@ -350,13 +352,20 @@ class FieldChipBehaviourTest {
             ) = xs.sumOf { x ->
                 ys.count { y ->
                     val p = image[x, y]
-                    abs(p.red - colors.focus.red) + abs(p.green - colors.focus.green) + abs(p.blue - colors.focus.blue) < 0.1f
+                    abs(
+                        p.red - colors.focus.red,
+                    ) + abs(p.green - colors.focus.green) + abs(p.blue - colors.focus.blue) <
+                        0.1f
                 }
             }
             val remove = removeLeft until chip.right.toInt()
             assertEquals(0, ring(remove, (top - 12) until top), "ring pixels above the chip")
             assertEquals(0, ring(remove, bottom until bottom + 12), "ring pixels below the chip")
-            assertEquals(0, ring((chip.right.toInt())..(chip.right.toInt() + 10), top until bottom), "ring pixels past its end")
+            assertEquals(
+                0,
+                ring((chip.right.toInt())..(chip.right.toInt() + 10), top until bottom),
+                "ring pixels past its end",
+            )
             // Beside the label, above and below its words (the words themselves are near the ring's colour).
             val beside = ((top + 1)..(top + 5)) + ((bottom - 5)..(bottom - 1))
             val label = (removeLeft - 14) until removeLeft
@@ -399,7 +408,12 @@ class FieldChipBehaviourTest {
                     seen += at()
                 }
                 // A filter chip widens by the check's place alone: 12 dp of padding become 8 + 24 + 6.
-                assertEquals(26f, filter() - filterOff, 0.5f / d, "density $d: the filter chip $filterOff → ${filter()}")
+                assertEquals(
+                    26f,
+                    filter() - filterOff,
+                    0.5f / d,
+                    "density $d: the filter chip $filterOff → ${filter()}",
+                )
                 on = false
                 repeat(16) {
                     mainClock.advanceTimeBy(16)
