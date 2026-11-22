@@ -465,7 +465,15 @@ class FieldListBehaviourTest {
                 }
             }
             mainClock.advanceTimeBy(32)
-            // Switched as the sample's header does, after the rows' gestures have started (B-89 F-list-02).
+            // The rows' gestures start on their first touch and run on; reduced motion is then switched, as the
+            // sample's header does (B-89 F-list-02).
+            for (name in listOf("Bravo", "Charlie")) {
+                onNodeWithText(name).performTouchInput {
+                    down(center)
+                    up()
+                }
+                mainClock.advanceTimeBy(400)
+            }
             reduced = true
             mainClock.advanceTimeBy(32)
             val host = assertNotNull(state)
