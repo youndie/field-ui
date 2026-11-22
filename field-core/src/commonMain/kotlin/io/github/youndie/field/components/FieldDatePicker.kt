@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -39,6 +40,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.shape.FieldShapeKind
@@ -256,16 +258,21 @@ private fun DatePickerImpl(
                 drawRect(colors.divider, Offset(size.width / 2 - d / 2, bar), Size(d, BAR.dp.toPx()))
             },
     ) {
+        // An app's words end in an ellipsis inside the padding, never cut at a space nor past the block (B-89, D14).
         BasicText(
             strings.selectDate.uppercase(),
-            Modifier.offset(PADDING.dp, TITLE_TOP.dp),
+            Modifier.offset(PADDING.dp, TITLE_TOP.dp).widthIn(max = (WIDTH - 2 * PADDING).dp),
             style = style(TITLE_ROLE, family, density).copy(color = colors.muted),
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
             maxLines = 1,
         )
         BasicText(
             headline,
-            Modifier.offset(PADDING.dp, HEADLINE_TOP.dp),
+            Modifier.offset(PADDING.dp, HEADLINE_TOP.dp).widthIn(max = (WIDTH - 2 * PADDING).dp),
             style = style(HEADLINE_ROLE, family, density).copy(color = colors.text),
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
             maxLines = 1,
         )
         Box(
@@ -276,9 +283,13 @@ private fun DatePickerImpl(
                 .fieldShape(FieldShapeKind.Accent, radius = 1.dp),
         )
         Box(Modifier.offset(PADDING.dp, MONTH_TOP.dp).height(MONTH_H.dp), contentAlignment = Alignment.CenterStart) {
+            // The month's title ends before the previous arrow's target (B-89, D14).
             BasicText(
                 strings.dates.monthTitle(shown.year, shown.month),
+                Modifier.widthIn(max = (PREV_CENTRE - FieldTokens.Shape.TOUCH_MIN / 2 - PADDING).dp),
                 style = FieldTheme.typography.label.copy(color = colors.text, fontWeight = FontWeight.Medium),
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
                 maxLines = 1,
             )
         }

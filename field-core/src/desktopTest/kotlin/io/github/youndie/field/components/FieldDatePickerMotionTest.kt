@@ -17,22 +17,29 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.engine.FieldPrim
 import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.host.FieldHostState
 import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.theme.FieldDate
+import io.github.youndie.field.theme.FieldDateNames
+import io.github.youndie.field.theme.FieldStrings
 import io.github.youndie.field.theme.FieldTheme
 import kotlin.math.abs
 import kotlin.test.Test
@@ -289,6 +296,42 @@ class FieldDatePickerMotionTest {
             assertTrue(across > 20, "the band and the ground differ: $across")
             val steps = (listOf(band) + frames).zipWithNext { a, b -> distance(a, b) }
             assertTrue(steps.max() <= across * 0.6, "the band steps by ${steps.max()} of $across in a frame: $steps")
+        }
+
+    /**
+     * F-date-picker-05: an app's long headline ran past the block's edge, a longer one was cut at a space and read as
+     * another range, and a long month title ran under the previous month's arrow. Each ends in an ellipsis in its room:
+     * the title and the headline 16 dp in from both sides, the month's title before the arrow's target.
+     */
+    @Test
+    fun `long names end in an ellipsis inside the padding and before the arrows`() =
+        runComposeUiTest {
+            val names =
+                FieldDateNames(
+                    headline = { "Donnerstag, 24. September 2026" },
+                    rangeHeadline = { _, _ -> "17. November – 24. Dezember 2026" },
+                    monthTitle = { y, _ -> "Septembre et Novembre de l'année $y" },
+                )
+            setContent {
+                FieldTheme(breathe = false, strings = FieldStrings(selectDate = "Veuillez sélectionner une date de départ", dates = names)) {
+                    Box(Modifier.size(400.dp, 480.dp)) {
+                        FieldDatePicker(FieldDate(2026, 11, 24), {}, FieldDate(2026, 11, 19), {}, {}, Modifier.testTag("picker"))
+                    }
+                }
+            }
+            val d = density.density
+            val picker = onNodeWithTag("picker").fetchSemanticsNode().boundsInRoot
+            val arrow = onNode(hasContentDescription("Previous month")).fetchSemanticsNode().boundsInRoot
+            for (text in listOf("VEUILLEZ SÉLECTIONNER UNE DATE DE DÉPART", "Donnerstag, 24. September 2026", "Septembre et Novembre de l'année 2026")) {
+                val node = onNode(hasText(text), useUnmergedTree = true)
+                val b = node.fetchSemanticsNode().boundsInRoot
+                val room = if (text.startsWith("Sept")) arrow.left else picker.right - 16 * d
+                assertTrue(b.right <= room + 0.5f, "«$text» ends at ${b.right / d} dp, its room at ${room / d}")
+                val layout = mutableListOf<TextLayoutResult>()
+                node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
+                assertEquals(TextOverflow.Ellipsis, layout.single().layoutInput.overflow, "«$text» ends in an ellipsis")
+                assertTrue(layout.single().hasVisualOverflow, "«$text» is longer than its room here")
+            }
         }
 
     private companion object {
