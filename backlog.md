@@ -60,14 +60,13 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (15)
+## Open (14)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
 | [B-102](docs/backlog/B-102-snackbar-queue-and-dismiss.md) `[ ]` | The snackbar: a new message displaces the old; swipe, Escape and a timer dismiss it | P1 | M | B-98 |
 | [B-57](docs/backlog/B-57-device-pass.md) `[ ]` | Device pass: Android, iOS and a phone's browser — frame cost, insets, real widths, gestures | P1 | M | B-53 |
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
-| [B-99](docs/backlog/B-99-overlays-after-the-designer.md) `[ ]` | Overlays: Tab wraps, a Dismiss action, the sheets' overhang and scrim strip, the dialog's title and band, a sheet's fling | P1 | M | B-98 |
 | [B-100](docs/backlog/B-100-popups-after-the-designer.md) `[ ]` | Popups: the tooltip fades, menus stand 8 dp from the window's edge, the opener stays open while its list shows | P2 | S | B-97 |
 | [B-103](docs/backlog/B-103-removal-and-tall-rows.md) `[ ]` | An item the app removes fades and its place closes; a row grows to three lines; the plate only under a swipe with an action | P2 | M | B-97 |
 | [B-104](docs/backlog/B-104-grid-focus-and-month.md) `[ ]` | One Tab stop for the date grid and the carousel; the day grid cross-fades on a month change; the carousel's glide without overshoot | P2 | S | B-97 |
@@ -80,7 +79,7 @@ picker's day cell is the one exception to the touch target.
 | [B-109](docs/backlog/B-109-after-mvp.md) `[ ]` | After the MVP: a device opening by split and morph; the time picker's 12-hour format | P3 | M | - |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (94)
+## Closed (95)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -188,6 +187,7 @@ picker's day cell is the one exception to the touch target.
 - [B-96](docs/backlog/B-96-sample-after-b89.md) `[x]` - The sample after B-89: stoppable demos, focus returned, the new overloads
 - [B-97](docs/backlog/B-97-re-vendor-2026-11-22.md) `[x]` - The designer's export of 2026-11-22: tokens `motion` and `layers`, the Actions and Selection pages
 - [B-98](docs/backlog/B-98-medium-and-light-layers.md) `[x]` - A wave stays in its layer; the page under a scrim reads no medium
+- [B-99](docs/backlog/B-99-overlays-after-the-designer.md) `[x]` - Overlays: Tab wraps, a Dismiss action, the sheets' overhang and scrim strip, the dialog's title and band, a sheet's fling
 
 **Built only when the owner asks**
 
