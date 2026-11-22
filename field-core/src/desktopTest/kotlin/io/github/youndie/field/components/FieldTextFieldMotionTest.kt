@@ -3,6 +3,7 @@ package io.github.youndie.field.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -426,4 +427,37 @@ class FieldTextFieldMotionTest {
             }
         }
     }
+
+    /**
+     * F-text-field-11: at the window's bottom the panel was placed under the bar whatever the room, and the window
+     * pushed it up over the bar, its query and the caret, while it grew. It opens above, as the combo field's list,
+     * and never covers the bar in any frame.
+     */
+    @Test
+    fun `at the window's bottom the suggestions open above the bar and never cover it`() =
+        runSkikoComposeUiTest(Size(400f, 300f), Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent {
+                FieldTheme(breathe = false) {
+                    Box(Modifier.size(400.dp, 300.dp)) {
+                        Box(Modifier.offset(y = 230.dp)) { SampleSearch() }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(100)
+            onNodeWithTag("s").performTouchInput { click(Offset(100f, 24f)) }
+            mainClock.advanceTimeBy(300)
+            val bar = onNodeWithTag("s").fetchSemanticsNode().boundsInRoot
+            onNodeWithTag("s").performTextInput("K")
+            repeat(30) {
+                mainClock.advanceTimeBy(16)
+                val rows = onAllNodes(hasText("Ke", substring = true) and !hasSetTextAction(), useUnmergedTree = true)
+                val drawn = growth() + rows.fetchSemanticsNodes().map { it.boundsInRoot }
+                drawn.filter { it.width > 0f }.forEach { r ->
+                    assertTrue(r.bottom <= bar.top + 2f, "frame $it: $r over the bar $bar")
+                }
+            }
+            val kettle = onNode(hasText("Kettle") and !hasSetTextAction(), useUnmergedTree = true).fetchSemanticsNode()
+            assertTrue(kettle.boundsInRoot.bottom <= bar.top, "the panel stands above the bar")
+        }
 }

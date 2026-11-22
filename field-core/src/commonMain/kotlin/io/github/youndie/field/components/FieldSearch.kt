@@ -96,7 +96,8 @@ private const val TURN_MS = 160
  * the [query] in `type.body` — the [placeholder] muted while it is empty — and, while there is a query, a clear
  * button (`FieldStrings.clear`). Focused, the line and the icon are the accent.
  *
- * While it is focused and there are [suggestions], they grow out of the line as a list panel 6 dp under it, as wide
+ * While it is focused and there are [suggestions], they grow out of the line as a list panel 6 dp under it — over it
+ * where the window has no room below —, as wide
  * as the bar, as the combo field's list grows — over `field.morph`, fading under reduced motion — and close back into
  * it, also when they run out; the first is highlighted. The arrow keys move the
  * highlight, Enter picks it — [onSuggestionClick] — or, with none, calls [onSearch]; Escape and a pick put the
@@ -212,8 +213,9 @@ private class KeptSuggestions {
 }
 
 /**
- * A popup at its anchor's start, [below] px under its bottom: the bar's, as tall as its text needs; the line's edge it
- * grows from recorded in [growth].
+ * A popup at its anchor's start, [below] px under its bottom — the bar's, as tall as its text needs — where it fits in
+ * the window, else [below] px over its top, as the combo field's list (B-75; B-89, F-text-field-11: at the window's
+ * bottom the window pushed it up over the bar and its query); the edge it grows from recorded in [growth].
  */
 private class UnderTop(
     val below: Int,
@@ -224,7 +226,16 @@ private class UnderTop(
         windowSize: IntSize,
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
-    ): IntOffset = IntOffset(anchorBounds.left, anchorBounds.bottom + below).also { growth.record(anchorBounds, it) }
+    ): IntOffset {
+        val under = anchorBounds.bottom + below
+        val y =
+            if (under + popupContentSize.height <= windowSize.height) {
+                under
+            } else {
+                (anchorBounds.top - below - popupContentSize.height).coerceAtLeast(0)
+            }
+        return IntOffset(anchorBounds.left, y).also { growth.record(anchorBounds, it) }
+    }
 }
 
 /** The search bar without its suggestions: for [FieldSearchBar] and its tests; [popup] stands at it. */
