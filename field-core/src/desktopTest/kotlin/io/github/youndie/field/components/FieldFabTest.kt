@@ -137,6 +137,28 @@ class FieldFabTest {
             assertEquals(56.0, host.registered.single().w, 0.5, "back to the circle")
         }
 
+    /** B-95: the handle stands at the sheet's centre, at 390 as the prototype has it (x 179) and at 600. */
+    @Test
+    fun `the open sheet's handle stands at its centre, whatever its width`() {
+        for (width in listOf(390, 600)) {
+            runComposeUiTest {
+                var state: FieldHostState? = null
+                setContent {
+                    FieldTheme {
+                        FieldHost(Modifier.size(width.dp, 600.dp)) {
+                            state = LocalFieldHost.current
+                            FieldFabSheet(true, {}, FieldIcons.Add, "New", 256.dp) { BasicText("Note") }
+                        }
+                    }
+                }
+                waitForIdle()
+                val handle = assertNotNull(state).registered.single { it.w == 32.0 && it.h == 2.0 }
+                assertEquals(width / 2.0, handle.x + handle.w / 2, "$width wide: the handle's centre")
+                if (width == 390) assertEquals(179.0, handle.x, "the prototype's own x")
+            }
+        }
+    }
+
     @Test
     fun `under reduced motion the button and the sheet cross-fade without travelling`() =
         runComposeUiTest {
