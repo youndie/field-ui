@@ -3,6 +3,8 @@ package io.github.youndie.field.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -20,12 +22,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -285,7 +292,9 @@ private fun DrawerItem(
  * screen less 60 within 260–300 and never wider than the screen, sliding in from the edge over `field.morph` while
  * [open] (designed here, research D14; at once under reduced motion). A tap on the scrim and Escape call [onDismiss];
  * selecting an item calls [onSelect] and then [onDismiss], so the drawer slides out (components.json
- * `navigation-drawer` since 2026-11-21, B-70). The standing [FieldNavigationDrawer] stays open.
+ * `navigation-drawer` since 2026-11-21, B-70). The standing [FieldNavigationDrawer] stays open. The keyboard's focus
+ * moves into it as it opens and stays; as it starts to go, [returnFocus] — the opener's — takes the focus back, and
+ * without one the focus is left to the window.
  */
 @Composable
 public fun FieldModalNavigationDrawer(
@@ -297,6 +306,7 @@ public fun FieldModalNavigationDrawer(
     modifier: Modifier = Modifier,
     title: String? = null,
     enabled: (Int) -> Boolean = { true },
+    returnFocus: FocusRequester? = null,
 ) {
     val reduced = FieldTheme.reducedMotion
     val eased by animateFloatAsState(
@@ -306,6 +316,19 @@ public fun FieldModalNavigationDrawer(
     )
     val m = if (reduced) (if (open) 1f else 0f) else eased
     if (m <= 0.004f) return
+    val shown by rememberUpdatedState(open)
+    val first = remember { FocusRequester() }
+    // In as it opens, after a frame: the holder must be attached before it can take the focus. Back to the opener as
+    // it goes, not once it has slid out (B-89, as the side sheet's). With the focus inside, Escape reaches the scrim.
+    LaunchedEffect(open) {
+        if (open) {
+            withFrameMillis { }
+            first.requestFocus()
+        } else {
+            returnFocus?.requestFocus()
+        }
+    }
+    DisposableEffect(returnFocus) { onDispose { if (shown) returnFocus?.requestFocus() } }
     BoxWithConstraints(
         modifier
             .fillMaxSize()
@@ -322,19 +345,29 @@ public fun FieldModalNavigationDrawer(
     ) {
         // Never wider than the screen: below the design's 320 phone it takes the screen's width (B-89, D14).
         val w = (maxWidth - MODAL_LEAVES.dp).coerceIn(MODAL_MIN.dp, WIDTH.dp).coerceAtMost(maxWidth)
-        FieldNavigationDrawer(
-            items,
-            selected,
-            { i ->
-                onSelect(i)
-                if (open) onDismiss()
-            },
+        Box(
             Modifier
                 .offset(x = -w * (1 - m))
                 .width(w)
-                .pointerInput(Unit) { detectTapGestures { } },
-            title,
-            enabled,
-        )
+                // A tap on the drawer is the drawer's, not the scrim's.
+                .pointerInput(Unit) { detectTapGestures { } }
+                // The focus stays inside while it is open; leaving, it may go back to the opener.
+                .focusProperties { onExit = { if (shown) cancelFocusChange() } }
+                .focusGroup(),
+        ) {
+            // The focus moves in onto this, which draws nothing, so no ring shows until a key moves it on.
+            Box(Modifier.focusRequester(first).focusable())
+            FieldNavigationDrawer(
+                items,
+                selected,
+                { i ->
+                    onSelect(i)
+                    if (open) onDismiss()
+                },
+                Modifier.width(w),
+                title,
+                enabled,
+            )
+        }
     }
 }

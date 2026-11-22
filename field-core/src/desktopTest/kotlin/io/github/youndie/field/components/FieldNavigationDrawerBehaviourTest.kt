@@ -1,12 +1,17 @@
 package io.github.youndie.field.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
@@ -19,9 +24,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -257,5 +264,46 @@ class FieldNavigationDrawerBehaviourTest {
             waitForIdle()
             onNodeWithText("Section 16").assertIsFocused()
             onNodeWithText("Section 16").assertIsDisplayed()
+        }
+
+    @Test
+    fun `the modal takes the focus, keeps it, lets Escape close it, and gives it back to the opener as it goes`() =
+        runComposeUiTest {
+            var open by mutableStateOf(false)
+            setContent {
+                FieldTheme {
+                    val opener = remember { FocusRequester() }
+                    Box(Modifier.size(390.dp, 600.dp)) {
+                        Column(Modifier.padding(top = 300.dp)) {
+                            FieldButton("Open", { open = true }, Modifier.focusRequester(opener).testTag("opener"))
+                            FieldButton("Behind", {}, Modifier.testTag("behind"))
+                        }
+                        FieldModalNavigationDrawer(open, { open = false }, items, 0, {}, returnFocus = opener)
+                    }
+                }
+            }
+            onNodeWithTag("opener").performClick()
+            waitForIdle()
+            // B-89 F-nav-drawer-01: opened by a pointer, the focus is the drawer's, not left on the opener…
+            onNodeWithTag("opener").assertIsNotFocused()
+            assertEquals(1, onAllNodes(isFocused()).fetchSemanticsNodes().size, "one node holds the focus")
+            // …Tab walks the drawer and never the page under the scrim…
+            repeat(6) {
+                onRoot().performKeyInput { pressKey(Key.Tab) }
+                onNodeWithTag("opener").assertIsNotFocused()
+                onNodeWithTag("behind").assertIsNotFocused()
+            }
+            onNodeWithText("Settings").assertIsFocused()
+            // …Escape is heard, and 64 ms into the 280 ms slide the drawer still stands and the focus is back.
+            mainClock.autoAdvance = false
+            onRoot().performKeyInput { pressKey(Key.Escape) }
+            mainClock.advanceTimeBy(64)
+            assertTrue(!open, "Escape let it go")
+            val home = onNodeWithText("Home").fetchSemanticsNode().boundsInRoot
+            assertTrue(home.right > 200 * density.density, "$home still on the screen")
+            onNodeWithTag("opener").assertIsFocused()
+            mainClock.advanceTimeBy(400)
+            onNodeWithText("Home").assertDoesNotExist()
+            onNodeWithTag("opener").assertIsFocused()
         }
 }
