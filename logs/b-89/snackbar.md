@@ -129,3 +129,56 @@ gives the app no help with it. Listed because the pass asks; nothing in the comp
 - The progress group above it loops for ever in the sample: the sample's endless demos.
 - The focus ring round the action stands 4–6 dp outside the block's edge at its right end (`dark-d1-tab2.png`): the
   kit's ring, drawn as on every control.
+
+## Fixes
+
+| Finding | Commit | Kept test (`FieldSnackbarBehaviourTest`) | Mutant | Killed |
+|---|---|---|---|---|
+| F-snackbar-01 | `5dd827d` | `a long message ends before the action, and a long action takes at most half the snackbar` — the message's and the label's text nodes by bounds (unmerged), a 358 wide snackbar | the action's limit `constraints.maxWidth / 2` → `constraints.maxWidth`; the message's room `constraints.maxWidth - actWidth` → `constraints.maxWidth` | yes, both: «the action at most half of 358: DpRect(left=35.0.dp, …, right=358.0.dp …)»; «the message DpRect(left=16.0.dp, …, right=358.0.dp …) ends 16 dp before the action DpRect(left=309.0.dp …)» |
+| F-snackbar-02 | `efc9cfe` | `leaving, the action takes no press, no click and no focus` — enabled while shown, half-way down disabled, a real touch press leaves the block unpressed and `onAction` uncalled | the host's `acting = message != null` → `acting = true` | yes: «Failed to assert the following: (is not enabled) … Role = 'Button' Text = '[Undo]' Actions = […, OnClick, RequestFocus, …]» |
+| F-snackbar-03 | `b9f7681` | `switching reduced motion off moves nothing` — a show, a hide and a show under reduced motion, then twelve frames after it is switched off, the block at its place in each | the tween's `if (reduced) 0 else MERGE_MS` → `MERGE_MS`; on the final code (after `a2e5e3e`), `eased.snapTo(target)` → `eased.animateTo(target, tween(MERGE_MS))` | yes, both: «frame 1. Expected <536.0> … actual <544.0>»; «… actual <548.0>» |
+| F-snackbar-04 | `a2e5e3e` | `composed with a message, it comes up from the edge with its swell` — the block's y frame by frame from the first composition: from under the edge, only up, to its place; one swell | `Animatable(0f)` → `Animatable(target)`; the swell's wait `snapshotFlow { coordinates }.filterNotNull().first()` → `coordinates ?: return@LaunchedEffect` | yes, both: «it comes from the edge: [536.0, 536.0, …]»; «expected: <1> but was: <0>» |
+
+How each is fixed:
+
+- F-snackbar-01: `FieldSnackbar` lays its message and action itself: the action measured first with at most half the
+  width and the block's full height, the message with the rest (its end padding 0 beside an action, whose own 16 dp
+  is the gap); both end in an ellipsis. Under an unbounded width both take their natural widths
+  (`UnboundedWidthTest`, `KitSweepTest` pass). A number decided here (D14, `cmp-ui-component` §9): the action's half.
+- F-snackbar-02: a private `SnackbarBlock(…, acting)` behind the public `FieldSnackbar`; `FieldSnackbarHost` passes
+  `acting = message != null`, which disables the action's `fieldClickable` and `fieldControlShape` (no press, no tap,
+  no focus, the semantics `Disabled`). The label stays drawn in the accent as it goes.
+- F-snackbar-03 and F-snackbar-04: `FieldSnackbarHost` drives an `Animatable` from 0, snapped under reduced motion
+  and tweened over `field.merge` otherwise, so it always rises from the edge and never lags the switch; the swell's
+  effect waits for the host's coordinates instead of giving up.
+
+Goldens: none re-recorded. `FieldSnackbarTest`'s parity against the Communication page reads the same pixels (the
+message and the action stand where they stood). No public signature changed (`SnackbarBlock` is private; the ABI dump
+was not updated).
+
+After-frames, looked at (the same lab and sample passes, `/private/tmp/b89-snackbar/after/`; the frames above are
+under `before/`):
+
+- F-snackbar-01: `after/dark-d1-long.png` — «A long message that does not fit on one lin…  Undo»;
+  `after/dark-d1-long-action.png` — «A long message that does …  Restore every device»;
+  `after/dark-d1-short-long-action.png` unchanged.
+- F-snackbar-02: `after/dark-d1-exit-click.png` against `before/dark-d1-exit-click.png` — the click 32 ms into the exit
+  no longer lights and presses the block, and `after/lab-log.txt` `exit-click` keeps `acted=1`, no tap impulse.
+- F-snackbar-03: `after/lab-log.txt` `rm-off` — 416 in every frame, zero diff; `after/sample-dark-d1-rm-off.png` and
+  `sample-log.txt` `rm-off` — no change in the snackbar's box (14 px at +48 is the header's switch).
+- F-snackbar-04: `after/dark-d1-from-start.png` — it rises from the edge over 200 ms with its swell (`after/lab-log.txt`
+  `from-start`: 471 → 416, `w(195,480 a0.9 l80.0)`).
+- Everything else as before: the appear and exit trajectories frame for frame (`after/lab-log.txt` `appear`, `exit`),
+  the press, the ring, both themes, density 2, reduced motion, the wide host. A message given back during an exit now
+  stands one frame more (three instead of two at 441) before it turns up: the effect's relaunch.
+
+Gate, on the branch's head with the scratch tests deleted: `LOCAL=1 ./gradlew :field-core:desktopTest
+:sample:desktopTest :field-core:ktlintCheck :sample:ktlintCheck --continue` — 288 tests in 101 classes (272 in
+`field-core`, 16 in `sample`), none failed (read from the JUnit XML). ktlint reported the deleted scratch test from
+its build cache; rerun with `--rerun-tasks`, both checks are clean.
+
+## Not verified
+
+- The browser, iOS and Android: not run; the change is common code with no platform part.
+- A screen reader reading the disabled action of a leaving snackbar: only the semantics tree was read.
+- F-snackbar-05…08 are for the owner and the sample; nothing was changed for them.
