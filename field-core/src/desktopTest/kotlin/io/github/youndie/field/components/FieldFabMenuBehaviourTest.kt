@@ -181,12 +181,40 @@ class FieldFabMenuBehaviourTest {
                 val total = abs(fill.red - accent.red) + abs(fill.green - accent.green) + abs(fill.blue - accent.blue)
                 return (abs(px.red - accent.red) + abs(px.green - accent.green) + abs(px.blue - accent.blue)) / total
             }
+
+            // The icons' ink: pixels of the icon's 24 dp square standing off the fill beside it by more than 48.
+            fun ink(): Int {
+                val map =
+                    onNode(
+                        hasStateDescription("Collapsed") or hasStateDescription("Expanded"),
+                    ).captureToImage().toPixelMap()
+                val f = map[8, 28]
+                var n = 0
+                for (x in 16 until 40) {
+                    for (y in 16 until 40) {
+                        val p = map[x, y]
+                        if (maxOf(abs(p.red - f.red), abs(p.green - f.green), abs(p.blue - f.blue)) * 255 > 48) n++
+                    }
+                }
+                return n
+            }
+            val plus = ink()
             for (target in listOf(true, false)) {
                 val seen = mutableListOf(turned())
+                var halfway = 0
                 open = target
                 repeat(30) {
                     mainClock.advanceTimeBy(16)
                     seen += turned()
+                    if (abs(seen.last() - 0.5f) < abs(seen[halfway] - 0.5f)) halfway = seen.size - 1
+                    // Half-way the plus, turned by an eighth, lies on the close icon: one icon, not a star of both.
+                    if (seen.size - 1 == halfway) {
+                        val n = ink()
+                        assertTrue(
+                            n < plus * 1.4f,
+                            "open = $target, half-way the icons draw $n px against the plus's $plus",
+                        )
+                    }
                 }
                 val (from, to) = if (target) 0f to 1f else 1f to 0f
                 assertEquals(from, seen.first(), 0.05f, "open = ${!target} at rest: $seen")
