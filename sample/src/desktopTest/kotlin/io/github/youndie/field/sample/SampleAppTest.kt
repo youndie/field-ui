@@ -21,6 +21,7 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -28,6 +29,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
@@ -411,5 +413,33 @@ class SampleAppTest {
             assertEquals(16f, badge.height, 0.5f, "the compact badge: $badge")
             assertEquals(bell.right + 10f, badge.right, 0.5f, "its end: $badge by $bell")
             assertEquals(bell.top - 6f, badge.top, 0.5f, "its top: $badge by $bell")
+        }
+
+    @Test
+    fun `the password field shows no typed letter (B-96)`() =
+        runSkikoComposeUiTest(window, Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample(initialSection = SampleSection.TextInputs) }
+            mainClock.advanceTimeBy(300)
+            val password = onAllNodes(hasSetTextAction())[1]
+            password.performMouseInput { click() }
+            mainClock.advanceTimeBy(200)
+            password.performTextInput("hunter22")
+            mainClock.advanceTimeBy(300)
+            // What is drawn is the transformed text: the layout the field lays out, not the value it holds.
+            val layouts = mutableListOf<TextLayoutResult>()
+            password
+                .fetchSemanticsNode()
+                .config
+                .getOrNull(
+                    SemanticsActions.GetTextLayoutResult,
+                )?.action
+                ?.invoke(layouts)
+            val drawn =
+                layouts
+                    .single()
+                    .layoutInput.text.text
+            assertEquals(8, drawn.length, "drawn: $drawn")
+            assertTrue(drawn.none { it.isLetterOrDigit() }, "drawn in clear: $drawn")
         }
 }
