@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -118,7 +119,10 @@ public fun FieldPullToRefresh(
     fun arcAt(): Offset? =
         coordinates?.let { c -> with(density) { host?.positionOf(c, Offset(c.size.width / 2f, (pull / 2).dp.toPx())) } }
 
-    fun settle(to: Float) {
+    fun settle(
+        to: Float,
+        then: suspend () -> Unit = {},
+    ) {
         going?.cancel()
         going =
             scope.launch {
@@ -134,6 +138,7 @@ public fun FieldPullToRefresh(
                             v
                     }
                 }
+                then()
             }
     }
 
@@ -155,7 +160,12 @@ public fun FieldPullToRefresh(
         if (isRefreshing) return
         if (pull >= THRESHOLD) {
             refresh()
-            settle(HOLD)
+            // Held at 48 for the refresh the app reports; one that never reports it (a refresh done at once, or
+            // declined) lets the content go back once it has come down, rather than holding it there for good (B-89).
+            settle(HOLD) {
+                repeat(2) { withFrameNanos { } }
+                if (!isRefreshing && !dragging) settle(0f)
+            }
         } else {
             settle(0f)
         }

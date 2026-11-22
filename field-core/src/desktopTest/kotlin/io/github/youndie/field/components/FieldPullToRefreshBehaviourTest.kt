@@ -539,6 +539,45 @@ class FieldPullToRefreshBehaviourTest {
         }
 
     @Test
+    fun `an app that never reports the refresh gets its content back`() {
+        for (mouse in listOf(false, true)) {
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                var refreshed = 0
+                setContent {
+                    FieldTheme {
+                        FieldHost(Modifier.size(390.dp, 600.dp)) {
+                            // A refresh done at once: `refreshing` never turns true.
+                            FieldPullToRefresh(false, { refreshed++ }, Modifier.fillMaxSize().testTag("p")) {
+                                Box(Modifier.fillMaxSize().testTag("content"))
+                            }
+                        }
+                    }
+                }
+                mainClock.advanceTimeBy(32)
+                val p = onNodeWithTag("p")
+                if (mouse) {
+                    p.performMouseInput {
+                        moveTo(Offset(195f, 100f))
+                        press()
+                    }
+                } else {
+                    p.performTouchInput { down(Offset(195f, 100f)) }
+                }
+                mainClock.advanceTimeBy(16)
+                repeat(40) {
+                    if (mouse) p.performMouseInput { moveBy(Offset(0f, 4f)) } else p.performTouchInput { moveBy(Offset(0f, 4f)) }
+                    mainClock.advanceTimeBy(16)
+                }
+                if (mouse) p.performMouseInput { release() } else p.performTouchInput { up() }
+                mainClock.advanceTimeBy(800)
+                assertEquals(1, refreshed)
+                assertEquals(0f, onNodeWithTag("content").getUnclippedBoundsInRoot().top.value, 0.5f, "mouse $mouse: back")
+            }
+        }
+    }
+
+    @Test
     fun `F5 and the screen reader's action refresh`() =
         runComposeUiTest {
             var refreshed = 0
