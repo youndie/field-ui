@@ -60,16 +60,29 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (6)
+## Open (19)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
+| [B-102](docs/backlog/B-102-snackbar-queue-and-dismiss.md) `[ ]` | The snackbar: a new message displaces the old; swipe, Escape and a timer dismiss it | P1 | M | B-98 |
 | [B-57](docs/backlog/B-57-device-pass.md) `[ ]` | Device pass: Android, iOS and a phone's browser — frame cost, insets, real widths, gestures | P1 | M | B-53 |
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
+| [B-97](docs/backlog/B-97-re-vendor-2026-11-22.md) `[ ]` | The designer's export of 2026-11-22: tokens `motion` and `layers`, the Actions and Selection pages | P1 | M | - |
+| [B-98](docs/backlog/B-98-medium-and-light-layers.md) `[ ]` | A wave stays in its layer; the page under a scrim reads no medium | P1 | M | B-97 |
+| [B-99](docs/backlog/B-99-overlays-after-the-designer.md) `[ ]` | Overlays: Tab wraps, a Dismiss action, the sheets' overhang and scrim strip, the dialog's title and band, a sheet's fling | P1 | M | B-98 |
+| [B-100](docs/backlog/B-100-popups-after-the-designer.md) `[ ]` | Popups: the tooltip fades, menus stand 8 dp from the window's edge, the opener stays open while its list shows | P2 | S | B-97 |
+| [B-101](docs/backlog/B-101-progress-value-change.md) `[ ]` | A progress runs to its new value over `value.change`; value and indeterminate cross-fade | P2 | S | B-97 |
+| [B-103](docs/backlog/B-103-removal-and-tall-rows.md) `[ ]` | An item the app removes fades and its place closes; a row grows to three lines; the plate only under a swipe with an action | P2 | M | B-97 |
+| [B-104](docs/backlog/B-104-grid-focus-and-month.md) `[ ]` | One Tab stop for the date grid and the carousel; the day grid cross-fades on a month change; the carousel's glide without overshoot | P2 | S | B-97 |
+| [B-105](docs/backlog/B-105-text-field-after-the-designer.md) `[ ]` | The text field: the helper's room reserved, the line's light, the caret in the accent; the suggestions' height over `field.merge` | P2 | S | B-97 |
+| [B-106](docs/backlog/B-106-time-picker-momentum-and-input.md) `[ ]` | The time picker: momentum, a tap on a neighbour value, typed digits | P2 | M | B-97 |
+| [B-107](docs/backlog/B-107-hover-fab-and-bar-overflow.md) `[ ]` | Hover eases over `press.fade`; the FAB menu's button stands still; app bars put what does not fit in an overflow menu | P2 | M | B-97 |
+| [B-108](docs/backlog/B-108-nav-badge-and-settings-row.md) `[ ]` | A badge on a navigation item; a settings row pressable as a whole | P2 | M | B-97 |
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
 | [B-88](docs/backlog/B-88-breath-tick-off-the-main-thread.md) `[ ]` | Breathing over a quarter of the frame on a phone: the tick off the main thread, or the threshold | P2 | M | B-86 |
+| [B-109](docs/backlog/B-109-after-mvp.md) `[ ]` | After the MVP: a device opening by split and morph; the time picker's 12-hour format | P3 | M | - |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
-| [B-95](docs/backlog/B-95-fab-sheet-handle-centred.md) `[ ]` | The FAB sheet's handle at the sheet's centre, whatever its width | P3 | S | - |
+| [B-95](docs/backlog/B-95-fab-sheet-handle-centred.md) `[ ]` | The FAB sheet's handle at the sheet's centre, whatever its width | P3 | S | B-97 |
 
 ## Closed (90)
 

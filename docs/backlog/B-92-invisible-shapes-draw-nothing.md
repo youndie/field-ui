@@ -76,3 +76,7 @@ Found in [B-89](B-89-look-and-motion-pass.md), F-buttons-05 and seen by eight ot
 - Not verified: Android, iOS and the browser (common code only; the iOS, wasm and Android targets compile); the
   sample's sheets' fades frame by frame (the kit-level test stands for them); a phone.
 
+
+## The designer's answer (2026-11-22)
+
+The kit is right: light and wave strength are multiplied by the shape's opacity; the prototype's threshold was a simplification (`tokens.json` `layers.light`). Not a departure any more.
