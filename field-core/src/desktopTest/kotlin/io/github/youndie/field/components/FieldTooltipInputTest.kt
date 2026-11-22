@@ -197,4 +197,47 @@ class FieldTooltipInputTest {
             }
             assertNotNull(bounds("tipB"), "the second shows")
         }
+
+    @Test
+    fun `a tooltip put away by a press elsewhere does not come back as the focus leaves`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            setContent {
+                FieldTheme(breathe = false) {
+                    Box(Modifier.fillMaxSize()) {
+                        FieldButton("Other", {}, Modifier.offset(200.dp, 500.dp).testTag("other"))
+                        FieldTooltipBox(
+                            { FieldPlainTooltip("Reset", Modifier.testTag("tip")) },
+                            Modifier.offset(200.dp, 300.dp),
+                        ) { FieldButton("Reset", {}, Modifier.testTag("carrier")) }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(200)
+            onNodeWithTag("carrier").requestFocus()
+            mainClock.advanceTimeBy(64)
+            assertNotNull(bounds("tip"))
+            onNodeWithTag("other").performTouchInput { down(center) }
+            repeat(4) {
+                mainClock.advanceTimeBy(16)
+                assertNull(bounds("tip"), "frame ${it + 1} of the press")
+            }
+            onNodeWithTag("other").performTouchInput { up() }
+            repeat(15) {
+                mainClock.advanceTimeBy(16)
+                assertNull(bounds("tip"), "frame ${it + 1} after the press")
+            }
+            // By the mouse: a click on the carrier puts its tooltip away, and the mouse leaving does not bring it back.
+            onNodeWithTag("carrier").performMouseInput { moveTo(center) }
+            mainClock.advanceTimeBy(600)
+            assertNotNull(bounds("tip"), "the mouse shows it")
+            onNodeWithTag("carrier").performMouseInput { click() }
+            mainClock.advanceTimeBy(64)
+            assertNull(bounds("tip"), "a click on the carrier puts it away")
+            onNodeWithTag("carrier").performMouseInput { moveTo(Offset(-150f, -150f)) }
+            repeat(15) {
+                mainClock.advanceTimeBy(16)
+                assertNull(bounds("tip"), "frame ${it + 1} after the mouse left")
+            }
+        }
 }

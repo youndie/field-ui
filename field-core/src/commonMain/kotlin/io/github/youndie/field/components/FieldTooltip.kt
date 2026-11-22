@@ -204,7 +204,12 @@ public fun FieldTooltipBox(
     LaunchedEffect(over, focused, held) {
         val mouseLeft = wasOver[0] && !over
         wasOver[0] = over
-        if (!over && !focused) dismissed = false
+        if (!over && !focused && dismissed) {
+            // Put away for this visit, and the visit is over: it stays away rather than show again for the hide
+            // delay (F-tooltip-04).
+            dismissed = false
+            shown = false
+        }
         when {
             held || focused -> {
                 shown = true
