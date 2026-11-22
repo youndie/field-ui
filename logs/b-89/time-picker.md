@@ -114,3 +114,68 @@ changed.
 - A value set by the app is a one-frame cut (`byapp-*/set-0.png`): the owner's call, as known.
 - The accent lines are drawn over the values passing them (`drag-slow-1.png` +384, +416): the page says the lines stay
   while the values move; as built in B-43.
+
+## Fixes
+
+Each fix is in `field-core/src/commonMain/kotlin/io/github/youndie/field/components/FieldTimePicker.kt`, held by a test
+in `FieldTimePickerBehaviourTest` (`field-core/src/desktopTest/.../components/`) that drives the real gesture
+(`performTouchInput`, `performMouseInput`, `performKeyInput`) on the hand-driven clock and reads what is drawn: the
+labels' font size from their text layout, their unclipped places, the medium's waves, the values the app receives.
+Each mutant was run after its commit, its failure read from the JUnit XML, and reverted.
+
+| Finding | Commit | Kept test | Mutant (after the commit) | Killed |
+|---|---|---|---|---|
+| F-time-picker-02 | `ec6a31e` | `across the half step the value hands its size to its neighbour without a jump (B-89)` | `timePickerValueShare` → `if (abs(away) < STEP / 2f) 1f else 0f` (the old swap) | yes: «the largest change of a label's size in a frame of 2 dp: 18.0 sp» |
+| F-time-picker-01 | `a6fcfba` | `a press on a settling drum catches it, and a drag moves it from there (B-89)` | `startDragImmediately = settling != null` → `false` | yes: «held by the finger, the drum stays where it was caught. Expected <157.5> … actual <138.0>» |
+| | | | `onDragStarted = { stop() }` → `{ }` | yes: the same assertion, 157.5 for 138.0 |
+| F-time-picker-05 | `7fde444` | `a trackpad's small scrolls turn a drum once a notch's worth is summed (B-89)` | `abs(wheel[0]) >= WHEEL_NOTCH` → `abs(wheel[0]) > 0f` | yes: «twelve scrolls of 0.1 are one notch and a little ==> expected: <31> but was: <42>» |
+| | | | the reset on a change of direction → `if (false)` | yes: «a turn back starts the sum over … expected: <32> but was: <33>» |
+| F-time-picker-04 | `e12037b` | `the wheel leaves the medium's wake from the drum, the keys none (B-89)` | the wheel's `wake()` removed | yes: «one wake for one notch ==> expected: not <null>» |
+| F-time-picker-03 | `e96122a` | `a notch of the wheel and a key roll the drum a step, at once under reduced motion (B-89)` | `off += STEP * by` → `off += 0f` | yes: «the wheel's 31 leaves from its place: 0.0 dp» |
+| F-time-picker-06 | `f3dfb40` | `an app that takes a turn a frame late or refuses it does not move the drum a step (B-89)` | `val drawn = own ?: value` → `value` | yes: «late: 11 follows the finger with no jump … −30.0, 28.0, −34.0 …» |
+| | | | the roll to the app's value → `return false` (a cut) | yes: «the refusing drum rolls back with no step over 10 dp a frame: … −60.0, 0.0 …» |
+
+The numbers decided here (D14), for B-58's queue beside #25: a label's look blends between a quarter and three quarters
+of a step from the centre (15 and 45 dp), smoothstep; a wheel's notch is a scroll delta of 1.0, at most one turn an
+event; a notch or a key rolls one step over `field.merge` with smoothstep, the drag's settle; a press on a moving drum
+catches it. No new token.
+
+No golden moved: `FieldTimePickerTest` (rest, mid-scroll and focus against the Selection page, both themes) passes
+unchanged — at rest and at the page's 14 dp a label's look is what it was. The public API is unchanged (no
+`updateKotlinAbi`).
+
+**After-frames**, looked at, beside the before-frames, in `/private/tmp/b89-time-picker/after/`:
+
+- F-time-picker-02: `after/sample-dark-mo-d1/drag-slow-1.png` and `after/sample-dark-mo-d2/drag-slow-1.png` +416 …
+  +480 — «10» shrinks and «11» grows as they pass the lines, both halfway at the half step; the diff row shows the glyphs
+  moving, no swap.
+- F-time-picker-01: `after/sample-dark-mo-d1/resettle-*.png` and its log — the press at +208 holds the drum (3 pixels
+  changed in that frame), and the drag moves it from there; at density 2 the drag caught mid-settle ends a value further
+  (`01` for `00`), as it now counts from where the drum stood.
+- F-time-picker-03 / -04: `after/sample-dark-mo-d1/wheel-0.png` — each notch rolls the minutes a step (+64 … +176),
+  the sizes blending on the way, with a wake round the drum; `keys-0.png`, `keys-1.png` the same for the arrows, without
+  the wake; `after/sample-dark-rm-d1/wheel-0.png` still in one frame under reduced motion.
+- F-time-picker-05: `after/sample-dark-mo-d1/trackpad-*.png` — twelve scrolls of 0.1 turn the minutes once (30 → 31,
+  at the tenth), rolled.
+- F-time-picker-06: `after/crops/late-1-row0.png` (from `after/byapp-dark/late-1.png`) — the late app's drum moves with
+  the finger through the turn, no frame a step off; `after/crops/refuse-0-row0.png` — the refusing app's drum follows
+  the finger with no saw (the roll back after the release is in the kept test, not on the sheet).
+- Unchanged: every rest sheet, the slow, fast, flick, multi and mouse drags but for the labels' blend, the values each
+  pass ends on (`log.txt`), and every sheet under reduced motion but the resettle, where a press no longer waits.
+
+## Not verified
+
+- The browser, iOS and Android: not run; the changes are common code with no platform part. A browser's wheel delta
+  per notch was not measured: a delta of 1 or more turns one value an event, as before; smaller ones are summed.
+- A real mouse, trackpad, touchscreen or keyboard: only the test's injection.
+- Under reduced motion, an app that takes a turn a frame late shows its old value for that frame after the release (the
+  drum cuts to the app's value at rest and the app's value then arrives); with motion the roll covers it.
+- A screen reader: the semantics (the drum's name and its value as its state) are unchanged and were not walked.
+- The right-to-left layout: the drums are vertical and were not composed right to left.
+
+## Gate
+
+On `ded69b3` with the scratch test deleted (this report is the only change after it): `LOCAL=1 ./gradlew
+:field-core:desktopTest :sample:desktopTest :field-core:ktlintCheck :sample:ktlintCheck --continue` exited 0 — 360
+tests in `field-core`'s JUnit XML and 16 in the sample's, none failed or errored; both ktlint checks clean. No public API
+changed; `updateKotlinAbi` was not run.
