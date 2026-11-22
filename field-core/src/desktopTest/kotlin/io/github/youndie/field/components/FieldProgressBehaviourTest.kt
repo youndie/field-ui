@@ -78,6 +78,27 @@ class FieldProgressBehaviourTest {
     }
 
     @Test
+    fun `a progress at or below 0_004 draws and lights nothing, on the bar as on the ring`() {
+        var progress by mutableStateOf(0.003f)
+        host({
+            FieldLinearProgress(progress, Modifier.offset(16.dp, 40.dp).width(300.dp))
+            FieldCircularProgress(progress, Modifier.offset(16.dp, 80.dp))
+        }) { host, advance ->
+            // The engine: `if (s.prog > 0.004)` for the fill, the arc and the source alike.
+            for (p in listOf(0.003f, 0.0001f, 0.004f)) {
+                progress = p
+                advance(32)
+                val shown = host.registered.filter { it.k == "a" || it.k == "s" }
+                assertTrue(shown.isEmpty(), "at $p nothing drawn or lit: ${shown.map { it.k to it.w }}")
+                assertTrue(!host.light.lit, "at $p no light")
+            }
+            progress = 0.005f
+            advance(32)
+            assertTrue(host.registered.any { it.k == "a" } && host.light.lit, "at 0.005 the fill and its head")
+        }
+    }
+
+    @Test
     fun `a running segment is a light source along its whole length`() =
         host({ FieldLinearProgress(null, Modifier.offset(16.dp, 40.dp).width(300.dp)) }) { host, advance ->
             // Mid-period the segment (96 dp) stands whole on the track.

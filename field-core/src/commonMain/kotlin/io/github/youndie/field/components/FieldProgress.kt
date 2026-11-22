@@ -48,6 +48,12 @@ private const val HEAD = 8
 /** The indeterminate segment: 32 % of the track, where the page draws it (designed here, research D14). */
 private const val SEGMENT = 0.32f
 
+/**
+ * The least share drawn: at or below it the prototype draws no fill, no arc and no source (`if (s.prog > 0.004)`). The
+ * bar tested its width in dp instead until B-89, and a progress of 0.003 drew a 1 dp sliver with a whole cloud of light.
+ */
+private const val SHOWN = 0.004f
+
 private const val RING = 32
 private const val RING_TRACK = 2f
 private const val RING_ARC = 4f
@@ -152,7 +158,7 @@ public fun FieldLinearProgress(
                     .size(right - left, 4.dp)
                     .fieldShape(FieldShapeKind.Accent, radius = 1.dp, emission = 1f),
             )
-        } else if (right - left > 0.004.dp) {
+        } else if (right - left > 0.004.dp && progress != null && progress.fraction() > SHOWN) {
             Box(
                 Modifier
                     .offset(x = left)
@@ -198,7 +204,7 @@ public fun FieldCircularProgress(
         Canvas(Modifier.matchParentSize()) {
             val r = size.minDimension / 2
             drawCircle(colors.line, r, style = Stroke(RING_TRACK.dp.toPx()))
-            if (sweep > 0.004f) {
+            if (sweep > SHOWN) {
                 drawArc(
                     colors.accent,
                     -90f + start,
@@ -212,7 +218,7 @@ public fun FieldCircularProgress(
         }
         // The ring lights its neighbours: a source that draws nothing, the ring's size, standing while the arc turns.
         // Before B-89 it was 8 dp at the arc's end at 1, lighting one point of the ring, and orbiting it.
-        if (sweep > 0.004f) {
+        if (sweep > SHOWN) {
             Box(
                 Modifier
                     .matchParentSize()
