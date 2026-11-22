@@ -274,9 +274,16 @@ private fun SegmentItem(
                 .size(width - RING_TRIM.dp, RING_H.dp)
                 .fieldControlShape(state, enabled = enabled, radius = 0.dp, visible = false),
         )
+        // A word that fits its cell stands centred in all of it; one that does not ends in an ellipsis 8 dp in from
+        // each side, clear of the divider and the next word (B-89).
+        val style = FieldTheme.typography.tab
+        val density = LocalDensity.current
+        val measurer = rememberTextMeasurer()
+        val natural = remember(label, style, density) { measurer.measure(label.uppercase(), style).size.width }
+        val side = if (natural <= with(density) { width.roundToPx() }) 0.dp else LABEL_SIDE.dp
         FieldLabel(
             label.uppercase(),
-            FieldTheme.typography.tab.copy(
+            style.copy(
                 color =
                     when {
                         !enabled -> colors.disabled
@@ -291,7 +298,7 @@ private fun SegmentItem(
             ),
             Modifier
                 .fillMaxWidth()
-                .padding(start = LABEL_SIDE.dp, top = LABEL_TOP.dp, end = LABEL_SIDE.dp),
+                .padding(start = side, top = LABEL_TOP.dp, end = side),
         )
     }
 }
@@ -300,8 +307,10 @@ private fun SegmentItem(
 private const val LABEL_TOP = 9
 
 /**
- * A label keeps 8 dp from each side of its cell, the ring's own inset, and ends in an ellipsis inside it, so a long
- * word never runs into the divider or the next word (B-89, D14: the page draws only short words).
+ * A label longer than its cell keeps 8 dp from each side of it, the ring's own inset, and ends in an ellipsis inside
+ * them, so a long word never runs into the divider or the next word; a word that fits keeps the whole cell, so none
+ * is cut that would fit (B-89, D14: the page draws only short words). Under no width, the room either side of the
+ * widest word.
  */
 private const val LABEL_SIDE = RING_LEFT
 

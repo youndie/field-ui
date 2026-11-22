@@ -392,4 +392,16 @@ class FieldSegmentedBehaviourTest {
             assertEquals(2.0 * sw, bar.x, 0.5, "the bar under the third item")
             assertEquals(sw + 2.0, bar.w, 0.5)
         }
+
+    @Test
+    fun `a word that fits its cell keeps the whole cell and is not cut (B-89)`() =
+        runComposeUiTest {
+            // «COMMUNICATION» is 118 dp in type.tab: it fits a cell of 124, but not 124 less the long word's room.
+            setContent { FieldTheme { FieldTabs(listOf("Communication", "Mine"), 0, {}, Modifier.width(250.dp)) } }
+            val word = onNodeWithText("COMMUNICATION", useUnmergedTree = true).layout()
+            assertTrue(
+                !word.hasVisualOverflow,
+                "the word is whole: ${word.size.width} for ${word.multiParagraph.width}",
+            )
+        }
 }
