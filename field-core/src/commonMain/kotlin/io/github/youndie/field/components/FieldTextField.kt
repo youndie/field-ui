@@ -1,5 +1,6 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -30,11 +31,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.VisualTransformation
@@ -88,6 +91,13 @@ private const val VALUE_ID = "value"
 private const val ICON_ID = "icon"
 private const val LINE_ID = "line"
 
+/** The helper's text drawn: the app's, or the one fading out after the app dropped it. */
+private class ShownHelper(
+    initial: String?,
+) {
+    var text by mutableStateOf(initial)
+}
+
 /** Where the line stands in the field, in px, written by its layout and read by the jolt's position. */
 private class DrawnLine {
     var lineTop: Int? = null
@@ -113,7 +123,8 @@ private const val TURN_MS = 160
 
 /**
  * A text field (B-44; components.json `text-field`): a [label] in small capitals, the value in `type.body` 4 dp in,
- * a 2 dp line under it with ticks 1.5 × 6 at its ends, and a [helper] under the line. The line is `color.line`,
+ * a 2 dp line under it with ticks 1.5 × 6 at its ends, and a [helper] under the line — in a room of one line kept
+ * for it whether there is one or not, its text fading in and out over `overlay.fade`. The line is `color.line`,
  * the accent while focused, `color.error` with [FieldTextFieldStatus.Error] and `color.success` with
  * [FieldTextFieldStatus.Success], turning over 160 ms; an error or a success shows its icon at the right and sends
  * `medium.jolt` or `medium.swell` from the line's middle when it arrives. The whole field takes the pointer and the
@@ -187,6 +198,23 @@ public fun FieldTextField(
                 )
             }
         at?.let { host?.emit(event, it.x.toDouble(), it.y.toDouble(), fieldLayer) }
+    }
+    // The helper drawn: the app's, or the one leaving while it fades out. A new text fades in from nothing; the
+    // helper's colour follows the status at once, as the prototype's `sty` switches it.
+    val shownHelper = remember { ShownHelper(helper) }
+    val helperAlpha = remember { Animatable(if (helper != null) 1f else 0f) }
+    LaunchedEffect(helper) {
+        val fade = tween<Float>(FieldTokens.Motion.OVERLAY_FADE_MS.toInt(), easing = SmoothstepEasing)
+        if (helper != null) {
+            if (helper != shownHelper.text) {
+                shownHelper.text = helper
+                helperAlpha.snapTo(0f)
+            }
+            helperAlpha.animateTo(1f, fade)
+        } else {
+            helperAlpha.animateTo(0f, fade)
+            shownHelper.text = null
+        }
     }
     val family = typography.body.fontFamily!!
     // The value row for one line: the page's 28, its line of 24 scaled by the font (B-89, F-text-field-03).
@@ -291,22 +319,36 @@ public fun FieldTextField(
                             lineP.place(0, lineTop - LINE_TOP.dp.roundToPx())
                         }
                     }
-                    if (helper != null) {
-                        BasicText(
-                            helper,
-                            Modifier.padding(top = (HELPER_TOP - LINE_TOP - 2).dp),
-                            style =
-                                style(HELPER, family, density).copy(
-                                    color =
-                                        if (enabled &&
-                                            status == FieldTextFieldStatus.Error
-                                        ) {
-                                            colors.error
-                                        } else {
-                                            colors.muted
-                                        },
-                                ),
-                        )
+                    // The helper's room is always there, one line of 16 under the line: a helper arriving, changing
+                    // or leaving moves nothing under the field, its text fading in or out over `overlay.fade` (the
+                    // designer's 25; B-89 F-text-field-14: it pushed the page down 20 dp in one frame). A helper
+                    // longer than a line wraps and grows the room.
+                    Box(
+                        Modifier
+                            .padding(top = (HELPER_TOP - LINE_TOP - 2).dp)
+                            .heightIn(min = (HELPER.lineHeight * density.fontScale).dp),
+                    ) {
+                        val text = shownHelper.text
+                        if (text != null) {
+                            BasicText(
+                                text,
+                                Modifier
+                                    .graphicsLayer { alpha = helperAlpha.value }
+                                    // A helper leaving is drawn, not said: the field's error is its semantics.
+                                    .then(if (helper == null) Modifier.clearAndSetSemantics { } else Modifier),
+                                style =
+                                    style(HELPER, family, density).copy(
+                                        color =
+                                            if (enabled &&
+                                                status == FieldTextFieldStatus.Error
+                                            ) {
+                                                colors.error
+                                            } else {
+                                                colors.muted
+                                            },
+                                    ),
+                            )
+                        }
                     }
                 }
             },

@@ -2,8 +2,10 @@ package io.github.youndie.field.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -117,5 +119,75 @@ class FieldTextFieldDesignerTest {
             assertTrue(growing.zipWithNext().all { (a, b) -> b - a < row / 4 }, "no jump: $growing")
             val rising = growing.count { it in (two + 1)..(three - 1) }
             assertTrue(rising in 9..14, "between the heights for $rising frames: $growing")
+        }
+
+    /** The ink of rows [y0] until [y1] over the first 300 px: how far each pixel stands from [ground], summed. */
+    private fun SkikoComposeUiTest.ink(
+        ground: Color,
+        y0: Int,
+        y1: Int,
+    ): Double {
+        val map = captureToImage().toPixelMap()
+        var sum = 0.0
+        for (y in y0 until y1) {
+            for (x in 0 until 300) {
+                val p = map[x, y]
+                sum += maxOf(abs(p.red - ground.red), abs(p.green - ground.green), abs(p.blue - ground.blue))
+            }
+        }
+        return sum
+    }
+
+    /**
+     * The designer's 25: the helper's room is always kept and its text fades in over `overlay.fade`; nothing moves. A
+     * helper arriving pushed what stood under the field 20 dp down in one frame, and its leaving pulled it back (B-89,
+     * F-text-field-14).
+     */
+    @Test
+    fun `the helper's room is kept and its text fades in and out while nothing moves`() =
+        runSkikoComposeUiTest(Size(400f, 200f), Density(1f)) {
+            mainClock.autoAdvance = false
+            var ground = Color.Unspecified
+            var helper by mutableStateOf<String?>(null)
+            setContent {
+                FieldTheme(breathe = false) {
+                    ground = FieldTheme.colors.ground
+                    Column(Modifier.size(400.dp, 200.dp).background(ground)) {
+                        FieldTextField("Home", {}, Modifier.width(300.dp).testTag("f"), label = "Name", helper = helper)
+                        BasicText("Under", Modifier.testTag("under"))
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(100)
+            // 52 for the field, 4 and a line of 16 for the helper.
+            assertEquals(72f, onNodeWithTag("f").fetchSemanticsNode().boundsInRoot.height, 0.5f, "the room kept")
+            val under = onNodeWithTag("under").fetchSemanticsNode().boundsInRoot.top
+            assertEquals(0.0, ink(ground, 56, 72), "no helper, no ink")
+
+            fun frames(): List<Double> =
+                List(20) {
+                    mainClock.advanceTimeBy(16)
+                    assertEquals(
+                        under,
+                        onNodeWithTag("under").fetchSemanticsNode().boundsInRoot.top,
+                        "nothing moves at +${16 * (it + 1)}",
+                    )
+                    ink(ground, 56, 72)
+                }
+            helper = "At least 2 characters"
+            val fadingIn = frames()
+            val full = fadingIn.last()
+            assertTrue(full > 0.0, "the helper drawn")
+            assertTrue(fadingIn.zipWithNext().all { (a, b) -> b >= a - 1e-6 }, "fading in: $fadingIn")
+            val partIn = fadingIn.count { it > full * 0.1 && it < full * 0.9 }
+            // `overlay.fade`, 150 ms: some 9 frames of 16, of which the middle stand between a tenth and nine.
+            assertTrue(partIn in 3..9, "between nothing and the whole for $partIn frames: $fadingIn")
+            assertEquals(full, fadingIn[12], full * 0.02, "whole by 208 ms: $fadingIn")
+            helper = null
+            val fadingOut = frames()
+            assertTrue(fadingOut.zipWithNext().all { (a, b) -> b <= a + 1e-6 }, "fading out: $fadingOut")
+            val partOut = fadingOut.count { it > full * 0.1 && it < full * 0.9 }
+            assertTrue(partOut in 3..9, "between the whole and nothing for $partOut frames: $fadingOut")
+            assertEquals(0.0, fadingOut.last(), "gone: $fadingOut")
         }
 }
