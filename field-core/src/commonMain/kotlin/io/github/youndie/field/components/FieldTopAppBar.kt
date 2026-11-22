@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,7 +51,8 @@ private const val LARGE_TITLE_TOP = 62
  * A top app bar (B-33; components.json `top-app-bar`): a row of 56 on a plate of the surface (the engine's, research
  * X7) with a 2 dp line along its bottom,
  * the [title] in `type.title` 16 dp in, a [navigationIcon] 4 dp in from the left and [actions] at the right edge,
- * each a 48 dp button (`FieldIconButton`). [large] makes it 112 tall with the title in `type.headline` on a row of
+ * each a 48 dp button (`FieldIconButton`) on the bar's surface as on the bottom bar's: a mouse tints it, the keyboard's
+ * ring stands on its edge (B-89 F-app-bars-01). [large] makes it 112 tall with the title in `type.headline` on a row of
  * its own under the buttons.
  *
  * [scrolled] — content scrolled under the bar — turns the line from `color.line` to the accent over `field.morph`
@@ -79,7 +81,9 @@ public fun FieldTopAppBar(
     Box(modifier.fillMaxWidth().height(height.dp).fieldShape(FieldShapeKind.Plain, radius = 0.dp)) {
         Row(Modifier.fillMaxWidth().height(ROW.dp), verticalAlignment = Alignment.CenterVertically) {
             if (navigationIcon != null) {
-                Box(Modifier.padding(start = NAV_INSET.dp)) { navigationIcon() }
+                Box(Modifier.padding(start = NAV_INSET.dp)) {
+                    CompositionLocalProvider(LocalFieldBar provides true, navigationIcon)
+                }
             }
             Box(Modifier.weight(1f)) {
                 if (!large) {
@@ -103,7 +107,9 @@ public fun FieldTopAppBar(
                     )
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, content = actions)
+            CompositionLocalProvider(LocalFieldBar provides true) {
+                Row(verticalAlignment = Alignment.CenterVertically, content = actions)
+            }
         }
         if (large) {
             BasicText(

@@ -1,21 +1,32 @@
 package io.github.youndie.field.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.host.FieldHostState
@@ -119,5 +130,52 @@ class FieldTopAppBarBehaviourTest {
                 onNode(SemanticsMatcher.expectValue(SemanticsProperties.Heading, Unit) and hasText("Settings"))
             assertEquals(56f, withNav.fetchSemanticsNode().positionInRoot.x, "after a navigation button (B-65)")
             assertEquals(16f, without.fetchSemanticsNode().positionInRoot.x, "without one")
+        }
+
+    /**
+     * B-89 F-app-bars-01: the top bar's buttons stand on the bar's surface as the bottom bar's do: a mouse tints the
+     * button, and the keyboard's ring stands on its shape's edge, not 3 dp outside a shape the bar does not draw.
+     */
+    @Test
+    fun `the bar's buttons are tinted under a mouse and ringed on their edge`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                    FieldTheme(breathe = false) {
+                        FieldHost(Modifier.size(390.dp, 120.dp).testTag("screen")) {
+                            Box(Modifier.size(390.dp, 120.dp).background(FieldTheme.colors.ground)) {
+                                FieldTopAppBar(
+                                    "Devices",
+                                    Modifier.offset(0.dp, 32.dp).width(390.dp),
+                                    navigationIcon = { FieldIconButton(FieldIcons.Menu, "Menu", {}) },
+                                    actions = { FieldIconButton(FieldIcons.Search, "Search", {}) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(500)
+            val b = onNodeWithContentDescription("Search").fetchSemanticsNode().boundsInRoot
+            val rest = onNodeWithTag("screen").captureToImage().toPixelMap()
+
+            /** Pixels of the column [x] over the button's middle 30 dp that differ from rest. */
+            fun changed(x: Int): Int {
+                val now = onNodeWithTag("screen").captureToImage().toPixelMap()
+                return (b.center.y.toInt() - 15..b.center.y.toInt() + 15).count { now[x, it] != rest[x, it] }
+            }
+            onNodeWithContentDescription("Search").performMouseInput { moveTo(center) }
+            mainClock.advanceTimeBy(200)
+            val inside = b.left.toInt() + 12
+            assertTrue(changed(inside) >= 20, "a mouse over the button tints it: ${changed(inside)} px of 31 changed")
+            onNodeWithContentDescription("Search").performMouseInput { moveTo(Offset(-100f, -100f)) }
+            mainClock.advanceTimeBy(200)
+            onNodeWithContentDescription("Search").requestFocus()
+            mainClock.advanceTimeBy(200)
+            val edge = b.left.toInt() + 2
+            val outside = b.left.toInt() - 2
+            assertTrue(changed(edge) >= 20, "the ring on the shape's edge: ${changed(edge)} px of 31 changed")
+            assertEquals(0, changed(outside), "nothing drawn outside the button's target")
         }
 }
