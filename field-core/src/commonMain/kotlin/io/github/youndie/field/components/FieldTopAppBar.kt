@@ -7,10 +7,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,11 +48,18 @@ private const val TITLE_AFTER_NAV = 56
 private const val LARGE_TITLE_TOP = 62
 
 /**
+ * Below the large title's 40 dp line the bar keeps the design's 10 dp (112 − 62 − 40), so a title grown by the font
+ * scale grows the bar instead of running out of it (B-89 F-app-bars-02); at scale 1 the bar is 112 as drawn.
+ */
+private const val LARGE_TITLE_BOTTOM = 10
+
+/**
  * A top app bar (B-33; components.json `top-app-bar`): a row of 56 on a plate of the surface (the engine's, research
  * X7) with a 2 dp line along its bottom,
  * the [title] in `type.title` 16 dp in, a [navigationIcon] 4 dp in from the left and [actions] at the right edge,
- * each a 48 dp button (`FieldIconButton`). [large] makes it 112 tall with the title in `type.headline` on a row of
- * its own under the buttons.
+ * each a 48 dp button (`FieldIconButton`) on the bar's surface as on the bottom bar's: a mouse tints it, the keyboard's
+ * ring stands on its edge (B-89 F-app-bars-01). [large] makes it 112 tall with the title in `type.headline` on a row of
+ * its own under the buttons; taller only when the font scale makes the title's line taller than its 40 dp.
  *
  * [scrolled] — content scrolled under the bar — turns the line from `color.line` to the accent over `field.morph`
  * (designed here; at once under reduced motion). The line follows the medium as every line does.
@@ -74,12 +82,15 @@ public fun FieldTopAppBar(
         label = "line",
     )
     val accent = if (reduced) (if (scrolled) 1f else 0f) else eased
-    val height = if (large) LARGE_BAR else BAR
+    // A large bar is at least 112 and as tall as its title needs; a small one is 56.
+    val height = if (large) Modifier.heightIn(min = LARGE_BAR.dp) else Modifier.height(BAR.dp)
     // The engine lays the bar on a plate of the surface, which the medium moves and the light reaches (research X7).
-    Box(modifier.fillMaxWidth().height(height.dp).fieldShape(FieldShapeKind.Plain, radius = 0.dp)) {
+    Box(modifier.fillMaxWidth().then(height).fieldShape(FieldShapeKind.Plain, radius = 0.dp)) {
         Row(Modifier.fillMaxWidth().height(ROW.dp), verticalAlignment = Alignment.CenterVertically) {
             if (navigationIcon != null) {
-                Box(Modifier.padding(start = NAV_INSET.dp)) { navigationIcon() }
+                Box(Modifier.padding(start = NAV_INSET.dp)) {
+                    CompositionLocalProvider(LocalFieldBar provides true, navigationIcon)
+                }
             }
             Box(Modifier.weight(1f)) {
                 if (!large) {
@@ -103,13 +114,15 @@ public fun FieldTopAppBar(
                     )
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, content = actions)
+            CompositionLocalProvider(LocalFieldBar provides true) {
+                Row(verticalAlignment = Alignment.CenterVertically, content = actions)
+            }
         }
         if (large) {
             BasicText(
                 title,
                 Modifier
-                    .offset(y = LARGE_TITLE_TOP.dp)
+                    .padding(top = LARGE_TITLE_TOP.dp, bottom = LARGE_TITLE_BOTTOM.dp)
                     .padding(horizontal = PADDING.dp)
                     .semantics { heading() },
                 style = typography.headline.copy(color = colors.text),
