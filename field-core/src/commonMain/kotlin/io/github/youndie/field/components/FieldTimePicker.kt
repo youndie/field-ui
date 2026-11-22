@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -58,6 +59,7 @@ import io.github.youndie.field.theme.style
 import io.github.youndie.field.tokens.FieldTokens
 import io.github.youndie.field.tokens.FieldTypeRole
 import io.github.youndie.field.type.FieldLabel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -216,7 +218,8 @@ private fun Drum(
     val colors = FieldTheme.colors
     val density = LocalDensity.current
     val family = FieldTheme.typography.body.fontFamily!!
-    val reduced = FieldTheme.reducedMotion
+    // Read through a state: the wheel's handler outlives a composition and must see a switch made meanwhile.
+    val reduced by rememberUpdatedState(FieldTheme.reducedMotion)
     val host = LocalFieldHost.current
     val scope = rememberCoroutineScope()
     val source = remember { MutableInteractionSource() }
@@ -226,6 +229,33 @@ private fun Drum(
     // The drum's travel off its rest, in dp: past half a step it turns to the next value and comes back by a step.
     var off by remember { mutableFloatStateOf(0f) }
     var travel by remember { mutableFloatStateOf(0f) }
+    // The settle under way, kept so that a press, the wheel or a key stops it before moving the drum: launched and
+    // forgotten, it overwrote a new drag's offset every frame until it ended (B-89 F-time-picker-01).
+    var settling by remember { mutableStateOf<Job?>(null) }
+
+    fun stop() {
+        settling?.cancel()
+        settling = null
+    }
+
+    fun settle() {
+        stop()
+        if (reduced) {
+            off = 0f
+            return
+        }
+        settling =
+            scope.launch {
+                animate(
+                    off,
+                    0f,
+                    animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt(), easing = SmoothstepEasing),
+                ) { v, _ ->
+                    off = v
+                }
+                settling = null
+            }
+    }
     val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
 
     fun turn(by: Int) = change((current + by).mod(count))
@@ -285,21 +315,12 @@ private fun Drum(
             }.draggable(
                 drag,
                 Orientation.Vertical,
+                // A press on a drum still settling catches it where it stands, as a scrolling list is caught.
+                startDragImmediately = settling != null,
+                onDragStarted = { stop() },
                 onDragStopped = {
                     travel = 0f
-                    if (reduced) {
-                        off = 0f
-                    } else {
-                        scope.launch {
-                            animate(
-                                off,
-                                0f,
-                                animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt(), easing = SmoothstepEasing),
-                            ) { v, _ ->
-                                off = v
-                            }
-                        }
-                    }
+                    settle()
                 },
             ).drawWithContent {
                 drawContent()

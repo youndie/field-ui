@@ -207,4 +207,52 @@ class FieldTimePickerBehaviourTest {
             assertEquals(40f, sizeOf("11"), 0.01f, "at rest the value is 40 again")
             assertEquals(22f, sizeOf("10"), 0.01f, "and its neighbour 22")
         }
+
+    /** The centre of a drum's label, in dp from the root's top: unclipped, as the drum clips its labels. */
+    private fun ComposeUiTest.centreOf(text: String): Float {
+        val node = onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
+        return (node.positionInRoot.y + node.size.height / 2f) / density.density
+    }
+
+    @Test
+    fun `a press on a settling drum catches it, and a drag moves it from there (B-89)`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var hour by mutableIntStateOf(10)
+            setContent {
+                FieldTheme {
+                    Box(Modifier.size(600.dp, 600.dp)) {
+                        FieldTimePicker(hour, 30, { h, _ -> hour = h }, {}, {})
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val d = density.density
+            val drum = onNodeWithContentDescription("Hours")
+            val rest = centreOf("10")
+            // Down 40 dp less the slop's 18: 22 dp off, short of the half step, and let go.
+            drum.performTouchInput {
+                down(center)
+                moveBy(Offset(0f, 20f * d))
+                moveBy(Offset(0f, 20f * d))
+                up()
+            }
+            mainClock.advanceTimeBy(48)
+            val settling = centreOf("10") - rest
+            assertTrue(settling in 4f..21f, "48 ms into the settle, still off its rest: $settling dp")
+            drum.performTouchInput { down(center) }
+            mainClock.advanceTimeBy(16)
+            val caught = centreOf("10")
+            mainClock.advanceTimeBy(300)
+            assertEquals(caught, centreOf("10"), 0.5f, "held by the finger, the drum stays where it was caught")
+            repeat(5) {
+                drum.performTouchInput { moveBy(Offset(0f, -2f * d)) }
+                mainClock.advanceTimeBy(16)
+            }
+            assertEquals(caught - 10f, centreOf("10"), 1f, "and follows the finger from there, 10 dp up")
+            drum.performTouchInput { up() }
+            mainClock.advanceTimeBy(400)
+            assertEquals(rest, centreOf("10"), 0.5f, "let go, it settles on its value")
+            assertEquals(10, hour)
+        }
 }
