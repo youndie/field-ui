@@ -125,6 +125,12 @@ private const val RING_OUT = 6
 /** A drag leaves the medium's wake every 14 dp of travel, as the panels' (`medium.wake`). */
 private const val WAKE_EVERY = 14
 
+/**
+ * The wheel's scroll that turns a drum by one: a mouse's notch. A trackpad sends a gesture as many small deltas, which
+ * are summed (B-89 F-time-picker-05).
+ */
+private const val WHEEL_NOTCH = 1f
+
 /** The bar's dividers, as the dialog's (B-30). */
 private const val DIVIDER_INSET = 2
 
@@ -257,6 +263,8 @@ private fun Drum(
             }
     }
     val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    // The wheel's scroll since its last turn; a turn with each whole notch, at most one an event.
+    val wheel = remember { FloatArray(1) }
 
     fun turn(by: Int) = change((current + by).mod(count))
 
@@ -305,9 +313,15 @@ private fun Drum(
                     while (true) {
                         val e = awaitPointerEvent()
                         if (e.type != PointerEventType.Scroll) continue
-                        val dy = e.changes.sumOf { it.scrollDelta.y.toDouble() }
-                        if (dy != 0.0) {
-                            turn(if (dy > 0) 1 else -1)
+                        val dy = e.changes.sumOf { it.scrollDelta.y.toDouble() }.toFloat()
+                        if (dy != 0f) {
+                            // A change of direction starts the sum over.
+                            if (wheel[0] * dy < 0f) wheel[0] = 0f
+                            wheel[0] += dy
+                            if (abs(wheel[0]) >= WHEEL_NOTCH) {
+                                wheel[0] = 0f
+                                turn(if (dy > 0f) 1 else -1)
+                            }
                             e.changes.forEach { it.consume() }
                         }
                     }

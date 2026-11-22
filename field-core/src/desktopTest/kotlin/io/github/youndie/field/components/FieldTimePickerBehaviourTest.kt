@@ -255,4 +255,42 @@ class FieldTimePickerBehaviourTest {
             assertEquals(rest, centreOf("10"), 0.5f, "let go, it settles on its value")
             assertEquals(10, hour)
         }
+
+    @Test
+    fun `a trackpad's small scrolls turn a drum once a notch's worth is summed (B-89)`() =
+        runComposeUiTest {
+            var minute by mutableIntStateOf(30)
+            setContent {
+                FieldTheme {
+                    Box(Modifier.size(600.dp, 600.dp)) {
+                        FieldTimePicker(10, minute, { _, m -> minute = m }, {}, {})
+                    }
+                }
+            }
+            val drum = onNodeWithContentDescription("Minutes")
+            repeat(12) {
+                drum.performMouseInput {
+                    moveTo(center)
+                    scroll(0.1f)
+                }
+            }
+            assertEquals(31, minute, "twelve scrolls of 0.1 are one notch and a little")
+            drum.performMouseInput {
+                moveTo(center)
+                scroll(1f)
+            }
+            assertEquals(32, minute, "a mouse's notch turns one value")
+            drum.performMouseInput {
+                moveTo(center)
+                scroll(3f)
+            }
+            assertEquals(33, minute, "and a large one no more than one")
+            for (delta in listOf(0.6f, -0.6f, -0.6f)) {
+                drum.performMouseInput {
+                    moveTo(center)
+                    scroll(delta)
+                }
+            }
+            assertEquals(32, minute, "a turn back starts the sum over: 0.6 down does not hold back 1.2 up")
+        }
 }
