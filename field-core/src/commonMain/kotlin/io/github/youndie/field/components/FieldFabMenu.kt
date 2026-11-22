@@ -35,6 +35,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import io.github.youndie.field.draw.color
+import io.github.youndie.field.draw.rgb
 import io.github.youndie.field.icons.FieldIcon
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.shape.FieldShapeKind
@@ -194,6 +196,10 @@ public fun FieldFabMenu(
                 }
             }
         }
+        // The FAB turns with its actions (B-89 F-fab-01): from the accent circle to the selected block — its fill from
+        // the accent to `accent.fill`, its edge the accent throughout — and from its icon to the close icon, over the
+        // same eased value. Closed and still, it is the accent shape the FAB is.
+        val turning = shown > 0f
         Box(
             Modifier
                 .size(EXT_HEIGHT.dp)
@@ -201,17 +207,24 @@ public fun FieldFabMenu(
                 .fieldClickable(fab, { onExpandedChange(!expanded) }, true, Role.Button)
                 .fieldControlShape(
                     fab,
-                    kind = if (expanded) FieldShapeKind.Block else FieldShapeKind.Accent,
+                    kind = if (turning) FieldShapeKind.Block else FieldShapeKind.Accent,
                     radius = (EXT_HEIGHT / 2).dp,
-                    selected = if (expanded) 1f else 0f,
+                    selected = shown,
                     emission = 1f,
+                    color = if (turning) colors.accent.rgb().mix(colors.accentFill.rgb(), shown.toDouble()).color() else null,
+                    edgeColor = if (turning) colors.accent else null,
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            if (expanded) {
-                FieldIcon(FieldIcons.Close, FieldTheme.strings.close, tint = colors.text)
-            } else {
-                FieldIcon(icon, contentDescription, tint = colors.ground)
+            if (shown < 1f) {
+                Box(Modifier.alpha(1f - shown)) {
+                    FieldIcon(icon, if (expanded) null else contentDescription, tint = colors.ground)
+                }
+            }
+            if (turning) {
+                Box(Modifier.alpha(shown)) {
+                    FieldIcon(FieldIcons.Close, if (expanded) FieldTheme.strings.close else null, tint = colors.text)
+                }
             }
         }
     }

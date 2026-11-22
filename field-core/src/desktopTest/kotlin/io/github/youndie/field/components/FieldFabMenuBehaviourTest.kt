@@ -8,7 +8,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -23,6 +27,7 @@ import io.github.youndie.field.host.FieldHostState
 import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.theme.FieldTheme
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -130,5 +135,55 @@ class FieldFabMenuBehaviourTest {
             waitForIdle()
             onNodeWithContentDescription("Close").performKeyInput { pressKey(Key.Escape) }
             assertEquals(false, open)
+        }
+
+    /**
+     * B-89 F-fab-01: the menu's FAB turns from the accent to `accent.fill`, and back, over the frames its actions
+     * fade in, never in one: the fill left of the icon, read every frame, moves by at most a quarter of the way.
+     */
+    @Test
+    fun `the menu's FAB turns with its actions, not in one frame`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var open by mutableStateOf(false)
+            var accent = Color.Unspecified
+            var fill = Color.Unspecified
+            setContent {
+                FieldTheme {
+                    accent = FieldTheme.colors.accent
+                    fill = FieldTheme.colors.accentFill
+                    FieldHost(Modifier.size(390.dp, 400.dp)) {
+                        FieldFabMenu(
+                            open,
+                            { open = it },
+                            listOf(FieldFabMenuItem("Note", FieldIcons.Edit) {}),
+                            contentDescription = "Actions",
+                        )
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(400)
+
+            // How far the fill stands from the accent toward `accent.fill`, 0 to 1, by its red, green and blue.
+            fun turned(): Float {
+                val node = onNode(hasStateDescription("Collapsed") or hasStateDescription("Expanded"))
+                val px = node.captureToImage().toPixelMap()[8, 28]
+                val total = abs(fill.red - accent.red) + abs(fill.green - accent.green) + abs(fill.blue - accent.blue)
+                return (abs(px.red - accent.red) + abs(px.green - accent.green) + abs(px.blue - accent.blue)) / total
+            }
+            for (target in listOf(true, false)) {
+                val seen = mutableListOf(turned())
+                open = target
+                repeat(30) {
+                    mainClock.advanceTimeBy(16)
+                    seen += turned()
+                }
+                val (from, to) = if (target) 0f to 1f else 1f to 0f
+                assertEquals(from, seen.first(), 0.05f, "open = ${!target} at rest: $seen")
+                assertEquals(to, seen.last(), 0.05f, "open = $target at rest: $seen")
+                val step = seen.zipWithNext { a, b -> abs(b - a) }.max()
+                assertTrue(step < 0.25f, "open = $target, the largest step in one frame is $step: $seen")
+                assertTrue(seen.count { it in 0.1f..0.9f } >= 6, "open = $target, frames on the way: $seen")
+            }
         }
 }
