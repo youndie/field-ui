@@ -121,6 +121,19 @@ other one-line label of the kit (`FieldLabel`, the chip, the snackbar, the top a
 - D14 (the design's lines are one line each: the title's 24, the action's 40).
 - Local: `FieldTooltip.kt`.
 
+### F-tooltip-08 — a press on the rich tooltip's action draws nothing (local; found while taking the after-frames)
+
+The action «Got it» takes its click (the semantics and the pointer both act) but has no shape and sends nothing
+through the field: pressed with the mouse, the plate and everything round it stand still for the whole press (the
+fix's mutant: «the press moves the plate: 0 pixels differ»). Every other control of the kit answers a press; the
+snackbar's text action, the same kind of control, sends its tap and release as a wave (`FieldSnackbar.kt`,
+`fieldControlShape(…, visible = false)`, «a text button at rest»).
+
+- The kit's own rule for a text button at rest (`fieldControlShape`'s `visible = false`: «keeps the events and the
+  ring»); no new look.
+- Local: `FieldTooltip.kt`. Found on the after pass: the before pass's press missed the action's 48 dp target (the
+  lab pressed the plate's middle), so there is no before sheet of it; the mutant is the before.
+
 ### F-tooltip-07 — the tooltip appears and goes in one frame (reported: a look the design does not draw)
 
 Every show and hide is a cut: the plate is absent in one frame and whole in the next (`lab/*-hover-show.png` +528,
@@ -141,3 +154,85 @@ one-frame cut where the design draws no tween»).
   shows by the mouse only while the mouse is on it or the carrier, and the keyboard's Escape puts it away.
 - Hover on the icon button is its own cut (known, kit-wide); the carrier's light and press wave under the tooltip are
   the shape's.
+
+## Fixed
+
+Each in `FieldTooltip.kt` (F-01 also a one-line `actual` per platform beside it), with a kept test in
+`FieldTooltipInputTest`, red on the code before its fix, and a mutant killed after the commit (the one line changed,
+the aimed test run, its `<failure>` read in the JUnit XML, the file checked out again):
+
+| Finding | Commit | Kept test | Mutant | Killed by |
+|---|---|---|---|---|
+| F-tooltip-01 | `ba32293` | a plain tooltip's plate lets a press through to the button it covers, and is still drawn | the plate laid out at its size always (`if (true)`) | «a tap on the plate reaches the button under it: expected 1 but was 0» |
+| F-tooltip-01 | `ba32293` | (same) | the rich tooltip never marks that it takes presses | «the rich tooltip's action acts on a click: expected 1 but was 0» |
+| F-tooltip-01 | `ba32293` | `FieldTooltipBehaviourTest` | the position ignores the plate's measured size | «4 dp above: expected 196 but was 228», «4 dp below: expected 56 but was 0» |
+| F-tooltip-02 | `8546db7` | a finger held to show the tooltip does not press the carrier, a tap and a slow mouse click do | no consuming of the lift | «lifting the finger that asked for the tooltip presses nothing: expected 0 but was 1» |
+| F-tooltip-02 | `8546db7` | (same) | the mouse not exempted | «a slow click of the mouse is still a click: expected 2 but was 1» |
+| F-tooltip-03 | `006f4cb` | Tab from one carrier to the next shows one tooltip in every frame | the hide delay for every leave | «the first goes with the focus, frame 1» |
+| F-tooltip-03 | `006f4cb` | `FieldTooltipBehaviourTest` | no hide delay at all | «a mouse … goes 150 ms after the mouse leaves: assertExists» and the rich action's click |
+| F-tooltip-04 | `b7775a0` | a tooltip put away stays away as the focus or the mouse leaves | the visit ending forgets the dismissal without hiding | «frame 2 after the mouse left» |
+| F-tooltip-05 | `adda556` | a tooltip goes with its carrier scrolled out of view and comes back with it | `inView = true` | «gone with the carrier» |
+| F-tooltip-06 | `0af1fff` | a rich tooltip's long title and action end in an ellipsis | no ellipsis on the title | «A title much longer: expected Ellipsis but was Clip» |
+| F-tooltip-06 | `0af1fff` | (same) | no ellipsis on the action | «Understood, thank: expected Ellipsis but was Clip» |
+| F-tooltip-08 | `c0319b6` | a press on the rich tooltip's action sends its wave over the plate | no `fieldControlShape` on the action | «the press moves the plate: 0 pixels differ» |
+
+The touch half of F-tooltip-04 (the flash after a press elsewhere while the focus shows it) went with F-03's fix:
+the focus leaving now hides at once, in the same run of the effect that forgets the dismissal; the kept test holds
+both halves, and the mouse half (a click on the carrier, then the mouse leaving: the tooltip back for frames 2…9)
+was red until `b7775a0`.
+
+F-tooltip-01 adds `internal expect val FieldPopupDrawsPastItsBounds` with an `actual` in `FieldTooltip.android.kt`
+(`false`: Android's popup is a window as big as its content), `FieldTooltip.desktop.kt`, `.ios.kt` and `.wasmJs.kt`
+(`true`), as plakat-ui's tooltip does. No public API changed, so no `updateKotlinAbi`; the KDoc of `FieldTooltipBox`
+says what it now does. The goldens `FieldTooltipTest` (plain and rich, both themes) pass unchanged.
+
+### After
+
+The same two scratch tests, re-run on `c0319b6`, to `/private/tmp/b89-tooltip/after/`:
+
+- F-tooltip-01: `after/lab/*-log.txt` — the mouse's press on «Above» under the plate clicks it (`above=1`) in every
+  pass, and a finger's tap there while the focus shows the plate (`touch on covered neighbour while focused: above
+  +1`); the plate is drawn as before, in its place, at density 1 and 2 (`after/lab/dark-d1-hover-show.png`,
+  `dark-d2-hover-show.png`, `light-d1-hover-show.png`; the same bounds as before, `tipA=252…436`). The rich
+  tooltip's action still acts on a mouse click (`action=1`).
+- F-tooltip-02: `after/lab/*-long-release.png` — lifting the held finger plays the carrier's release wave and clicks
+  nothing (`long press: carrier clicks +0`), the tooltip stays.
+- F-tooltip-03: `after/lab/dark-d1-focus-leave.png`, `light-d1-focus-leave.png` — from the first frame after Tab only
+  the next carrier's tooltip; `after/sample-dark-d1/tab-to-rich.png`, `sample-light-d1/tab-to-rich.png` the same in
+  the sample, and Shift+Tab back shows one popup (`log.txt`).
+- F-tooltip-04: `after/lab/dark-d1-long-press.png` — the rich tooltip goes at the finger's down and does not come
+  back.
+- F-tooltip-05: `after/lab/scroll-away.png` — the plate goes when the carrier leaves the viewport (scroll 120, 200,
+  400) and stands as before while part of it shows (80); the wheel that scrolls the carrier from under the mouse
+  takes the tooltip too (`scroll-log.txt`: `wheel: … tip=null`).
+- F-tooltip-06: `after/lab/dark-d1-long.png`, `dark-d2-long.png` — «A title much longer than the tooltip's…» and
+  «Understood, thank you very much…» end in an ellipsis.
+- F-tooltip-08: `after/lab/dark-d1-press-action.png`, `light-d1-press-action.png` — the press on «Got it» sends rings
+  over the plate from +32 (`log`: 797 → 1 944 px a frame). Under reduced motion nothing travels (`rm-d1-press-action.png`),
+  as `reducedMotion.medium` says. Two known defects show in it: the wave goes on past the plate onto the page under
+  the popup, bending «Reset» and the icon button (one medium per screen, D5 — the side sheet's F-side-sheet-06, the
+  owner's), and in the light theme the invisible action's block shows as a faint square behind «Got it» for the
+  press (the known `shape/` defect: a shape at alpha 0 still drawing the medium's brightness).
+- Everything else as before: the 500 ms and 150 ms by the mouse, the edges and the flip, the static tooltips, both
+  themes, density 2, reduced motion; F-tooltip-07 unchanged (still a cut, the owner's).
+
+## Not verified
+
+- Android, iOS and the browser: not run. The four targets compile (`compileAndroidMain`, `compileKotlinWasmJs`,
+  `compileKotlinIosSimulatorArm64`). That a popup of no size still draws its plate on iOS and in the browser is
+  assumed from their sharing the window's scene with desktop, as plakat-ui assumed for B-72 (also not run there);
+  on Android the plate keeps its size, so there a plain tooltip's plate still takes the presses under it.
+- The sample at density 2 ran out of the test JVM's 512 MB on its last step (full-window frames of the scroll); its
+  sheets up to Escape were written before and after. The scroll step's own case is the lab's.
+- A carrier laid out wholly outside its parent's bounds (an `offset` past a parent that wraps it) now counts as out of
+  view and shows no tooltip: `boundsInWindow` clips by every ancestor, not only by real clips. Said in the code; no
+  such carrier in the kit or the sample.
+- The keyboard cannot reach the rich tooltip's action (the popup is not focusable), before and after; the design's
+  tooltip is a desktop mouse affordance and the action repeats nothing the carrier lacks. Not raised.
+- A real touchscreen and trackpad: only the test's touch and mouse injection.
+
+## Gate
+
+On `c0319b6` with the scratch tests deleted: `LOCAL=1 ./gradlew :field-core:desktopTest :sample:desktopTest
+:field-core:ktlintCheck :sample:ktlintCheck --continue` — 329 tests (313 in `field-core`, 16 in `sample`), none
+failed or errored (read from the JUnit XML); both ktlint checks clean.
