@@ -120,7 +120,7 @@ class FieldCarouselBehaviourTest {
         }
 
     @Test
-    fun `a wheel moves it, Tab brings an item to the start, and a click acts`() =
+    fun `a wheel moves it, the arrows bring an item to the start, and a click acts`() =
         runComposeUiTest {
             mainClock.autoAdvance = false
             var state: FieldHostState? = null
@@ -142,11 +142,16 @@ class FieldCarouselBehaviourTest {
             mainClock.advanceTimeBy(400)
             assertEquals(1, clicked)
             assertEquals(208.0, items(host).single { it.w == 120.0 }.x, 0.5, "a click leaves the row where it is")
-            // The click focused item 1; Tab moves the focus to item 2, which comes to the start.
+            // Tab enters the row on the item at the start; the arrows move the focus to item 2, which comes to the
+            // start (the designer's 33).
             onRoot().performKeyInput { pressKey(Key.Tab) }
+            repeat(2) {
+                mainClock.advanceTimeBy(100)
+                onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+            }
             mainClock.advanceTimeBy(400)
             assertEquals(0.0, items(host).single { it.w == 200.0 }.x, 0.5)
-            // Tab to item 2: two items have left; item 1 stays past the edge, unseen, for Shift+Tab (B-89).
+            // Item 2 at the start: two items have left; item 1 stays past the edge, unseen, for the reader (B-89).
             onNodeWithContentDescription("Item 1").assertIsNotDisplayed()
             onNodeWithContentDescription("Item 5").assertExists()
             onNodeWithTag("c").performMouseInput { scroll(-400f, ScrollWheel.Horizontal) }

@@ -1,6 +1,8 @@
 package io.github.youndie.field.components
 
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -10,7 +12,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.ScrollWheel
@@ -23,6 +27,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.unit.dp
@@ -146,7 +151,7 @@ class FieldCarouselMotionTest {
 
     @Test
     fun `a finger takes a settling row at once and it follows the finger`() {
-        // A row settling after a mouse drag, and one Tab is bringing an item to the start; a finger then drags right.
+        // A row settling after a mouse drag, and one an arrow key is bringing an item to the start; a finger drags right.
         for (cause in listOf("mouse", "tab")) {
             runComposeUiTest {
                 val host = carousel(onClick = {})
@@ -162,8 +167,9 @@ class FieldCarouselMotionTest {
                 } else {
                     onNodeWithTag("c").performKeyInput { pressKey(Key.Tab) }
                     mainClock.advanceTimeBy(64)
-                    onNodeWithTag("c").performKeyInput { pressKey(Key.Tab) }
-                    mainClock.advanceTimeBy(32)
+                    onNodeWithTag("c").performKeyInput { pressKey(Key.DirectionRight) }
+                    // The arrow's item takes the focus a frame later, and its settle starts from there.
+                    mainClock.advanceTimeBy(96)
                 }
                 host()
                 var before = item2()
@@ -257,31 +263,88 @@ class FieldCarouselMotionTest {
     private fun ComposeUiTest.focused(): String =
         onNode(isFocused()).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
 
+    /** Presses [k] on the row and lets [ms] pass. */
+    private fun ComposeUiTest.press(
+        k: Key,
+        ms: Long = 400,
+        shift: Boolean = false,
+    ) {
+        onNodeWithTag("c").performKeyInput { if (shift) withKeyDown(Key.ShiftLeft) { pressKey(k) } else pressKey(k) }
+        mainClock.advanceTimeBy(ms)
+    }
+
     @Test
-    fun `Tab and Shift+Tab reach the items past either edge of the row`() =
+    fun `the arrows reach the items past either edge of the row`() =
         runComposeUiTest {
             carousel(onClick = {})
-
-            fun key(back: Boolean = false) {
-                onNodeWithTag(
-                    "c",
-                ).performKeyInput { if (back) withKeyDown(Key.ShiftLeft) { pressKey(Key.Tab) } else pressKey(Key.Tab) }
-                mainClock.advanceTimeBy(400)
-            }
-            repeat(3) { key() }
+            press(Key.Tab)
+            repeat(2) { press(Key.DirectionRight) }
             assertEquals("Item 2", focused())
             assertEquals("Item 2", atStart())
-            // Items 0 and 1 have gone past the start; Shift+Tab goes back to each, and each comes back to the start.
-            key(back = true)
-            assertEquals("Item 1", focused(), "Shift+Tab from the item at the start")
+            // Items 0 and 1 have gone past the start; Left goes back to each, and each comes back to the start.
+            press(Key.DirectionLeft)
+            assertEquals("Item 1", focused(), "Left from the item at the start")
             assertEquals("Item 1", atStart())
-            key(back = true)
+            press(Key.DirectionLeft)
             assertEquals("Item 0", focused())
             assertEquals("Item 0", atStart())
         }
 
+    /**
+     * The designer's 33 (B-104): the row is one Tab stop, the arrows inside it. Every item was a Tab stop, so Tab took
+     * as many presses as the row had items to pass it, and the arrows did nothing.
+     */
     @Test
-    fun `an item Shift+Tab brings back from past the edge wears the ring`() =
+    fun `the row is one Tab stop and the arrows move the focus inside it`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(720.dp, 220.dp)) {
+                        Column {
+                            Box(Modifier.size(40.dp, 20.dp).testTag("before").focusable())
+                            FieldCarousel(6, Modifier.width(720.dp).testTag("c"), label = { "Item $it" }, onClick = {})
+                            Box(Modifier.size(40.dp, 20.dp).testTag("after").focusable())
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(64)
+            onNodeWithTag("before").requestFocus()
+            mainClock.advanceTimeBy(64)
+
+            fun focusedName(): String =
+                onNode(isFocused()).fetchSemanticsNode().config.let {
+                    it.getOrNull(SemanticsProperties.ContentDescription)?.single()
+                        ?: it[SemanticsProperties.TestTag]
+                }
+            press(Key.Tab)
+            assertEquals("Item 0", focusedName(), "Tab enters the row on the item at the start")
+            press(Key.Tab)
+            assertEquals("after", focusedName(), "and the next Tab leaves it")
+            press(Key.Tab, shift = true)
+            assertEquals("Item 0", focusedName(), "Shift+Tab comes back to the same item")
+            press(Key.DirectionLeft)
+            assertEquals("Item 0", focusedName(), "Left at the first item stays")
+            repeat(3) { press(Key.DirectionRight) }
+            assertEquals("Item 3", focusedName(), "Right moves the focus an item at a time")
+            assertEquals("Item 3", atStart(), "and brings it to the start")
+            press(Key.Tab, shift = true)
+            assertEquals("before", focusedName(), "Shift+Tab leaves the row in one press")
+            press(Key.Tab)
+            assertEquals("Item 3", focusedName(), "Tab comes back to the item at the start")
+            repeat(4) { press(Key.DirectionRight) }
+            assertEquals("Item 5", focusedName(), "Right at the last item stays")
+            press(Key.Tab)
+            assertEquals("after", focusedName())
+            // The reader still reaches every item the row composes, each a button with its label.
+            for (n in onAllNodes(hasContentDescription("Item", substring = true)).fetchSemanticsNodes()) {
+                assertNotNull(n.config.getOrNull(SemanticsActions.OnClick), "${n.config} is a button for the reader")
+            }
+        }
+
+    @Test
+    fun `an item the arrows bring back from past the edge wears the ring`() =
         runComposeUiTest {
             mainClock.autoAdvance = false
             var focus = Color.Unspecified
@@ -302,19 +365,16 @@ class FieldCarouselMotionTest {
                 val px = onNodeWithTag("host").captureToImage().toPixelMap()
                 return (60 until 190).count { x -> (18..22).any { y -> px[x, y] == focus } }
             }
-            repeat(3) {
-                onNodeWithTag("c").performKeyInput { pressKey(Key.Tab) }
-                mainClock.advanceTimeBy(400)
-            }
-            assertTrue(ringAbove() > 100, "Tab: the ring round the item at the start, ${ringAbove()} px")
-            onNodeWithTag("c").performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.Tab) } }
-            mainClock.advanceTimeBy(400)
+            press(Key.Tab)
+            repeat(2) { press(Key.DirectionRight) }
+            assertTrue(ringAbove() > 100, "Right: the ring round the item at the start, ${ringAbove()} px")
+            press(Key.DirectionLeft)
             assertEquals("Item 1", focused())
-            assertTrue(ringAbove() > 100, "Shift+Tab: the ring round the item come back, ${ringAbove()} px")
+            assertTrue(ringAbove() > 100, "Left: the ring round the item come back, ${ringAbove()} px")
         }
 
     @Test
-    fun `Tab pressed faster than the row moves reaches the item past its end`() =
+    fun `an arrow pressed faster than the row moves reaches the item past its end`() =
         runComposeUiTest {
             mainClock.autoAdvance = false
             setContent {
@@ -326,10 +386,8 @@ class FieldCarouselMotionTest {
             }
             mainClock.advanceTimeBy(64)
             // At rest the row of 300 shows items 0 and 1; item 2 stands past its end.
-            repeat(3) {
-                onNodeWithTag("c").performKeyInput { pressKey(Key.Tab) }
-                mainClock.advanceTimeBy(16)
-            }
+            press(Key.Tab, 16)
+            repeat(2) { press(Key.DirectionRight, 16) }
             assertEquals("Item 2", focused())
             mainClock.advanceTimeBy(600)
             assertEquals("Item 2", atStart())

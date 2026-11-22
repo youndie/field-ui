@@ -33,13 +33,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -195,6 +204,8 @@ private class CarouselScroll {
  * to, in one motion, and a wheel's turn ends on the next item the way it turned. Each item's [label] stands 12 dp
  * in from its bottom left in `type.label`, fading out between 120 and 80 wide; [content] draws inside the block,
  * clipped to it. With [onClick] the items are buttons: a press squashes one, the keyboard's ring stands round it, and focus brings it to the start.
+ * The row is one Tab stop — the item it holds the focus on, else the item at the start — and the arrow keys move the
+ * focus to the item before or after it (the designer's 33).
  */
 @Composable
 public fun FieldCarousel(
@@ -227,6 +238,21 @@ public fun FieldCarousel(
         }
 
     var settling by remember { mutableStateOf<Job?>(null) }
+
+    // One Tab stop for the row, the arrows inside it (the designer's 33, a roving focus): the item that holds the
+    // focus, else the one an arrow sends it to, else the item at the start. Only that item can take the focus, so Tab
+    // and Shift+Tab pass the row in one press; the reader still reaches every item it composes.
+    var focusedIndex by remember { mutableStateOf<Int?>(null) }
+    var pending by remember { mutableStateOf<Int?>(null) }
+    val stop = (pending ?: focusedIndex ?: position.roundToInt()).coerceIn(0, (count - 1).coerceAtLeast(0))
+    val requesters = remember { HashMap<Int, FocusRequester>() }
+    LaunchedEffect(pending) {
+        val p = pending ?: return@LaunchedEffect
+        // After a frame: the item must be composed and its focus allowed before it can take the focus.
+        withFrameMillis { }
+        requesters[p]?.requestFocus()
+        pending = null
+    }
 
     // Glides the row to the item [to], leaving at [velocity] items a second; at once under reduced motion.
     suspend fun ScrollScope.glide(
@@ -344,8 +370,10 @@ public fun FieldCarousel(
         for (i in 0 until count) {
             val t = i - position
             val shown = i in first..end
-            // Buttons keep the one item past each edge, unseen, so Tab and Shift+Tab reach it (B-89 F-carousel-01).
-            if (!shown && (onClick == null || (i != first - 1 && i != end + 1))) continue
+            // Buttons keep the one item past each edge, unseen, for the reader (B-89 F-carousel-01), and the Tab stop
+            // and the focused item wherever they stand, so the focus always has its item.
+            val kept = i == first - 1 || i == end + 1 || i == stop || i == focusedIndex
+            if (!shown && (onClick == null || !kept)) continue
             CarouselItem(
                 i,
                 carouselWidth(t),
@@ -353,7 +381,26 @@ public fun FieldCarousel(
                 shown,
                 label(i),
                 onClick,
-                onFocused = { settle(i.toFloat()) },
+                tabStop = i == stop || i == focusedIndex,
+                requester = requesters.getOrPut(i) { FocusRequester() },
+                onFocus = { now, byPointer ->
+                    if (now) {
+                        focusedIndex = i
+                        // Focus from the keyboard brings the item to the start; a press leaves it where it is.
+                        if (!byPointer) settle(i.toFloat())
+                    } else if (focusedIndex == i) {
+                        focusedIndex = null
+                    }
+                },
+                onArrow = { step ->
+                    val to = i + step
+                    if (to in 0 until count) {
+                        pending = to
+                        true
+                    } else {
+                        false
+                    }
+                },
                 content = content,
             )
         }
@@ -368,7 +415,10 @@ private fun CarouselItem(
     shown: Boolean,
     label: String?,
     onClick: ((Int) -> Unit)?,
-    onFocused: () -> Unit,
+    tabStop: Boolean,
+    requester: FocusRequester,
+    onFocus: (focused: Boolean, byPointer: Boolean) -> Unit,
+    onArrow: (Int) -> Boolean,
     content: @Composable BoxScope.(Int) -> Unit,
 ) {
     val colors = FieldTheme.colors
@@ -381,11 +431,20 @@ private fun CarouselItem(
             .offset(x = x.dp)
             .size(width.dp, HEIGHT.dp)
             .semantics { if (label != null) contentDescription = label }
-            // Focus from the keyboard brings the item to the start; a press focuses it too, and leaves it where it is.
             .onFocusChanged {
+                if (it.isFocused == focused) return@onFocusChanged
                 focused = it.isFocused
-                if (it.isFocused && !state.byPointer) onFocused()
-            }.then(
+                onFocus(it.isFocused, state.byPointer)
+            }.onPreviewKeyEvent { e ->
+                if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                when (e.key) {
+                    Key.DirectionRight -> onArrow(1)
+                    Key.DirectionLeft -> onArrow(-1)
+                    else -> false
+                }
+            }.focusProperties { canFocus = tabStop }
+            .focusRequester(requester)
+            .then(
                 if (onClick !=
                     null
                 ) {
