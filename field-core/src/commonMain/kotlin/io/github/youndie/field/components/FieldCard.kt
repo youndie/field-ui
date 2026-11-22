@@ -1,6 +1,8 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -61,6 +63,7 @@ import io.github.youndie.field.host.FieldEvent
 import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.shape.FieldControlState
 import io.github.youndie.field.shape.FieldShapeKind
+import io.github.youndie.field.shape.PRESS_MS
 import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.shape.fieldClickable
 import io.github.youndie.field.shape.fieldControlShape
@@ -88,6 +91,15 @@ private const val CARD_MIN_HEIGHT = 88
 
 /** components.json `card`: «отступ 16». */
 private const val CARD_PADDING = 16
+
+/**
+ * A selection turns over 160 ms, smoothstep: the prototype's `tw('chip', …, 160)`, which the kit's chip and toggle
+ * button take for the same block turned selected (D14; the page draws the selected card still).
+ */
+private const val TURN_MS = 160
+
+/** The words turn to the text colour once the fill under them is half the accent fill (`cmp-ui-component` §4). */
+private const val ON_FILL_FROM = 0.5f
 
 /** The page sets the title's line 16 dp from the top and the subtitle's 8 dp under it (R4-Containment, 176–200, 208–228). */
 private const val TITLE_GAP = 8
@@ -117,7 +129,27 @@ public fun FieldCard(
 ) {
     val state = rememberFieldControlState(interactionSource)
     val pressed by state.source.collectIsPressedAsState()
-    val onFill = selected || (pressed && enabled && onClick != null)
+    // The words turn over with the fill they stand on, as the block draws it: the press eased over 70 ms as the
+    // shape eases it, so a release leaves no muted word on a fill still pressed (B-89 F-card-01).
+    val pressTarget = if (pressed && enabled) 1f else 0f
+    val held by animateFloatAsState(pressTarget, tween(PRESS_MS, easing = SmoothstepEasing), label = "held")
+    val reduced = FieldTheme.reducedMotion
+    val drawnPress = if (reduced) pressTarget else held
+    // The selection turns over 160 ms, as the chip's and the toggle button's do, and at once under reduced motion
+    // (B-89 F-card-02, D14). A press that selects hands its fill on: the selection starts from where the press
+    // stands, or the card would dip towards rest between the press easing out and the selection easing in.
+    val selectTarget = if (selected) 1f else 0f
+    val turn = remember { Animatable(selectTarget) }
+    LaunchedEffect(selectTarget, reduced) {
+        if (reduced) {
+            turn.snapTo(selectTarget)
+            return@LaunchedEffect
+        }
+        if (turn.value < held) turn.snapTo(held)
+        turn.animateTo(selectTarget, tween(TURN_MS, easing = SmoothstepEasing))
+    }
+    val drawnSelection = if (reduced) selectTarget else turn.value
+    val onFill = drawnSelection >= ON_FILL_FROM || drawnPress >= ON_FILL_FROM
     Column(
         modifier
             .defaultMinSize(minHeight = CARD_MIN_HEIGHT.dp)
@@ -129,7 +161,7 @@ public fun FieldCard(
                 } else {
                     Modifier
                 },
-            ).fieldControlShape(state, enabled = enabled, selected = if (selected) 1f else 0f)
+            ).fieldControlShape(state, enabled = enabled, selected = drawnSelection)
             .padding(CARD_PADDING.dp),
     ) {
         CompositionLocalProvider(LocalFieldOnAccentFill provides onFill) { content() }
