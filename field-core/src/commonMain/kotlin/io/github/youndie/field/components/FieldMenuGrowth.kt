@@ -1,6 +1,7 @@
 package io.github.youndie.field.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
@@ -35,6 +36,9 @@ private const val CONTENT_FROM = 0.85f
 
 /** The growing block's test tag: present only while a menu grows. */
 internal const val MENU_GROWTH_TAG = "field-menu-growth"
+
+/** The test tag of a menu's own content in its popup: the menu's block as the popup places it. */
+internal const val MENU_CONTENT_TAG = "field-menu-content"
 
 /**
  * Where a popup's menu grows from, in the popup's own pixels, recorded by the popup's position provider when it places
@@ -81,16 +85,20 @@ internal class GrowSource(
  *
  * Its items answer the pointer only while it is open and grown (B-89): a press on them while they grow in, invisible,
  * or while they close — a double click on an option, a click where a faded row had stood — is taken before them.
+ *
+ * [motion] is the way from the source to the menu, 0..1: the control that opened it reads it to stay open while the
+ * menu closes and to fade with it (B-100).
  */
 @Composable
 internal fun GrowFromSource(
     source: GrowSource,
     visible: Boolean = true,
     onGone: () -> Unit = {},
+    motion: Animatable<Float, AnimationVector1D> = remember { Animatable(0f) },
     content: @Composable () -> Unit,
 ) {
     val reduced = FieldTheme.reducedMotion
-    val m = remember { Animatable(0f) }
+    val m = motion
     val gone by rememberUpdatedState(onGone)
     LaunchedEffect(visible) {
         val ms = if (reduced) FieldTokens.Field.OVERLAY_FADE_MS else FieldTokens.Field.MORPH_MS
@@ -112,6 +120,7 @@ internal fun GrowFromSource(
         Box(
             Modifier
                 .layoutId("content")
+                .testTag(MENU_CONTENT_TAG)
                 .pointerInput(Unit) {
                     // Before the items see it: a menu not shown takes no press.
                     awaitPointerEventScope {

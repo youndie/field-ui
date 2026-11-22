@@ -1,5 +1,6 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -36,6 +37,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -90,13 +92,41 @@ private const val HOVER = 0.09f
 /** The menu stands 4 dp over its anchor's bottom, its end at the anchor's end (R4-Selection: 1260 under a 48 at 1216). */
 private const val OVER_ANCHOR = 4
 
+/** The designer's 38 (B-100): a menu and a list stand at least `overlay.inset` from the window's edge. */
+@Composable
+internal fun overlayInsetPx(): Int =
+    with(LocalDensity.current) {
+        FieldTokens.Layers.OVERLAY_INSET.dp
+            .roundToPx()
+    }
+
+/** [x] moved in so that [size] px from it stand at least [inset] px from either edge of [window] px, the start first. */
+internal fun insetInWindow(
+    x: Int,
+    size: Int,
+    window: Int,
+    inset: Int,
+): Int = x.coerceAtMost(window - inset - size).coerceAtLeast(inset)
+
+/**
+ * Where a popup [size] px tall stands: at [below] where it ends at least [inset] px over the window's bottom, else at
+ * [above] — flipped over its source (B-75) — but never nearer the window's top than [inset].
+ */
+internal fun belowOrAbove(
+    below: Int,
+    above: Int,
+    size: Int,
+    window: Int,
+    inset: Int,
+): Int = if (below + size <= window - inset) below else above.coerceAtLeast(inset)
+
 /**
  * A menu (B-41; components.json `menu`): a block at least 200 wide of [content] — [FieldMenuItem]s, 48 tall — that
  * opens in a popup from its anchor, the layout it is placed in: its end at the anchor's end, its top 4 dp over the
  * anchor's bottom, or above it where there is no room. The keyboard's focus moves into it; the arrow keys move along
  * its items; Escape, a press outside and a reader's «Dismiss» (B-99) call [onDismissRequest], and [returnFocus] — the
  * anchor's — takes the focus back when it closes. It grows out of its anchor over `field.morph`; under reduced motion
- * it fades in over `overlay.fade` (B-71).
+ * it fades in over `overlay.fade` (B-71). It stands at least `overlay.inset` (8 dp) from the window's edge (B-100).
  */
 @Composable
 public fun FieldMenu(
@@ -117,8 +147,9 @@ public fun FieldMenu(
                 .roundToPx()
         }
     val source = remember(line) { GrowSource(line) }
+    val inset = overlayInsetPx()
     Popup(
-        popupPositionProvider = remember(over) { AnchorEnd(over, source) },
+        popupPositionProvider = remember(over, inset) { AnchorEnd(over, inset, source) },
         onDismissRequest = onDismissRequest,
         properties = PopupProperties(focusable = expanded),
     ) {
@@ -204,9 +235,13 @@ private fun Modifier.menuKeys(onDismissRequest: () -> Unit): Modifier {
     }
 }
 
-/** A popup at its anchor's end, [over] px over its bottom, or above it where it does not fit below; the anchor is its [source]. */
+/**
+ * A popup at its anchor's end, [over] px over its bottom, or above it where it does not fit below, [inset] px or more
+ * from the window's edges; the anchor is its [source].
+ */
 private class AnchorEnd(
     val over: Int,
+    val inset: Int,
     val source: GrowSource,
 ) : PopupPositionProvider {
     override fun calculatePosition(
@@ -215,20 +250,10 @@ private class AnchorEnd(
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
     ): IntOffset {
+        val h = popupContentSize.height
         val x =
-            (anchorBounds.right - popupContentSize.width).coerceIn(
-                0,
-                (windowSize.width - popupContentSize.width).coerceAtLeast(0),
-            )
-        val below = anchorBounds.bottom - over
-        val y =
-            if (below + popupContentSize.height <=
-                windowSize.height
-            ) {
-                below
-            } else {
-                (anchorBounds.top + over - popupContentSize.height).coerceAtLeast(0)
-            }
+            insetInWindow(anchorBounds.right - popupContentSize.width, popupContentSize.width, windowSize.width, inset)
+        val y = belowOrAbove(anchorBounds.bottom - over, anchorBounds.top + over - h, h, windowSize.height, inset)
         return IntOffset(x, y).also { source.record(anchorBounds, it) }
     }
 }
@@ -340,8 +365,9 @@ private const val LIST_GAP = 6
  * A combo field (B-41; components.json `menu`, «поле со списком: линия с засечками и стрелкой»): a text field's
  * label, value, line and ticks with the arrow 4 dp from the right, which opens the [options] in a list panel under the
  * line, as wide as the field, the [selected] one marked with the check; picking one calls [onSelect] and closes it.
- * Open, the line is the accent; the keyboard's ring stands round the value and the line. Disabled, the line and the
- * text are `color.disabled`.
+ * Open, the line is the accent, and it stays so while the list closes, going back with it (B-100); the keyboard's ring
+ * stands round the value and the line. Disabled, the line and the
+ * text are `color.disabled`. The list stands at least `overlay.inset` (8 dp) from the window's edge (B-100).
  */
 @Composable
 public fun FieldComboField(
@@ -365,9 +391,12 @@ public fun FieldComboField(
                 .roundToPx()
         }
     val source = remember(line) { GrowSource(line) }
+    val inset = overlayInsetPx()
     // Composed on while the list closes (B-82).
     var mounted by remember { mutableStateOf(false) }
     LaunchedEffect(open) { if (open) mounted = true }
+    // The designer's 28 (B-100): the field stays open while its list shows and fades with it as it closes.
+    val motion = remember { Animatable(0f) }
     ComboField(
         options.getOrNull(selected).orEmpty(),
         label,
@@ -375,17 +404,18 @@ public fun FieldComboField(
         enabled,
         { open = !open },
         modifier.onSizeChanged { width = it.width },
+        openness = openerOpenness(open, mounted, motion.value),
     ) {
         // Inside the field, so the popup stands at it.
         if (open || mounted) {
             Popup(
-                popupPositionProvider = remember(gap, over) { BelowStart(gap, over, source) },
+                popupPositionProvider = remember(gap, over, inset) { BelowStart(gap, over, inset, source) },
                 onDismissRequest = { open = false },
                 properties = PopupProperties(focusable = open),
             ) {
                 PopupKeys(open, { open = false }) {
                     // It grows out of the field (B-71).
-                    GrowFromSource(source, visible = open, onGone = { mounted = false }) {
+                    GrowFromSource(source, visible = open, onGone = { mounted = false }, motion = motion) {
                         ComboList(
                             options,
                             selected,
@@ -402,10 +432,14 @@ public fun FieldComboField(
     }
 }
 
-/** The combo field's list: [gap] px under the field's top where it fits, else [over] px over it (B-75). */
+/**
+ * The combo field's list: [gap] px under the field's top where it fits, else [over] px over it (B-75), [inset] px or
+ * more from the window's edges (B-100).
+ */
 private class BelowStart(
     val gap: Int,
     val over: Int,
+    val inset: Int,
     val source: GrowSource,
 ) : PopupPositionProvider {
     override fun calculatePosition(
@@ -414,18 +448,33 @@ private class BelowStart(
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
     ): IntOffset {
-        val under = anchorBounds.top + gap
-        val y =
-            if (under + popupContentSize.height <= windowSize.height) {
-                under
-            } else {
-                (anchorBounds.top - over - popupContentSize.height).coerceAtLeast(0)
-            }
-        return IntOffset(anchorBounds.left, y).also { source.record(anchorBounds, it) }
+        val h = popupContentSize.height
+        val x = insetInWindow(anchorBounds.left, popupContentSize.width, windowSize.width, inset)
+        val y = belowOrAbove(anchorBounds.top + gap, anchorBounds.top - over - h, h, windowSize.height, inset)
+        return IntOffset(x, y).also { source.record(anchorBounds, it) }
     }
 }
 
-/** The combo field itself, without its popup: for [FieldComboField] and its tests. */
+/**
+ * How open a control that opens a list looks, 0..1 (the designer's 28, B-100): wholly while [open] — at once, on the
+ * press —, and while its list closes, as far as the list's [motion] still is from its source, so the two go together;
+ * closed once the list is gone ([mounted] false).
+ */
+internal fun openerOpenness(
+    open: Boolean,
+    mounted: Boolean,
+    motion: Float,
+): Float =
+    when {
+        open -> 1f
+        mounted -> motion.coerceIn(0f, 1f)
+        else -> 0f
+    }
+
+/**
+ * The combo field itself, without its popup: for [FieldComboField] and its tests. [openness] takes the line and the
+ * arrow from rest (0) to the accent (1); [open] by default.
+ */
 @Composable
 internal fun ComboField(
     value: String,
@@ -434,6 +483,7 @@ internal fun ComboField(
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    openness: Float = if (open) 1f else 0f,
     popup: @Composable () -> Unit = {},
 ) {
     val colors = FieldTheme.colors
@@ -443,10 +493,8 @@ internal fun ComboField(
     val line =
         if (!enabled) {
             colors.disabled
-        } else if (open) {
-            colors.accent
         } else {
-            colors.line
+            lerp(colors.line, colors.accent, openness)
         }
     Box(
         modifier
@@ -501,11 +549,7 @@ internal fun ComboField(
                 FieldIcons.ExpandMore,
                 null,
                 tint =
-                    when {
-                        !enabled -> colors.disabled
-                        open -> colors.accent
-                        else -> colors.muted
-                    },
+                    if (enabled) lerp(colors.muted, colors.accent, openness) else colors.disabled,
             )
         }
         FieldUnderline(line)
