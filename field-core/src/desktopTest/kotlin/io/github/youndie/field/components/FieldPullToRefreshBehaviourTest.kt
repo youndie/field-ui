@@ -183,6 +183,39 @@ class FieldPullToRefreshBehaviourTest {
         }
 
     @Test
+    fun `reduced motion switched on after it appeared lets a finger's pull go back at once`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var reduced by mutableStateOf(false)
+            setContent {
+                FieldTheme(reducedMotion = reduced) {
+                    FieldHost(Modifier.size(390.dp, 600.dp)) {
+                        FieldPullToRefresh(false, {}, Modifier.fillMaxSize().testTag("p")) {
+                            LazyColumn(
+                                Modifier.fillMaxSize().testTag("content"),
+                            ) { items(40) { BasicText("Row $it", Modifier.height(48.dp)) } }
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            reduced = true
+            mainClock.advanceTimeBy(32)
+            val p = onNodeWithTag("p")
+            p.performTouchInput { down(Offset(195f, 100f)) }
+            mainClock.advanceTimeBy(16)
+            repeat(20) {
+                p.performTouchInput { moveBy(Offset(0f, 4f)) }
+                mainClock.advanceTimeBy(16)
+            }
+            val pulled = onNodeWithTag("content").getUnclippedBoundsInRoot().top.value
+            assertTrue(pulled > 10f, "pulled: $pulled")
+            p.performTouchInput { up() }
+            mainClock.advanceTimeBy(32)
+            assertEquals(0f, onNodeWithTag("content").getUnclippedBoundsInRoot().top.value, 0.5f, "no easing")
+        }
+
+    @Test
     fun `F5 and the screen reader's action refresh`() =
         runComposeUiTest {
             var refreshed = 0

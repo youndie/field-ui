@@ -85,8 +85,10 @@ public fun FieldPullToRefresh(
     content: @Composable () -> Unit,
 ) {
     val host = LocalFieldHost.current
-    val reduced = FieldTheme.reducedMotion
-    val density = LocalDensity.current
+    // Read through state: the nested-scroll connection below is made once and outlives the composition that made
+    // it, so reduced motion switched on later still reached a finger's release as easing (B-89).
+    val reduced by rememberUpdatedState(FieldTheme.reducedMotion)
+    val density by rememberUpdatedState(LocalDensity.current)
     val scope = rememberCoroutineScope()
     val refresh by rememberUpdatedState(onRefresh)
     val isRefreshing by rememberUpdatedState(refreshing)
