@@ -86,4 +86,31 @@ entrance or a count that rolls would be a look the design does not draw, for the
 
 ## Fixes
 
-(Filled in after the fixes.)
+| Finding | Commit | Kept test (`FieldBadgeBehaviourTest`) | Mutant | Killed |
+|---|---|---|---|---|
+| F-badge-01 | `f6d25e4` | `a longer number on an icon grows away from the icon, not over it`: the compact «3», «99» and «999+» on a 24 dp `FieldIcon`, by bounds — the «3»'s end 10 past the icon's, every top 6 above it, a wider number's start 10 inside the icon's end | `OVER_RIGHT − minOf(p.width, HEIGHT)` → `OVER_RIGHT − p.width` (grown from the end, as before) | yes: «99: its start 10 inside the icon's end, as the «3»'s: expected 110.0.dp, was 105.0.dp» |
+| F-badge-02 | `3070428` | `a blank number is the dot`: `FieldBadge("")` and `FieldBadge(" ")` are 10 × 10 | `text.isNullOrBlank()` → `text == null` | yes: «Actual width is 20.0.dp, expected 10.0.dp» |
+
+No golden moved: a badge up to 20 dp (the page's «3», the dot) stands where it stood, and `FieldBadgeTest`'s six
+parity cells read the same pixels as before. No public signature changed (the ABI dump was not updated).
+
+After-frames, looked at (the same lab passes, `/private/tmp/b89-badge/after/`; the frames above are under `before/`):
+
+- F-badge-01: `after/lab-light-d2-rm-keys.png`, `after/lab-dark-d1-keys.png` — «99» and «999+» on the bell and on the
+  navigation item start where the «3» starts and grow to the right; the bell shows whole beside them. The «1», «9» and
+  the dot stand as before.
+- F-badge-02: the same sheets, «empty» — the dot, the same as the «dot» frames.
+- Every step still lands in one frame (`after/log.txt`). The full badge on the icon button stands where it stood
+  (F-badge-03, reported).
+
+Gate, on the branch's head with the scratch test deleted: `LOCAL=1 ./gradlew :field-core:desktopTest
+:sample:desktopTest :field-core:ktlintCheck :sample:ktlintCheck --continue` — 275 tests in 100 classes, none failed
+(read from the JUnit XML), both ktlint checks clean.
+
+## Not verified
+
+- Right-to-left: `FieldBadgedBox` now places by `placeRelative`, which mirrors the start into the icon's left
+  side; no RTL frame was captured.
+- wasm, iOS and Android: not run; the change is common layout code with no platform part.
+- A screen reader's reading of a badge (the dot says nothing, a number says only its figure) was not part of this
+  pass.
