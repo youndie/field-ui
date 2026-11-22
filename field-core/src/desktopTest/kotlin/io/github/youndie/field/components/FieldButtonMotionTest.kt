@@ -162,4 +162,29 @@ class FieldButtonMotionTest {
             assertTrue(steps.max() <= 0.3, "the contour steps by ${steps.max()} dp in a frame: $outsets")
             assertEquals(0.0, outsets.last(), "and comes to rest")
         }
+
+    /**
+     * F-buttons-04: a text button has no shape at rest, and an invisible shape emits no light, so a loading text
+     * button showed nothing of its loading. It shows its surface, breathing and lit, as the icon button does.
+     */
+    @Test
+    fun `a loading text button shows its surface, breathing and lit`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 200.dp)) {
+                        state = LocalFieldHost.current
+                        FieldButton("Load", {}, style = FieldButtonStyle.Text, loading = true)
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(600)
+            val host = assertNotNull(state)
+            val prim = host.registered.single()
+            assertEquals(1.0, prim.al, "the surface shows")
+            assertTrue((prim.o ?: 0.0) > 1.8, "at 0.6 s the contour is out by ${prim.o} dp")
+            assertTrue(host.light.lit, "a loading text button is a source")
+        }
 }

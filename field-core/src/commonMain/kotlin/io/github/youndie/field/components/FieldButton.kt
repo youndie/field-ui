@@ -95,7 +95,7 @@ private const val BAR_BOTTOM = 5
  *
  * A press squashes the shape by `field.press` and sends a tap and a release through the field; a filled, tonal or
  * outlined button keeps its shape under a hovering mouse, a text button shows the surface under it (the component
- * page). [loading] makes the button a light source whose contour breathes out to 2 dp every 1.2 s while a
+ * page). [loading] — a text button's surface shown under it — makes the button a light source whose contour breathes out to 2 dp every 1.2 s while a
  * `medium.pulse` leaves it at the same period; when loading ends, one `medium.swell` (the prototype's success), and
  * the contour eases back over `field.morph`.
  * [progress], when given, draws the loading's bar at that share. The visible shape is 44 dp tall; the touch target
@@ -151,7 +151,8 @@ internal fun ButtonImpl(
             FieldButtonStyle.Outlined -> if (enabled) FieldShapeKind.Ground else FieldShapeKind.Disabled
             FieldButtonStyle.Text -> if (shown > 0f) FieldShapeKind.Block else FieldShapeKind.Plain
         }
-    val plate = hovered
+    // Loading, a text button shows its surface, breathing and lit, as the icon button does (B-89 F-buttons-04).
+    val plate = hovered || (loading && enabled)
     val shapeVisible = !shapeless || (enabled && (shown > 0f || plate))
     TouchTarget(
         modifier
