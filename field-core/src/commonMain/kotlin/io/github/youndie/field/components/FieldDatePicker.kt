@@ -1,5 +1,7 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -10,11 +12,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,9 +40,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.shape.FieldShapeKind
+import io.github.youndie.field.shape.PRESS_MS
+import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.shape.fieldClickable
 import io.github.youndie.field.shape.fieldControlShape
 import io.github.youndie.field.shape.fieldFocusRing
@@ -51,6 +58,8 @@ import io.github.youndie.field.theme.style
 import io.github.youndie.field.tokens.FieldTokens
 import io.github.youndie.field.tokens.FieldTypeRole
 import io.github.youndie.field.type.FieldLabel
+import kotlin.math.abs
+import kotlin.math.max
 
 /** components.json `date-picker`: «ширина 328, день 32 × 32 в ячейке 42 × 38», «шапка 80 с линией акцента, панель кнопок 44». */
 private const val WIDTH = 328
@@ -62,6 +71,13 @@ private const val BAR = 44
 
 /** The bar's buttons reach 2 dp over and under its 44, to a target of 48 (B-48). */
 private const val TARGET_OVERFLOW = 2
+
+/**
+ * An arrow key passes the unavailable days in its direction, by a day or a week, for up to a year (B-89, D14): asked
+ * for the focus, an unavailable day refused it, and the focus stayed where it was, so two of them in a row stopped the
+ * keys. With no available day within a year the focus stays.
+ */
+private const val SKIP_DAYS = 366
 
 /**
  * The page's picker (R4-Selection, «Выбор даты»), from its top: the title 14 down, the headline 36, the accent line
@@ -214,7 +230,13 @@ private fun DatePickerImpl(
         from: FieldDate,
         days: Int,
     ) {
-        val to = from.plusDays(days)
+        var to = from.plusDays(days)
+        var steps = 1
+        while (!enabled(to) && steps * abs(days) < SKIP_DAYS) {
+            to = to.plusDays(days)
+            steps++
+        }
+        if (!enabled(to)) return
         if (to.year != shown.year || to.month != shown.month) shown = FieldDate(to.year, to.month, 1)
         pending = to
     }
@@ -236,16 +258,21 @@ private fun DatePickerImpl(
                 drawRect(colors.divider, Offset(size.width / 2 - d / 2, bar), Size(d, BAR.dp.toPx()))
             },
     ) {
+        // An app's words end in an ellipsis inside the padding, never cut at a space nor past the block (B-89, D14).
         BasicText(
             strings.selectDate.uppercase(),
-            Modifier.offset(PADDING.dp, TITLE_TOP.dp),
+            Modifier.offset(PADDING.dp, TITLE_TOP.dp).widthIn(max = (WIDTH - 2 * PADDING).dp),
             style = style(TITLE_ROLE, family, density).copy(color = colors.muted),
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
             maxLines = 1,
         )
         BasicText(
             headline,
-            Modifier.offset(PADDING.dp, HEADLINE_TOP.dp),
+            Modifier.offset(PADDING.dp, HEADLINE_TOP.dp).widthIn(max = (WIDTH - 2 * PADDING).dp),
             style = style(HEADLINE_ROLE, family, density).copy(color = colors.text),
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
             maxLines = 1,
         )
         Box(
@@ -256,9 +283,13 @@ private fun DatePickerImpl(
                 .fieldShape(FieldShapeKind.Accent, radius = 1.dp),
         )
         Box(Modifier.offset(PADDING.dp, MONTH_TOP.dp).height(MONTH_H.dp), contentAlignment = Alignment.CenterStart) {
+            // The month's title ends before the previous arrow's target (B-89, D14).
             BasicText(
                 strings.dates.monthTitle(shown.year, shown.month),
+                Modifier.widthIn(max = (PREV_CENTRE - FieldTokens.Shape.TOUCH_MIN / 2 - PADDING).dp),
                 style = FieldTheme.typography.label.copy(color = colors.text, fontWeight = FontWeight.Medium),
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
                 maxLines = 1,
             )
         }
@@ -295,19 +326,23 @@ private fun DatePickerImpl(
         for (day in 1..FieldDate.daysIn(shown.year, shown.month)) {
             val date = FieldDate(shown.year, shown.month, day)
             val slot = lead + day - 1
-            DayCell(
-                date,
-                isSelected(date),
-                // Inside a range's band today is not framed: the band is the page's.
-                date == today && band(date) == null,
-                enabled(date),
-                band(date),
-                { onPick(date) },
-                { days -> move(date, days) },
-                Modifier
-                    .offset((GRID_LEFT + (slot % 7) * CELL_W).dp, (GRID_TOP + (slot / 7) * CELL_H).dp)
-                    .focusRequester(requesters[day - 1]),
-            )
+            // A day's focus, press and hover are that date's: composed by place, the cell that held the focus stood
+            // ringed on the same number of the next month for two frames before the keys' day took it (B-89).
+            key(date) {
+                DayCell(
+                    date,
+                    isSelected(date),
+                    // Inside a range's band today is not framed: the band is the page's.
+                    date == today && band(date) == null,
+                    enabled(date),
+                    band(date),
+                    { onPick(date) },
+                    { days -> move(date, days) },
+                    Modifier
+                        .offset((GRID_LEFT + (slot % 7) * CELL_W).dp, (GRID_TOP + (slot / 7) * CELL_H).dp)
+                        .focusRequester(requesters[day - 1]),
+                )
+            }
         }
         Row(Modifier.offset(y = BAR_TOP.dp).fillMaxWidth().height(BAR.dp)) {
             DialogButton(
@@ -339,6 +374,17 @@ private fun DayCell(
     val hovered by state.source.collectIsHoveredAsState()
     val focused by state.source.collectIsFocusedAsState()
     val tint = hoverOverlay(FieldTheme.mode, HOVER)
+    // A day with no block at rest shows its pressed block over the press's 70 ms, coming and going with it (B-89, as
+    // the text button's, F-buttons-01): it stood whole on the press's first frame and left on a cancel's first.
+    val shown = rememberPressShown(pressed && enabled)
+    // A selection turns over 160 ms, its block, accent and light with it, and so does a range's band (B-89, D14: the
+    // chip's `tw('chip' + i, s.chip[i], 160)`); the number's weight switches at once, as the page's `sty`.
+    val turn = rememberTurn(selected)
+    val held = max(turn, shown)
+    val bandTurn = rememberTurn(band != null)
+    val kept = remember { KeptBand() }
+    if (band != null) kept.band = band
+    val drawnBand = band ?: kept.band
     val inset = ((CELL_W - DAY) / 2).dp
     val top = ((CELL_H - DAY) / 2).dp
     Box(
@@ -348,10 +394,10 @@ private fun DayCell(
             .drawBehind {
                 // The range's band: the accent's fill across the cell, from the block's start at the range's start
                 // and to its end at the range's end.
-                if (band == null) return@drawBehind
-                val l = if (band == Band.Start) inset.toPx() else 0f
-                val r = if (band == Band.End) size.width - inset.toPx() else size.width
-                drawRect(colors.accentFill, Offset(l, top.toPx()), Size(r - l, DAY.dp.toPx()))
+                if (drawnBand == null || bandTurn == 0f) return@drawBehind
+                val l = if (drawnBand == Band.Start) inset.toPx() else 0f
+                val r = if (drawnBand == Band.End) size.width - inset.toPx() else size.width
+                drawRect(colors.accentFill, Offset(l, top.toPx()), Size(r - l, DAY.dp.toPx()), alpha = bandTurn)
             }.onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 val days =
@@ -373,10 +419,11 @@ private fun DayCell(
                 .fieldControlShape(
                     state,
                     enabled = enabled,
-                    kind = if (pressed || selected || today) FieldShapeKind.Block else FieldShapeKind.Plain,
+                    kind = if (today || held > 0f) FieldShapeKind.Block else FieldShapeKind.Plain,
                     radius = FieldTokens.Shape.RADIUS.dp,
-                    selected = if (selected) 1f else 0f,
-                    visible = selected || today || (enabled && pressed),
+                    selected = turn,
+                    alpha = if (today) 1f else held,
+                    visible = today || held > 0f,
                     ring = false,
                 ).drawBehind { if (enabled && hovered && !pressed && !selected) drawRect(tint) }
                 .fieldFocusRing(
@@ -397,4 +444,31 @@ private fun DayCell(
             )
         }
     }
+}
+
+/** A day's selection turns over 160 ms on the smoothstep (B-89, D14: the chip's, the toggle button's, the checks'). */
+private const val TURN_MS = 160
+
+/** A selection's turn, 0..1, over [TURN_MS]; the target itself under reduced motion (`tw` without `keep`). */
+@Composable
+private fun rememberTurn(on: Boolean): Float {
+    val target = if (on) 1f else 0f
+    val eased by animateFloatAsState(target, tween(TURN_MS, easing = SmoothstepEasing), label = "turn")
+    return if (FieldTheme.reducedMotion) target else eased
+}
+
+/** The band a day last stood on, kept to draw while it fades once the range leaves the day. */
+private class KeptBand {
+    var band: Band? = null
+}
+
+/**
+ * The press as the shape draws it — the engine's `held`, 70 ms of smoothstep, the target itself under reduced motion —
+ * for a day whose block exists only while pressed: the block's alpha follows it (B-89).
+ */
+@Composable
+private fun rememberPressShown(pressed: Boolean): Float {
+    val target = if (pressed) 1f else 0f
+    val eased by animateFloatAsState(target, tween(PRESS_MS, easing = SmoothstepEasing), label = "shown")
+    return if (FieldTheme.reducedMotion) target else eased
 }
