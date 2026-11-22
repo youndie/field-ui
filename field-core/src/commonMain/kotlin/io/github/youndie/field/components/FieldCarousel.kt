@@ -1,9 +1,13 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.calculateTargetValue
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.rememberSplineBasedDecay
+import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.ScrollableDefaults
+import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.rememberScrollableState
@@ -55,6 +59,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
+import kotlin.math.sign
 
 /** components.json `carousel`: «высота 120; ширины 200 / 120 / 80 / 56, зазор 8», «подпись в 12 от края». */
 private const val HEIGHT = 120
@@ -106,10 +111,53 @@ internal fun carouselStart(t: Float): Float {
 }
 
 /**
+ * A let-go row glides to its item along an ease-out that starts at the speed it was let go at (B-89 F-carousel-02):
+ * it takes [GLIDE_REACH] times the distance at that speed, within one to [GLIDE_LONGEST] settles (`field.merge`).
+ */
+private const val GLIDE_REACH = 1.5f
+private const val GLIDE_LONGEST = 3f
+
+/**
+ * How long a glide from [from] to [to] takes, in milliseconds, when it starts at [velocity] items a second: one
+ * settle (`field.merge`) from rest or against the way to go, longer as the speed is small for the distance.
+ */
+internal fun carouselGlideMs(
+    from: Float,
+    to: Float,
+    velocity: Float,
+): Int {
+    val settle = FieldTokens.Field.MERGE_MS.toFloat()
+    val d = to - from
+    if (d == 0f || velocity == 0f || sign(d) != sign(velocity)) return settle.toInt()
+    return (GLIDE_REACH * abs(d) / abs(velocity) * 1000f).coerceIn(settle, GLIDE_LONGEST * settle).toInt()
+}
+
+/**
+ * Where a glide from [from] to [to] over [durationMs] stands at [s] (0…1): a cubic that leaves [from] at [velocity]
+ * items a second and comes to rest on [to]. With no speed it is the smoothstep of a settle. The start's slope is held
+ * to at most three times the distance (no overshoot past [to]) and, against the way to go, to the distance itself.
+ */
+internal fun carouselGlide(
+    from: Float,
+    to: Float,
+    velocity: Float,
+    durationMs: Int,
+    s: Float,
+): Float {
+    val d = to - from
+    val slope = velocity * durationMs / 1000f
+    val m = if (sign(slope) == sign(d)) slope.coerceIn(-3 * abs(d), 3 * abs(d)) else slope.coerceIn(-abs(d), abs(d))
+    val s2 = s * s
+    val s3 = s2 * s
+    return from + d * (3 * s2 - 2 * s3) + m * (s - 2 * s2 + s3)
+}
+
+/**
  * A carousel (B-27; components.json `carousel`): a row of [count] blocks 120 tall that stand at the keylines the
  * page draws — 200, 120, 80 and 56 wide, 8 apart — and move through them as the row is scrolled by a finger, a
  * mouse drag or a wheel: an item grows as it nears the start and shrinks to 56 as it leaves, and a let-go row
- * settles on the nearest item over `field.merge`. Each item's [label] stands 12 dp in from its bottom left in
+ * settles on the nearest item over `field.merge`; a flick glides on from its speed to the item it carries the row
+ * to, in one motion. Each item's [label] stands 12 dp in from its bottom left in
  * `type.label`, fading out between 120 and 80 wide; [content] draws inside the block, clipped to it. With [onClick]
  * the items are buttons: a press squashes one, the keyboard's ring stands round it, and focus brings it to the start.
  */
@@ -132,11 +180,42 @@ public fun FieldCarousel(
     val scrollable =
         rememberScrollableState { delta ->
             val before = position
-            position = (position - delta / pitchPx).coerceIn(0f, last)
+            position = (position - delta / pitchPx).coerceIn(0f, last).onItem()
             (before - position) * pitchPx
         }
 
     var settling by remember { mutableStateOf<Job?>(null) }
+
+    // Glides the row to the item [to], leaving at [velocity] items a second; at once under reduced motion.
+    suspend fun ScrollScope.glide(
+        to: Float,
+        velocity: Float,
+    ) {
+        val target = to.coerceIn(0f, last)
+        if (reduced) {
+            scrollBy((position - target) * pitchPx)
+            return
+        }
+        val from = position
+        val ms = carouselGlideMs(from, target, velocity)
+        animate(0f, 1f, animationSpec = tween(ms, easing = LinearEasing)) { s, _ ->
+            scrollBy((position - carouselGlide(from, target, velocity, ms, s)) * pitchPx)
+        }
+    }
+
+    // A let-go finger: the row goes straight to the item its speed would carry it nearest to, in one glide (no
+    // coasting to a stop and settling after it, B-89 F-carousel-02).
+    val decay = rememberSplineBasedDecay<Float>()
+    val snapFling =
+        remember(decay, pitchPx, last, reduced) {
+            object : FlingBehavior {
+                override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
+                    val travel = decay.calculateTargetValue(0f, initialVelocity) / pitchPx
+                    glide((position - travel).roundToInt().toFloat(), -initialVelocity / pitchPx)
+                    return 0f
+                }
+            }
+        }
 
     // One settle at a time: a newer target replaces the one under way.
     fun settle(to: Float) {
@@ -201,7 +280,7 @@ public fun FieldCarousel(
                 scrollable,
                 Orientation.Horizontal,
                 interactionSource = drags,
-                flingBehavior = ScrollableDefaults.flingBehavior(),
+                flingBehavior = snapFling,
             ),
     ) {
         for (i in 0 until count) {
@@ -274,6 +353,12 @@ private fun CarouselItem(
             }
         }
     }
+}
+
+/** A place within a thousandth of an item of one is that item, so a glide ends exactly on it. */
+private fun Float.onItem(): Float {
+    val r = roundToInt().toFloat()
+    return if (abs(this - r) < 1e-3f) r else this
 }
 
 /** Clipped to its bounds but for the keyboard's ring, which stands outside an item at the row's edge. */

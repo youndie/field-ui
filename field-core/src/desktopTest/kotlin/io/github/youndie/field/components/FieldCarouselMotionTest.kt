@@ -1,0 +1,156 @@
+package io.github.youndie.field.components
+
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import io.github.youndie.field.host.FieldHost
+import io.github.youndie.field.host.FieldHostState
+import io.github.youndie.field.host.LocalFieldHost
+import io.github.youndie.field.theme.FieldTheme
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/** B-89: how the carousel moves between a gesture and the item it rests on, frame by frame. */
+@OptIn(ExperimentalTestApi::class)
+class FieldCarouselMotionTest {
+    /** The items drawn, by place: (x, width) of every block 120 tall. */
+    private fun drawn(host: FieldHostState): List<Pair<Double, Double>> =
+        host.registered
+            .filter { abs(it.h - 120.0) < 0.5 }
+            .sortedBy { it.x }
+            .map { it.x to it.w }
+
+    /** An item stands at the start, 200 wide: the row rests on an item. */
+    private fun onItem(row: List<Pair<Double, Double>>): Boolean =
+        row.any {
+            abs(it.first) < 0.5 &&
+                abs(it.second - 200.0) < 0.5
+        }
+
+    private fun ComposeUiTest.carousel(reduced: Boolean = false): () -> FieldHostState {
+        mainClock.autoAdvance = false
+        var state: FieldHostState? = null
+        setContent {
+            FieldTheme(reducedMotion = reduced) {
+                FieldHost(Modifier.size(720.dp, 160.dp)) {
+                    state = LocalFieldHost.current
+                    FieldCarousel(6, Modifier.width(720.dp).testTag("c"), label = { "Item $it" })
+                }
+            }
+        }
+        mainClock.advanceTimeBy(64)
+        return { assertNotNull(state) }
+    }
+
+    /** A finger's drag, one move a frame, and the frames from its letting go until the row has rested 160 ms. */
+    private fun ComposeUiTest.letGo(
+        host: () -> FieldHostState,
+        dx: Float,
+        moves: Int,
+    ): List<List<Pair<Double, Double>>> {
+        onNodeWithTag("c").performTouchInput { down(Offset(300f, 60f)) }
+        mainClock.advanceTimeBy(16)
+        repeat(moves) {
+            onNodeWithTag("c").performTouchInput { moveBy(Offset(dx, 0f)) }
+            mainClock.advanceTimeBy(16)
+        }
+        val frames = mutableListOf(drawn(host()))
+        onNodeWithTag("c").performTouchInput { up() }
+        repeat(120) {
+            mainClock.advanceTimeBy(16)
+            frames += drawn(host())
+        }
+        return frames
+    }
+
+    @Test
+    fun `a let-go row glides to its item without standing still on the way`() {
+        // A flick, a slow drag past half an item, a short one back, a slow one the other way.
+        for ((dx, moves) in listOf(-40f to 8, -5f to 30, -5f to 12, 5f to 12)) {
+            runComposeUiTest {
+                val host = carousel()
+                if (dx > 0) letGo(host, -40f, 8)
+                val frames = letGo(host, dx, moves)
+                val start = frames.indexOfFirst { it != frames[0] }
+                val rest =
+                    (start until frames.size - 10).firstOrNull { i ->
+                        onItem(frames[i]) &&
+                            (i..i + 10).all { frames[it] == frames[i] }
+                    }
+                assertTrue(
+                    start in 0..2,
+                    "drag $dx × $moves: the row moves within two frames of letting go, first at $start",
+                )
+                assertNotNull(rest, "drag $dx × $moves: the row comes to rest on an item: ${frames.last()}")
+                val still = (start + 1..rest).filter { frames[it] == frames[it - 1] }
+                assertEquals(
+                    emptyList(),
+                    still,
+                    "drag $dx × $moves: frames standing still between letting go (frame $start) and resting on an item (frame $rest)",
+                )
+                assertTrue(rest * 16 <= 640, "drag $dx × $moves: rests on an item ${rest * 16} ms after letting go")
+            }
+        }
+    }
+
+    @Test
+    fun `under reduced motion a let-go row is on its item at once`() {
+        for ((dx, moves) in listOf(-40f to 8, -5f to 30)) {
+            runComposeUiTest {
+                val host = carousel(reduced = true)
+                val frames = letGo(host, dx, moves)
+                val first = frames.indexOfFirst { it != frames[0] }
+                assertTrue(first in 1..2, "drag $dx × $moves: moves in the first frames, at $first")
+                assertTrue(
+                    onItem(frames[first]),
+                    "drag $dx × $moves: on an item in the frame it moves: ${frames[first]}",
+                )
+                assertTrue(frames.drop(first).all { it == frames[first] }, "drag $dx × $moves: and stays there")
+            }
+        }
+    }
+
+    @Test
+    fun `a glide leaves at the let-go's speed and comes to rest on its item`() {
+        for ((from, to, v) in listOf(
+            Triple(0.3f, 1f, 4f),
+            Triple(0.3f, 0f, 0f),
+            Triple(1.6f, 4f, 9f),
+            Triple(0.45f, 0f, 1f),
+        )) {
+            val ms = carouselGlideMs(from, to, v)
+            assertTrue(ms in 200..600, "$from → $to at $v: $ms ms")
+            val path = (0..ms).map { carouselGlide(from, to, v, ms, it / ms.toFloat()) }
+            assertEquals(from, path.first(), 1e-6f)
+            assertEquals(to, path.last(), 1e-6f)
+            val steps = path.zipWithNext { a, b -> b - a }
+            assertTrue(steps.all { abs(it) < 0.02f }, "$from → $to at $v: no step of 0.02 item in a millisecond")
+            if (sign(v) == sign(to - from) || v == 0f) {
+                assertTrue(
+                    path.all { it in minOf(from, to) - 1e-5f..maxOf(from, to) + 1e-5f },
+                    "$from → $to at $v: no overshoot",
+                )
+            }
+            // It leaves at the speed it was let go at, as long as that does not overshoot.
+            val leave = (path[1] - path[0]) * 1000f
+            if (v != 0f &&
+                sign(v) == sign(to - from)
+            ) {
+                assertEquals(v, leave, abs(v) * 0.05f, "$from → $to: leaves at $leave")
+            }
+        }
+    }
+
+    private fun sign(x: Float) = kotlin.math.sign(x)
+}
