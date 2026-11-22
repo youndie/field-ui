@@ -164,6 +164,18 @@ class ScreensLookTest {
         mainClock.advanceTimeBy(300)
     }
 
+    /** F-screens-04: a label longer than its row leaves the switch its box; the label ends in an ellipsis. */
+    @Test
+    fun `a long label leaves the switch in its row`() {
+        val long = "Share the connection with every device in the house"
+        screen(390, 844, content = { SettingsScreen(words = SettingsWords(bluetooth = long)) }) {
+            val sw = onNodeWithContentDescription(long).fetchSemanticsNode().boundsInRoot
+            assertTrue(sw.width >= 40f, "the switch is ${sw.width} wide")
+            assertTrue(sw.right <= 390f - 16f + 1f, "the switch ends at ${sw.right}, past the row")
+            assertEquals(ToggleableState.On, state(long))
+        }
+    }
+
     private fun near(
         a: Color,
         b: Color,

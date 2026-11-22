@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.components.FieldButton
@@ -171,7 +173,16 @@ internal fun SwitchRow(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                BasicText(label, style = FieldTheme.typography.body.copy(color = FieldTheme.colors.text))
+                // The label takes the row up to the switch's box, on one line, ending in an ellipsis when it does not
+                // fit: without a weight a long one left the switch no width at all (B-89 F-screens-04).
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
+                    BasicText(
+                        label,
+                        style = FieldTheme.typography.body.copy(color = FieldTheme.colors.text),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 // The page's switch box of 52, the track centred in it.
                 Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) {
                     FieldSwitch(
