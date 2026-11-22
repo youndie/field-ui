@@ -1,5 +1,6 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.focusable
@@ -17,7 +18,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +48,8 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldEvent
@@ -56,6 +61,8 @@ import io.github.youndie.field.shape.fieldShape
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.tokens.FieldTokens
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /** components.json `slider`: «ручка Ø 14, при захвате Ø 18», «ореол Ø 30, при захвате Ø 40». */
@@ -71,6 +78,15 @@ private const val GRAB_REACH = 0.5f
 /** The prototype wakes the medium every 14 dp the knob travels. */
 private const val WAKE_EVERY = 14f
 
+/**
+ * components.json `slider` since 2026-11-22: a stop is marked by a tick 1.5 × 6, «как у поля», in the accent
+ * where the line is the accent and in the line's colour beyond; none when the stops are under 12 dp apart.
+ */
+private const val TICK_WIDTH = 1.5f
+private const val TICK_HEIGHT = 6f
+private const val TICK_RADIUS = 0.5f
+private const val TICK_MIN_GAP = 12f
+
 /** A key moves a knob by 1 % of the range, or one step; Page Up and Down by 10 % (designed here, research D14). */
 private const val KEY_STEP = 0.01f
 private const val PAGE_STEP = 0.1f
@@ -81,10 +97,12 @@ private const val PAGE_STEP = 0.1f
  * press anywhere on it — the knob grows to 18 and the halo to 40 over 120 ms and its light reaches 50 % further.
  * The value changes on release, where the press lifts, or once a drag passes the horizontal slop, from then on —
  * never on the press itself, so a scroll begun on the slider leaves it where it was (components.json `slider` since
- * 2026-11-21, B-66); the medium wakes every 14 dp the knob travels. The keyboard moves it by 1 % (or a step), Page
- * Up and Down by 10 %, Home and End to the ends; right to left the start is at the right, for the pointer and the
- * arrow keys as for the drawing. The knob keeps its size on a slider narrower than its target and overflows it, as
- * its halo overflows the line's ends.
+ * 2026-11-21, B-66). Past the slop the knob catches the finger over `press.fade` (70 ms, smoothstep) and stays
+ * under it from then on, at once under reduced motion (2026-11-22, B-97); the medium wakes every 14 dp the knob
+ * travels. A stepped slider marks its stops with ticks of 1.5 × 6, where they stand 12 dp apart or more. The
+ * keyboard moves it by 1 % (or a step), Page Up and Down by 10 %, Home and End to the ends; right to left the start
+ * is at the right, for the pointer and the arrow keys as for the drawing. The knob keeps its size on a slider
+ * narrower than its target and overflows it, as its halo overflows the line's ends.
  *
  * @param steps the number of stops between the ends; 0 is continuous
  */
@@ -176,6 +194,18 @@ private fun SliderImpl(
     var grabbed by remember { mutableIntStateOf(-1) }
     var byPointer by remember { mutableStateOf(false) }
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val reducedNow by rememberUpdatedState(reduced)
+    // Past the slop the grabbed knob is drawn from where it stood to the finger over `press.fade` (B-97): `caught`
+    // runs 0 to 1, set to 0 in the pointer event that crosses the slop so not one frame draws the knob at the finger.
+    var catching by remember { mutableIntStateOf(-1) }
+    var catchFrom by remember { mutableFloatStateOf(0f) }
+    var caught by remember { mutableFloatStateOf(1f) }
+    var catches by remember { mutableIntStateOf(0) }
+    LaunchedEffect(catches) {
+        if (catches == 0) return@LaunchedEffect
+        val spec = tween<Float>(FieldTokens.Motion.PRESS_FADE_MS.toInt(), easing = SmoothstepEasing)
+        animate(0f, 1f, animationSpec = spec) { v, _ -> caught = v }
+    }
     val sources = remember(fractions.size) { List(fractions.size) { MutableInteractionSource() } }
     val target = touchMin()
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -232,6 +262,8 @@ private fun SliderImpl(
                         host?.emit(FieldEvent.Tap, it.x.toDouble(), it.y.toDouble())
                     }
 
+                    var crossed = false
+
                     fun follow(c: PointerInputChange) {
                         c.consume()
                         val to = along(c.position.x)
@@ -239,6 +271,16 @@ private fun SliderImpl(
                             sided = true
                             k = if (to > at) 1 else 0
                             grabbed = k
+                        }
+                        if (!crossed) {
+                            // The slop is crossed: the knob leaves where it stood and catches the finger (B-97).
+                            crossed = true
+                            if (!reducedNow) {
+                                catchFrom = current[k]
+                                catching = k
+                                caught = 0f
+                                catches++
+                            }
                         }
                         val f = snap(to / w, steps)
                         send(k, f)
@@ -271,6 +313,11 @@ private fun SliderImpl(
         val w = maxWidth
         val cy = target / 2
         val line = FieldTokens.Shape.LINE.dp
+        // Where each knob is drawn: at its value, but for the one catching the finger after the slop (B-97).
+        val drawn =
+            fractions.mapIndexed { i, f ->
+                if (i == catching && caught < 1f) catchFrom + (f - catchFrom) * caught else f
+            }
 
         @Composable
         fun segment(
@@ -289,13 +336,37 @@ private fun SliderImpl(
         if (!enabled) {
             segment(0f, 1f, FieldShapeKind.Line)
         } else if (range) {
-            segment(0f, fractions[0], FieldShapeKind.Line)
-            segment(fractions[1], 1f, FieldShapeKind.Line)
-            segment(fractions[0], fractions[1], FieldShapeKind.Accent)
+            segment(0f, drawn[0], FieldShapeKind.Line)
+            segment(drawn[1], 1f, FieldShapeKind.Line)
+            segment(drawn[0], drawn[1], FieldShapeKind.Accent)
         } else {
             // The prototype's order: the line from the knob on, the accent up to it.
-            segment(fractions[0], 1f, FieldShapeKind.Line)
-            segment(0f, fractions[0], FieldShapeKind.Accent)
+            segment(drawn[0], 1f, FieldShapeKind.Line)
+            segment(0f, drawn[0], FieldShapeKind.Accent)
+        }
+        // The stops' ticks, over the line and under the knobs, as the Selection page draws them (B-97).
+        if (steps > 0 && w / (steps + 1) >= TICK_MIN_GAP.dp) {
+            val lit = if (range) drawn[0]..drawn[1] else 0f..drawn[0]
+            // A tick is 1.5 wide, so its node is 2, at a whole dp, and the primitive stands at its fraction inside
+            // (as the text field's ticks).
+            val tick = DpSize(TICK_WIDTH.dp, TICK_HEIGHT.dp)
+            for (n in 0..steps + 1) {
+                val at = n.toFloat() / (steps + 1)
+                val exact = (w * at).value - TICK_WIDTH / 2
+                val whole = floor(exact)
+                Box(
+                    Modifier
+                        .offset(x = whole.dp, y = cy - (TICK_HEIGHT / 2).dp)
+                        .size(ceil(TICK_WIDTH).dp, TICK_HEIGHT.dp)
+                        .fieldShape(
+                            if (enabled && at in lit) FieldShapeKind.Accent else FieldShapeKind.Line,
+                            radius = TICK_RADIUS.dp,
+                            color = if (enabled) null else colors.disabled,
+                            shift = DpOffset((exact - whole).dp, 0.dp),
+                            exactSize = tick,
+                        ),
+                )
+            }
         }
         fractions.forEachIndexed { i, f ->
             val grab by animateFloatAsState(
@@ -308,7 +379,7 @@ private fun SliderImpl(
             val step = if (steps > 0) 1f / (steps + 1) else KEY_STEP
             Box(
                 Modifier
-                    .offset(x = w * f - target / 2)
+                    .offset(x = w * drawn[i] - target / 2)
                     // The target overflows a slider narrower than itself rather than squeezing the knob (B-89).
                     .wrapContentWidth(Alignment.Start, unbounded = true)
                     .size(target)
