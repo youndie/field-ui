@@ -17,7 +17,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -26,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -229,5 +232,44 @@ class FieldSideSheetBehaviourTest {
             onRoot().performKeyInput { pressKey(Key.Enter) }
             mainClock.advanceTimeBy(32)
             assertEquals(1, applied, "Enter on a leaving row")
+        }
+
+    @Test
+    fun `rows taller than the window scroll under the rule, by the wheel and by the focus`() =
+        runComposeUiTest {
+            setContent {
+                FieldTheme {
+                    Box(Modifier.size(800.dp, 400.dp)) {
+                        FieldModalSideSheet(true, {}, "Filters", Modifier.testTag("sheet")) {
+                            repeat(12) { FieldButton("Row $it", {}, Modifier.testTag("row$it")) }
+                        }
+                    }
+                }
+            }
+            val d = density.density
+            // B-89 F-side-sheet-03: twelve rows of 48 from 60 down do not fit 400; the last is out of reach at first.
+            onNodeWithTag("row11").assertIsNotDisplayed()
+            onNodeWithTag("sheet").performMouseInput {
+                moveTo(center)
+                scroll(2000f)
+            }
+            waitForIdle()
+            onNodeWithTag("row11").assertIsDisplayed()
+            val last = onNodeWithTag("row11").fetchSemanticsNode().boundsInRoot
+            assertEquals(400 * d, last.bottom, 0.5f, "the last row ends at the window's bottom")
+            onNodeWithTag("row0").assertIsNotDisplayed()
+            // Back up by the wheel, then down by the keyboard: Tab onto the last row brings it into view.
+            onNodeWithTag("sheet").performMouseInput {
+                moveTo(center)
+                scroll(-2000f)
+            }
+            waitForIdle()
+            onNodeWithTag("row0").assertIsDisplayed()
+            assertEquals(60 * d, onNodeWithTag("row0").fetchSemanticsNode().boundsInRoot.top, 0.5f, "from 60 down")
+            // From the holder: the close button, then the twelve rows.
+            repeat(13) { onRoot().performKeyInput { pressKey(Key.Tab) } }
+            waitForIdle()
+            onNodeWithTag("row11").assertIsFocused()
+            onNodeWithTag("row11").assertIsDisplayed()
         }
 }

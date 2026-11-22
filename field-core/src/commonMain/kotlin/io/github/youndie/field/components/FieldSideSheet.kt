@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -43,6 +45,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.shape.FieldShapeKind
@@ -233,9 +236,33 @@ private fun SheetInside(
             .height(FieldTokens.Shape.LINE.dp)
             .fieldShape(FieldShapeKind.Line, radius = 1.dp),
     )
+    // The rows scroll under the rule when they are taller than the sheet, which is the window's height (B-89).
     Column(
-        Modifier.fillMaxWidth().padding(top = CONTENT_TOP.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(top = CONTENT_TOP.dp)
+            .boundedHeight()
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(ROW_GAP.dp),
         content = content,
     )
 }
+
+/**
+ * A scroll needs a bounded height. Under none — the standard sheet in a consumer's vertical scroll — the rows take
+ * what they need, as before: the limit handed on is only the largest a constraint holds, never reached.
+ */
+private fun Modifier.boundedHeight(): Modifier =
+    this.then(
+        Modifier.layout { m, c ->
+            val p =
+                m.measure(
+                    if (c.hasBoundedHeight) {
+                        c
+                    } else {
+                        Constraints.fitPrioritizingWidth(c.minWidth, c.maxWidth, c.minHeight, Constraints.Infinity - 1)
+                    },
+                )
+            layout(p.width, p.height) { p.place(0, 0) }
+        },
+    )
