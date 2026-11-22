@@ -181,4 +181,28 @@ class FieldTopAppBarBehaviourTest {
                 assertEquals(0, changed(outside), "nothing drawn outside $name's target")
             }
         }
+
+    /**
+     * B-89 F-app-bars-02: at font scale 2 the large title's line is 80, and the bar grows to keep it whole above its
+     * line, 10 below it as at scale 1, instead of letting it run 30 dp past its bottom.
+     */
+    @Test
+    fun `at font scale 2 the large bar grows to hold its title`() =
+        runComposeUiTest {
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f, fontScale = 2f)) {
+                    FieldTheme {
+                        FieldTopAppBar("Devices", Modifier.width(390.dp).testTag("bar"), large = true)
+                    }
+                }
+            }
+            val bar = onNodeWithTag("bar").fetchSemanticsNode().boundsInRoot
+            val title =
+                onNode(
+                    SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading),
+                ).fetchSemanticsNode().boundsInRoot
+            assertTrue(title.height > 40f, "the title's line grows with the font scale: ${title.height}")
+            assertEquals(62f, title.top - bar.top, "the title stands 62 from the bar's top")
+            assertEquals(10f, bar.bottom - title.bottom, "and 10 above its bottom, its line under the title")
+        }
 }
