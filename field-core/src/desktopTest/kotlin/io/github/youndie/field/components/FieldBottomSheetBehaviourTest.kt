@@ -1,25 +1,36 @@
 package io.github.youndie.field.components
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.engine.FieldPrim
@@ -141,5 +152,240 @@ class FieldBottomSheetBehaviourTest {
             onNodeWithText("Connect").performTouchInput { up() }
             mainClock.advanceTimeBy(150)
             assertEquals(1, acted)
+        }
+
+    /** A page with an opener and a control behind the sheet, as the sample composes it (B-89). */
+    private class Page {
+        var open by mutableStateOf(false)
+        var dismissed = 0
+        var acted = 0
+        val opener = FocusRequester()
+    }
+
+    private fun ComposeUiTest.page(
+        rows: Int = 3,
+        returnFocus: Boolean = true,
+    ): Page {
+        val p = Page()
+        setContent {
+            FieldTheme {
+                FieldHost(Modifier.size(390.dp, 600.dp).testTag("host")) {
+                    Column {
+                        FieldButton("Open", { p.open = true }, Modifier.focusRequester(p.opener))
+                        FieldButton("Behind", {})
+                    }
+                    FieldBottomSheet(
+                        p.open,
+                        {
+                            p.dismissed++
+                            p.open = false
+                        },
+                        Modifier.fillMaxSize(),
+                        returnFocus = if (returnFocus) p.opener else null,
+                    ) {
+                        repeat(rows) { i -> FieldSheetItem("Row ${i + 1}", { p.acted++ }) }
+                    }
+                }
+            }
+        }
+        mainClock.advanceTimeBy(32)
+        return p
+    }
+
+    private fun ComposeUiTest.focusedText(): List<String> =
+        onAllNodes(isFocused()).fetchSemanticsNodes().map { n ->
+            n.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text } ?: "?"
+        }
+
+    @Test
+    fun `the focus moves in as it opens, stays in, and goes back to the opener as it closes`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            val p = page()
+            runOnUiThread { p.opener.requestFocus() }
+            mainClock.advanceTimeBy(32)
+            assertEquals(listOf("Open"), focusedText())
+            p.open = true
+            mainClock.advanceTimeBy(400)
+            assertTrue("Open" !in focusedText(), "the focus left the opener: ${focusedText()}")
+            // Every Tab lands on a row of the sheet, never on the page behind the scrim.
+            repeat(5) {
+                onNodeWithTag("host").performKeyInput { pressKey(Key.Tab) }
+                mainClock.advanceTimeBy(32)
+                val f = focusedText()
+                assertTrue(f.size == 1 && f[0].startsWith("Row"), "Tab ${it + 1} on $f")
+            }
+            onNodeWithTag("host").performKeyInput { pressKey(Key.Escape) }
+            mainClock.advanceTimeBy(48)
+            assertEquals(1, p.dismissed)
+            assertEquals(listOf("Open"), focusedText(), "the opener has the focus back as the sheet goes")
+            mainClock.advanceTimeBy(400)
+            assertEquals(listOf("Open"), focusedText())
+        }
+
+    @Test
+    fun `leaving, its rows take no tap and no key`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            val p = page(returnFocus = false)
+            p.open = true
+            mainClock.advanceTimeBy(400)
+            onNodeWithTag("host").performTouchInput { click(Offset(195f, 100f)) }
+            mainClock.advanceTimeBy(48)
+            assertEquals(1, p.dismissed)
+            onNodeWithText("Row 2").performTouchInput { click() }
+            mainClock.advanceTimeBy(400)
+            assertEquals(0, p.acted, "a row tapped while the sheet goes")
+            // By the keyboard: a row focused, Escape, then Enter on the row still focused on the way down.
+            p.open = true
+            mainClock.advanceTimeBy(400)
+            onNodeWithTag("host").performKeyInput { pressKey(Key.Tab) }
+            mainClock.advanceTimeBy(32)
+            onNodeWithTag("host").performKeyInput { pressKey(Key.Escape) }
+            mainClock.advanceTimeBy(48)
+            assertEquals(2, p.dismissed)
+            onNodeWithTag("host").performKeyInput { pressKey(Key.Enter) }
+            mainClock.advanceTimeBy(400)
+            assertEquals(0, p.acted, "a key on a row while the sheet goes")
+        }
+
+    private fun ComposeUiTest.top(text: String = "Row 1"): Float =
+        onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
+
+    @Test
+    fun `grabbed while it springs back, it follows the finger`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            val p = page()
+            p.open = true
+            mainClock.advanceTimeBy(400)
+            val rest = top()
+            onNodeWithText("Row 1").performTouchInput {
+                down(center)
+                // Slowly, or it would be a flick.
+                repeat(5) { moveBy(Offset(0f, 10f), 40) }
+                up()
+            }
+            mainClock.advanceTimeBy(48)
+            assertTrue(top() > rest + 5, "springing back: ${top()} against $rest")
+            // Put down again on the way up and held 40 below: the sheet stays with the finger.
+            onNodeWithText("Row 1").performTouchInput {
+                down(center)
+                repeat(4) { moveBy(Offset(0f, 10f), 16) }
+            }
+            mainClock.advanceTimeBy(300)
+            val held = top()
+            onNodeWithText("Row 1").performTouchInput { up() }
+            mainClock.advanceTimeBy(400)
+            assertEquals(0, p.dismissed)
+            assertTrue(held > rest + 15, "held by the finger at $held, the sheet's place $rest")
+        }
+
+    @Test
+    fun `reopened while a dragged-away sheet leaves, it moves without a jump`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            val p = page()
+            p.open = true
+            mainClock.advanceTimeBy(400)
+            val rest = top()
+            onNodeWithText("Row 1").performTouchInput {
+                down(center)
+                repeat(20) { moveBy(Offset(0f, 10f), 16) }
+                up()
+            }
+            mainClock.advanceTimeBy(16)
+            assertEquals(1, p.dismissed)
+            mainClock.advanceTimeBy(48)
+            // From the last frame of the exit on.
+            val ys = arrayListOf(top())
+            p.open = true
+            repeat(30) {
+                mainClock.advanceTimeBy(16)
+                ys += top()
+            }
+            val step = ys.zipWithNext { a, b -> kotlin.math.abs(b - a) }.max()
+            assertTrue(step <= 20f, "the largest step $step in $ys")
+            assertEquals(rest, ys.last(), 0.5f)
+        }
+
+    @Test
+    fun `a flick down lets it go, a slow short drag does not`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            val p = page()
+            p.open = true
+            mainClock.advanceTimeBy(400)
+            // 40 dp in 48 ms: short of a third of 188 once the slop is taken, but fast.
+            onNodeWithText("Row 1").performTouchInput {
+                down(center)
+                repeat(3) { moveBy(Offset(0f, 14f), 16) }
+                up()
+            }
+            mainClock.advanceTimeBy(16)
+            assertEquals(1, p.dismissed, "a flick")
+            mainClock.advanceTimeBy(400)
+            p.open = true
+            mainClock.advanceTimeBy(400)
+            // The same 40 dp over 400 ms springs back.
+            onNodeWithText("Row 1").performTouchInput {
+                down(center)
+                repeat(20) { moveBy(Offset(0f, 2f), 20) }
+                up()
+            }
+            mainClock.advanceTimeBy(400)
+            assertEquals(1, p.dismissed, "a slow drag")
+        }
+
+    @Test
+    fun `rows that do not fit scroll inside it, and the last one is reached`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            val p = page(rows = 16)
+            p.open = true
+            mainClock.advanceTimeBy(400)
+            onNodeWithText("Row 16").assertIsNotDisplayed()
+            repeat(2) {
+                onNodeWithText("Row 8").performTouchInput { swipeUp(centerY, centerY - 300f, 300) }
+                mainClock.advanceTimeBy(800)
+            }
+            onNodeWithText("Row 16").assertIsDisplayed()
+            val last = onNodeWithText("Row 16").fetchSemanticsNode().boundsInRoot
+            assertTrue(last.bottom <= 600f - 22f + 0.5f, "the last row above the sheet's bottom 22: $last")
+            onNodeWithText("Row 16").performTouchInput { click() }
+            mainClock.advanceTimeBy(300)
+            assertEquals(1, p.acted)
+            assertEquals(0, p.dismissed)
+        }
+
+    @Test
+    fun `a finger drags it down through scrolling rows at their top, a wheel does not`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            val p = page(rows = 16)
+            p.open = true
+            mainClock.advanceTimeBy(400)
+            val rest = top()
+            onNodeWithText("Row 3").performMouseInput {
+                moveTo(center)
+                scroll(-5f)
+            }
+            mainClock.advanceTimeBy(300)
+            assertEquals(rest, top(), "a wheel past the top")
+            onNodeWithText("Row 3").performTouchInput {
+                down(center)
+                repeat(6) { moveBy(Offset(0f, 10f), 40) }
+            }
+            mainClock.advanceTimeBy(100)
+            assertTrue(top() > rest + 20, "held by the finger at ${top()}, its place $rest")
+            // On past a third of the sheet, slowly: let go there, it is dismissed.
+            onNodeWithText("Row 3").performTouchInput {
+                repeat(40) { moveBy(Offset(0f, 15f), 40) }
+            }
+            mainClock.advanceTimeBy(16)
+            assertTrue(top() > rest + 600f / 3, "dragged to ${top()}")
+            onNodeWithText("Row 3").performTouchInput { up() }
+            mainClock.advanceTimeBy(16)
+            assertEquals(1, p.dismissed)
         }
 }

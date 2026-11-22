@@ -4,7 +4,11 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -18,18 +22,27 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
@@ -37,13 +50,19 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.shape.FieldShapeKind
 import io.github.youndie.field.shape.SmoothstepEasing
@@ -53,6 +72,7 @@ import io.github.youndie.field.shape.fieldShape
 import io.github.youndie.field.shape.rememberFieldControlState
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.tokens.FieldTokens
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -73,6 +93,12 @@ private const val SCRIM = 0.5f
 /** Dragged down past a third of its height, a sheet is let go (designed here, research D14). */
 private const val DISMISS_SHARE = 1f / 3
 
+/**
+ * Let go moving down faster than this, in dp a second, a dragged sheet is dismissed however far it went (designed here,
+ * research D14, B-89): a flick of 40 dp in 32 ms is about 1 250; a slow drag let go is under 200.
+ */
+private const val FLICK = 500
+
 /** The content shows over the last 15 % of a growth from a source, as the FAB's sheet's does. */
 private const val CONTENT_FROM = 0.85f
 
@@ -82,7 +108,8 @@ private const val CONTENT_FROM = 0.85f
  * `boundsInRoot()` gives, of what opened it — with the FAB's morph over `field.morph`, its content showing over
  * the last 15 %; without a source it comes up from the bottom edge. A handle of 32 × 2 stands 10 dp from its top.
  * A tap on the scrim, Escape, or a drag down past a third of its height calls [onDismiss]. Under reduced motion it
- * fades in and out over 150 ms where it stands.
+ * fades in and out over 150 ms where it stands. The keyboard's focus moves into it as it opens and stays in it; as it
+ * goes, [returnFocus] — the opener's — takes the focus back, and without one the focus is left to the window.
  */
 @Composable
 public fun FieldBottomSheet(
@@ -90,26 +117,103 @@ public fun FieldBottomSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     source: Rect? = null,
+    returnFocus: FocusRequester? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val reduced = FieldTheme.reducedMotion
     val scope = rememberCoroutineScope()
+    val morphMs =
+        if (reduced) FieldTokens.ReducedMotion.MORPH_CROSSFADE_MS.toInt() else FieldTokens.Field.MORPH_MS.toInt()
     val m by animateFloatAsState(
         if (visible) 1f else 0f,
-        tween(
-            if (reduced) FieldTokens.ReducedMotion.MORPH_CROSSFADE_MS.toInt() else FieldTokens.Field.MORPH_MS.toInt(),
-            easing = SmoothstepEasing,
-        ),
+        tween(morphMs, easing = SmoothstepEasing),
         label = "sheet",
     )
     var drag by remember { mutableFloatStateOf(0f) }
+    // The spring back after a short drag: a grab stops it, so the finger takes the sheet from where it stands (B-89).
+    val going = remember { arrayOfNulls<Job>(1) }
     // Measured in layout, read when a drag stops: no state, so the layout writes nothing it would read again.
     val sheetHeight = remember { floatArrayOf(0f) }
     var root by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    LaunchedEffect(visible) { if (visible) drag = 0f }
+    // Reopened while a dragged-away sheet still leaves, the drag folds back over the opening, not in one frame (B-89).
+    LaunchedEffect(visible) {
+        if (!visible || drag == 0f) return@LaunchedEffect
+        going[0]?.cancel()
+        if (m <= 0.004f) {
+            drag = 0f
+        } else {
+            going[0] =
+                scope.launch {
+                    animate(drag, 0f, animationSpec = tween(morphMs, easing = SmoothstepEasing)) { v, _ -> drag = v }
+                }
+        }
+    }
     if (m <= 0.004f) return
+    val shown by rememberUpdatedState(visible)
+    val first = remember { FocusRequester() }
+    // In as it opens, after a frame: the holder must be attached before it can take the focus (B-89, as the dialog's).
+    // Back to the opener as it goes, not once it has gone, so no key reaches a row on its way down.
+    LaunchedEffect(visible) {
+        if (visible) {
+            withFrameMillis { }
+            first.requestFocus()
+        } else {
+            returnFocus?.requestFocus()
+        }
+    }
+    DisposableEffect(returnFocus) { onDispose { if (shown) returnFocus?.requestFocus() } }
+    val flick = with(LocalDensity.current) { FLICK.dp.toPx() }
+
+    // Let go: past a third, or moving down faster than a flick, it is dismissed; else it springs back (B-28, B-89).
+    fun settle(velocity: Float) {
+        if (drag > sheetHeight[0] * DISMISS_SHARE || (drag > 0f && velocity > flick)) {
+            onDismiss()
+        } else {
+            going[0] =
+                scope.launch {
+                    animate(drag, 0f, animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt())) { v, _ -> drag = v }
+                }
+        }
+    }
     val dragState =
         rememberDraggableState { delta -> if (visible) drag = (drag + delta).coerceAtLeast(0f) }
+    // Rows that do not fit scroll between the handle and the bottom (B-89). A finger's scroll the rows do not take at
+    // their top drags the sheet, and pushed back up the sheet gives way before the rows scroll; a wheel, with nothing
+    // to let go, only scrolls. The mouse, which drags no scroll in Compose, keeps the sheet's own drag.
+    val pressed = remember { booleanArrayOf(false) }
+    val release = rememberUpdatedState<(Float) -> Unit> { settle(it) }
+    val connection =
+        remember {
+            object : NestedScrollConnection {
+                override fun onPreScroll(
+                    available: Offset,
+                    source: NestedScrollSource,
+                ): Offset {
+                    if (available.y >= 0f || drag <= 0f) return Offset.Zero
+                    going[0]?.cancel()
+                    val take = maxOf(available.y, -drag)
+                    drag += take
+                    return Offset(0f, take)
+                }
+
+                override fun onPostScroll(
+                    consumed: Offset,
+                    available: Offset,
+                    source: NestedScrollSource,
+                ): Offset {
+                    if (available.y <= 0f || !pressed[0] || !shown) return Offset.Zero
+                    going[0]?.cancel()
+                    drag += available.y
+                    return Offset(0f, available.y)
+                }
+
+                override suspend fun onPreFling(available: Velocity): Velocity {
+                    if (drag <= 0f) return Velocity.Zero
+                    release.value(available.y)
+                    return available
+                }
+            }
+        }
     Layout(
         {
             Box(
@@ -133,28 +237,33 @@ public fun FieldBottomSheet(
                             source == null -> 1f
                             else -> ((m - CONTENT_FROM) / (1 - CONTENT_FROM)).coerceIn(0f, 1f)
                         },
-                    ).draggable(
+                    ).then(if (visible) Modifier else Modifier.leaving())
+                    // The focus stays inside while it is open (B-89); leaving, it may go back to the opener.
+                    .focusProperties { onExit = { if (shown) cancelFocusChange() } }
+                    .focusGroup()
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                            pressed[0] = true
+                            try {
+                                do {
+                                    val e = awaitPointerEvent(PointerEventPass.Initial)
+                                } while (e.changes.any { it.pressed })
+                            } finally {
+                                pressed[0] = false
+                            }
+                        }
+                    }.nestedScroll(connection)
+                    .draggable(
                         dragState,
                         Orientation.Vertical,
-                        onDragStopped = {
-                            if (drag > sheetHeight[0] * DISMISS_SHARE) {
-                                onDismiss()
-                            } else {
-                                scope.launch {
-                                    animate(
-                                        drag,
-                                        0f,
-                                        animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt()),
-                                    ) { v, _ ->
-                                        drag =
-                                            v
-                                    }
-                                }
-                            }
-                        },
+                        onDragStarted = { going[0]?.cancel() },
+                        onDragStopped = { settle(it) },
                     ),
             ) {
                 Box(Modifier.fillMaxWidth().height(CONTENT_TOP.dp)) {
+                    // The focus moves in onto this, which draws nothing, so no ring shows until a key moves it on.
+                    Box(Modifier.focusRequester(first).focusable())
                     Box(
                         Modifier
                             .align(Alignment.TopCenter)
@@ -163,7 +272,7 @@ public fun FieldBottomSheet(
                             .fieldShape(FieldShapeKind.Line, radius = 1.dp),
                     )
                 }
-                content()
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), content = content)
                 Spacer(Modifier.height(CONTENT_BOTTOM.dp))
             }
         },
@@ -184,7 +293,7 @@ public fun FieldBottomSheet(
         val sh = column.height.toFloat()
         sheetHeight[0] = sh
         val final = Rect(0f, h - sh, w.toFloat(), h.toFloat())
-        val origin = root?.takeIf { it.isAttached }?.positionInRoot() ?: androidx.compose.ui.geometry.Offset.Zero
+        val origin = root?.takeIf { it.isAttached }?.positionInRoot() ?: Offset.Zero
         val start =
             when {
                 reduced -> final
@@ -210,6 +319,17 @@ public fun FieldBottomSheet(
         }
     }
 }
+
+/**
+ * Leaving, the sheet's content answers nothing (B-89): every pointer event is taken before the rows see it, and every
+ * key before a focused row hears it, so no row acts after the sheet was let go.
+ */
+private fun Modifier.leaving(): Modifier =
+    pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+        }
+    }.onPreviewKeyEvent { true }
 
 /**
  * A row of a bottom sheet (B-28): 48 tall, its [text] in `type.body` 16 dp in from the sheet's side. No shape at
