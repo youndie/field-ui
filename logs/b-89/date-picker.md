@@ -138,3 +138,67 @@ day (11) and no order.
 - The theme switches in one frame (`theme-switch.png` +64): the app's switch.
 - The focus ring moves a frame after the key (the `withFrameMillis` before `requestFocus`): 16 ms, the ring never
   wrong in between (`keys-11.png`).
+
+## Fixed
+
+Each in `FieldDatePicker.kt`, with a kept test in `FieldDatePickerMotionTest`, and a mutant killed after the commit
+(the one line changed, the aimed test run, its `<failure>` read in the JUnit XML, the file checked out again):
+
+| Finding | Commit | Kept test | Mutant | Killed by |
+|---|---|---|---|---|
+| F-date-picker-03 | `f88e5ba` | an arrow across a month never rings the old day's number in the new month | `key(date) {` → `run {` | «a frame rings December 30th: [Dec:30, Dec:1, …]» |
+| F-date-picker-04 | `2cf1d69` | the arrow keys pass the unavailable days in their direction | the skip's `while (!enabled(to) && …)` → `while (false && …)` | «Right from the 4th, past the 5th and 6th ==> expected: <7> but was: <4>» |
+| F-date-picker-02 | `1d42b2a` | a plain day's press block comes and goes over the press, not in one frame | `alpha = if (standing) 1f else shown` → `alpha = 1f` | «the block's alpha steps by 1.0 in a frame: [0.0, 0.0, 1.0, …, 1.0, 0.0 …]» |
+| F-date-picker-01 | `4b5c626` | a day's selection turns over 160 ms, leaving one day and arriving on the other | `turn = rememberTurn(selected)` → `if (selected) 1f else 0f` | «the 24th leaving: the selection steps by 1.0 in a frame» |
+| F-date-picker-01 | `4b5c626` | a range's band fades over the turn | `bandTurn = rememberTurn(band != null)` → `if (band != null) 1f else 0f` | «the band steps by 42 of 42 in a frame» |
+| F-date-picker-05 | `58ea64c` | long names end in an ellipsis inside the padding and before the arrows | the headline's `widthIn(max = 296 dp)` dropped | ««Donnerstag, 24. September 2026» ends at 344.0 dp, its room at 312.0» |
+| F-date-picker-05 | `58ea64c` | (same) | the month title's `widthIn(max = 212 dp)` dropped | ««Septembre et Novembre de l'année 2026» ends at 270.0 dp, its room at 228.0» |
+
+- F-01: D14, the numbers: a day's selection turns over 160 ms on the smoothstep, instant under reduced motion — `s`,
+  the block's alpha (`max(turn, press)` for a day that is not today) and so its light; a range's band fades over the
+  same turn, drawn with the band it last stood on while it fades; the number's weight still switches at once.
+- F-02: the block of a day with none at rest (not selected, not today) takes the press's 70 ms smoothstep as its
+  alpha, instant under reduced motion, as the text button's (F-buttons-01).
+- F-03: every day is composed under `key(date)`: a month turned by the keys disposes the old cells, so for the frame or
+  two before the target takes the focus no day is ringed; a press or a hover no longer moves to another date.
+- F-04: D14: an arrow skips the unavailable days in its direction, by a day or a week, for up to 366 days; with none
+  available in that span the focus stays.
+- F-05: D14: the title and the headline end in an ellipsis within `328 − 2 · 16 = 296` dp; the month title within
+  `252 − 48 / 2 − 16 = 212` dp, before the previous arrow's target. `softWrap = false`, so no cut at a space.
+- The four `FieldDatePicker_*` parity cells measure as before (97, 95, 6, 6 px). No public API changed, so no
+  `updateKotlinAbi`.
+
+### After
+
+The same throwaway tests, re-run on `58ea64c`, to `/private/tmp/b89-date-picker/after/`:
+
+- F-01: `after/lab-dark-d1/select-26.png` — 24's accent, fill and light fade as 26's arrive, crossing at +160 (log:
+  `s0.50 a0.50` both), done at +240; `after/lab-light-d1/range-start-20.png` — the band 10–14 and its ends fade over
+  +64…+224 as 20 turns in; `rm-select-26.png` instant (log: `s1.00` at +64); density 2 the same
+  (`lab-dark-d2/log.txt`).
+- F-02: `after/lab-dark-d1/press-cancel-12.png` — the block rises with the press (log `a0.13 … a1.00`, +64…+128) and
+  fades after the cancel (`a0.87 … a0.02`, +192…+240); `rm-press-12` instant.
+- F-03: `after/lab-keys-frames/keys-r30.png` — no ring at +48 and +64, the 1st ringed at +80; `keys-u2`, `keys-d29`
+  the same (log `focus=-` then the target).
+- F-04: `after/lab-dark-d1/keys-11.png` — Left from the 7th lands on the 4th, then 3, 2, 1 (log); `keys-disabled.png`
+  — Right from the 4th lands on the 7th; `lab-keys-frames/keys-d29` — Down from November 29th lands on December 13th.
+- F-05: `after/lab-light-d1/long-names.png` — «Donnerstag, 1. Septe…», «17. November – 24. D…», «Septembre et
+  Novembre de l'an…» clear of the arrow.
+- Everything else as before: the press and pick on the release, hover, today, disabled days, the month turn, the
+  weeks and first days, the range's building, the sample, both themes, density 2.
+
+## Not verified
+
+- Android, iOS and the browser: not run (see the gate for what compiles).
+- A real window's focus when the focused day is disposed (F-03): in the test runtime the focus is empty for a frame
+  or two, then on the target.
+- A real touchscreen and trackpad; right to left; a screen reader walking the grid.
+
+## Gate
+
+On `58ea64c` with the scratch tests deleted: `LOCAL=1 ./gradlew :field-core:desktopTest :sample:desktopTest
+:field-core:ktlintCheck :sample:ktlintCheck --continue` (with `:field-core:compileKotlinWasmJs` and
+`compileKotlinIosSimulatorArm64`) — 372 tests in `field-core` and `sample`, none failed or errored (read from the
+JUnit XML); wasm and iOS compile; ktlint found import order and wrapping in `FieldDatePickerMotionTest`, formatted by
+`ktlintFormat` in `0ab670a`, after which both ktlint checks are clean and the date picker's three test classes pass
+again on the head. Android was not compiled.
