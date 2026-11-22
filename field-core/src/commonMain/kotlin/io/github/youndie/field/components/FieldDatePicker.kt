@@ -1,5 +1,6 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -16,9 +17,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -27,16 +30,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -114,7 +123,10 @@ private const val DIVIDER_INSET = 2
  * weekdays and six weeks of days, each a 32 dp block in a cell of 42 × 38 (the one cell under `touch.min`, research
  * D15): the [selected] day the selected block, [today] framed, a day not [enabled] in `color.disabled`. A mouse over a
  * day tints it, a press is the pressed block, the keyboard's ring stands on its edge and the arrow keys move it by a
- * day or a week, across months. Clicking a day calls [onSelect]; the bar's buttons — `FieldStrings.cancel`, `ok` —
+ * day or a week, across months. The grid is one Tab stop — the day last focused or picked in the month, else the
+ * selected day, else today, else the first available — the arrows inside it (the designer's 33); on a month change the
+ * day grid cross-fades over `overlay.fade` while the header and the weekdays stand (the designer's 24). Clicking a
+ * day calls [onSelect]; the bar's buttons — `FieldStrings.cancel`, `ok` —
  * call [onDismiss] and [onConfirm]. Names and formats are `FieldStrings.dates`.
  */
 @Composable
@@ -216,15 +228,28 @@ private fun DatePickerImpl(
     val family = FieldTheme.typography.body.fontFamily!!
     var shown by remember { mutableStateOf(FieldDate(initialMonth.year, initialMonth.month, 1)) }
     var pending by remember { mutableStateOf<FieldDate?>(null) }
-    val requesters = remember(shown) { List(FieldDate.daysIn(shown.year, shown.month)) { FocusRequester() } }
-    LaunchedEffect(pending, shown) {
+    // One Tab stop for the grid, the arrows inside it (the designer's 33, a roving focus): only the stop and the day
+    // that holds the focus can take it, so Tab passes the grid in one press whatever the month; the reader still
+    // reaches every day.
+    var focusedDay by remember { mutableStateOf<FieldDate?>(null) }
+    var roving by remember { mutableStateOf<FieldDate?>(null) }
+    val requesters = remember { HashMap<FieldDate, FocusRequester>() }
+    LaunchedEffect(pending) {
         val p = pending ?: return@LaunchedEffect
-        if (p.year != shown.year || p.month != shown.month) return@LaunchedEffect
-        // After a frame: the day must be attached before it can take the focus.
+        // After a frame: the day must be attached and allowed the focus before it can take it.
         withFrameMillis { }
-        requesters[p.day - 1].requestFocus()
+        requesters[p]?.requestFocus()
         pending = null
     }
+
+    fun inShown(d: FieldDate) = d.year == shown.year && d.month == shown.month
+    val days = List(FieldDate.daysIn(shown.year, shown.month)) { FieldDate(shown.year, shown.month, it + 1) }
+    val stop =
+        pending?.takeIf(::inShown)
+            ?: roving?.takeIf { inShown(it) && enabled(it) }
+            ?: days.firstOrNull { isSelected(it) && enabled(it) }
+            ?: today.takeIf { inShown(it) && enabled(it) }
+            ?: days.firstOrNull(enabled)
 
     fun move(
         from: FieldDate,
@@ -239,6 +264,7 @@ private fun DatePickerImpl(
         if (!enabled(to)) return
         if (to.year != shown.year || to.month != shown.month) shown = FieldDate(to.year, to.month, 1)
         pending = to
+        roving = to
     }
 
     fun turn(months: Int) {
@@ -322,26 +348,83 @@ private fun DatePickerImpl(
                 )
             }
         }
-        val lead = (FieldDate(shown.year, shown.month, 1).dayOfWeek - 1 - first).mod(7)
-        for (day in 1..FieldDate.daysIn(shown.year, shown.month)) {
-            val date = FieldDate(shown.year, shown.month, day)
-            val slot = lead + day - 1
-            // A day's focus, press and hover are that date's: composed by place, the cell that held the focus stood
-            // ringed on the same number of the next month for two frames before the keys' day took it (B-89).
-            key(date) {
-                DayCell(
-                    date,
-                    isSelected(date),
-                    // Inside a range's band today is not framed: the band is the page's.
-                    date == today && band(date) == null,
-                    enabled(date),
-                    band(date),
-                    { onPick(date) },
-                    { days -> move(date, days) },
+        // The day grid cross-fades over `overlay.fade` on a month change, the header and the weekdays standing (the
+        // designer's 24): each month shown keeps its grid while it fades, and a month come back before its grid has
+        // faded out fades in again from where it is. At once under reduced motion.
+        val reduced = FieldTheme.reducedMotion
+        val grids = remember { LinkedHashMap<FieldDate, GridFade>() }
+        if (reduced) grids.keys.retainAll(setOf(shown))
+        grids.entries.removeAll { (m, g) -> m != shown && g.gone }
+        if (shown !in grids) grids[shown] = GridFade(if (grids.isEmpty() || reduced) 1f else 0f)
+        for ((month, fade) in grids.entries.toList()) {
+            key(month) {
+                val current = month == shown
+                LaunchedEffect(current, reduced) {
+                    val target = if (current) 1f else 0f
+                    fade.gone = false
+                    val from = fade.alpha
+                    if (!reduced && from != target) {
+                        animate(
+                            from,
+                            target,
+                            animationSpec =
+                                tween(
+                                    (FieldTokens.Motion.OVERLAY_FADE_MS * abs(target - from)).toInt(),
+                                    easing = SmoothstepEasing,
+                                ),
+                        ) { v, _ -> fade.alpha = v }
+                    }
+                    fade.alpha = target
+                    if (!current) fade.gone = true
+                }
+                val lead = (month.dayOfWeek - 1 - first).mod(7)
+                Box(
                     Modifier
-                        .offset((GRID_LEFT + (slot % 7) * CELL_W).dp, (GRID_TOP + (slot / 7) * CELL_H).dp)
-                        .focusRequester(requesters[day - 1]),
-                )
+                        .offset(GRID_LEFT.dp, GRID_TOP.dp)
+                        .size((7 * CELL_W).dp, (6 * CELL_H).dp)
+                        .graphicsLayer { alpha = fade.alpha }
+                        .then(if (current) Modifier else LeavingGrid),
+                ) {
+                    for (day in 1..FieldDate.daysIn(month.year, month.month)) {
+                        val date = FieldDate(month.year, month.month, day)
+                        val slot = lead + day - 1
+                        // A day's focus, press and hover are that date's: composed by place, the cell that held the
+                        // focus stood ringed on the same number of the next month for two frames before the keys' day
+                        // took it (B-89).
+                        key(date) {
+                            val requester = remember { FocusRequester() }
+                            DisposableEffect(requester) {
+                                requesters[date] = requester
+                                onDispose { if (requesters[date] === requester) requesters.remove(date) }
+                            }
+                            DayCell(
+                                date,
+                                isSelected(date),
+                                // Inside a range's band today is not framed: the band is the page's.
+                                date == today && band(date) == null,
+                                enabled(date),
+                                band(date),
+                                fade.alpha,
+                                {
+                                    roving = date
+                                    onPick(date)
+                                },
+                                { days -> move(date, days) },
+                                Modifier
+                                    .offset(((slot % 7) * CELL_W).dp, ((slot / 7) * CELL_H).dp)
+                                    .onFocusChanged {
+                                        if (it.isFocused) {
+                                            focusedDay = date
+                                            roving = date
+                                        } else if (focusedDay == date) {
+                                            focusedDay = null
+                                        }
+                                    }.focusProperties { canFocus = (current && date == stop) || date == focusedDay }
+                                    .focusRequester(requester),
+                            )
+                        }
+                    }
+                }
             }
         }
         Row(Modifier.offset(y = BAR_TOP.dp).fillMaxWidth().height(BAR.dp)) {
@@ -364,6 +447,7 @@ private fun DayCell(
     today: Boolean,
     enabled: Boolean,
     band: Band?,
+    fade: Float,
     onClick: () -> Unit,
     onMove: (Int) -> Unit,
     modifier: Modifier,
@@ -422,6 +506,8 @@ private fun DayCell(
                     kind = if (today || held > 0f) FieldShapeKind.Block else FieldShapeKind.Plain,
                     radius = FieldTokens.Shape.RADIUS.dp,
                     selected = turn,
+                    // A grid fading on a month change fades its light with it: the light falls outside the grid's layer.
+                    emission = if (fade < 1f) max(turn, shown) * fade else null,
                     alpha = if (today) 1f else held,
                     visible = today || held > 0f,
                     ring = false,
@@ -459,6 +545,26 @@ private fun rememberTurn(on: Boolean): Float {
     val eased by animateFloatAsState(target, tween(TURN_MS, easing = SmoothstepEasing), label = "turn")
     return if (FieldTheme.reducedMotion) target else eased
 }
+
+/** A month's day grid as it cross-fades: its opacity, and whether it has faded out for good. */
+private class GridFade(
+    start: Float,
+) {
+    var alpha by mutableFloatStateOf(start)
+    var gone by mutableStateOf(false)
+}
+
+/** A grid fading out takes no pointer and no reader: what it shows is no longer the month. */
+private val LeavingGrid =
+    Modifier
+        .clearAndSetSemantics { }
+        .pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                }
+            }
+        }
 
 /** The band a day last stood on, kept to draw while it fades once the range leaves the day. */
 private class KeptBand {
