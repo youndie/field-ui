@@ -514,28 +514,32 @@ internal fun ComboList(
 ) {
     val colors = FieldTheme.colors
     // A list panel whose rows do not drag: options, not items.
-    SwipePanel(
-        keys = options.indices.toList(),
-        rowHeight = ITEM.dp,
-        modifier = modifier.then(if (width != null) Modifier.width(width) else Modifier),
-        style = OPTION_PANEL,
-        selected = { false },
-        separated = { false },
-        enabled = { true },
-        draggable = false,
-        onClick = onSelect,
-        onDelete = null,
-        highlighted = { it == highlighted },
-    ) { i ->
-        Box(Modifier.fillMaxWidth()) {
-            BasicText(
-                options[i],
-                Modifier.align(Alignment.CenterStart),
-                style = FieldTheme.typography.body.copy(color = colors.text, fontWeight = FontWeight.Normal),
-                maxLines = 1,
-            )
-            if (i == selected) {
-                Box(Modifier.align(Alignment.CenterEnd)) { FieldIcon(FieldIcons.Check, null, tint = colors.accent) }
+    // An overlay: its surface and what it holds take light only from the sources inside it, never from the page
+    // beneath (B-91).
+    FieldOverlay {
+        SwipePanel(
+            keys = options.indices.toList(),
+            rowHeight = ITEM.dp,
+            modifier = modifier.then(if (width != null) Modifier.width(width) else Modifier),
+            style = OPTION_PANEL,
+            selected = { false },
+            separated = { false },
+            enabled = { true },
+            draggable = false,
+            onClick = onSelect,
+            onDelete = null,
+            highlighted = { it == highlighted },
+        ) { i ->
+            Box(Modifier.fillMaxWidth()) {
+                BasicText(
+                    options[i],
+                    Modifier.align(Alignment.CenterStart),
+                    style = FieldTheme.typography.body.copy(color = colors.text, fontWeight = FontWeight.Normal),
+                    maxLines = 1,
+                )
+                if (i == selected) {
+                    Box(Modifier.align(Alignment.CenterEnd)) { FieldIcon(FieldIcons.Check, null, tint = colors.accent) }
+                }
             }
         }
     }
