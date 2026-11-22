@@ -67,8 +67,8 @@ private const val ITEM_MIN_WIDTH = 168
  * An extended FAB (B-20; components.json `extended-fab`): a capsule of the accent 56 tall, its icon 16 dp in and
  * its label in `type.label` 8 dp after, both in the ground's colour, a light source as the FAB is. When it is not
  * [expanded] — content scrolled under it — it collapses into the FAB's circle over `field.morph` (at once under
- * reduced motion): its width shrinks to 56 while the icon stays and the label fades out over the first half
- * (designed here, research D14). A press squashes it.
+ * reduced motion): its width shrinks to 56 while the icon stays and the label fades out over the first half,
+ * gone before the shrinking edge reaches its end (designed here, research D14). A press squashes it.
  */
 @Composable
 public fun FieldExtendedFab(
@@ -108,7 +108,6 @@ internal fun ExtendedFab(
             FieldIcon(icon, null, tint = content)
             BasicText(
                 text,
-                Modifier.alpha((2 * expansion - 1).coerceIn(0f, 1f)),
                 style = FieldTheme.typography.label.copy(color = content),
                 maxLines = 1,
                 softWrap = false,
@@ -131,9 +130,16 @@ internal fun ExtendedFab(
         val pad = EXT_PADDING.dp.toPx()
         val full = pad + ICON.dp.toPx() + EXT_GAP.dp.toPx() + labelP.width + pad
         val w = (h + (full - h) * expansion).roundToInt()
+        // The label fades out over the first half of a collapse, and is gone before the edge reaches its end: the
+        // capsule clips it, and a letter cut through by the edge read as broken (B-89 F-fab-02). It fades over the
+        // last `pad` of room past its end, the room it has when the capsule is whole.
+        val labelX = pad + ICON.dp.toPx() + EXT_GAP.dp.toPx()
+        // The width past the label's end: `pad` when whole, less what the collapse has taken.
+        val room = pad - (full - h) * (1 - expansion)
+        val labelAlpha = minOf((2 * expansion - 1).coerceIn(0f, 1f), (room / pad).coerceIn(0f, 1f))
         layout(w, h) {
             iconP.place(pad.roundToInt(), (h - iconP.height) / 2)
-            labelP.place((pad + ICON.dp.toPx() + EXT_GAP.dp.toPx()).roundToInt(), (h - labelP.height) / 2)
+            labelP.placeWithLayer(labelX.roundToInt(), (h - labelP.height) / 2) { alpha = labelAlpha }
         }
     }
 }

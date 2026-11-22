@@ -1,19 +1,22 @@
 package io.github.youndie.field.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasStateDescription
-import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -21,6 +24,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.host.FieldHostState
@@ -186,4 +190,65 @@ class FieldFabMenuBehaviourTest {
                 assertTrue(seen.count { it in 0.1f..0.9f } >= 6, "open = $target, frames on the way: $seen")
             }
         }
+
+    /**
+     * B-89 F-fab-02: the capsule clips its label, so the label is gone before the shrinking edge reaches its end. At
+     * every expansion whose edge cuts through the label, no ink of it stands inside the capsule; whole, it does.
+     */
+    @Test
+    fun `the extended FAB's label is gone before its edge cuts it`() {
+        for (d in listOf(1f, 2f)) {
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                var e by mutableStateOf(1f)
+                var accent = Color.Unspecified
+                setContent {
+                    CompositionLocalProvider(LocalDensity provides Density(d)) {
+                        FieldTheme {
+                            accent = FieldTheme.colors.accent
+                            Box(Modifier.size(300.dp, 100.dp)) {
+                                ExtendedFab("Create a note", FieldIcons.Add, {}, Modifier.testTag("x"), e, true, null)
+                            }
+                        }
+                    }
+                }
+                mainClock.advanceTimeBy(32)
+
+                // The label's ink between its start, 48 dp in, and [right]: pixels on its middle rows that stand off
+                // the accent by more than 24 in a channel.
+                fun ink(right: Int): Int {
+                    val map = onNodeWithTag("x").captureToImage().toPixelMap()
+                    var n = 0
+                    for (x in (48 * d).toInt() until right) {
+                        for (y in (map.height / 2 - (4 * d).toInt())..(map.height / 2 + (4 * d).toInt())) {
+                            val p = map[x, y]
+                            val off =
+                                maxOf(
+                                    abs(p.red - accent.red),
+                                    abs(p.green - accent.green),
+                                    abs(p.blue - accent.blue),
+                                )
+                            if (off * 255 > 24) n++
+                        }
+                    }
+                    return n
+                }
+                val full = onNodeWithTag("x").fetchSemanticsNode().size.width
+                val labelEnd = full - (16 * d).toInt()
+                assertTrue(ink(labelEnd) > 50, "whole, the label is drawn (density $d)")
+                var cut = 0
+                for (i in 100 downTo 30) {
+                    e = i / 100f
+                    mainClock.advanceTimeBy(16)
+                    val w = onNodeWithTag("x").fetchSemanticsNode().size.width
+                    if (labelEnd <= w - 1) continue
+                    cut++
+                    // Inside the capsule, clear of its rounded end.
+                    val n = ink(w - (3 * d).toInt())
+                    assertEquals(0, n, "density $d, expansion $e: the edge at $w px cuts the label ending at $labelEnd")
+                }
+                assertTrue(cut > 10, "the sweep reached the expansions that cut the label: $cut")
+            }
+        }
+    }
 }
