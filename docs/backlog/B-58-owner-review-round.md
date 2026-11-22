@@ -81,6 +81,8 @@ Asked by B-89's agents, not decided:
 50. API: a badge on a navigation item; a labelled switch/checkbox the label of which toggles it; a snackbar dismissed by swipe or Escape, and a timeout in the kit; cancelling a list row's pending removal; a time picker's 12-hour mode and typing; a tap on a time picker's neighbour value.
 51. The text field's caret: Compose desktop's is 1 dp, the page's 2 — keep the platform's or draw the kit's own; the page lights a focused field's line, the kit's line never emits.
 52. Momentum: a flick of the time picker's drum has none.
+53. A departure from the engine ([B-92](B-92-invisible-shapes-draw-nothing.md)): the engine skips a shape under alpha 0.004 and draws its light and medium passes whole, once a layer; the kit draws them per shape and scales them by the shape's alpha, so a shape fading over a lit neighbour does not double its pass. At rest the two agree; over bare ground mid-fade the kit draws `al·L` where the engine draws `L`.
+54. The FAB sheet's handle ([B-95](B-95-fab-sheet-handle-centred.md)): centred at any width moves the Actions page's `Morph100` cells from 0 to 64 px, because the page's 160-wide thumbnail drops the prototype's handle at 179. (1) take the departure and pin 64 px with its cause; (2) `max(179, width/2 − 16)`, off-centre between 211 and 390; (3) keep 179.
 
 ## The owner's answers (2026-11-21)
 
