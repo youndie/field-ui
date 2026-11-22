@@ -8,6 +8,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.ScrollWheel
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -114,7 +115,7 @@ class FieldCarouselBehaviourTest {
             drag(-150f)
             mainClock.advanceTimeBy(1000)
             assertEquals(listOf(200.0, 120.0, 80.0, 56.0), items(host).map { it.w })
-            onNodeWithContentDescription("Item 0").assertDoesNotExist()
+            onNodeWithContentDescription("Item 0").assertIsNotDisplayed()
             onNodeWithContentDescription("Item 4").assertExists()
         }
 
@@ -145,8 +146,8 @@ class FieldCarouselBehaviourTest {
             onRoot().performKeyInput { pressKey(Key.Tab) }
             mainClock.advanceTimeBy(400)
             assertEquals(0.0, items(host).single { it.w == 200.0 }.x, 0.5)
-            // Tab to item 2: two items have left.
-            onNodeWithContentDescription("Item 1").assertDoesNotExist()
+            // Tab to item 2: two items have left; item 1 stays past the edge, unseen, for Shift+Tab (B-89).
+            onNodeWithContentDescription("Item 1").assertIsNotDisplayed()
             onNodeWithContentDescription("Item 5").assertExists()
             onNodeWithTag("c").performMouseInput { scroll(-400f, ScrollWheel.Horizontal) }
             mainClock.advanceTimeBy(1000)
