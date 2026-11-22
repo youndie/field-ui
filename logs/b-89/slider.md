@@ -20,7 +20,7 @@ per-frame pixel diff (pixels changed by more than 6 in a channel from the frame 
   then a press where the two met dragged right, then left (`range-*`); at density 1 the mouse — hover, a click on the
   track, a drag, leaving (`mouse-*`) — and the keyboard on the slider and on the range's right knob (arrows, Page Up
   and Down, Home, End; `keys-*`);
-- **set by the app** (`byapp-<pass>`, single frames under `frames/byapp-*`): a `FieldHost` in a `FieldTheme` on the
+- **set by the app** (`byapp-<pass>`, single frames under `before/frames/byapp-*`): a `FieldHost` in a `FieldTheme` on the
   ground as the sample composes it, the values jumped from code, a stepped slider (`steps = 4`) set and then dragged,
   NaN, 2, −1 and +∞ on a 0..1 slider, an empty range `1f..1f`, a slider and a range disabled and enabled again, and
   sliders 40, 8 and 0 dp wide;
@@ -57,7 +57,7 @@ press exactly on them takes the side its drag goes to. No new number.
 The slider is drawn mirrored under `LayoutDirection.Rtl` (its offsets follow the layout direction) but reads the
 pointer from the left: a drag right from the knob at 0.5 sent it left, to 0.73 (`rtl-dark-mo-d1.png` right2 …
 right14), a tap at the left end sent it to the right end (tapL+16, value 0.09), and the right arrow moved it left
-(probe: 0.10 → 0.11, the knob from x 370 to 367). The waves of a drag start at the unmirrored place. **Decided**: right to
+(probe: 0.10 → 0.11, the knob from x 370 to 367). The release wave starts at the knob's mirror image (the wake follows the finger and was right). **Decided**: right to
 left the start is at the right, as the drawing already has it; the pointer, the waves and the arrow keys follow it
 (Left and Right swap, as Material's slider does; Up and Down, Home and End do not).
 
@@ -65,10 +65,19 @@ left the start is at the right, as the drawing already has it; the pointer, the 
 
 Each knob stands in a box of the 48 dp target that yields to the slider's width: at 40 dp the knob and its halo stand
 4 dp left of the value (probe: the knob's centre at 116 for 120), at 8 dp they are squeezed into pills 8 dp wide and
-20 dp off (`frames/byapp-dark-mo-d1/00-rest.png` last row; enlarged `/private/tmp/b89-slider/crops/narrow-d1-x4.png`),
+20 dp off (`before/frames/byapp-dark-mo-d1/00-rest.png` last row; enlarged `/private/tmp/b89-slider/crops/narrow-d1-x4.png`),
 at 0 dp there is no knob at all, only its light. components.json gives the knob and the halo as the slider's («ручка Ø
 14, при захвате Ø 18», «ореол Ø 30»), not the consumer's. **Decided**: the knob's box keeps the target and overflows a
 narrower slider, centred on the value, as the knob already overflows the line's ends by its halo.
+
+### F-slider-06 — a tap's release wave starts where the knob was (local; found while fixing F-slider-02)
+
+The release wave is sent from the grabbed knob's place in the values the slider was last composed with; a tap's value
+reaches them only at the next composition, after the release. A tap from 0.6 to 0.2 sent the knob to 0.2 and the
+release from 0.6 (test: the wave at x 220 for the knob at 100): in `tap-dark-mo-d1.png` up+48 … up+112 the release's
+ripples run along the line from the old place and through the range's knob below it, while the new knob only shrinks.
+The prototype's `onUp` waves at `g.X + s.val * g.PW`, the new value. A drag's last move has the same lag, by one move.
+**Decided**: the release starts where the gesture sent the knob, stopped at a range's other knob.
 
 ### F-slider-04 — at the slop the knob jumps to the finger (reported: owner's call, B-66)
 
@@ -82,7 +91,7 @@ of paying less changes what the owner set — the knob trailing the finger by th
 ### F-slider-05 — a stepped slider marks no stops (reported: a look the design does not draw)
 
 With `steps`, the knob snaps from stop to stop — 64 dp on a 320 dp slider with `steps = 4`
-(`frames/byapp-dark-mo-d1/30-sd1.png` … `41-sd23.png`) — and nothing on the line shows where the stops are. The design
+(`before/frames/byapp-dark-mo-d1/30-sd1.png` … `41-sd23.png`) — and nothing on the line shows where the stops are. The design
 has no stepped slider; Material draws tick marks. Whether the kit draws them, and how they meet the medium, is the
 owner's.
 
@@ -96,4 +105,53 @@ owner's.
 
 ## Fixes
 
-_Filled in after the fixes._
+Each fix is in `field-core/src/commonMain/kotlin/io/github/youndie/field/components/FieldSlider.kt`, held by a test in
+`FieldSliderBehaviourTest` (`field-core/src/desktopTest/.../components/`) that drives the real gesture
+(`performTouchInput`, `performKeyInput`) and reads the values, the knob's and the halo's primitives and the medium's
+waves. Each test was run red against the code before its fix (F-slider-01: the upper value 0.3 for 0.6; F-slider-03:
+the knob's centre 106 for 110 at 40 dp; F-slider-02: 0.7 for 0.3 after a drag right; F-slider-06: the release at 220
+for 100), and each mutant was run after its commit, read from the JUnit XML, and reverted.
+
+| Finding | Commit | Kept test | Mutant (after the commit) | Killed |
+|---|---|---|---|---|
+| F-slider-01 | `2a04309` | `knobs that met are parted to either side, by a drag and by a tap (B-89)` | `val met = … <= 0f` → `val met = false` | yes: «Expected <0.6> … actual <0.3>» |
+| | | | the drag's side `if (!sided && …)` → `if (false)` | yes: «Expected <0.6> … actual <0.3>» |
+| F-slider-03 | `ae1b495` | `narrower than its target, the knob keeps its size and its place (B-89)` | `wrapContentWidth(…, unbounded = true)` → `unbounded = false` | yes: «width 40: the knob's centre. Expected <110.0> … actual <106.0>» |
+| F-slider-02 | `9e0d237` | `right to left, the knob follows the finger and the arrows (B-89)` | `along(x) = if (rtl) w - x else x` → `= x` | yes: «a drag right moves toward the start. Expected <0.3> … actual <0.7>» |
+| | | | `DirectionRight -> if (rtl) f - step else f + step` → `f + step` | yes: «the right arrow … Expected <0.89> … actual <0.90999997>» |
+| F-slider-06 | `92db028`, `dde1bb0` | `a tap's release starts where the knob lands, not where it was (B-89)` | `knobAt` from `current[k]` instead of `landed` | yes: «range false: … Expected <100.0> … actual <220.0>» |
+| | | | the range's stop `k == 0 -> f.coerceAtMost(current[1])` → `f` | yes: «the release at the other knob. Expected <220.0> … actual <340.0>» |
+
+No golden moved: `FieldSliderTest` (every state against the Selection page's references, both themes) passes unchanged.
+The public API is unchanged (no `updateKotlinAbi`).
+
+**After-frames**, looked at, beside the before-frames, in `/private/tmp/b89-slider/after/`:
+
+- F-slider-01: `after/range-dark-mo-d1.png` M1 … M9 — pressed where the knobs met, the drag right takes the upper knob
+  out of the pair and on to 0.8; N1 … N9 then take the lower one left; values after `0.0..0.8` (before: `0.0..0.3`, M
+  stuck). The same in every pass (`after/range-*`).
+- F-slider-02: `after/rtl-dark-mo-d1.png` — the knob goes right with the finger (right2 … right14, 0.50 → 0.27), and a
+  tap at the left end puts it there (tapL+16, 0.91), the release ring round it at tapL+48; `after/rtl-light-mo-d2.png`
+  the same at density 2.
+- F-slider-03: `crops/after-narrow-d1-x4.png` and `crops/after-narrow-d2.png` — at 40, 8 and 0 dp the knob is a
+  round 14 in a halo of 30, centred on its value, at either density.
+- F-slider-06: `after/tap-dark-mo-d1.png` up+48 … up+112 — the release's ring spreads from the new knob at 0.2; the
+  line right of the old place and the range below stay quiet.
+- Unchanged, per-frame diff counts identical before and after: every rest, slow and fast drag, keyboard and Settings
+  screen sheet, and every tap and mouse sheet under reduced motion (no waves there). The tap and mouse sheets with
+  motion changed only by the release wave's place.
+
+## Not verified
+
+- The browser, iOS and Android: not run; the changes are common code with no platform part.
+- A real mouse, touchscreen or keyboard: only the test's injection. The mouse's slop came out the same 18 dp as the
+  touch's in the test runtime; a real mouse's was not measured.
+- A screen reader: the semantics (`progressBarRangeInfo`, `setProgress`) are unchanged and were not walked here.
+- Right to left in the sample: the sample has no right-to-left mode; it was composed only in the scratch test.
+- The light's lag and the jump at the slop were not changed (reported above).
+
+## Gate
+
+On `7c616ea` with the scratch tests deleted: `LOCAL=1 ./gradlew :field-core:desktopTest :sample:desktopTest
+:field-core:ktlintCheck :sample:ktlintCheck --continue` exited 0 — 349 tests in `field-core`'s JUnit XML and 16 in the
+sample's, none failed or errored; both ktlint checks clean. No public API changed; `updateKotlinAbi` was not run.
