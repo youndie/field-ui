@@ -52,6 +52,7 @@ import io.github.youndie.field.theme.style
 import io.github.youndie.field.tokens.FieldTokens
 import io.github.youndie.field.tokens.FieldTypeRole
 import io.github.youndie.field.type.FieldLabel
+import kotlin.math.abs
 
 /** components.json `date-picker`: «ширина 328, день 32 × 32 в ячейке 42 × 38», «шапка 80 с линией акцента, панель кнопок 44». */
 private const val WIDTH = 328
@@ -63,6 +64,13 @@ private const val BAR = 44
 
 /** The bar's buttons reach 2 dp over and under its 44, to a target of 48 (B-48). */
 private const val TARGET_OVERFLOW = 2
+
+/**
+ * An arrow key passes the unavailable days in its direction, by a day or a week, for up to a year (B-89, D14): asked
+ * for the focus, an unavailable day refused it, and the focus stayed where it was, so two of them in a row stopped the
+ * keys. With no available day within a year the focus stays.
+ */
+private const val SKIP_DAYS = 366
 
 /**
  * The page's picker (R4-Selection, «Выбор даты»), from its top: the title 14 down, the headline 36, the accent line
@@ -215,7 +223,13 @@ private fun DatePickerImpl(
         from: FieldDate,
         days: Int,
     ) {
-        val to = from.plusDays(days)
+        var to = from.plusDays(days)
+        var steps = 1
+        while (!enabled(to) && steps * abs(days) < SKIP_DAYS) {
+            to = to.plusDays(days)
+            steps++
+        }
+        if (!enabled(to)) return
         if (to.year != shown.year || to.month != shown.month) shown = FieldDate(to.year, to.month, 1)
         pending = to
     }

@@ -82,4 +82,43 @@ class FieldDatePickerMotionTest {
             assertTrue("Dec:30" !in seen, "a frame rings December 30th: $seen")
             assertEquals("Dec:1", seen.last(), "the keys' day takes the focus: $seen")
         }
+
+    /**
+     * F-date-picker-04: an arrow onto an unavailable day asked it for the focus, which it refused, so the focus stayed:
+     * Right from the 4th never passed the 5th and 6th, and Down from November 29th onto December 6th left the ring on
+     * December 29th. The keys pass the unavailable days in their direction.
+     */
+    @Test
+    fun `the arrow keys pass the unavailable days in their direction`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            setContent {
+                FieldTheme(breathe = false) {
+                    Box(Modifier.size(400.dp, 480.dp)) {
+                        FieldDatePicker(
+                            FieldDate(2026, 11, 24),
+                            {},
+                            FieldDate(2026, 11, 19),
+                            {},
+                            {},
+                            Modifier.testTag("picker"),
+                            enabled = { it.day != 5 && it.day != 6 },
+                        )
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(300)
+            onNodeWithText("4").requestFocus()
+            mainClock.advanceTimeBy(100)
+            assertEquals("7", key(Key.DirectionRight, 6) { focusedDay() }.last(), "Right from the 4th, past the 5th and 6th")
+            assertEquals("4", key(Key.DirectionLeft, 6) { focusedDay() }.last(), "Left from the 7th, past the 6th and 5th")
+            onNodeWithText("29").requestFocus()
+            mainClock.advanceTimeBy(100)
+            val down =
+                key(Key.DirectionDown, 6) {
+                    val december = onAllNodes(hasText("December 2026")).fetchSemanticsNodes().isNotEmpty()
+                    "${if (december) "Dec" else "Nov"}:${focusedDay()}"
+                }
+            assertEquals("Dec:13", down.last(), "Down from November 29th, past December 6th: $down")
+        }
 }
