@@ -10,13 +10,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
@@ -25,11 +30,13 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.engine.FieldPrim
 import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.host.FieldHostState
 import io.github.youndie.field.host.LocalFieldHost
+import io.github.youndie.field.theme.FieldColors
 import io.github.youndie.field.theme.FieldTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -293,5 +300,58 @@ class FieldCardBehaviourTest {
             val card = host.registered.single { it.w == 160.0 }
             assertTrue(card.h > 88.0, "the card grows with its text: ${card.h}")
             assertEquals(listOf(48.0, 48.0), host.registered.filter { it.w == 200.0 }.map { it.h })
+        }
+
+    /** The subtitle's colour as laid out, from the unmerged text node. */
+    private fun ComposeUiTest.subtitleColour(text: String): Color {
+        val out = mutableListOf<TextLayoutResult>()
+        onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(out)
+        return out.single().layoutInput.style.color
+    }
+
+    @Test
+    fun `a card's words turn over with the fill they stand on, frame by frame`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            lateinit var colors: FieldColors
+            var selected by mutableStateOf(false)
+            setContent {
+                FieldTheme {
+                    colors = FieldTheme.colors
+                    FieldHost(Modifier.size(390.dp, 400.dp)) {
+                        state = LocalFieldHost.current
+                        FieldCard(
+                            "Keyboard",
+                            Modifier.width(300.dp).testTag("card"),
+                            "Connected",
+                            onClick = { selected = !selected },
+                            selected = selected,
+                        )
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(100)
+            val seen = ArrayList<String>()
+
+            // Every frame: the subtitle is the text colour exactly while the block stands at least half on the
+            // accent fill (pressed or selected past half), and muted otherwise (tokens.json `onAccentFill`, B-64).
+            fun frames(n: Int) =
+                repeat(n) {
+                    mainClock.advanceTimeBy(16)
+                    val block = assertNotNull(state).registered.single { it.w == 300.0 }
+                    val fill = maxOf(block.p ?: 0.0, block.s ?: 0.0)
+                    val colour = subtitleColour("Connected")
+                    seen += "p=${block.p} s=${block.s} ${if (colour == colors.text) "text" else "muted"}"
+                    assertEquals(if (fill >= 0.5) colors.text else colors.muted, colour, "frame ${seen.size}: $seen")
+                }
+            // A press that selects on its release, and one that unselects.
+            repeat(2) {
+                onNodeWithTag("card").performTouchInput { down(center) }
+                frames(8)
+                onNodeWithTag("card").performTouchInput { up() }
+                frames(16)
+            }
+            assertTrue(seen.any { it.startsWith("p=1.0 s=0.0") }, "the press reached the card: $seen")
         }
 }
