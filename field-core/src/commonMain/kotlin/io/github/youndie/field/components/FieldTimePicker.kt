@@ -32,6 +32,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -60,6 +61,12 @@ import io.github.youndie.field.type.FieldLabel
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
+
+private fun lerp(
+    a: Double,
+    b: Double,
+    t: Float,
+): Double = a + (b - a) * t
 
 /** components.json `time-picker`: «ширина 328, барабан 80», «две линии акцента 2 dp вокруг значения». */
 private const val WIDTH = 328
@@ -92,6 +99,20 @@ private const val COLON_TOP = 108
 private const val COLON_W = 20
 private const val BAR_TOP = 244
 private const val BAR = 44
+
+/**
+ * A label's look follows its distance from the centre (B-89 F-time-picker-02, decided here): the value's 40 / 48 in
+ * `text` up to a quarter step away — past the page's 14 dp mid-scroll, which draws the value as at rest — a neighbour's
+ * 22 / 28 in `muted` from three quarters, smoothstep between, so the two meet halfway at the half step.
+ */
+private const val VALUE_UNTIL = STEP / 4f
+private const val NEIGHBOUR_FROM = STEP * 3 / 4f
+
+/** How much of the value's look a label [away] dp from the centre has: 1 within a quarter step, 0 past three. */
+internal fun timePickerValueShare(away: Float): Float {
+    val t = ((abs(away) - VALUE_UNTIL) / (NEIGHBOUR_FROM - VALUE_UNTIL)).coerceIn(0f, 1f)
+    return 1f - SmoothstepEasing.transform(t)
+}
 
 /** The bar's buttons reach 2 dp over and under its 44, to a target of 48 (B-48). */
 private const val TARGET_OVERFLOW = 2
@@ -304,18 +325,25 @@ private fun Drum(
         Box(Modifier.size(DRUM_W.dp, DRUM_H.dp).clipToBounds()) {
             for (k in -2..2) {
                 val v = (value + k).mod(count)
-                val big = k == 0
                 // Every value centred on its place: the page's boxes of 56 and 40 centre their text alike.
                 val boxH = VALUE_H
-                val centre = CENTRE + STEP * k + shown
+                val away = STEP * k + shown
+                val share = timePickerValueShare(away)
+                val role =
+                    FieldTypeRole(
+                        size = lerp(NEIGHBOUR_ROLE.size, VALUE_ROLE.size, share),
+                        lineHeight = lerp(NEIGHBOUR_ROLE.lineHeight, VALUE_ROLE.lineHeight, share),
+                        weight = VALUE_ROLE.weight,
+                        caps = false,
+                        tracking = 0.0,
+                    )
                 Box(
-                    Modifier.offset(y = (centre - boxH / 2f).dp).size(DRUM_W.dp, boxH.dp),
+                    Modifier.offset(y = (CENTRE + away - boxH / 2f).dp).size(DRUM_W.dp, boxH.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     FieldLabel(
                         v.toString().padStart(2, '0'),
-                        style(if (big) VALUE_ROLE else NEIGHBOUR_ROLE, family, density)
-                            .copy(color = if (big) colors.text else colors.muted),
+                        style(role, family, density).copy(color = lerp(colors.muted, colors.text, share)),
                         Modifier.width(DRUM_W.dp),
                     )
                 }

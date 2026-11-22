@@ -9,7 +9,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -23,11 +25,13 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.host.FieldHostState
 import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.theme.FieldTheme
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -158,5 +162,49 @@ class FieldTimePickerBehaviourTest {
             val box = drum.fetchSemanticsNode().boundsInWindow
             val value = onNodeWithText("07").fetchSemanticsNode().boundsInWindow
             assertEquals(box.top + 80 * density.density, value.center.y, 0.5f, "settled between the lines")
+        }
+
+    /** The font size a label of the drums is laid out at, in sp. */
+    private fun ComposeUiTest.sizeOf(text: String): Float {
+        val node = onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
+        val out = mutableListOf<TextLayoutResult>()
+        node.config[SemanticsActions.GetTextLayoutResult].action!!(out)
+        return out[0].layoutInput.style.fontSize.value
+    }
+
+    @Test
+    fun `across the half step the value hands its size to its neighbour without a jump (B-89)`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var hour by mutableIntStateOf(10)
+            setContent {
+                FieldTheme {
+                    Box(Modifier.size(600.dp, 600.dp)) {
+                        FieldTimePicker(hour, 30, { h, _ -> hour = h }, {}, {})
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val drum = onNodeWithContentDescription("Hours")
+            assertEquals(40f, sizeOf("10"), 0.01f)
+            assertEquals(22f, sizeOf("11"), 0.01f)
+            val d = density.density
+            drum.performTouchInput { down(center) }
+            var last = sizeOf("10") to sizeOf("11")
+            var largest = 0f
+            // Up 2 dp a frame for 80 dp: past the slop and through the half step, where the value turns.
+            repeat(40) {
+                drum.performTouchInput { moveBy(Offset(0f, -2f * d)) }
+                mainClock.advanceTimeBy(16)
+                val now = sizeOf("10") to sizeOf("11")
+                largest = maxOf(largest, abs(now.first - last.first), abs(now.second - last.second))
+                last = now
+            }
+            drum.performTouchInput { up() }
+            assertEquals(11, hour, "the drag passed the half step")
+            assertTrue(largest < 3f, "the largest change of a label's size in a frame of 2 dp: $largest sp")
+            mainClock.advanceTimeBy(400)
+            assertEquals(40f, sizeOf("11"), 0.01f, "at rest the value is 40 again")
+            assertEquals(22f, sizeOf("10"), 0.01f, "and its neighbour 22")
         }
 }
