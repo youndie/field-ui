@@ -47,6 +47,7 @@ import io.github.youndie.field.draw.color
 import io.github.youndie.field.draw.rgb
 import io.github.youndie.field.host.FieldEvent
 import io.github.youndie.field.host.LocalFieldHost
+import io.github.youndie.field.host.LocalFieldLayer
 import io.github.youndie.field.icons.FieldIcon
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.shape.FieldShapeKind
@@ -138,6 +139,8 @@ public fun FieldTextField(
     val typography = FieldTheme.typography
     val reduced = FieldTheme.reducedMotion
     val host = LocalFieldHost.current
+    // A wave stays in the layer it was sent from (B-98).
+    val fieldLayer = LocalFieldLayer.current
     val density = LocalDensity.current
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
@@ -183,7 +186,7 @@ public fun FieldTextField(
                         .Offset(c.size.width / 2f, (drawn.lineTop ?: LINE_TOP.dp.roundToPx()) + 1.dp.toPx()),
                 )
             }
-        at?.let { host?.emit(event, it.x.toDouble(), it.y.toDouble()) }
+        at?.let { host?.emit(event, it.x.toDouble(), it.y.toDouble(), fieldLayer) }
     }
     val family = typography.body.fontFamily!!
     // The value row for one line: the page's 28, its line of 24 scaled by the font (B-89, F-text-field-03).

@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldEvent
 import io.github.youndie.field.host.LocalFieldHost
+import io.github.youndie.field.host.LocalFieldLayer
 import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.tokens.FieldTokens
@@ -96,6 +97,8 @@ public fun FieldPullToRefresh(
     content: @Composable () -> Unit,
 ) {
     val host = LocalFieldHost.current
+    // A wave stays in the layer it was sent from (B-98).
+    val fieldLayer = LocalFieldLayer.current
     // Read through state: the nested-scroll connection below is made once and outlives the composition that made
     // it, so reduced motion switched on later still reached a finger's release as easing (B-89).
     val reduced by rememberUpdatedState(FieldTheme.reducedMotion)
@@ -149,7 +152,7 @@ public fun FieldPullToRefresh(
         pull = (pull + dy * RESISTANCE / density.density).coerceIn(0f, MAX_PULL)
         if (abs(pull - wokeAt) > WAKE_EVERY) {
             wokeAt = pull
-            arcAt()?.let { host?.emit(FieldEvent.Wake, it.x.toDouble(), it.y.toDouble()) }
+            arcAt()?.let { host?.emit(FieldEvent.Wake, it.x.toDouble(), it.y.toDouble(), fieldLayer) }
         }
         return (pull - before) * density.density / RESISTANCE
     }

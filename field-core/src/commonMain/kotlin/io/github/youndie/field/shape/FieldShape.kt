@@ -188,7 +188,7 @@ internal fun Modifier.fieldShape(
                 // The cache reads the wave frame: the contour is rebuilt and re-recorded when the medium moves it,
                 // never when only the light breathes (research D17).
                 host?.waveFrame?.longValue
-                val g = p?.let { still.of(it, host) }
+                val g = p?.let { still.of(it, host, layer) }
                 val body = obtainGraphicsLayer()
                 if (p != null && g != null) {
                     FieldShapeStats.bodyRecords++
@@ -233,17 +233,18 @@ internal class StillGeometry {
     fun of(
         p: FieldPrim,
         host: FieldHostState?,
+        layer: FieldLayer? = null,
     ): ShapeGeometry {
         val medium = host?.medium
-        if (medium == null || !medium.waving || p.med == 0.0) {
+        if (medium == null || !medium.waving || p.med == 0.0 || !host.readsMedium(layer)) {
             key = null
-            return shapeGeometry(p, host)
+            return shapeGeometry(p, host, layer)
         }
         val base = (p.o ?: 0.0) - FieldEngineConstants.PRESS * (p.p ?: 0.0)
         val m = kotlin.math.abs(base) + 1.0
         if (!medium.quiet(p.x - m, p.y - m, p.x + p.w + m, p.y + p.h + m)) {
             key = null
-            return shapeGeometry(p, host)
+            return shapeGeometry(p, host, layer)
         }
         val k = listOf(p.k, p.x, p.y, p.w, p.h, p.r, p.o, p.p, p.it, p.ib)
         val kept = geometry
@@ -251,7 +252,7 @@ internal class StillGeometry {
             FieldShapeStats.stillReuses++
             return kept
         }
-        return shapeGeometry(p, host).also {
+        return shapeGeometry(p, host, layer).also {
             key = k
             geometry = it
         }
@@ -317,14 +318,16 @@ private fun DoubleArray.toPath(
 /**
  * The contour of [p] as the engine's `pts` builds it, relative to the primitive's top left: a rounded rectangle
  * while nothing moves it (how the static sheets trace it, research §1.13), the engine's polyline moved by the
- * host's medium while it waves.
+ * host's medium while it waves. A shape in a [layer] that does not read the medium — the page under a scrim — is
+ * drawn still (B-98).
  */
 internal fun shapeGeometry(
     p: FieldPrim,
     host: FieldHostState?,
+    layer: FieldLayer? = null,
 ): ShapeGeometry {
     val c = FieldEngineConstants
-    val medium = host?.medium
+    val medium = host?.medium?.takeIf { host.readsMedium(layer) }
     val amp = if (p.med == 0.0 || medium == null || !medium.waving) 0.0 else c.AMP
     val base = (p.o ?: 0.0) - c.PRESS * (p.p ?: 0.0)
     val ew = c.EDGE_WIDTH
@@ -433,7 +436,8 @@ internal fun DrawScope.drawShapeBody(
  * light clipped to a block's fill at `light.fill` and to its edge ring at `light.edge`, to a plain fill at
  * `light.fill`, to a line at `light.edge`; then the medium's brightness clipped to the outer contour. A source
  * itself (a selected or pressed block, `q1 ≥ 0.5`), a coloured shape, a disabled block and an accent shape take
- * no light, as in the engine. A shape in an overlay ([layer]) takes that overlay's own light, not the page's (B-91).
+ * no light, as in the engine. A shape in an overlay ([layer]) takes that overlay's own light, not the page's (B-91),
+ * and the medium's brightness only where its layer reads the medium (B-98).
  *
  * A shape under `al` 0.004 takes neither, as the engine skips it; above that it takes both at its `al` (B-92). The
  * engine draws these passes once per layer over the union of its contours, so a shape fading over a lit neighbour
@@ -448,9 +452,10 @@ internal fun DrawScope.drawShapeLight(
     layer: FieldLayer? = null,
 ) {
     host ?: return
-    val images = host.images
+    // The medium's brightness only where the layer reads the medium: not on the page under a scrim (B-98).
+    val wave = host.waveImage(layer)
     val light = host.lightImage(layer)
-    if (images == null && light == null) return
+    if (wave == null && light == null) return
     val c = FieldEngineConstants
     val al = p.al ?: 1.0
     if (al < c.ALPHA_SHOWN) return
@@ -498,8 +503,7 @@ internal fun DrawScope.drawShapeLight(
                 if (light != null && p.col == null) clipPath(g.outer) { image(light, c.LIGHT_EDGE) }
             }
         }
-        val wave = images?.wave
-        if (wave != null && host.medium.waving && (p.k == "n" || p.k == "o" || p.k == "g")) {
+        if (wave != null && (p.k == "n" || p.k == "o" || p.k == "g")) {
             clipPath(g.outer) { image(wave, 1.0) }
         }
     }

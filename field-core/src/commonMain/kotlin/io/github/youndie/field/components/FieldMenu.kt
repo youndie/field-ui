@@ -226,8 +226,8 @@ internal fun MenuPanel(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // An overlay: its surface and what it holds take light only from the sources inside it, never from the page
-    // beneath (B-91).
-    FieldOverlay {
+    // beneath (B-91). With no scrim, its waves go to the page under it (B-98).
+    FieldOverlay(scrim = false) {
         Column(
             modifier
                 .widthIn(min = MENU_MIN.dp)
@@ -515,8 +515,8 @@ internal fun ComboList(
     val colors = FieldTheme.colors
     // A list panel whose rows do not drag: options, not items.
     // An overlay: its surface and what it holds take light only from the sources inside it, never from the page
-    // beneath (B-91).
-    FieldOverlay {
+    // beneath (B-91). With no scrim, its waves go to the page under it (B-98).
+    FieldOverlay(scrim = false) {
         SwipePanel(
             keys = options.indices.toList(),
             rowHeight = ITEM.dp,

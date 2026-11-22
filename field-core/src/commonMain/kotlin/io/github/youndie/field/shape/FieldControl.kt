@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldEvent
 import io.github.youndie.field.host.LocalFieldHost
+import io.github.youndie.field.host.LocalFieldLayer
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.tokens.FieldTokens
 import kotlinx.coroutines.flow.Flow
@@ -335,6 +336,8 @@ internal fun Modifier.fieldControlShape(
     composed {
         val source = state.source
         val host = LocalFieldHost.current
+        // A wave stays in the layer it was sent from (B-98).
+        val fieldLayer = LocalFieldLayer.current
         val reduced = FieldTheme.reducedMotion
         val pressedNow by source.collectIsPressedAsState()
         val focused by source.collectIsFocusedAsState()
@@ -354,12 +357,12 @@ internal fun Modifier.fieldControlShape(
                     is PressInteraction.Press -> {
                         val p = host.positionOf(c, i.pressPosition) ?: return@collect
                         at = p
-                        host.emit(FieldEvent.Tap, p.x.toDouble(), p.y.toDouble())
+                        host.emit(FieldEvent.Tap, p.x.toDouble(), p.y.toDouble(), fieldLayer)
                     }
 
                     is PressInteraction.Release, is PressInteraction.Cancel -> {
                         val p = at ?: return@collect
-                        host.emit(FieldEvent.Release, p.x.toDouble(), p.y.toDouble())
+                        host.emit(FieldEvent.Release, p.x.toDouble(), p.y.toDouble(), fieldLayer)
                         at = null
                     }
                 }

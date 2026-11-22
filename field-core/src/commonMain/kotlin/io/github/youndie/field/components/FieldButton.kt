@@ -39,6 +39,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldEvent
 import io.github.youndie.field.host.LocalFieldHost
+import io.github.youndie.field.host.LocalFieldLayer
 import io.github.youndie.field.icons.FieldIcon
 import io.github.youndie.field.shape.FieldShapeKind
 import io.github.youndie.field.shape.PRESS_MS
@@ -407,6 +408,8 @@ private fun rememberLoadingBreath(
     state: io.github.youndie.field.shape.FieldControlState,
 ): Float {
     val host = LocalFieldHost.current
+    // A wave stays in the layer it was sent from (B-98).
+    val fieldLayer = LocalFieldLayer.current
     val reduced = FieldTheme.reducedMotion
     var breath by remember { mutableFloatStateOf(0f) }
     var wasLoading by remember { mutableStateOf(false) }
@@ -416,7 +419,7 @@ private fun rememberLoadingBreath(
             return host?.positionOf(c, Offset(c.size.width / 2f, c.size.height / 2f))
         }
         if (!loading) {
-            if (wasLoading) centre()?.let { host?.emit(FieldEvent.Swell, it.x.toDouble(), it.y.toDouble()) }
+            if (wasLoading) centre()?.let { host?.emit(FieldEvent.Swell, it.x.toDouble(), it.y.toDouble(), fieldLayer) }
             wasLoading = false
             // The engine's loading always ends after three whole breaths, at 0; the kit's ends where the caller says,
             // so the contour eases back from wherever it stands over `field.morph` (B-89 F-buttons-03).
@@ -440,7 +443,7 @@ private fun rememberLoadingBreath(
                 breath = if (reduced) 0f else (1 + sin(el * BREATH_RATE - PI / 2)).toFloat()
                 if (el >= nextPulse) {
                     nextPulse += FieldTokens.Medium.PULSE_PERIOD_MS / 1000
-                    centre()?.let { host?.emit(FieldEvent.Pulse, it.x.toDouble(), it.y.toDouble()) }
+                    centre()?.let { host?.emit(FieldEvent.Pulse, it.x.toDouble(), it.y.toDouble(), fieldLayer) }
                 }
             }
         }
