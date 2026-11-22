@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -105,6 +107,34 @@ public fun FieldNavigationDrawer(
         label = "bar",
     )
     val pos = if (reduced) selected.toFloat() else eased
+    val tall = (ITEMS_TOP + STEP * items.size - (STEP - ITEM) + BOTTOM).dp
+    BoxWithConstraints(
+        modifier
+            .width(WIDTH.dp)
+            .height(tall)
+            .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp),
+    ) {
+        // Given less room than its items need, the drawer scrolls them inside its block (B-89); with room enough it
+        // is no scroll container at all, so a touch on an item presses it at once.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState(), enabled = maxHeight < tall),
+        ) {
+            Box(Modifier.fillMaxWidth().height(tall)) { DrawerContent(items, selected, onSelect, title, enabled, pos) }
+        }
+    }
+}
+
+@Composable
+private fun DrawerContent(
+    items: List<FieldNavItem>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    title: String?,
+    enabled: (Int) -> Boolean,
+    pos: Float,
+) {
     val focus = remember(items.size) { List(items.size) { FocusRequester() } }
 
     // The arrows move the focus to the next enabled item that way, round the ends; they select nothing (B-89, D14).
@@ -121,12 +151,7 @@ public fun FieldNavigationDrawer(
             }
         }
     }
-    Box(
-        modifier
-            .width(WIDTH.dp)
-            .height((ITEMS_TOP + STEP * items.size - (STEP - ITEM) + BOTTOM).dp)
-            .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp),
-    ) {
+    Box(Modifier.fillMaxSize()) {
         if (title != null) {
             FieldSectionHeader(title, Modifier.padding(start = PADDING.dp, end = PADDING.dp, top = HEADER_TOP.dp))
         }

@@ -15,7 +15,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
@@ -28,6 +30,8 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
@@ -205,21 +209,50 @@ class FieldNavigationDrawerBehaviourTest {
             assertEquals(0.0, alpha(), "at rest no block")
             onNodeWithText("Search").performTouchInput { down(center) }
             // B-89 F-nav-drawer-06: the block comes in over the press's 70 ms, not whole in the first frame…
-            val seen = (1..6).map {
-                mainClock.advanceTimeBy(16)
-                alpha()
-            }
+            val seen =
+                (1..6).map {
+                    mainClock.advanceTimeBy(16)
+                    alpha()
+                }
             assertTrue(seen.any { it > 0.05 && it < 0.95 }, "coming in: $seen")
             mainClock.advanceTimeBy(100)
             assertEquals(1.0, alpha(), 0.001)
             onNodeWithText("Search").performTouchInput { up() }
             // …and goes over it, not in the frame the finger lifts.
-            val going = (1..6).map {
-                mainClock.advanceTimeBy(16)
-                alpha()
-            }
+            val going =
+                (1..6).map {
+                    mainClock.advanceTimeBy(16)
+                    alpha()
+                }
             assertTrue(going.any { it > 0.05 && it < 0.95 }, "going: $going")
             mainClock.advanceTimeBy(100)
             assertEquals(0.0, alpha(), 0.001)
+        }
+
+    @Test
+    fun `items taller than the drawer's room scroll inside it, by a finger and by the focus`() =
+        runComposeUiTest {
+            val many = (1..16).map { FieldNavItem("Section $it", FieldIcons.Home) }
+            setContent {
+                FieldTheme {
+                    Box(Modifier.size(390.dp, 500.dp)) {
+                        FieldModalNavigationDrawer(true, {}, many, 0, {}, title = "Sections")
+                    }
+                }
+            }
+            // B-89 F-nav-drawer-04: sixteen items need 888 dp; in a screen of 500 the last is out of reach at first…
+            onNodeWithText("Section 16").assertIsNotDisplayed()
+            onNodeWithText("Section 5").performTouchInput { swipeUp(startY = centerY, endY = centerY - 400f) }
+            waitForIdle()
+            onNodeWithText("Section 16").assertIsDisplayed()
+            // …and the focus brings an item into view: Up from the first goes round to the last, scrolled to.
+            onNodeWithText("Section 16").performTouchInput { swipeDown(startY = centerY, endY = centerY + 480f) }
+            waitForIdle()
+            onNodeWithText("Section 16").assertIsNotDisplayed()
+            onNodeWithText("Section 1").requestFocus()
+            onNodeWithText("Section 1").performKeyInput { pressKey(Key.DirectionUp) }
+            waitForIdle()
+            onNodeWithText("Section 16").assertIsFocused()
+            onNodeWithText("Section 16").assertIsDisplayed()
         }
 }
