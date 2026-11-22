@@ -102,4 +102,25 @@ On opening the line turns accent about 60 ms before the growth starts, which rea
 
 ## Fixes
 
-(Filled in as each local finding is fixed: commit, kept test, mutant, after-frames.)
+| Finding | Commit | Kept test | Mutant | Result |
+|---|---|---|---|---|
+| F-menus-01 | `fix(field-core): draw a growing menu's content inside its block` | `MenuGrowthTest` «the menu's content is drawn only inside its growing block, opening and closing»: every frame of an opening and a closing, no pixel of the popup inside the menu's rectangle more than 3 dp outside the growing block | the clip skipped (`… \|\| p >= 0f` draws the content whole) | killed: «frames with the content past the block … [288, 304, 576, 592, 608]» |
+| F-menus-02 | `fix(field-core): let a menu take the pointer only while it is shown` | `MenuHiddenInputTest`: a double click on the split button's option runs it once; a click where a closing combo row had stood picks nothing; a click 80 ms into a menu's growth runs nothing — each with the click on the shown menu counted first, so the harness can see a click | the press never consumed (`!shown && false`) | killed: all three, by name |
+| F-menus-03 | `fix(field-core): wrap a menu's arrow keys past its focus holder` | `FieldMenuBehaviourTest` «the arrows wrap from the last item to the first and back, never onto nothing» | the holder kept focusable (`canFocus = holding \|\| true`) | killed: «Failed to assert … Focused = 'true'» on the first item |
+
+After-frames, looked at (same scenarios, same paths, captured again after each fix; the before-frames are kept under
+`before/`):
+
+- F-menus-01: `menu-light-open-1.png` 316 ms and enlarged `z/after-menu-light-open-316.png` — one outline, the rows
+  fading in inside the block, "Forget" cut at the block's edge instead of written over the date picker;
+  `menu-top-close-escape-0.png` 82–98 ms — the same closing. At rest nothing is clipped: the grown frames from 364 ms
+  are the frames before the fix.
+- F-menus-02: a change in input only, nothing drawn moves; `probe.txt` again: «renamed=0», «choice=1», «clicks=1».
+- F-menus-03: `menu-keys-keys.png` — every one of eight presses shows the ring, Down from "Rename" back on
+  "Connect"; `combo-keys-keys.png` — Down from "Guest" back on "Home"; `split-keys-keys.png` likewise.
+
+No public API changed; no golden or reference moved. Not verified: wasm and iOS (the code is common; the desktop
+popup was the only one run), and a real window.
+
+Gate on the branch's head: `LOCAL=1 ./gradlew :field-core:desktopTest :sample:desktopTest :field-core:ktlintCheck
+:sample:ktlintCheck --continue` — exit 0; JUnit XML: field-core 253 tests, sample 16, no failure.
