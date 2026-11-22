@@ -44,10 +44,11 @@ class PopupInHostTest {
             }
             repeat(6) { mainClock.advanceTimeBy(100) }
             onNodeWithText("Connect").assertExists()
-            // The anchor's end at 148, the menu 200 wide: at the window's start; its top 4 over the anchor's bottom.
+            // The anchor's end at 148, the menu 200 wide: pushed in to `overlay.inset` from the window's start (B-100);
+            // its top 4 over the anchor's bottom.
             val d = density.density
             val block = assertNotNull(state).registered.single { it.w == 200.0 }
-            assertEquals(0.0, block.x, 0.5)
+            assertEquals(8.0, block.x, 0.5)
             assertEquals(148.0 - 4.0, block.y, 0.5 / d)
         }
 

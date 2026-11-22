@@ -36,6 +36,9 @@ private const val CONTENT_FROM = 0.85f
 /** The growing block's test tag: present only while a menu grows. */
 internal const val MENU_GROWTH_TAG = "field-menu-growth"
 
+/** The test tag of a menu's own content in its popup: the menu's block as the popup places it. */
+internal const val MENU_CONTENT_TAG = "field-menu-content"
+
 /**
  * Where a popup's menu grows from, in the popup's own pixels, recorded by the popup's position provider when it places
  * the popup: the edge of the source facing the menu, [line] px thick — its bottom when the menu stands below, its top
@@ -112,6 +115,7 @@ internal fun GrowFromSource(
         Box(
             Modifier
                 .layoutId("content")
+                .testTag(MENU_CONTENT_TAG)
                 .pointerInput(Unit) {
                     // Before the items see it: a menu not shown takes no press.
                     awaitPointerEventScope {
