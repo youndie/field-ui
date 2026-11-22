@@ -7,9 +7,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
@@ -243,5 +243,36 @@ class FieldBottomSheetBehaviourTest {
             onNodeWithTag("host").performKeyInput { pressKey(Key.Enter) }
             mainClock.advanceTimeBy(400)
             assertEquals(0, p.acted, "a key on a row while the sheet goes")
+        }
+
+    private fun ComposeUiTest.top(text: String = "Row 1"): Float =
+        onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
+
+    @Test
+    fun `grabbed while it springs back, it follows the finger`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            val p = page()
+            p.open = true
+            mainClock.advanceTimeBy(400)
+            val rest = top()
+            onNodeWithText("Row 1").performTouchInput {
+                down(center)
+                repeat(5) { moveBy(Offset(0f, 10f), 16) }
+                up()
+            }
+            mainClock.advanceTimeBy(48)
+            assertTrue(top() > rest + 5, "springing back: ${top()} against $rest")
+            // Put down again on the way up and held 40 below: the sheet stays with the finger.
+            onNodeWithText("Row 1").performTouchInput {
+                down(center)
+                repeat(4) { moveBy(Offset(0f, 10f), 16) }
+            }
+            mainClock.advanceTimeBy(300)
+            val held = top()
+            onNodeWithText("Row 1").performTouchInput { up() }
+            mainClock.advanceTimeBy(400)
+            assertEquals(0, p.dismissed)
+            assertTrue(held > rest + 15, "held by the finger at $held, the sheet's place $rest")
         }
 }

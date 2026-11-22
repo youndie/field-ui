@@ -62,6 +62,7 @@ import io.github.youndie.field.shape.fieldShape
 import io.github.youndie.field.shape.rememberFieldControlState
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.tokens.FieldTokens
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -117,6 +118,8 @@ public fun FieldBottomSheet(
     // Measured in layout, read when a drag stops: no state, so the layout writes nothing it would read again.
     val sheetHeight = remember { floatArrayOf(0f) }
     var root by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    // The spring back after a short drag: a grab stops it, so the finger takes the sheet from where it stands (B-89).
+    val going = remember { arrayOfNulls<Job>(1) }
     LaunchedEffect(visible) { if (visible) drag = 0f }
     if (m <= 0.004f) return
     val shown by rememberUpdatedState(visible)
@@ -157,28 +160,29 @@ public fun FieldBottomSheet(
                             source == null -> 1f
                             else -> ((m - CONTENT_FROM) / (1 - CONTENT_FROM)).coerceIn(0f, 1f)
                         },
-                    )
-                    .then(if (visible) Modifier else Modifier.leaving())
+                    ).then(if (visible) Modifier else Modifier.leaving())
                     // The focus stays inside while it is open (B-89); leaving, it may go back to the opener.
                     .focusProperties { onExit = { if (shown) cancelFocusChange() } }
                     .focusGroup()
                     .draggable(
                         dragState,
                         Orientation.Vertical,
+                        onDragStarted = { going[0]?.cancel() },
                         onDragStopped = {
                             if (drag > sheetHeight[0] * DISMISS_SHARE) {
                                 onDismiss()
                             } else {
-                                scope.launch {
-                                    animate(
-                                        drag,
-                                        0f,
-                                        animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt()),
-                                    ) { v, _ ->
-                                        drag =
-                                            v
+                                going[0] =
+                                    scope.launch {
+                                        animate(
+                                            drag,
+                                            0f,
+                                            animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt()),
+                                        ) { v, _ ->
+                                            drag =
+                                                v
+                                        }
                                     }
-                                }
                             }
                         },
                     ),
