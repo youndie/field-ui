@@ -8,7 +8,6 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,6 +30,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -195,9 +195,22 @@ public fun FieldNavigationBar(
 }
 
 /**
+ * At least [min] tall, under a smaller bound too: the rail keeps its plate and line under every item and reports the
+ * bound's height to its parent, its rest standing past it (B-35, «a rail is at least as tall as its items»; B-89).
+ */
+private fun Modifier.atLeastTall(min: Dp): Modifier =
+    layout { measurable, c ->
+        val h = maxOf(c.minHeight, min.roundToPx())
+        val p = measurable.measure(c.copy(minHeight = h, maxHeight = maxOf(c.maxHeight, h)))
+        layout(p.width, p.height.coerceAtMost(c.maxHeight)) { p.place(0, 0) }
+    }
+
+/**
  * A navigation rail for the desktop (B-35; components.json `navigation-rail`): 96 wide, items of 72 four apart from
  * the top, a 2 dp accent line along its right edge and a 7 × 56 accent bar against it at the [selected] item,
- * travelling over 280 ms as the bar's does. A mouse over an item tints it, as the page draws it.
+ * travelling over 280 ms as the bar's does. A mouse over an item tints it, as the page draws it. It is at least as
+ * tall as its items (B-35): in a shorter slot its plate and line run past the slot's end under its last items rather
+ * than leave them on the ground (B-89); nothing scrolls them.
  */
 @Composable
 public fun FieldNavigationRail(
@@ -211,7 +224,7 @@ public fun FieldNavigationRail(
     Box(
         modifier
             .width(RAIL_WIDTH.dp)
-            .defaultMinSize(minHeight = (RAIL_GAP + pitch * items.size).dp)
+            .atLeastTall((RAIL_GAP + pitch * items.size).dp)
             .fieldShape(FieldShapeKind.Plain, radius = 0.dp),
     ) {
         val line = FieldTokens.Shape.LINE

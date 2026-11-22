@@ -24,12 +24,14 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -291,5 +293,42 @@ class FieldNavigationBehaviourTest {
             val host = assertNotNull(state)
             val lines = host.registered.filter { it.k == "a" && it.w == 2.0 }.sortedBy { it.y }
             assertEquals(listOf(0.0 to 4.0 + 3 * 76, 232.0 to 400.0), lines.map { it.y to it.h })
+        }
+
+    @Test
+    fun `a rail in a slot shorter than its items keeps its plate and line under them (B-89)`() =
+        runComposeUiTest {
+            var state: FieldHostState? = null
+            var selected by mutableIntStateOf(0)
+            val five = items + FieldNavItem("Help", FieldIcons.Search) + FieldNavItem("More", FieldIcons.MoreVert)
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(600.dp, 600.dp).testTag("host")) {
+                        state = LocalFieldHost.current
+                        androidx.compose.foundation.layout.Column {
+                            FieldNavigationRail(
+                                five,
+                                selected,
+                                { selected = it },
+                                Modifier.height(200.dp).testTag("rail"),
+                            )
+                            androidx.compose.foundation.layout
+                                .Box(Modifier.size(10.dp).testTag("next"))
+                        }
+                    }
+                }
+            }
+            waitForIdle()
+            val host = assertNotNull(state)
+            val need = 4.0 + 5 * 76
+            assertEquals(need, host.registered.single { it.k == "g" && it.w == 96.0 }.h, "the plate")
+            assertEquals(need, host.registered.single { it.k == "a" && it.w == 2.0 }.h, "the line")
+            // The slot keeps the height it was given: what follows stands at 200.
+            assertEquals(200f, onNodeWithTag("next").fetchSemanticsNode().boundsInRoot.top)
+            // The last item, past the slot, is reached by a pointer and its mark stands on the line.
+            onNodeWithTag("host").performTouchInput { click(Offset(48f, 4f + 4 * 76 + 36)) }
+            mainClock.advanceTimeBy(600)
+            assertEquals(4, selected)
+            assertEquals(4.0 + 4 * 76 + 8, host.registered.single { it.k == "a" && it.e == 1.0 }.y)
         }
 }
