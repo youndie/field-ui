@@ -475,4 +475,42 @@ class SampleAppTest {
                 assertEquals(1, listed(name), "$name restored")
             }
         }
+
+    @Test
+    fun `after a real scroll the first tap on «Bottom sheet» opens it (B-96)`() {
+        val scrolls: List<Pair<String, ComposeUiTest.() -> Unit>> =
+            listOf(
+                "the mouse wheel" to {
+                    repeat(25) {
+                        onNodeWithTag("sample-root").performMouseInput {
+                            moveTo(Offset(640f, 600f))
+                            scroll(3f)
+                        }
+                    }
+                },
+                "a finger" to {
+                    onNodeWithTag("sample-root").performTouchInput {
+                        down(Offset(900f, 800f))
+                        repeat(20) { moveBy(Offset(0f, -35f)) }
+                        advanceEventTime(300)
+                        up()
+                    }
+                },
+            )
+        for ((way, scroll) in scrolls) {
+            runSkikoComposeUiTest(window, Density(1f)) {
+                mainClock.autoAdvance = false
+                setContent { FieldUiSample(initialSection = SampleSection.Containment) }
+                mainClock.advanceTimeBy(500)
+                scroll()
+                // Once the page has come to rest: a tap before then lands where the button is not yet.
+                repeat(10) { mainClock.advanceTimeBy(100) }
+                val b = onNodeWithText("Bottom sheet").fetchSemanticsNode().boundsInRoot
+                assertTrue(b.bottom <= window.height, "$way brought it in: $b")
+                onNodeWithText("Bottom sheet").performTouchInput { click() }
+                repeat(8) { mainClock.advanceTimeBy(100) }
+                onNodeWithText("Connect").assertIsDisplayed()
+            }
+        }
+    }
 }
