@@ -583,11 +583,14 @@ class FieldTimePickerBehaviourTest {
             var state: FieldHostState? = null
             var hour by mutableIntStateOf(10)
             var minute by mutableIntStateOf(30)
+            // Every hour the app is handed, to see a turn the drum takes back.
+            val received = mutableListOf<Int>()
             setContent {
                 FieldTheme {
                     FieldHost(Modifier.size(600.dp, 600.dp)) {
                         state = LocalFieldHost.current
                         FieldTimePicker(hour, minute, { h, m ->
+                            if (h != hour) received += h
                             hour = h
                             minute = m
                         }, {}, {})
@@ -644,6 +647,7 @@ class FieldTimePickerBehaviourTest {
             assertEquals(10, hour, "a tap on the value itself turns nothing")
             assertEquals(before, wakes.size)
             // A press on «11» that moves past the slop is a drag, not a tap: up 40 dp, held, let go.
+            received.clear()
             drum.performTouchInput {
                 down(Offset(centerX, 140f * d))
                 moveBy(Offset(0f, -20f * d))
@@ -653,6 +657,7 @@ class FieldTimePickerBehaviourTest {
             }
             frames(30)
             assertEquals(10, hour, "a drag of 22 dp settles back on 10")
+            assertEquals(emptyList(), received, "and hands the app no turn on the way")
             // Mid-roll a drum shows the value two places from the one it turns to: a press there catches the drum, and
             // let go it rests on the value nearest where it was caught.
             tap(drum, 140f)
@@ -660,8 +665,10 @@ class FieldTimePickerBehaviourTest {
             frames(1)
             val twoAway = centreOf("09") - top
             assertTrue(twoAway in 0f..40f, "09 shows at the drum's top, two places from 11: $twoAway")
+            received.clear()
             tap(drum, 20f)
             frames(30)
+            assertEquals(listOf(10), received, "the press hands the app only the value it settles on")
             assertEquals(10, hour, "the press caught the drum by 10, nearest where it stood, and did not turn to 09")
             assertEquals(0f, centreOf("10") - home, 0.5f)
         }
