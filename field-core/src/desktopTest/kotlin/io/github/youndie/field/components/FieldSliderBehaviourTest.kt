@@ -465,6 +465,18 @@ class FieldSliderBehaviourTest {
                 val releases = host.medium.live.filter { it.sign == -1.0 }.map { it.x }
                 assertEquals(1, releases.size, "range $range: $releases")
                 assertEquals(100.0, releases.single(), 1.0, "range $range: the release at the knob's new place")
+                if (range) {
+                    // The lower knob dragged past the upper one stops at it, and its release starts there.
+                    onNodeWithTag("s").performTouchInput {
+                        down(Offset(60f, 24f))
+                        repeat(5) { moveBy(Offset(50f, 0f)) }
+                        up()
+                    }
+                    mainClock.advanceTimeBy(16)
+                    val last = host.medium.live.filter { it.sign == -1.0 }.maxBy { it.t0 }
+                    assertEquals(0.6f..0.6f, r)
+                    assertEquals(220.0, last.x, 1.0, "the release at the other knob")
+                }
             }
         }
     }
