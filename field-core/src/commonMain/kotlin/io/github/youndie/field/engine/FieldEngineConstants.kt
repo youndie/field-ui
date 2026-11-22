@@ -117,4 +117,7 @@ internal object FieldEngineConstants {
 
     /** A light level under this is dark. */
     const val LIGHT_EPSILON: Double = 0.004
+
+    /** `layer`'s `if (al < 0.004) continue`: a primitive fainter than this is not drawn at all, nor lit. */
+    const val ALPHA_SHOWN: Double = 0.004
 }
