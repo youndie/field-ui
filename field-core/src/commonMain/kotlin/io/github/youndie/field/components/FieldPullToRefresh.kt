@@ -112,6 +112,7 @@ public fun FieldPullToRefresh(
     // Whether the content stands at its top, read from the scrolls that pass through the connection, a finger's or a
     // wheel's: a mouse's drag, which scrolls nothing, pulls only there (B-89).
     var atTop by remember { mutableStateOf(true) }
+    var pressed by remember { mutableStateOf(false) }
 
     fun arcAt(): Offset? =
         coordinates?.let { c -> with(density) { host?.positionOf(c, Offset(c.size.width / 2f, (pull / 2).dp.toPx())) } }
@@ -176,7 +177,8 @@ public fun FieldPullToRefresh(
                     source: NestedScrollSource,
                 ): Offset = if (available.y < 0 && pull > 0f) Offset(0f, drag(available.y)) else Offset.Zero
 
-                // What the content does not take at its top becomes the pull.
+                // What the content does not take at its top becomes the pull, while a pointer is down: what a wheel
+                // leaves past the top would stay pulled, with nothing to let it go.
                 override fun onPostScroll(
                     consumed: Offset,
                     available: Offset,
@@ -184,7 +186,7 @@ public fun FieldPullToRefresh(
                 ): Offset {
                     if (consumed.y < 0f) atTop = false
                     if (available.y > 0f) atTop = true
-                    if (available.y <= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
+                    if (available.y <= 0f || source != NestedScrollSource.UserInput || !pressed) return Offset.Zero
                     dragging = true
                     return Offset(0f, drag(available.y))
                 }
@@ -221,16 +223,22 @@ public fun FieldPullToRefresh(
                 }
             }
             // Put down on the content while it goes back, a finger or a button holds it where it stands, so the pull
-            // that follows takes it from there; let go without a pull, it goes on.
+            // that follows takes it from there; let go without a pull, it goes on. Whether a pointer is down is also
+            // what tells a finger's scroll, which pulls, from a wheel's, which has no letting go (B-89).
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    if (isRefreshing || going?.isActive != true) return@awaitEachGesture
-                    going?.cancel()
-                    do {
-                        val e = awaitPointerEvent(PointerEventPass.Initial)
-                    } while (e.changes.any { it.pressed })
-                    if (!dragging && !isRefreshing && pull > 0f) release()
+                    pressed = true
+                    val held = !isRefreshing && going?.isActive == true
+                    if (held) going?.cancel()
+                    try {
+                        do {
+                            val e = awaitPointerEvent(PointerEventPass.Initial)
+                        } while (e.changes.any { it.pressed })
+                    } finally {
+                        pressed = false
+                    }
+                    if (held && !dragging && !isRefreshing && pull > 0f) release()
                 }
             }.nestedScroll(connection)
             // A mouse drags what a finger scrolls: the drag the content leaves is the pull (plakat-ui B-73), where

@@ -434,6 +434,7 @@ class FieldPullToRefreshBehaviourTest {
                 mainClock.advanceTimeBy(100)
             }
             assertEquals(0 to 0, at(), "the wheel took the list to its top")
+            assertEquals(0f, top(), 0.5f, "the wheel does not pull")
             assertTrue(mouseDrag() > 56f, "at its top again, the drag pulls")
             assertEquals(2, refreshed)
         }
