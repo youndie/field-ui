@@ -141,6 +141,48 @@ class FieldPullToRefreshBehaviourTest {
     }
 
     @Test
+    fun `a finger's pull during a refresh lets the content back when the refresh ends`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var refreshing by mutableStateOf(false)
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 600.dp)) {
+                        FieldPullToRefresh(refreshing, { refreshing = true }, Modifier.fillMaxSize().testTag("p")) {
+                            LazyColumn(
+                                Modifier.fillMaxSize().testTag("content"),
+                            ) { items(40) { BasicText("Row $it", Modifier.height(48.dp)) } }
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val p = onNodeWithTag("p")
+
+            fun top() = onNodeWithTag("content").getUnclippedBoundsInRoot().top.value
+
+            fun fingerPull() {
+                p.performTouchInput { down(Offset(195f, 100f)) }
+                mainClock.advanceTimeBy(16)
+                repeat(40) {
+                    p.performTouchInput { moveBy(Offset(0f, 4f)) }
+                    mainClock.advanceTimeBy(16)
+                }
+                p.performTouchInput { up() }
+                mainClock.advanceTimeBy(400)
+            }
+            fingerPull()
+            assertTrue(refreshing, "the first pull refreshes")
+            assertEquals(48f, top(), 0.5f)
+            // A second pull while it refreshes takes nothing; the refresh then ends.
+            fingerPull()
+            assertEquals(48f, top(), 0.5f)
+            refreshing = false
+            mainClock.advanceTimeBy(400)
+            assertEquals(0f, top(), 0.5f, "the refresh is over: the content is back at its top")
+        }
+
+    @Test
     fun `F5 and the screen reader's action refresh`() =
         runComposeUiTest {
             var refreshed = 0

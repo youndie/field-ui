@@ -166,8 +166,10 @@ public fun FieldPullToRefresh(
                     return Offset(0f, drag(available.y))
                 }
 
+                // The finger's gesture ends here: a drag begun during a refresh, or pushed back to 0, lets go too, or
+                // the end of the refresh never brings the content back (B-89).
                 override suspend fun onPreFling(available: Velocity): Velocity {
-                    if (pull > 0f && !isRefreshing) release()
+                    if (dragging || (pull > 0f && !isRefreshing)) release()
                     return Velocity.Zero
                 }
             }
