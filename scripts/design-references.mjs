@@ -267,7 +267,28 @@ async function launch(chrome) {
   await new Promise((ok, fail) => { ws.onopen = ok; ws.onerror = fail; });
   const version = (await fetch(`http://127.0.0.1:${port}/json/version`).then((r) => r.json())).Browser;
   const exited = new Promise((ok) => proc.once('exit', ok));
-  return { cdp: new Cdp(ws), version, close: async () => { ws.close(); proc.kill(); await exited; rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); } };
+  // A `process.exit` inside the caller's `try` (the --boxes and --page modes), an uncaught throw or a signal skips
+  // the caller's `finally`: Chrome and its profile then outlived the script — twenty of them, 4.4 GB, in one day.
+  // Whatever ends this process takes Chrome and the profile with it.
+  const reap = () => {
+    try { proc.kill('SIGKILL'); } catch {}
+    try { rmSync(profile, { recursive: true, force: true }); } catch {}
+  };
+  process.once('exit', reap);
+  for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) {
+    process.once(signal, () => { reap(); process.exit(code); });
+  }
+  return {
+    cdp: new Cdp(ws),
+    version,
+    close: async () => {
+      ws.close();
+      proc.kill();
+      await exited;
+      rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+      process.removeListener('exit', reap);
+    },
+  };
 }
 
 async function tab(cdp, width, height, url) {
