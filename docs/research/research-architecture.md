@@ -356,7 +356,9 @@ holds the medium and the light over its bounds and a registry of primitives in i
 an event sent between frames is stamped with the next frame's time, the engine's `performance.now()` at
 the moment of the event, a frame later at most. The clock asleep, every frame while an impulse lives or
 waits, every 50 ms while only a source breathes; the breathing clock's step is capped at 50 ms and starts
-at 16 ms after sleep, as the engine's `dt`.
+at 16 ms after sleep, as the engine's `dt`. *Refined by [B-98](../backlog/B-98-medium-and-light-layers.md):*
+the one medium belongs to a layer — the page, or the scrimmed overlay opened last, which alone reads it and
+sends waves into it while it is open; it is emptied when it changes hands (tokens.json `layers.medium`).
 
 ### D6. Reduced motion is a property of the theme
 
