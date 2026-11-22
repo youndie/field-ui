@@ -1,11 +1,11 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,9 +19,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -30,6 +32,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldEvent
 import io.github.youndie.field.host.LocalFieldHost
@@ -42,6 +46,8 @@ import io.github.youndie.field.shape.fieldShape
 import io.github.youndie.field.shape.rememberFieldControlState
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.tokens.FieldTokens
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 
 /** components.json `snackbar`: «высота 48, ширина экрана минус 32, на desktop до 480», radius 2, «отступ 16». */
 private const val HEIGHT = 48
@@ -60,6 +66,9 @@ private const val ACTION_PRESS = 0.5f
  * in, and an [actionLabel] in the accent at 500 16 dp from the right whose press presses the block by half and sends
  * a tap and a release through the field. Laid where the caller puts it; [FieldSnackbarHost] brings it in from the
  * screen's edge.
+ *
+ * A message that does not fit ends in an ellipsis before the action; the action takes at most half the snackbar's
+ * width and ends in an ellipsis past it (B-89).
  */
 @Composable
 public fun FieldSnackbar(
@@ -67,6 +76,18 @@ public fun FieldSnackbar(
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+) {
+    SnackbarBlock(message, modifier, actionLabel, onAction, acting = true)
+}
+
+/** The snackbar; [acting] `false` (while it leaves) draws the action but takes no press, focus or key on it. */
+@Composable
+private fun SnackbarBlock(
+    message: String,
+    modifier: Modifier,
+    actionLabel: String?,
+    onAction: (() -> Unit)?,
+    acting: Boolean,
 ) {
     val colors = FieldTheme.colors
     val typography = FieldTheme.typography
@@ -78,35 +99,63 @@ public fun FieldSnackbar(
         tween(if (reduced) 0 else PRESS_MS, easing = SmoothstepEasing),
         label = "held",
     )
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(HEIGHT.dp)
-            .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp, pressed = ACTION_PRESS * held),
-    ) {
-        BasicText(
-            message,
-            Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = PADDING.dp, end = PADDING.dp)
-                .semantics { liveRegion = LiveRegionMode.Polite },
-            style = typography.label.copy(color = colors.text, fontWeight = FontWeight.Normal),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (actionLabel != null && onAction != null) {
-            Box(
+    val hasAction = actionLabel != null && onAction != null
+    Layout(
+        content = {
+            BasicText(
+                message,
                 Modifier
-                    .align(Alignment.CenterEnd)
-                    .fillMaxHeight()
-                    .fieldClickable(action, onAction, true, Role.Button)
-                    // Its taps and releases, and the keyboard's ring round the action; the block shows the press.
-                    .fieldControlShape(action, radius = FieldTokens.Shape.RADIUS.dp, visible = false)
-                    .padding(horizontal = PADDING.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                BasicText(actionLabel, style = typography.label.copy(color = colors.accent), maxLines = 1)
+                    .padding(start = PADDING.dp, end = if (hasAction) 0.dp else PADDING.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                style = typography.label.copy(color = colors.text, fontWeight = FontWeight.Normal),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (actionLabel != null && onAction != null) {
+                Box(
+                    Modifier
+                        .fieldClickable(action, onAction, acting, Role.Button)
+                        // Its taps and releases, and the keyboard's ring round the action; the block shows the press.
+                        .fieldControlShape(action, acting, radius = FieldTokens.Shape.RADIUS.dp, visible = false)
+                        .padding(horizontal = PADDING.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    BasicText(
+                        actionLabel,
+                        style = typography.label.copy(color = colors.accent),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
+        },
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(HEIGHT.dp)
+                .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp, pressed = ACTION_PRESS * held),
+    ) { measurables, constraints ->
+        val height = constraints.maxHeight
+        val bounded = constraints.hasBoundedWidth
+        // The action first, at most half the row, its full height; the message gets the rest.
+        val act =
+            measurables.getOrNull(1)?.measure(
+                Constraints(0, if (bounded) constraints.maxWidth / 2 else Constraints.Infinity, height, height),
+            )
+        val actWidth = act?.width ?: 0
+        val text =
+            measurables[0].measure(
+                Constraints(
+                    0,
+                    if (bounded) (constraints.maxWidth - actWidth).coerceAtLeast(0) else Constraints.Infinity,
+                    0,
+                    height,
+                ),
+            )
+        val width = constraints.constrainWidth(text.width + actWidth)
+        layout(width, height) {
+            text.place(0, (height - text.height) / 2)
+            act?.place(width - actWidth, 0)
         }
     }
 }
@@ -114,8 +163,9 @@ public fun FieldSnackbar(
 /**
  * Where a snackbar comes and goes (B-23): fill the screen with it. While [message] is not `null` the snackbar
  * stands 16 dp from the bottom, the screen's width less 32 and at most 480, centred; it comes up from 8 dp under the
- * edge over `field.merge` with one `medium.swell` from the edge's middle, and goes back down the same way (the swipe
- * prototype's snackbar; at once and without the swell under reduced motion). How long it stays is the app's.
+ * edge over `field.merge` with one `medium.swell` from the edge's middle, also when composed with a message already
+ * given, and goes back down the same way (the swipe prototype's snackbar; at once and without the swell under reduced
+ * motion). Leaving, its action is drawn but takes no press, click or focus. How long it stays is the app's.
  */
 @Composable
 public fun FieldSnackbarHost(
@@ -128,16 +178,23 @@ public fun FieldSnackbarHost(
     val reduced = FieldTheme.reducedMotion
     var shown by remember { mutableStateOf(message) }
     if (message != null) shown = message
-    val eased by animateFloatAsState(
-        if (message != null) 1f else 0f,
-        tween(FieldTokens.Field.MERGE_MS.toInt(), easing = SmoothstepEasing),
-        label = "snackbar",
-    )
-    val up = if (reduced) (if (message != null) 1f else 0f) else eased
+    val target = if (message != null) 1f else 0f
+    // From 0 even when composed with a message: it always comes up from the edge (B-89). Under reduced motion it
+    // follows at once, so switching it off moves nothing.
+    val eased = remember { Animatable(0f) }
+    LaunchedEffect(target, reduced) {
+        if (reduced) {
+            eased.snapTo(target)
+        } else {
+            eased.animateTo(target, tween(FieldTokens.Field.MERGE_MS.toInt(), easing = SmoothstepEasing))
+        }
+    }
+    val up = if (reduced) target else eased.value
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     LaunchedEffect(message != null) {
         if (message == null) return@LaunchedEffect
-        val c = coordinates ?: return@LaunchedEffect
+        // Composed with a message, the effect runs before the host is placed: it waits for its place (B-89).
+        val c = snapshotFlow { coordinates }.filterNotNull().first()
         host?.positionOf(c, Offset(c.size.width / 2f, c.size.height.toFloat()))?.let {
             host.emit(FieldEvent.Swell, it.x.toDouble(), it.y.toDouble())
         }
@@ -146,7 +203,8 @@ public fun FieldSnackbarHost(
         val text = shown
         if (text != null && up > 0.004f) {
             val travel = MARGIN + HEIGHT + BELOW
-            FieldSnackbar(
+            // Leaving, its action no longer acts (B-89).
+            SnackbarBlock(
                 text,
                 Modifier
                     .align(Alignment.BottomCenter)
@@ -155,6 +213,7 @@ public fun FieldSnackbarHost(
                     .widthIn(max = MAX_WIDTH.dp),
                 actionLabel,
                 onAction,
+                acting = message != null,
             )
         }
     }

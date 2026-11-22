@@ -1,6 +1,7 @@
 package io.github.youndie.field.components
 
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -10,6 +11,10 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -26,7 +31,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** B-23: the snackbar comes up over field.merge with one swell; its action acts and presses it by half. */
+/**
+ * B-23: the snackbar comes up over field.merge with one swell; its action acts and presses it by half. B-89: as it
+ * looks and moves.
+ */
 @OptIn(ExperimentalTestApi::class)
 class FieldSnackbarBehaviourTest {
     /** The snackbar's block: the widest shape 48 tall (the action's own is invisible, inside it). */
@@ -121,5 +129,125 @@ class FieldSnackbarBehaviourTest {
             onNodeWithText("Undo").performClick()
             mainClock.advanceTimeBy(150)
             assertEquals(2, undone)
+        }
+
+    @Test
+    fun `a long message ends before the action, and a long action takes at most half the snackbar`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var message by mutableStateOf("A message far too long for one line of a snackbar, which must end somewhere")
+            var action by mutableStateOf("Undo")
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 200.dp)) {
+                        FieldSnackbar(message, Modifier.width(358.dp), actionLabel = action, onAction = {})
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+
+            fun text(t: String) = onNodeWithText(t, useUnmergedTree = true).getBoundsInRoot()
+            // Before B-89 the message ran under the action to 16 dp from the end: «…of a snackbarUndo».
+            assertTrue(
+                text(message).right <= text(action).left - 16.dp + 0.5.dp,
+                "the message ${text(message)} ends 16 dp before the action ${text(action)}",
+            )
+            action = "Restore every device and every setting there is"
+            message = "Short"
+            mainClock.advanceTimeBy(32)
+            val button = onNodeWithText(action).getBoundsInRoot()
+            assertTrue(button.right - button.left <= 179.dp + 0.5.dp, "the action at most half of 358: $button")
+            assertTrue(
+                text(message).right <= text(action).left - 16.dp + 0.5.dp,
+                "the message stands: ${text(message)}",
+            )
+        }
+
+    @Test
+    fun `leaving, the action takes no press, no click and no focus`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var message by mutableStateOf<String?>("Device forgotten")
+            var undone = 0
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 600.dp)) {
+                        state = LocalFieldHost.current
+                        FieldSnackbarHost(message, actionLabel = "Undo", onAction = { undone++ })
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(400)
+            onNodeWithText("Undo").assertIsEnabled()
+            message = null
+            mainClock.advanceTimeBy(48)
+            // Mid-way down, still drawn: before B-89 its Undo still undid and pressed the block.
+            onNodeWithText("Undo").assertIsDisplayed().assertIsNotEnabled()
+            onNodeWithText("Undo").performTouchInput { down(center) }
+            mainClock.advanceTimeBy(48)
+            assertEquals(0.0, bar(assertNotNull(state))?.p ?: 0.0, 1e-6, "not pressed")
+            onNodeWithText("Undo").performTouchInput { up() }
+            mainClock.advanceTimeBy(16)
+            assertEquals(0, undone)
+        }
+
+    @Test
+    fun `switching reduced motion off moves nothing`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var message by mutableStateOf<String?>(null)
+            var reduced by mutableStateOf(true)
+            setContent {
+                FieldTheme(reducedMotion = reduced) {
+                    FieldHost(Modifier.size(390.dp, 600.dp)) {
+                        state = LocalFieldHost.current
+                        FieldSnackbarHost(message)
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            message = "Device forgotten"
+            mainClock.advanceTimeBy(300)
+            message = null
+            mainClock.advanceTimeBy(64)
+            message = "Back"
+            mainClock.advanceTimeBy(64)
+            reduced = false
+            // Before B-89 the hidden tween had kept running under reduced motion: the snackbar dropped 13 dp and
+            // came back up.
+            repeat(12) { frame ->
+                mainClock.advanceTimeBy(16)
+                assertEquals(600.0 - 16 - 48, bar(assertNotNull(state))?.y ?: Double.NaN, 0.5, "frame ${frame + 1}")
+            }
+        }
+
+    @Test
+    fun `composed with a message, it comes up from the edge with its swell`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 600.dp)) {
+                        state = LocalFieldHost.current
+                        FieldSnackbarHost("There from the start")
+                    }
+                }
+            }
+            val ys = mutableListOf<Double>()
+            var swells = 0
+            repeat(20) {
+                mainClock.advanceTimeBy(16)
+                val host = assertNotNull(state)
+                bar(host)?.let { ys += it.y }
+                swells = maxOf(swells, host.medium.live.count { it.amp == 0.9 && it.lam == 80.0 })
+            }
+            // Before B-89 it stood at its place from the first frame, with no swell.
+            assertTrue(ys.first() > 600.0 - 16 - 48 + 20, "it comes from the edge: $ys")
+            assertTrue(ys.zipWithNext().all { (a, b) -> b <= a }, "only up: $ys")
+            assertEquals(600.0 - 16 - 48, ys.last(), 0.5)
+            assertEquals(1, swells)
         }
 }
