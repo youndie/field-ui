@@ -190,4 +190,44 @@ class FieldSideSheetBehaviourTest {
             onNodeWithTag("opener").assertIsFocused()
             onNodeWithTag("apply").assertIsNotFocused()
         }
+
+    @Test
+    fun `a leaving sheet's rows answer no tap and no key`() =
+        runComposeUiTest {
+            var open by mutableStateOf(false)
+            var applied = 0
+            setContent {
+                FieldTheme {
+                    Box(Modifier.size(800.dp, 400.dp).testTag("screen")) {
+                        FieldModalSideSheet(open, { open = false }, "Filters", Modifier.testTag("sheet")) {
+                            FieldButton("Apply", { applied++ }, Modifier.testTag("apply"))
+                        }
+                    }
+                }
+            }
+            open = true
+            waitForIdle()
+            onNodeWithTag("apply").performClick()
+            assertEquals(1, applied, "open, the row answers")
+            mainClock.autoAdvance = false
+            // B-89 F-side-sheet-01: tapped where it stands 64 ms into the slide out, the row does nothing.
+            open = false
+            mainClock.advanceTimeBy(64)
+            val row = onNodeWithTag("apply").fetchSemanticsNode().boundsInRoot
+            onNodeWithTag("screen").performTouchInput { click(row.center) }
+            mainClock.advanceTimeBy(32)
+            assertEquals(1, applied, "a tap on a leaving row")
+            mainClock.advanceTimeBy(400)
+            // Focused (no returnFocus takes it out) and given Enter 48 ms into the slide out, it does nothing.
+            open = true
+            mainClock.advanceTimeBy(600)
+            onRoot().performKeyInput { pressKey(Key.Tab) }
+            onRoot().performKeyInput { pressKey(Key.Tab) }
+            onNodeWithTag("apply").assertIsFocused()
+            open = false
+            mainClock.advanceTimeBy(48)
+            onRoot().performKeyInput { pressKey(Key.Enter) }
+            mainClock.advanceTimeBy(32)
+            assertEquals(1, applied, "Enter on a leaving row")
+        }
 }
