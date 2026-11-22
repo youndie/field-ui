@@ -9,11 +9,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -187,6 +193,66 @@ class MenuGrowthTest {
             // Early on: still about the arrow, not the whole button (B-71).
             assertTrue(start.left > split.left + (arrow.left - split.left) / 2, "from the arrow: $start, arrow $arrow")
             assertTrue(start.width < arrow.width * 3, "still narrow: ${start.width}")
+        }
+
+    @Test
+    fun `the menu's content is drawn only inside its growing block, opening and closing`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var open by mutableStateOf(false)
+            setContent {
+                FieldTheme {
+                    Box(Modifier.size(600.dp, 500.dp)) {
+                        Box(Modifier.offset(384.dp, 100.dp).size(48.dp)) {
+                            FieldMenu(open, {}, Modifier.testTag("menu")) {
+                                FieldMenuItem("Connect", {})
+                                FieldMenuItem("Rename", {})
+                            }
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            var looked = 0
+            val spilled = mutableListOf<Long>()
+
+            // Every frame the block grows or shrinks in: no pixel of the popup inside the menu's own rectangle and
+            // more than 3 dp outside the block. Drawn at its full size, the content's panel and words stood past the
+            // block while they faded (B-89).
+            fun frame() {
+                val g = growth() ?: return
+                val menu = onNodeWithTag("menu", useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
+                val popup = onAllNodes(isRoot() and hasAnyDescendant(hasTestTag("menu"))).onFirst()
+                val at = popup.fetchSemanticsNode().boundsInWindow
+                val pixels = popup.captureToImage().toPixelMap()
+                val m = 3 * density.density
+                looked++
+                for (y in menu.top.toInt() until menu.bottom.toInt()) {
+                    for (x in menu.left.toInt() until menu.right.toInt()) {
+                        val inside = x >= g.left - m && x <= g.right + m && y >= g.top - m && y <= g.bottom + m
+                        if (inside) continue
+                        val px = x - at.left.toInt()
+                        val py = y - at.top.toInt()
+                        if (px !in 0 until pixels.width || py !in 0 until pixels.height) continue
+                        if (pixels[px, py].alpha > 0.02f) {
+                            spilled += mainClock.currentTime
+                            return
+                        }
+                    }
+                }
+            }
+            open = true
+            repeat(30) {
+                mainClock.advanceTimeBy(16)
+                frame()
+            }
+            open = false
+            repeat(30) {
+                mainClock.advanceTimeBy(16)
+                frame()
+            }
+            assertTrue(looked > 20, "frames looked at while growing: $looked")
+            assertEquals(emptyList(), spilled, "frames with the content past the block")
         }
 
     private fun assertNotNullRect(
