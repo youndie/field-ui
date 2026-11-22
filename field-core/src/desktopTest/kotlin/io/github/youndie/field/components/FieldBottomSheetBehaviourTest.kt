@@ -17,16 +17,20 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.engine.FieldPrim
@@ -331,5 +335,57 @@ class FieldBottomSheetBehaviourTest {
             }
             mainClock.advanceTimeBy(400)
             assertEquals(1, p.dismissed, "a slow drag")
+        }
+
+    @Test
+    fun `rows that do not fit scroll inside it, and the last one is reached`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            val p = page(rows = 16)
+            p.open = true
+            mainClock.advanceTimeBy(400)
+            onNodeWithText("Row 16").assertIsNotDisplayed()
+            repeat(2) {
+                onNodeWithText("Row 8").performTouchInput { swipeUp(centerY, centerY - 300f, 300) }
+                mainClock.advanceTimeBy(800)
+            }
+            onNodeWithText("Row 16").assertIsDisplayed()
+            val last = onNodeWithText("Row 16").fetchSemanticsNode().boundsInRoot
+            assertTrue(last.bottom <= 600f - 22f + 0.5f, "the last row above the sheet's bottom 22: $last")
+            onNodeWithText("Row 16").performTouchInput { click() }
+            mainClock.advanceTimeBy(300)
+            assertEquals(1, p.acted)
+            assertEquals(0, p.dismissed)
+        }
+
+    @Test
+    fun `a finger drags it down through scrolling rows at their top, a wheel does not`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            val p = page(rows = 16)
+            p.open = true
+            mainClock.advanceTimeBy(400)
+            val rest = top()
+            onNodeWithText("Row 3").performMouseInput {
+                moveTo(center)
+                scroll(-5f)
+            }
+            mainClock.advanceTimeBy(300)
+            assertEquals(rest, top(), "a wheel past the top")
+            onNodeWithText("Row 3").performTouchInput {
+                down(center)
+                repeat(6) { moveBy(Offset(0f, 10f), 40) }
+            }
+            mainClock.advanceTimeBy(100)
+            assertTrue(top() > rest + 20, "held by the finger at ${top()}, its place $rest")
+            // On past a third of the sheet, slowly: let go there, it is dismissed.
+            onNodeWithText("Row 3").performTouchInput {
+                repeat(40) { moveBy(Offset(0f, 15f), 40) }
+            }
+            mainClock.advanceTimeBy(16)
+            assertTrue(top() > rest + 600f / 3, "dragged to ${top()}")
+            onNodeWithText("Row 3").performTouchInput { up() }
+            mainClock.advanceTimeBy(16)
+            assertEquals(1, p.dismissed)
         }
 }

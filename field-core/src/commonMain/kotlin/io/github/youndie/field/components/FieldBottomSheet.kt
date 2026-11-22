@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -20,7 +22,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +42,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
@@ -45,6 +50,9 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -54,6 +62,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.shape.FieldShapeKind
 import io.github.youndie.field.shape.SmoothstepEasing
@@ -168,6 +177,43 @@ public fun FieldBottomSheet(
     }
     val dragState =
         rememberDraggableState { delta -> if (visible) drag = (drag + delta).coerceAtLeast(0f) }
+    // Rows that do not fit scroll between the handle and the bottom (B-89). A finger's scroll the rows do not take at
+    // their top drags the sheet, and pushed back up the sheet gives way before the rows scroll; a wheel, with nothing
+    // to let go, only scrolls. The mouse, which drags no scroll in Compose, keeps the sheet's own drag.
+    val pressed = remember { booleanArrayOf(false) }
+    val release = rememberUpdatedState<(Float) -> Unit> { settle(it) }
+    val connection =
+        remember {
+            object : NestedScrollConnection {
+                override fun onPreScroll(
+                    available: Offset,
+                    source: NestedScrollSource,
+                ): Offset {
+                    if (available.y >= 0f || drag <= 0f) return Offset.Zero
+                    going[0]?.cancel()
+                    val take = maxOf(available.y, -drag)
+                    drag += take
+                    return Offset(0f, take)
+                }
+
+                override fun onPostScroll(
+                    consumed: Offset,
+                    available: Offset,
+                    source: NestedScrollSource,
+                ): Offset {
+                    if (available.y <= 0f || !pressed[0] || !shown) return Offset.Zero
+                    going[0]?.cancel()
+                    drag += available.y
+                    return Offset(0f, available.y)
+                }
+
+                override suspend fun onPreFling(available: Velocity): Velocity {
+                    if (drag <= 0f) return Velocity.Zero
+                    release.value(available.y)
+                    return available
+                }
+            }
+        }
     Layout(
         {
             Box(
@@ -195,6 +241,19 @@ public fun FieldBottomSheet(
                     // The focus stays inside while it is open (B-89); leaving, it may go back to the opener.
                     .focusProperties { onExit = { if (shown) cancelFocusChange() } }
                     .focusGroup()
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                            pressed[0] = true
+                            try {
+                                do {
+                                    val e = awaitPointerEvent(PointerEventPass.Initial)
+                                } while (e.changes.any { it.pressed })
+                            } finally {
+                                pressed[0] = false
+                            }
+                        }
+                    }.nestedScroll(connection)
                     .draggable(
                         dragState,
                         Orientation.Vertical,
@@ -213,7 +272,7 @@ public fun FieldBottomSheet(
                             .fieldShape(FieldShapeKind.Line, radius = 1.dp),
                     )
                 }
-                content()
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), content = content)
                 Spacer(Modifier.height(CONTENT_BOTTOM.dp))
             }
         },
@@ -234,7 +293,7 @@ public fun FieldBottomSheet(
         val sh = column.height.toFloat()
         sheetHeight[0] = sh
         val final = Rect(0f, h - sh, w.toFloat(), h.toFloat())
-        val origin = root?.takeIf { it.isAttached }?.positionInRoot() ?: androidx.compose.ui.geometry.Offset.Zero
+        val origin = root?.takeIf { it.isAttached }?.positionInRoot() ?: Offset.Zero
         val start =
             when {
                 reduced -> final
