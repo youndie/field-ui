@@ -130,7 +130,9 @@ private const val TURN_MS = 160
  * the accent while focused, `color.error` with [FieldTextFieldStatus.Error] and `color.success` with
  * [FieldTextFieldStatus.Success], turning over 160 ms; an error or a success shows its icon at the right and sends
  * `medium.jolt` or `medium.swell` from the line's middle when it arrives. Focused, the line lights its surroundings
- * as a light source; under a mouse, faintly. The whole field takes the pointer and the focus. Disabled, the line and the value are `color.disabled`, and it lights nothing.
+ * as a light source; under a mouse, faintly. The caret is the platform's in the accent: Compose lets a caller set its
+ * colour, not its width — 2 dp on Android and iOS, 1 dp on the desktop (the designer's 43, B-105). The whole field
+ * takes the pointer and the focus. Disabled, the line and the value are `color.disabled`, and it lights nothing.
  */
 @Composable
 public fun FieldTextField(
@@ -239,6 +241,9 @@ public fun FieldTextField(
             singleLine = singleLine,
             visualTransformation = visualTransformation,
             interactionSource = source,
+            // The designer's 43: 2 dp in the accent where the width can be set, else the system's in the accent.
+            // `BasicTextField` takes the caret's colour only (its `DefaultCursorThickness` is internal), and a caret
+            // drawn by the kit falls outside the field's scroll and off its letter under a transformation (B-59).
             cursorBrush = SolidColor(colors.accent),
             decorationBox = { inner ->
                 Column {

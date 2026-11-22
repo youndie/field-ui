@@ -307,6 +307,7 @@ internal fun SearchBar(
             keyboardActions = KeyboardActions(onSearch = { onSearch(query) }),
             singleLine = true,
             interactionSource = source,
+            // The platform's caret in the accent, as the text field's (the designer's 43, B-105).
             cursorBrush = SolidColor(colors.accent),
             decorationBox = { inner ->
                 Layout({

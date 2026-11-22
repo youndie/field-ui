@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,6 +19,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SkikoComposeUiTest
@@ -275,4 +277,67 @@ class FieldTextFieldDesignerTest {
             assertEquals(1.0, assertNotNull(line(host, 186f), "the search focused"), 0.001)
             assertEquals(null, line(host, 90f), "the field, blurred and left by the mouse, dark again")
         }
+
+    /**
+     * The designer's 43 and 48: the caret 2 dp in the accent where the platform lets its width be set, else the system
+     * width in the accent. Compose 1.12's `BasicTextField` takes the caret's colour (`cursorBrush`) and not its width,
+     * `DefaultCursorThickness` being internal — 2 dp on Android and iOS, 1 dp on the desktop — so the kit keeps the
+     * platform's caret and colours it. On the desktop: the accent, 1 dp wide at any density (B-89, F-text-field-01).
+     */
+    @Test
+    fun `the caret is the platform's width in the accent, in the field and the search`() {
+        for (d in listOf(1f, 2f)) {
+            for (search in listOf(false, true)) {
+                runSkikoComposeUiTest(Size(400f * d, 120f * d), Density(1f)) {
+                    mainClock.autoAdvance = false
+                    var accent = Color.Unspecified
+                    setContent {
+                        CompositionLocalProvider(LocalDensity provides Density(d)) {
+                            FieldTheme(breathe = false) {
+                                accent = FieldTheme.colors.accent
+                                Box(Modifier.size(400.dp, 120.dp).background(FieldTheme.colors.ground)) {
+                                    var v by remember { mutableStateOf("") }
+                                    if (search) {
+                                        FieldSearchBar(v, { v = it }, Modifier.width(300.dp).testTag("f"))
+                                    } else {
+                                        FieldTextField(v, { v = it }, Modifier.width(300.dp).testTag("f"))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    mainClock.advanceTimeBy(100)
+                    onNodeWithTag("f").performTouchInput { click(Offset(150f * d, 30f * d)) }
+                    // The focus's turn done, and the caret shown again by the typing.
+                    mainClock.advanceTimeBy(400)
+                    onNodeWithTag("f").performTextInput("Home")
+                    mainClock.advanceTimeBy(50)
+                    val map = captureToImage().toPixelMap()
+                    // The value row, above the line (the field's 20..48, the search's 12..40), inside it by 4.
+                    val rows =
+                        if (search) {
+                            (16 * d).toInt() until (36 * d).toInt()
+                        } else {
+                            (24 * d).toInt() until
+                                (44 * d).toInt()
+                        }
+                    // Right of the search's icon, which turns to the accent too.
+                    val from = if (search) (30 * d).toInt() else 0
+                    val columns =
+                        (from until map.width).filter { x ->
+                            rows.any { y ->
+                                val p = map[x, y]
+                                abs(p.red - accent.red) * 255 <= 2 && abs(p.green - accent.green) * 255 <= 2 &&
+                                    abs(p.blue - accent.blue) * 255 <= 2
+                            }
+                        }
+                    assertEquals(
+                        listOf(d.toInt()),
+                        listOf(columns.size),
+                        "the caret's columns in the accent at density $d (search $search): $columns",
+                    )
+                }
+            }
+        }
+    }
 }
