@@ -72,14 +72,14 @@ the phone's form (`form/dark-mo-d1/checkbox-label.png`, `radio-label-24.png`) an
 its row. **Decided** (D14): a tap on a switch row's label — the row's whole width up to the switch, its whole 56 —
 toggles the switch; a tap on the option's or a choice's label toggles the checkbox or selects the radio; on release, as
 a tap on the control does; the mouse shows the hand over it. The label adds no press look and sends no wave of its own
-(the control's press position is read from the control's own clickable, `shape/FieldControl.kt`): what moves is the
-control turning. No second Tab stop and no second node for a reader: the control is already named by its label.
+(the control's press position is read from the control's own clickable, `shape/FieldControl.kt`, so a shared
+interaction source would send the wave from the wrong place): what moves is the control turning. No second Tab stop and no action of its own for a reader: the control is already named by its label.
 
 ### F-screens-04 — a long label pushes the switch out of its row (local)
 
 `SwitchRow` puts the label before the switch with no weight (already reported for the sample's `Toggle`,
 F-checks-switch-05): a label wider than the row leaves the switch's box of 52 no width at all, and the switch is not
-drawn. Composed with a label of 60 characters (the sample's own words fit): the switch's node 0 wide. **Fix**: the label
+drawn. Composed with a label of 52 characters (the sample's own words fit): the switch's node 0 wide. **Fix**: the label
 takes the row's remaining width and ends in an ellipsis on one line (`cmp-ui-component` §9: a word ends in an ellipsis);
 the switch keeps its box.
 
@@ -121,3 +121,42 @@ here because it is the most visible place in the sample to see it.
   panel's (`FieldPanel.kt`, the list and card groups).
 - Already known and reported elsewhere: waves and light one frame behind; hover as a one-frame cut; a scroll or drag
   starting on a clickable pressing it.
+
+## Fixes
+
+All in the six screen files; the kept test is `sample/src/desktopTest/.../ScreensLookTest.kt`, which composes each
+screen as the sample hosts it (a `FieldHost` on the ground, the clock held) and acts through the real path
+(`performTouchInput` / `performMouseInput`, semantics, pixels).
+
+| Finding | Commit | The cause and the fix | Test | Mutant | Killed |
+|---|---|---|---|---|---|
+| F-screens-01 | `d6ffe74` | `ListScreen.kt`, `DesktopListScreen.kt`: the panels around the open device wrapped in `key(open)` | `opening a device leaves the last row drawn in every frame` — the last row's ink, every frame for 400 ms after a tap (phone) or a click (desktop), against its ink at rest | M1: the phone's after-panel unkeyed; M7: the desktop's | both: «TV's word fell to 0 px of its 73», «Gamepad's word fell to 0 px of its 300» |
+| F-screens-02 | `dd68a3d` | `ListScreen.kt` `DevicePanel`: the status `text` when `FieldTheme.onAccentFill`, else `muted` | `a held device's status is the text colour on the accent fill` — no text-coloured ink in the status at rest, more than 60 px of it after 200 ms held | M2: the status `muted` always | yes: «the status on the fill has 0 px» |
+| F-screens-04 | `b9b8f6c` | `SettingsScreen.kt` `SwitchRow`: the label in a `Box(weight(1f))`, one line, an ellipsis | `a long label leaves the switch in its row` — a label of 52 characters: the switch at least 40 wide, inside the row, still on | M4: the weight removed | yes: «the switch is 0.0 wide» |
+| F-screens-03 | `4988d08` | `SettingsScreen.kt` `usesControl` (a tap on release, the hand, no focus, no action) on the switch row's label, the form's option label and `Choice`'s label; the desktop form takes the phone's `Choice` | `a tap on a control's label uses the control` — on both settings screens a tap on «Bluetooth» and between «Airplane mode» and its switch toggle them; on both forms a tap on «Connect automatically» and «5 GHz» | M3: the switch row's label without it; M6: the desktop form's option without it | both: «desktop false: Bluetooth's label», «desktop true: the option» |
+| F-screens-05 | `65f8f36` | `DesktopSettingsScreen.kt` `DesktopRail`: `padding(top = 116.dp)` for `offset(y = 116.dp)` | `the desktop's rail ends at its screen's bottom` — each desktop screen at 1280 × 800 in a window 1000 tall: no accent pixel and no plate under 806 beside the rail | M5: the offset back | yes: «accent pixels under the screen … but was: <220>» |
+
+Each mutant was run after its commit, the aimed test named in the JUnit XML's `<failure>`, the file restored with
+`git checkout`. The five tests failed on the code before the fixes for the reasons the mutants show.
+
+**After-frames** (`/private/tmp/b89-screens/after/`, the same passes): `list/dark-mo-d1/open-headphones.png` — TV
+stays in every frame, no line grows; `dlist/dark-mo-d1/open-mouse.png` — Gamepad the same; the only frame of change
+left is the opening's own (F-screens-06), with the known light lag on it (F-screens-07);
+`listdetail/dark-mo-d1/hold-tv.png` — «Not connected» turns light with the name once the fill is half drawn (+80),
+as the kit's card subtitle does; `settings/dark-mo-d1/label-bluetooth.png` — the switch's thumb travels off from the
+release (+112 … +256); `form/dark-mo-d1/checkbox-label.png`, `radio-label-24.png`, `dsettings/dark-mo-d1/label-airplane.png`,
+`dform/dark-mo-d1/checkbox-label.png` — the control turns; `overview/1330-Dark/whole.png` — each desktop rail ends with
+its screen, the gaps between the screens are ground again.
+
+The screens' parity is unchanged: all twelve counts of `ScreensTest` equal their pinned `KNOWN` numbers
+(S1 1672 / 1820, S2 2198 / 2091, S3 3295 / 3040, D1 2768 / 2880, D2 6953 / 6826, D3 5792 / 5571). No public API
+changed (the sample has none); `:field-core` was not touched.
+
+## Not verified
+
+- A real touchscreen, trackpad or mouse: only the test's injection. A screen reader: only the semantics tree (the
+  labels keep their text nodes; the controls keep their names).
+- wasm and Android: the sample's screens are common code and the fixes use only foundation and ui APIs
+  (`key`, `pointerInput`, `detectTapGestures`, `pointerHoverIcon`, `padding`), but the browser and the phone were not
+  run.
+- The tooltip on Reset with a hover past its 500 ms delay was not looked at in the screen (the tooltip group's).
