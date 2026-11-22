@@ -210,7 +210,9 @@ class ScreensLookTest {
      */
     @Test
     fun `the desktop's rail ends at its screen's bottom`() {
-        for (s in listOf<@Composable () -> Unit>({ DesktopSettingsScreen() }, { DesktopListScreen() }, { DesktopFormScreen() })) {
+        val screens: List<@Composable () -> Unit> =
+            listOf({ DesktopSettingsScreen() }, { DesktopListScreen() }, { DesktopFormScreen() })
+        for (s in screens) {
             screen(1280, 800, window = Size(1280f, 1000f), content = s) {
                 val px = pixels()
                 var accent = 0
@@ -225,7 +227,10 @@ class ScreensLookTest {
                 assertEquals(0, accent, "accent pixels under the screen, beside it the rail (peak blue over red $peak)")
                 val plate = px[40, 900]
                 val ground = px[640, 990]
-                assertTrue(near(plate, ground), "under the screen the rail's plate ($plate) where the ground is ($ground)")
+                assertTrue(
+                    near(plate, ground),
+                    "under the screen the rail's plate ($plate) where the ground is ($ground)",
+                )
             }
         }
     }

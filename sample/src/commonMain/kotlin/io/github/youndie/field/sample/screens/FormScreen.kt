@@ -160,7 +160,11 @@ internal fun Choice(
         }
         // The label selects the choice, over the rest of its 140 and the row's 48 (B-89 F-screens-03).
         Box(
-            Modifier.offset(x = (-12).dp).weight(1f).fillMaxHeight().usesControl(onSelect),
+            Modifier
+                .offset(x = (-12).dp)
+                .weight(1f)
+                .fillMaxHeight()
+                .usesControl(onSelect),
             contentAlignment = Alignment.CenterStart,
         ) {
             BasicText(label, style = FieldTheme.typography.body.copy(color = FieldTheme.colors.text))
