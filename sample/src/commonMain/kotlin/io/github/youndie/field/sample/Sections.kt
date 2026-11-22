@@ -113,6 +113,7 @@ import io.github.youndie.field.sample.screens.DesktopSettingsScreen
 import io.github.youndie.field.sample.screens.FormScreen
 import io.github.youndie.field.sample.screens.ListScreen
 import io.github.youndie.field.sample.screens.SettingsScreen
+import io.github.youndie.field.sample.screens.usesControl
 import io.github.youndie.field.theme.FieldDate
 import io.github.youndie.field.theme.FieldTheme
 import kotlinx.coroutines.delay
@@ -395,8 +396,10 @@ internal fun ContainmentSection() {
             var near by remember { mutableStateOf(true) }
             Row(Modifier.height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                 FieldCheckbox(near, { near = it }, Modifier.semantics { contentDescription = "Only nearby" })
+                // A tap on the label checks the box, as on the screens' rows (B-89 F-checks-switch-04).
                 BasicText(
                     "Only nearby",
+                    Modifier.usesControl { near = !near },
                     style =
                         FieldTheme.typography.label.copy(
                             color = FieldTheme.colors.text,

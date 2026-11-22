@@ -1,13 +1,17 @@
 package io.github.youndie.field.sample
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -29,9 +33,13 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.theme.FieldMode
+import io.github.youndie.field.theme.FieldTheme
 import kotlin.math.abs
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** B-47: the sample walks every section in both themes with the clock held, and shows no Cyrillic (research D13). */
@@ -336,5 +344,57 @@ class SampleAppTest {
             assertTrue(steps.all { it <= (bare - dimmed) / 3 }, "no cut: ${values.map { "%.3f".format(it) }}")
             assertTrue(abs(values.last() - bare) < 0.03f, "the ground at the end: ${values.last()} of $bare")
             assertTrue(onAllNodes(hasText("Cancel")).fetchSemanticsNodes().isEmpty(), "it has left")
+        }
+
+    private fun ComposeUiTest.state(of: SemanticsNodeInteraction): ToggleableState? =
+        of.fetchSemanticsNode().config.getOrNull(SemanticsProperties.ToggleableState)
+
+    @Test
+    fun `a tap on a label turns its control (B-96)`() {
+        runSkikoComposeUiTest(window, Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample() }
+            mainClock.advanceTimeBy(300)
+            val breathing = onNode(hasContentDescription("Breathing"))
+            val reduced = onNode(hasContentDescription("Reduced motion"))
+            assertEquals(ToggleableState.On, state(breathing))
+            onNodeWithText("Breathing").performMouseInput { click() }
+            mainClock.advanceTimeBy(300)
+            assertEquals(ToggleableState.Off, state(breathing), "a click on «Breathing»")
+            assertEquals(ToggleableState.Off, state(reduced))
+            onNodeWithText("Reduced motion").performTouchInput { click() }
+            mainClock.advanceTimeBy(300)
+            assertEquals(ToggleableState.On, state(reduced), "a tap on «Reduced motion»")
+        }
+        runSkikoComposeUiTest(Size(1280f, 1800f), Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample(initialSection = SampleSection.Containment) }
+            mainClock.advanceTimeBy(300)
+            onNodeWithText("Side sheet").performMouseInput { click() }
+            repeat(5) { mainClock.advanceTimeBy(100) }
+            val near = onNode(hasContentDescription("Only nearby"))
+            assertEquals(ToggleableState.On, state(near))
+            onNodeWithText("Only nearby").performMouseInput { click() }
+            mainClock.advanceTimeBy(300)
+            assertEquals(ToggleableState.Off, state(near), "a click on «Only nearby»")
+        }
+    }
+
+    @Test
+    fun `a long label leaves the header's switch its width (B-96)`() =
+        runSkikoComposeUiTest(Size(300f, 100f), Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(300.dp, 100.dp)) {
+                        Toggle("Reduce the motion of every component in the kit", false, {}, Modifier.testTag("row"))
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(100)
+            val row = onNodeWithTag("row").fetchSemanticsNode().boundsInRoot
+            val switch = onNode(hasContentDescription("Reduce the motion of every component in the kit"))
+            val b = switch.fetchSemanticsNode().boundsInRoot
+            assertTrue(b.width >= 40f && b.right <= row.right + 0.5f && b.right <= 300f, "the switch at $b in $row")
         }
 }

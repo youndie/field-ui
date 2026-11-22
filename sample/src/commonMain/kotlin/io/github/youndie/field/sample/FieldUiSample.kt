@@ -29,11 +29,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.components.FieldSegmented
 import io.github.youndie.field.components.FieldSwitch
 import io.github.youndie.field.components.FieldTabs
 import io.github.youndie.field.host.FieldHost
+import io.github.youndie.field.sample.screens.usesControl
 import io.github.youndie.field.theme.FieldAccent
 import io.github.youndie.field.theme.FieldMode
 import io.github.youndie.field.theme.FieldTheme
@@ -182,8 +184,9 @@ private fun Header(
                 accents(Modifier.weight(3f))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Toggle("Reduced motion", reduced, onReduced)
-                Toggle("Breathing", breathe, onBreathe)
+                // Half the line each at most, so a long label ends in an ellipsis instead of pushing a switch out.
+                Toggle("Reduced motion", reduced, onReduced, Modifier.weight(1f, fill = false))
+                Toggle("Breathing", breathe, onBreathe, Modifier.weight(1f, fill = false))
             }
         }
     } else {
@@ -202,15 +205,26 @@ private fun Header(
     }
 }
 
-/** A switch with its label before it. */
+/**
+ * A switch with its label before it. The label takes what the switch leaves, on one line, ending in an ellipsis when it
+ * does not fit, so a long one never pushes the switch out (B-89 F-checks-switch-05); a tap on it turns the switch, as a
+ * tap on a settings row does (F-checks-switch-04).
+ */
 @Composable
-private fun Toggle(
+internal fun Toggle(
     label: String,
     checked: Boolean,
     onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        BasicText(label, style = FieldTheme.typography.label.copy(color = FieldTheme.colors.text))
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        BasicText(
+            label,
+            Modifier.weight(1f, fill = false).usesControl { onChange(!checked) },
+            style = FieldTheme.typography.label.copy(color = FieldTheme.colors.text),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         // The label beside it is a text of its own: the switch is named by it.
         FieldSwitch(checked, onChange, Modifier.semantics { contentDescription = label })
     }
