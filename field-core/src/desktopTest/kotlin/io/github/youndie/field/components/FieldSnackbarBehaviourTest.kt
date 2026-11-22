@@ -191,4 +191,35 @@ class FieldSnackbarBehaviourTest {
             mainClock.advanceTimeBy(16)
             assertEquals(0, undone)
         }
+
+    @Test
+    fun `switching reduced motion off moves nothing`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var message by mutableStateOf<String?>(null)
+            var reduced by mutableStateOf(true)
+            setContent {
+                FieldTheme(reducedMotion = reduced) {
+                    FieldHost(Modifier.size(390.dp, 600.dp)) {
+                        state = LocalFieldHost.current
+                        FieldSnackbarHost(message)
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            message = "Device forgotten"
+            mainClock.advanceTimeBy(300)
+            message = null
+            mainClock.advanceTimeBy(64)
+            message = "Back"
+            mainClock.advanceTimeBy(64)
+            reduced = false
+            // Before B-89 the hidden tween had kept running under reduced motion: the snackbar dropped 13 dp and
+            // came back up.
+            repeat(12) { frame ->
+                mainClock.advanceTimeBy(16)
+                assertEquals(600.0 - 16 - 48, bar(assertNotNull(state))?.y ?: Double.NaN, 0.5, "frame ${frame + 1}")
+            }
+        }
 }

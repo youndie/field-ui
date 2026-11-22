@@ -176,7 +176,8 @@ public fun FieldSnackbarHost(
     if (message != null) shown = message
     val eased by animateFloatAsState(
         if (message != null) 1f else 0f,
-        tween(FieldTokens.Field.MERGE_MS.toInt(), easing = SmoothstepEasing),
+        // Under reduced motion it follows at once too, so switching it off moves nothing (B-89).
+        tween(if (reduced) 0 else FieldTokens.Field.MERGE_MS.toInt(), easing = SmoothstepEasing),
         label = "snackbar",
     )
     val up = if (reduced) (if (message != null) 1f else 0f) else eased
