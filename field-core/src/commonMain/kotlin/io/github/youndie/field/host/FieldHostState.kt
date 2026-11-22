@@ -75,8 +75,10 @@ internal class FieldHostState {
 
     var medium: FieldMedium = FieldMedium(1.0, 1.0)
         private set
-    var light: FieldLight = FieldLight(1.0, 1.0)
-        private set
+    private var lightBuffer: FieldLight = FieldLight(1.0, 1.0)
+
+    /** The light as the sources stand now: refilled first if a source has changed since the last fill (B-90). */
+    val light: FieldLight get() = lightBuffer.also { refresh() }
 
     var coordinates: LayoutCoordinates? = null
     private var density: Density = Density(1f)
@@ -104,16 +106,28 @@ internal class FieldHostState {
     /** Advances on every tick that moved the medium: a contour that reads the medium reads this. */
     val waveFrame = mutableLongStateOf(0L)
 
-    /** Advances on every tick while a source is lit: the light's layer reads this. */
+    /**
+     * Advances on every tick while a source is lit, and whenever what emits changes: the light's layer reads this.
+     */
     val lightFrame = mutableLongStateOf(0L)
 
     /** The engine's paints for the current theme and accent; the images are built in them. */
     var paints: FieldPaints = FieldPaints.of(FieldColors.of(FieldMode.Dark, FieldAccent.Cyan), FieldMode.Dark)
         private set
 
-    /** The light's and the medium's low-resolution images after the last tick; `null` while nothing is lit or waving. */
-    var images: LightImages? = null
-        private set
+    private var imagesBuffer: LightImages? = null
+
+    /**
+     * The light's and the medium's low-resolution images as the sources stand now; `null` while nothing is lit or
+     * waving. Read by drawing: a source changed since the last tick is refilled here, once, in the frame it changed.
+     */
+    val images: LightImages? get() = refresh().let { imagesBuffer }
+
+    /**
+     * A source appeared, left or changed its emission since the light was last filled (B-90): the light is filled
+     * again before it is next drawn, in the frame the change was composed or laid out, not at the next tick.
+     */
+    private var stale = false
 
     /**
      * The images of the tick before last, written into by the next one where the platform can (B-86). Two ticks
@@ -129,6 +143,9 @@ internal class FieldHostState {
         paints: FieldPaints = this.paints,
     ) {
         val changed = this.reducedMotion != reducedMotion || this.breathe != breathe || this.paints != paints
+        // The images are coloured in the theme's paints, and reduced motion clears the medium they carry: both are
+        // redrawn in the frame the theme changes, not a tick later (B-90).
+        val relight = this.paints != paints || (reducedMotion && !this.reducedMotion)
         this.paints = paints
         this.density = density
         this.reducedMotion = reducedMotion
@@ -137,6 +154,7 @@ internal class FieldHostState {
             medium.clear()
             pending.clear()
         }
+        if (relight) relight()
         if (changed) wake.trySend(Unit)
     }
 
@@ -148,7 +166,7 @@ internal class FieldHostState {
         width = widthDp
         height = heightDp
         medium = FieldMedium(widthDp, heightDp)
-        light = FieldLight(widthDp, heightDp)
+        lightBuffer = FieldLight(widthDp, heightDp)
         wake.trySend(Unit)
     }
 
@@ -183,14 +201,62 @@ internal class FieldHostState {
         prim: FieldPrim,
     ) {
         val before = prims.put(key, prim)
+        // A source that appears, leaves or changes its emission is lit or put out in the frame it changed, breathing or
+        // asleep: lit at the next tick, a source switched at once came a frame late, and one switched off with nothing
+        // else to wake the clock left its light for good (B-90).
+        if (glowChanged(before, prim)) relight()
         // A source that moves or resizes — scrolled with its column, a knob dragged — wakes the clock too, so its light
         // follows on the next frame; asleep, the light stayed where the source had been (B-85).
         if (before == null || emits(before) != emits(prim) || (emits(prim) && moved(before, prim))) wake.trySend(Unit)
     }
 
     internal fun remove(key: Any) {
-        prims.remove(key)
+        val before = prims.remove(key)
+        if (before != null && emits(before)) relight()
         wake.trySend(Unit)
+    }
+
+    /** Whether [before] and [after] differ in what they emit: a source on or off, or its strength or reach. */
+    private fun glowChanged(
+        before: FieldPrim?,
+        after: FieldPrim,
+    ): Boolean {
+        val was = before != null && emits(before)
+        val now = emits(after)
+        if (was != now) return true
+        if (!now || before == null) return false
+        return before.e != after.e || before.s != after.s || before.p != after.p || before.al != after.al ||
+            before.lr != after.lr || before.r != after.r
+    }
+
+    /** Marks the light for a refill before its next draw, and invalidates every draw that reads it. */
+    private fun relight() {
+        stale = true
+        nextLightFrame()
+    }
+
+    /**
+     * Advances [lightFrame] from a plain counter: a put runs inside placement, and reading the state there would
+     * make every breath lay the page out again.
+     */
+    private fun nextLightFrame() {
+        lightFrame.longValue = ++lightFrames
+    }
+
+    private var lightFrames = 0L
+
+    /**
+     * The light filled again from the sources as they stand, at the last tick's breath and medium. Fresh images: the
+     * spare ones may be on screen still, since a tick may have rotated them this very frame (B-86).
+     */
+    private fun refresh() {
+        if (!stale) return
+        stale = false
+        val waving = medium.waving
+        lightBuffer.fill(lightPrims(), ct, medium)
+        val next = if (lightBuffer.lit || waving) LightImages.of(lightBuffer, paints, waving) else null
+        spare = imagesBuffer
+        imagesBuffer = next
     }
 
     val registered: Collection<FieldPrim> get() = prims.values
@@ -260,13 +326,14 @@ internal class FieldHostState {
         val wasWaving = medium.waving
         medium.fill(t)
         if (breathing()) ct += dt
-        val lit = prims.values.map { it.light() }
-        light.fill(lit, ct, medium)
+        stale = false
+        val light = lightBuffer
+        light.fill(lightPrims(), ct, medium)
         val next = if (light.lit || medium.waving) LightImages.of(light, paints, medium.waving, spare) else null
-        spare = images
-        images = next
+        spare = imagesBuffer
+        imagesBuffer = next
         if (medium.waving || wasWaving) waveFrame.longValue = ticks
-        if (light.lit || medium.waving) lightFrame.longValue = ticks
+        if (light.lit || medium.waving) nextLightFrame()
     }
 
     private fun fire(
