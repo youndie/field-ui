@@ -45,6 +45,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -157,6 +158,7 @@ public fun FieldBottomSheet(
                             else -> ((m - CONTENT_FROM) / (1 - CONTENT_FROM)).coerceIn(0f, 1f)
                         },
                     )
+                    .then(if (visible) Modifier else Modifier.leaving())
                     // The focus stays inside while it is open (B-89); leaving, it may go back to the opener.
                     .focusProperties { onExit = { if (shown) cancelFocusChange() } }
                     .focusGroup()
@@ -239,6 +241,17 @@ public fun FieldBottomSheet(
         }
     }
 }
+
+/**
+ * Leaving, the sheet's content answers nothing (B-89): every pointer event is taken before the rows see it, and every
+ * key before a focused row hears it, so no row acts after the sheet was let go.
+ */
+private fun Modifier.leaving(): Modifier =
+    pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+        }
+    }.onPreviewKeyEvent { true }
 
 /**
  * A row of a bottom sheet (B-28): 48 tall, its [text] in `type.body` 16 dp in from the sheet's side. No shape at

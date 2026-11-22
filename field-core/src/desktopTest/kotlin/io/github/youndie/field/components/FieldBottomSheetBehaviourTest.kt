@@ -218,4 +218,30 @@ class FieldBottomSheetBehaviourTest {
             mainClock.advanceTimeBy(400)
             assertEquals(listOf("Open"), focusedText())
         }
+
+    @Test
+    fun `leaving, its rows take no tap and no key`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            val p = page(returnFocus = false)
+            p.open = true
+            mainClock.advanceTimeBy(400)
+            onNodeWithTag("host").performTouchInput { click(Offset(195f, 100f)) }
+            mainClock.advanceTimeBy(48)
+            assertEquals(1, p.dismissed)
+            onNodeWithText("Row 2").performTouchInput { click() }
+            mainClock.advanceTimeBy(400)
+            assertEquals(0, p.acted, "a row tapped while the sheet goes")
+            // By the keyboard: a row focused, Escape, then Enter on the row still focused on the way down.
+            p.open = true
+            mainClock.advanceTimeBy(400)
+            onNodeWithTag("host").performKeyInput { pressKey(Key.Tab) }
+            mainClock.advanceTimeBy(32)
+            onNodeWithTag("host").performKeyInput { pressKey(Key.Escape) }
+            mainClock.advanceTimeBy(48)
+            assertEquals(2, p.dismissed)
+            onNodeWithTag("host").performKeyInput { pressKey(Key.Enter) }
+            mainClock.advanceTimeBy(400)
+            assertEquals(0, p.acted, "a key on a row while the sheet goes")
+        }
 }
