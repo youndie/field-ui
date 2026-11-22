@@ -1,6 +1,7 @@
 package io.github.youndie.field.host
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -10,6 +11,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -49,10 +51,13 @@ public fun FieldHost(
                     it.width / density.density.toDouble(),
                     it.height / density.density.toDouble(),
                 )
-            }.onPlaced { state.coordinates = it }
-            .drawBehind {
-                // The light on the ground, under everything the host holds (`light.ground`); it reads the light's
-                // frame, so a breath redraws this and the shapes' light passes, nothing else (research D17).
+            }.onPlaced { state.coordinates = it },
+    ) {
+        // The light on the ground, under everything the host holds (`light.ground`). It reads the light's frame, so
+        // it is a node with a layer of its own (B-86): drawn by the host's node, a breath re-recorded the host's
+        // layer and with it every node of the page.
+        Spacer(
+            Modifier.matchParentSize().graphicsLayer().drawBehind {
                 state.lightFrame.longValue
                 val images = state.images ?: return@drawBehind
                 if (!state.light.lit) return@drawBehind
@@ -67,7 +72,7 @@ public fun FieldHost(
                     filterQuality = FilterQuality.Low,
                 )
             },
-    ) {
+        )
         CompositionLocalProvider(LocalFieldHost provides state, content = content)
     }
 }

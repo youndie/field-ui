@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
@@ -163,7 +164,12 @@ internal fun Modifier.fieldShape(
                 // with its column was lit where it had been for two or three frames, a second in a slow browser
                 // (B-85).
                 handle?.update(primAt(at, Size(c.size.width / density.density, c.size.height / density.density)))
-            }.drawWithCache {
+            }
+            // A layer of its own (B-86): the light pass below reads the light's frame, and a breath re-records the
+            // nearest layer. Without this one that was the page's, every label and control on it re-recorded at
+            // 20 Hz — 45 % of the main thread on a Pixel 6a.
+            .graphicsLayer()
+            .drawWithCache {
                 // Drawn where and as large as the node is laid out now, not as the last composition saw it: a shape
                 // that changes size every frame — a slider's line under a dragged knob — otherwise drew last frame's
                 // width from this frame's start, and its far end ran ahead of the drag (B-81).

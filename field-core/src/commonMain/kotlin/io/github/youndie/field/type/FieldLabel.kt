@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,7 +33,12 @@ internal fun FieldLabel(
         {
             BasicText(
                 text,
-                Modifier.drawWithContent { translate(left = shift) { this@drawWithContent.drawContent() } },
+                // A layer of its own (B-86): a lit shape around it re-records on every breath, and references this
+                // line's recording instead of painting the text again.
+                Modifier.graphicsLayer().drawWithContent {
+                    FieldLabelStats.draws++
+                    translate(left = shift) { this@drawWithContent.drawContent() }
+                },
                 style = style,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -49,4 +55,9 @@ internal fun FieldLabel(
         shift = exact - whole
         layout(w, p.height) { p.place(whole.toInt(), 0) }
     }
+}
+
+/** Counted for tests: how often a label's text was drawn (B-86: never on a breath). */
+internal object FieldLabelStats {
+    var draws: Long = 0
 }
