@@ -1,5 +1,6 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -135,10 +136,19 @@ public fun FieldCard(
     val reduced = FieldTheme.reducedMotion
     val drawnPress = if (reduced) pressTarget else held
     // The selection turns over 160 ms, as the chip's and the toggle button's do, and at once under reduced motion
-    // (B-89 F-card-02, D14).
+    // (B-89 F-card-02, D14). A press that selects hands its fill on: the selection starts from where the press
+    // stands, or the card would dip towards rest between the press easing out and the selection easing in.
     val selectTarget = if (selected) 1f else 0f
-    val turned by animateFloatAsState(selectTarget, tween(TURN_MS, easing = SmoothstepEasing), label = "selected")
-    val drawnSelection = if (reduced) selectTarget else turned
+    val turn = remember { Animatable(selectTarget) }
+    LaunchedEffect(selectTarget, reduced) {
+        if (reduced) {
+            turn.snapTo(selectTarget)
+            return@LaunchedEffect
+        }
+        if (turn.value < held) turn.snapTo(held)
+        turn.animateTo(selectTarget, tween(TURN_MS, easing = SmoothstepEasing))
+    }
+    val drawnSelection = if (reduced) selectTarget else turn.value
     val onFill = drawnSelection >= ON_FILL_FROM || drawnPress >= ON_FILL_FROM
     Column(
         modifier

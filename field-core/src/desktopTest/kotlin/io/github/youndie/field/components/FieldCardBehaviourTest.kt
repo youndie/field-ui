@@ -393,4 +393,54 @@ class FieldCardBehaviourTest {
             }
         }
     }
+
+    @Test
+    fun `a press that selects hands its fill to the selection, with no dip between them`() {
+        for (mouse in listOf(false, true)) {
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                var state: FieldHostState? = null
+                var selected by mutableStateOf(false)
+                setContent {
+                    FieldTheme {
+                        FieldHost(Modifier.size(390.dp, 400.dp)) {
+                            state = LocalFieldHost.current
+                            FieldCard(
+                                "Keyboard",
+                                Modifier.width(300.dp).testTag("card"),
+                                "Connected",
+                                onClick = { selected = !selected },
+                                selected = selected,
+                            )
+                        }
+                    }
+                }
+                mainClock.advanceTimeBy(100)
+
+                fun fill(): Double {
+                    val block = assertNotNull(state).registered.single { it.w == 300.0 }
+                    return maxOf(block.p ?: 0.0, block.s ?: 0.0)
+                }
+                val card = onNodeWithTag("card")
+                if (mouse) {
+                    card.performMouseInput {
+                        moveTo(center)
+                        press()
+                    }
+                } else {
+                    card.performTouchInput { down(center) }
+                }
+                mainClock.advanceTimeBy(200)
+                assertEquals(1.0, fill(), 1e-6, "pressed")
+                if (mouse) card.performMouseInput { release() } else card.performTouchInput { up() }
+                val seen = ArrayList<Double>()
+                repeat(20) {
+                    mainClock.advanceTimeBy(16)
+                    seen += fill()
+                }
+                assertTrue(selected, "the click selected it")
+                assertTrue(seen.all { it > 0.99 }, "the card stays on its fill from the press into the selection: $seen")
+            }
+        }
+    }
 }
