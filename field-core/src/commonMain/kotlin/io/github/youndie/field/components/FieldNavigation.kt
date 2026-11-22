@@ -1,5 +1,6 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -7,7 +8,6 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,22 +16,36 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.icons.FieldIcon
 import io.github.youndie.field.shape.FieldShapeKind
@@ -97,15 +111,34 @@ private const val RAIL_HOVER = 2
 @Composable
 private fun navLabel() = style(NAV_LABEL, FieldTheme.typography.body.fontFamily!!, LocalDensity.current)
 
-/** The selection's place, eased over `field.morph`, or the selection itself under reduced motion. */
+/**
+ * The selection's place, eased over `field.morph`, or the selection itself under reduced motion; `null` while
+ * [selected] is not one of the [count] items, which draws no mark (B-89). A mark that arrives from none stands at once
+ * where it is chosen, with no run from outside.
+ */
 @Composable
-private fun barPosition(selected: Int): Float {
-    val eased by animateFloatAsState(
-        selected.toFloat(),
-        tween(FieldTokens.Field.MORPH_MS.toInt(), easing = SmoothstepEasing),
-        label = "bar",
-    )
-    return if (FieldTheme.reducedMotion) selected.toFloat() else eased
+private fun barPosition(
+    selected: Int,
+    count: Int,
+): Float? {
+    val valid = selected in 0 until count
+    val eased = remember { Animatable(selected.coerceAtLeast(0).toFloat()) }
+    var placed by remember { mutableStateOf(valid) }
+    LaunchedEffect(selected, valid) {
+        if (!valid) {
+            placed = false
+        } else if (!placed) {
+            eased.snapTo(selected.toFloat())
+            placed = true
+        } else {
+            eased.animateTo(selected.toFloat(), tween(FieldTokens.Field.MORPH_MS.toInt(), easing = SmoothstepEasing))
+        }
+    }
+    return when {
+        !valid -> null
+        FieldTheme.reducedMotion || !placed -> selected.toFloat()
+        else -> eased.value
+    }
 }
 
 /**
@@ -113,7 +146,8 @@ private fun barPosition(selected: Int): Float {
  * line along its top and a 7 dp accent bar on it over the [selected] item, travelling to a new one over 280 ms
  * (instantly under reduced motion) and lighting its neighbours. An item is a tab: its icon and its label in 11 / 16
  * capitals, `color.text` when selected or pressed and `color.muted` otherwise; pressed, its cell fills with the accent
- * fill.
+ * fill. Left and Right move the keyboard's focus to the neighbouring item (mirrored right to left), wrapping; Enter
+ * and Space select. A [selected] that is not one of the [items] draws no mark.
  */
 @Composable
 public fun FieldNavigationBar(
@@ -122,7 +156,9 @@ public fun FieldNavigationBar(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val pos = barPosition(selected)
+    val pos = barPosition(selected, items.size)
+    val focus = remember(items.size) { List(items.size) { FocusRequester() } }
+    val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
     BoxWithConstraints(modifier.fillMaxWidth().height(BAR_HEIGHT.dp).fieldShape(FieldShapeKind.Plain, radius = 0.dp)) {
         val n = items.size.coerceAtLeast(1)
         val w = maxWidth / n
@@ -151,6 +187,10 @@ public fun FieldNavigationBar(
                 },
                 iconTop = BAR_ICON_TOP.dp,
                 labelGap = BAR_LABEL_GAP.dp,
+                focus = focus[i],
+                next = if (ltr) Key.DirectionRight else Key.DirectionLeft,
+                previous = if (ltr) Key.DirectionLeft else Key.DirectionRight,
+                onStep = { step -> focus[(i + step).mod(items.size)].requestFocus() },
             )
         }
         Box(
@@ -159,19 +199,35 @@ public fun FieldNavigationBar(
                 .height(FieldTokens.Shape.LINE.dp)
                 .fieldShape(FieldShapeKind.Accent, radius = 0.dp),
         )
-        Box(
-            Modifier
-                .offset(x = w * pos + BAR_INSET.dp)
-                .size(w - (2 * BAR_INSET).dp, FieldTokens.Shape.SELECT_BAR.dp)
-                .fieldShape(FieldShapeKind.Accent, radius = 1.dp, emission = 1f),
-        )
+        if (pos != null) {
+            Box(
+                Modifier
+                    .offset(x = w * pos + BAR_INSET.dp)
+                    .size(w - (2 * BAR_INSET).dp, FieldTokens.Shape.SELECT_BAR.dp)
+                    .fieldShape(FieldShapeKind.Accent, radius = 1.dp, emission = 1f),
+            )
+        }
     }
 }
 
 /**
+ * At least [min] tall, under a smaller bound too: the rail keeps its plate and line under every item and reports the
+ * bound's height to its parent, its rest standing past it (B-35, «a rail is at least as tall as its items»; B-89).
+ */
+private fun Modifier.atLeastTall(min: Dp): Modifier =
+    layout { measurable, c ->
+        val h = maxOf(c.minHeight, min.roundToPx())
+        val p = measurable.measure(c.copy(minHeight = h, maxHeight = maxOf(c.maxHeight, h)))
+        layout(p.width, p.height.coerceAtMost(c.maxHeight)) { p.place(0, 0) }
+    }
+
+/**
  * A navigation rail for the desktop (B-35; components.json `navigation-rail`): 96 wide, items of 72 four apart from
  * the top, a 2 dp accent line along its right edge and a 7 × 56 accent bar against it at the [selected] item,
- * travelling over 280 ms as the bar's does. A mouse over an item tints it, as the page draws it.
+ * travelling over 280 ms as the bar's does. A mouse over an item tints it, as the page draws it. It is at least as
+ * tall as its items (B-35): in a shorter slot its plate and line run past the slot's end under its last items rather
+ * than leave them on the ground (B-89); nothing scrolls them. Up and Down move the keyboard's focus between items,
+ * wrapping, as the bar's Left and Right do.
  */
 @Composable
 public fun FieldNavigationRail(
@@ -180,12 +236,13 @@ public fun FieldNavigationRail(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val pos = barPosition(selected)
+    val pos = barPosition(selected, items.size)
+    val focus = remember(items.size) { List(items.size) { FocusRequester() } }
     val pitch = RAIL_ITEM + RAIL_GAP
     Box(
         modifier
             .width(RAIL_WIDTH.dp)
-            .defaultMinSize(minHeight = (RAIL_GAP + pitch * items.size).dp)
+            .atLeastTall((RAIL_GAP + pitch * items.size).dp)
             .fieldShape(FieldShapeKind.Plain, radius = 0.dp),
     ) {
         val line = FieldTokens.Shape.LINE
@@ -205,22 +262,32 @@ public fun FieldNavigationRail(
                 },
                 iconTop = RAIL_ICON_TOP.dp,
                 labelGap = RAIL_LABEL_GAP.dp,
+                focus = focus[i],
+                next = Key.DirectionDown,
+                previous = Key.DirectionUp,
+                onStep = { step -> focus[(i + step).mod(items.size)].requestFocus() },
             )
         }
-        Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                .width(line.dp)
-                .fillMaxHeight()
-                .fieldShape(FieldShapeKind.Accent, radius = 0.dp),
-        )
-        Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                .offset(y = (RAIL_GAP + pitch * pos + (RAIL_ITEM - RAIL_BAR) / 2f).dp)
-                .size(FieldTokens.Shape.SELECT_BAR.dp, RAIL_BAR.dp)
-                .fieldShape(FieldShapeKind.Accent, radius = 1.dp, emission = 1f),
-        )
+        // The line runs the rail's whole height whether or not the rail was given one: under no bound (a rail in a
+        // scrolled column) `fillMaxHeight` alone has nothing to fill and leaves the line 0 tall (B-89).
+        Box(Modifier.matchParentSize()) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .width(line.dp)
+                    .fillMaxHeight()
+                    .fieldShape(FieldShapeKind.Accent, radius = 0.dp),
+            )
+        }
+        if (pos != null) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(y = (RAIL_GAP + pitch * pos + (RAIL_ITEM - RAIL_BAR) / 2f).dp)
+                    .size(FieldTokens.Shape.SELECT_BAR.dp, RAIL_BAR.dp)
+                    .fieldShape(FieldShapeKind.Accent, radius = 1.dp, emission = 1f),
+            )
+        }
     }
 }
 
@@ -239,6 +306,10 @@ private fun NavItem(
     ring: androidx.compose.ui.graphics.drawscope.DrawScope.(Size) -> Pair<Offset, Size>,
     iconTop: Dp,
     labelGap: Dp,
+    focus: FocusRequester,
+    next: Key,
+    previous: Key,
+    onStep: (Int) -> Unit,
 ) {
     val colors = FieldTheme.colors
     val reduced = FieldTheme.reducedMotion
@@ -252,13 +323,27 @@ private fun NavItem(
         label = "held",
     )
     val tint = hoverOverlay(FieldTheme.mode)
-    // Words on the accent fill are the text colour (tokens.json `color.rules.onAccentFill`, B-64).
-    val content = if (selected || pressedNow) colors.text else colors.muted
+    // Words on the accent fill are the text colour (tokens.json `color.rules.onAccentFill`, B-64), for as long as any
+    // of the fill is drawn: a press that ends without a click lets the fill fade after the press is gone (B-89).
+    val content = if (selected || pressedNow || held > 0f) colors.text else colors.muted
     Box(
         modifier
             .semantics(mergeDescendants = true) {
                 this.selected = selected
                 contentDescription = item.label
+            }.focusRequester(focus)
+            // The arrows along the bar or the rail move the focus to the neighbouring item, wrapping; they select
+            // nothing, which Enter and Space do (B-89, D14).
+            .onKeyEvent { e ->
+                val step =
+                    when {
+                        e.type != KeyEventType.KeyDown -> 0
+                        e.key == next -> 1
+                        e.key == previous -> -1
+                        else -> 0
+                    }
+                if (step != 0) onStep(step)
+                step != 0
             }.fieldClickable(state, onClick, role = Role.Tab)
             // The taps and releases of a control, drawn by nothing: the cell and the ring are this item's own.
             .fieldControlShape(state, radius = 0.dp, visible = false, ring = false)
