@@ -19,10 +19,14 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -35,6 +39,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import io.github.youndie.field.draw.color
+import io.github.youndie.field.draw.rgb
 import io.github.youndie.field.icons.FieldIcon
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.shape.FieldShapeKind
@@ -58,6 +64,9 @@ private const val ITEM_STEP = 56
 private const val ITEM_PADDING = 16
 private const val ITEM_GAP = 12
 
+/** The menu FAB's icons turn by this as they cross: the plus turned by it is the close icon (designed here, D14). */
+private const val ICON_TURN = 45f
+
 /** The page's items are 168 wide, the widest label's (R4-Actions, «Открыто»); the kit makes every item at least that. */
 private const val ITEM_MIN_WIDTH = 168
 
@@ -65,8 +74,8 @@ private const val ITEM_MIN_WIDTH = 168
  * An extended FAB (B-20; components.json `extended-fab`): a capsule of the accent 56 tall, its icon 16 dp in and
  * its label in `type.label` 8 dp after, both in the ground's colour, a light source as the FAB is. When it is not
  * [expanded] — content scrolled under it — it collapses into the FAB's circle over `field.morph` (at once under
- * reduced motion): its width shrinks to 56 while the icon stays and the label fades out over the first half
- * (designed here, research D14). A press squashes it.
+ * reduced motion): its width shrinks to 56 while the icon stays and the label fades out over the first half,
+ * gone before the shrinking edge reaches its end (designed here, research D14). A press squashes it.
  */
 @Composable
 public fun FieldExtendedFab(
@@ -106,7 +115,6 @@ internal fun ExtendedFab(
             FieldIcon(icon, null, tint = content)
             BasicText(
                 text,
-                Modifier.alpha((2 * expansion - 1).coerceIn(0f, 1f)),
                 style = FieldTheme.typography.label.copy(color = content),
                 maxLines = 1,
                 softWrap = false,
@@ -129,9 +137,16 @@ internal fun ExtendedFab(
         val pad = EXT_PADDING.dp.toPx()
         val full = pad + ICON.dp.toPx() + EXT_GAP.dp.toPx() + labelP.width + pad
         val w = (h + (full - h) * expansion).roundToInt()
+        // The label fades out over the first half of a collapse, and is gone before the edge reaches its end: the
+        // capsule clips it, and a letter cut through by the edge read as broken (B-89 F-fab-02). It fades over the
+        // last `pad` of room past its end, the room it has when the capsule is whole.
+        val labelX = pad + ICON.dp.toPx() + EXT_GAP.dp.toPx()
+        // The width past the label's end: `pad` when whole, less what the collapse has taken.
+        val room = pad - (full - h) * (1 - expansion)
+        val labelAlpha = minOf((2 * expansion - 1).coerceIn(0f, 1f), (room / pad).coerceIn(0f, 1f))
         layout(w, h) {
             iconP.place(pad.roundToInt(), (h - iconP.height) / 2)
-            labelP.place((pad + ICON.dp.toPx() + EXT_GAP.dp.toPx()).roundToInt(), (h - labelP.height) / 2)
+            labelP.placeWithLayer(labelX.roundToInt(), (h - labelP.height) / 2) { alpha = labelAlpha }
         }
     }
 }
@@ -168,9 +183,13 @@ public fun FieldFabMenu(
     )
     val shown = if (FieldTheme.reducedMotion) (if (expanded) 1f else 0f) else eased
     val fab = rememberFieldControlState()
+    // A key that closes the menu from an action hands focus back to the FAB (B-89 F-fab-03): the actions stop
+    // answering as the exit starts, and the focus they held went nowhere. A pointer's close leaves it be.
+    val fabFocus = remember { FocusRequester() }
     Column(
         modifier.onKeyEvent { e ->
             if (expanded && e.type == KeyEventType.KeyDown && e.key == Key.Escape) {
+                fabFocus.requestFocus()
                 onExpandedChange(false)
                 true
             } else {
@@ -187,31 +206,65 @@ public fun FieldFabMenu(
                 verticalArrangement = Arrangement.spacedBy((ITEM_STEP - ITEM_HEIGHT).dp),
             ) {
                 items.forEach { item ->
-                    MenuItem(item, enabled = expanded) {
+                    MenuItem(item, enabled = expanded) { byKey ->
+                        if (byKey) fabFocus.requestFocus()
                         item.onClick()
                         onExpandedChange(false)
                     }
                 }
             }
         }
+        // The FAB turns with its actions (B-89 F-fab-01): from the accent circle to the selected block — its fill from
+        // the accent to `accent.fill`, its edge the accent throughout — and from its icon to the close icon, over the
+        // same eased value, the icons turning by an eighth as they cross (the plus lies on the close icon half-way).
+        // Closed and still, it is the accent shape the FAB is.
+        val turning = shown > 0f
         Box(
             Modifier
                 .size(EXT_HEIGHT.dp)
+                .focusRequester(fabFocus)
                 .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
                 .fieldClickable(fab, { onExpandedChange(!expanded) }, true, Role.Button)
                 .fieldControlShape(
                     fab,
-                    kind = if (expanded) FieldShapeKind.Block else FieldShapeKind.Accent,
+                    kind = if (turning) FieldShapeKind.Block else FieldShapeKind.Accent,
                     radius = (EXT_HEIGHT / 2).dp,
-                    selected = if (expanded) 1f else 0f,
+                    selected = shown,
                     emission = 1f,
+                    color =
+                        if (turning) {
+                            colors.accent
+                                .rgb()
+                                .mix(
+                                    colors.accentFill.rgb(),
+                                    shown.toDouble(),
+                                ).color()
+                        } else {
+                            null
+                        },
+                    edgeColor = if (turning) colors.accent else null,
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            if (expanded) {
-                FieldIcon(FieldIcons.Close, FieldTheme.strings.close, tint = colors.text)
-            } else {
-                FieldIcon(icon, contentDescription, tint = colors.ground)
+            if (shown < 1f) {
+                Box(
+                    Modifier.graphicsLayer {
+                        alpha = 1f - shown
+                        rotationZ = ICON_TURN * shown
+                    },
+                ) {
+                    FieldIcon(icon, if (expanded) null else contentDescription, tint = colors.ground)
+                }
+            }
+            if (turning) {
+                Box(
+                    Modifier.graphicsLayer {
+                        alpha = shown
+                        rotationZ = ICON_TURN * (shown - 1f)
+                    },
+                ) {
+                    FieldIcon(FieldIcons.Close, if (expanded) FieldTheme.strings.close else null, tint = colors.text)
+                }
             }
         }
     }
@@ -221,7 +274,7 @@ public fun FieldFabMenu(
 private fun MenuItem(
     item: FieldFabMenuItem,
     enabled: Boolean,
-    onClick: () -> Unit,
+    onClick: (byKey: Boolean) -> Unit,
 ) {
     val colors = FieldTheme.colors
     val state = rememberFieldControlState()
@@ -231,7 +284,7 @@ private fun MenuItem(
             .widthIn(min = ITEM_MIN_WIDTH.dp)
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {}
-            .fieldClickable(state, onClick, enabled, Role.Button)
+            .fieldClickable(state, { onClick(!state.byPointer) }, enabled, Role.Button)
             .fieldControlShape(state, radius = (ITEM_HEIGHT / 2).dp)
             .padding(start = ITEM_PADDING.dp, end = ITEM_PADDING.dp),
         verticalAlignment = Alignment.CenterVertically,

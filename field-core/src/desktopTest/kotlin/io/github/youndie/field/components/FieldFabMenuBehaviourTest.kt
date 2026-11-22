@@ -1,28 +1,43 @@
 package io.github.youndie.field.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.host.FieldHostState
 import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.theme.FieldTheme
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -130,5 +145,182 @@ class FieldFabMenuBehaviourTest {
             waitForIdle()
             onNodeWithContentDescription("Close").performKeyInput { pressKey(Key.Escape) }
             assertEquals(false, open)
+        }
+
+    /**
+     * B-89 F-fab-01: the menu's FAB turns from the accent to `accent.fill`, and back, over the frames its actions
+     * fade in, never in one: the fill left of the icon, read every frame, moves by at most a quarter of the way.
+     */
+    @Test
+    fun `the menu's FAB turns with its actions, not in one frame`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var open by mutableStateOf(false)
+            var accent = Color.Unspecified
+            var fill = Color.Unspecified
+            setContent {
+                FieldTheme {
+                    accent = FieldTheme.colors.accent
+                    fill = FieldTheme.colors.accentFill
+                    FieldHost(Modifier.size(390.dp, 400.dp)) {
+                        FieldFabMenu(
+                            open,
+                            { open = it },
+                            listOf(FieldFabMenuItem("Note", FieldIcons.Edit) {}),
+                            contentDescription = "Actions",
+                        )
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(400)
+
+            // How far the fill stands from the accent toward `accent.fill`, 0 to 1, by its red, green and blue.
+            fun turned(): Float {
+                val node = onNode(hasStateDescription("Collapsed") or hasStateDescription("Expanded"))
+                val px = node.captureToImage().toPixelMap()[8, 28]
+                val total = abs(fill.red - accent.red) + abs(fill.green - accent.green) + abs(fill.blue - accent.blue)
+                return (abs(px.red - accent.red) + abs(px.green - accent.green) + abs(px.blue - accent.blue)) / total
+            }
+
+            // The icons' ink: pixels of the icon's 24 dp square standing off the fill beside it by more than 48.
+            fun ink(): Int {
+                val map =
+                    onNode(
+                        hasStateDescription("Collapsed") or hasStateDescription("Expanded"),
+                    ).captureToImage().toPixelMap()
+                val f = map[8, 28]
+                var n = 0
+                for (x in 16 until 40) {
+                    for (y in 16 until 40) {
+                        val p = map[x, y]
+                        if (maxOf(abs(p.red - f.red), abs(p.green - f.green), abs(p.blue - f.blue)) * 255 > 48) n++
+                    }
+                }
+                return n
+            }
+            val plus = ink()
+            for (target in listOf(true, false)) {
+                val seen = mutableListOf(turned())
+                var halfway = 0
+                open = target
+                repeat(30) {
+                    mainClock.advanceTimeBy(16)
+                    seen += turned()
+                    if (abs(seen.last() - 0.5f) < abs(seen[halfway] - 0.5f)) halfway = seen.size - 1
+                    // Half-way the plus, turned by an eighth, lies on the close icon: one icon, not a star of both.
+                    if (seen.size - 1 == halfway) {
+                        val n = ink()
+                        assertTrue(
+                            n < plus * 1.4f,
+                            "open = $target, half-way the icons draw $n px against the plus's $plus",
+                        )
+                    }
+                }
+                val (from, to) = if (target) 0f to 1f else 1f to 0f
+                assertEquals(from, seen.first(), 0.05f, "open = ${!target} at rest: $seen")
+                assertEquals(to, seen.last(), 0.05f, "open = $target at rest: $seen")
+                val step = seen.zipWithNext { a, b -> abs(b - a) }.max()
+                assertTrue(step < 0.25f, "open = $target, the largest step in one frame is $step: $seen")
+                assertTrue(seen.count { it in 0.1f..0.9f } >= 6, "open = $target, frames on the way: $seen")
+            }
+        }
+
+    /**
+     * B-89 F-fab-02: the capsule clips its label, so the label is gone before the shrinking edge reaches its end. At
+     * every expansion whose edge cuts through the label, no ink of it stands inside the capsule; whole, it does.
+     */
+    @Test
+    fun `the extended FAB's label is gone before its edge cuts it`() {
+        for (d in listOf(1f, 2f)) {
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                var e by mutableStateOf(1f)
+                var accent = Color.Unspecified
+                setContent {
+                    CompositionLocalProvider(LocalDensity provides Density(d)) {
+                        FieldTheme {
+                            accent = FieldTheme.colors.accent
+                            Box(Modifier.size(300.dp, 100.dp)) {
+                                ExtendedFab("Create a note", FieldIcons.Add, {}, Modifier.testTag("x"), e, true, null)
+                            }
+                        }
+                    }
+                }
+                mainClock.advanceTimeBy(32)
+
+                // The label's ink between its start, 48 dp in, and [right]: pixels on its middle rows that stand off
+                // the accent by more than 24 in a channel.
+                fun ink(right: Int): Int {
+                    val map = onNodeWithTag("x").captureToImage().toPixelMap()
+                    var n = 0
+                    for (x in (48 * d).toInt() until right) {
+                        for (y in (map.height / 2 - (4 * d).toInt())..(map.height / 2 + (4 * d).toInt())) {
+                            val p = map[x, y]
+                            val off =
+                                maxOf(
+                                    abs(p.red - accent.red),
+                                    abs(p.green - accent.green),
+                                    abs(p.blue - accent.blue),
+                                )
+                            if (off * 255 > 24) n++
+                        }
+                    }
+                    return n
+                }
+                val full = onNodeWithTag("x").fetchSemanticsNode().size.width
+                val labelEnd = full - (16 * d).toInt()
+                assertTrue(ink(labelEnd) > 50, "whole, the label is drawn (density $d)")
+                var cut = 0
+                for (i in 100 downTo 30) {
+                    e = i / 100f
+                    mainClock.advanceTimeBy(16)
+                    val w = onNodeWithTag("x").fetchSemanticsNode().size.width
+                    if (labelEnd <= w - 1) continue
+                    cut++
+                    // Inside the capsule, clear of its rounded end.
+                    val n = ink(w - (3 * d).toInt())
+                    assertEquals(0, n, "density $d, expansion $e: the edge at $w px cuts the label ending at $labelEnd")
+                }
+                assertTrue(cut > 10, "the sweep reached the expansions that cut the label: $cut")
+            }
+        }
+    }
+
+    /**
+     * B-89 F-fab-03: a key that closes the menu from an action — Escape, or Enter on it — hands focus back to the
+     * menu's FAB, instead of leaving it on an action that stops answering; a mouse's click on an action does not.
+     */
+    @Test
+    fun `a key that closes the menu from an action hands focus back to its FAB`() =
+        runComposeUiTest {
+            var open by mutableStateOf(true)
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 400.dp)) {
+                        FieldFabMenu(
+                            open,
+                            { open = it },
+                            listOf(FieldFabMenuItem("Note", FieldIcons.Edit) {}),
+                            contentDescription = "Actions",
+                        )
+                    }
+                }
+            }
+            for (key in listOf(Key.Escape, Key.Enter)) {
+                open = true
+                waitForIdle()
+                onNodeWithText("Note").performSemanticsAction(SemanticsActions.RequestFocus)
+                onNodeWithText("Note").assertIsFocused()
+                onNodeWithText("Note").performKeyInput { pressKey(key) }
+                waitForIdle()
+                assertEquals(false, open, "$key closes the menu")
+                onNodeWithContentDescription("Actions").assertIsFocused()
+            }
+            open = true
+            waitForIdle()
+            onNodeWithText("Note").performMouseInput { click(center) }
+            waitForIdle()
+            assertEquals(false, open)
+            onNodeWithContentDescription("Actions").assertIsNotFocused()
         }
 }
