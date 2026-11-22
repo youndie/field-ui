@@ -97,7 +97,8 @@ private const val TURN_MS = 160
  * button (`FieldStrings.clear`). Focused, the line and the icon are the accent.
  *
  * While it is focused and there are [suggestions], they grow out of the line as a list panel 6 dp under it, as wide
- * as the bar, over `field.merge` (at once under reduced motion); the first is highlighted. The arrow keys move the
+ * as the bar, as the combo field's list grows — over `field.morph`, fading under reduced motion — and close back into
+ * it, also when they run out; the first is highlighted. The arrow keys move the
  * highlight, Enter picks it — [onSuggestionClick] — or, with none, calls [onSearch]; Escape and a pick put the
  * suggestions away until the user changes the query — not when the app sets it, as a pick does. The focus stays in the
  * bar.
@@ -121,13 +122,21 @@ public fun FieldSearchBar(
     var width by remember { mutableIntStateOf(0) }
     LaunchedEffect(query, suggestions) { highlighted = 0 }
     val open = focused && enabled && suggestions.isNotEmpty() && !away
-    val reduced = FieldTheme.reducedMotion
-    val eased by animateFloatAsState(
-        if (open) 1f else 0f,
-        tween(if (reduced) 0 else FieldTokens.Field.MERGE_MS.toInt(), easing = LinearEasing),
-        label = "suggestions",
-    )
-    val grown = if (reduced) (if (open) 1f else 0f) else eased
+    // The panel is composed on while it closes (B-82), with the suggestions it last showed: when they run out — a letter
+    // with no match, the clear button — it closes as it opened, rather than vanish with its rows (B-89, F-text-field-09).
+    var mounted by remember { mutableStateOf(false) }
+    LaunchedEffect(open) { if (open) mounted = true }
+    val kept = remember { KeptSuggestions() }
+    if (suggestions.isNotEmpty()) kept.list = suggestions
+    val shown = suggestions.ifEmpty { kept.list }
+    // It grows out of the line as the combo field's list does (B-71, B-77): a block from the line's edge over
+    // `field.morph`, the rows fading in over its last 15 %; under reduced motion it fades (B-89, F-text-field-10).
+    val line =
+        with(LocalDensity.current) {
+            FieldTokens.Shape.LINE.dp
+                .roundToPx()
+        }
+    val growth = remember(line) { GrowSource(line) }
 
     fun pick(i: Int) {
         away = true
@@ -176,43 +185,46 @@ public fun FieldSearchBar(
         source,
         onSearch,
     ) {
-        if (grown > 0f) {
+        if (open || mounted) {
             val below = with(LocalDensity.current) { SUGGESTIONS_GAP.dp.roundToPx() }
             Popup(
-                popupPositionProvider = remember(below) { UnderTop(below) },
+                popupPositionProvider = remember(below, growth) { UnderTop(below, growth) },
                 onDismissRequest = { away = true },
                 properties = PopupProperties(focusable = false),
             ) {
-                ComboList(
-                    suggestions,
-                    -1,
-                    { pick(it) },
-                    Modifier.growDown(grown),
-                    width = with(LocalDensity.current) { width.toDp() },
-                    highlighted = highlighted,
-                )
+                GrowFromSource(growth, visible = open, onGone = { mounted = false }) {
+                    ComboList(
+                        shown,
+                        -1,
+                        { pick(it) },
+                        width = with(LocalDensity.current) { width.toDp() },
+                        highlighted = highlighted,
+                    )
+                }
             }
         }
     }
 }
 
-/** Grown to [share] of its height from its top, the rest clipped. */
-private fun Modifier.growDown(share: Float): Modifier =
-    clipToBounds().layout { m, c ->
-        val p = m.measure(c)
-        layout(p.width, (p.height * share).roundToInt()) { p.place(0, 0) }
-    }
+/** The suggestions the panel last showed, for its closing once they are gone. Read by composition only. */
+private class KeptSuggestions {
+    var list: List<String> = emptyList()
+}
 
-/** A popup at its anchor's start, [below] px under its bottom: the bar's, as tall as its text needs. */
+/**
+ * A popup at its anchor's start, [below] px under its bottom: the bar's, as tall as its text needs; the line's edge it
+ * grows from recorded in [growth].
+ */
 private class UnderTop(
     val below: Int,
+    val growth: GrowSource,
 ) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
-    ): IntOffset = IntOffset(anchorBounds.left, anchorBounds.bottom + below)
+    ): IntOffset = IntOffset(anchorBounds.left, anchorBounds.bottom + below).also { growth.record(anchorBounds, it) }
 }
 
 /** The search bar without its suggestions: for [FieldSearchBar] and its tests; [popup] stands at it. */

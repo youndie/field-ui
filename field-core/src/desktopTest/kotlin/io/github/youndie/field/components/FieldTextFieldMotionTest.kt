@@ -23,6 +23,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
@@ -359,4 +360,70 @@ class FieldTextFieldMotionTest {
             mainClock.advanceTimeBy(100)
             assertEquals("Knettles", query)
         }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.growth() =
+        onAllNodes(hasTestTag(MENU_GROWTH_TAG), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+
+    /**
+     * F-text-field-10: the suggestions stood at their full size and a clip uncovered them from the top over 200 ms —
+     * no bottom edge, the rows' words cut mid-height — and under reduced motion came and went in one frame. They grow
+     * as the combo field's list: a block out of the line's edge, taller every frame, then the rows.
+     */
+    @Test
+    fun `the suggestions grow as a block out of the line`() =
+        runSkikoComposeUiTest(Size(400f, 400f), Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldTheme(breathe = false) { Box(Modifier.size(400.dp, 400.dp)) { SampleSearch() } } }
+            mainClock.advanceTimeBy(100)
+            onNodeWithTag("s").performTouchInput { click(Offset(100f, 24f)) }
+            mainClock.advanceTimeBy(300)
+            val bar = onNodeWithTag("s").fetchSemanticsNode().boundsInRoot
+            onNodeWithTag("s").performTextInput("K")
+            val blocks =
+                List(30) {
+                    mainClock.advanceTimeBy(16)
+                    growth().singleOrNull()
+                }.filterNotNull().filter { it.width > 0f }
+            assertTrue(blocks.size >= 8, "a block grows over frames: ${blocks.size}")
+            // From the line's edge: the bar's bottom, 2 dp up.
+            assertEquals(bar.bottom - 2f, blocks.first().top, 1f, "from the line: ${blocks.first()}")
+            assertTrue(blocks.zipWithNext().all { (a, b) -> b.height >= a.height }, "taller every frame: $blocks")
+            mainClock.advanceTimeBy(200)
+            assertTrue(growth().isEmpty(), "grown, the block goes")
+            assertEquals(2, saying("Keyboard Bluetooth") + saying("Kettle"))
+        }
+
+    /**
+     * F-text-field-09: when the suggestions ran out — a letter with no match, the clear button — the panel and its rows
+     * were gone in the next frame, under reduced motion too. It closes as it opened: the block shrinks back into the
+     * line, and under reduced motion the rows fade.
+     */
+    @Test
+    fun `when the suggestions run out the panel closes over frames`() {
+        for (reduced in listOf(false, true)) {
+            runSkikoComposeUiTest(Size(400f, 400f), Density(1f)) {
+                mainClock.autoAdvance = false
+                setContent {
+                    FieldTheme(breathe = false, reducedMotion = reduced) {
+                        Box(Modifier.size(400.dp, 400.dp)) { SampleSearch() }
+                    }
+                }
+                mainClock.advanceTimeBy(100)
+                onNodeWithTag("s").performTouchInput { click(Offset(100f, 24f)) }
+                onNodeWithTag("s").performTextInput("K")
+                mainClock.advanceTimeBy(500)
+                assertEquals(1, saying("Kettle"), "open")
+                onNodeWithTag("s").performTextInput("z")
+                mainClock.advanceTimeBy(64)
+                if (reduced) {
+                    assertEquals(1, saying("Kettle"), "under reduced motion the rows fade out")
+                } else {
+                    assertTrue(growth().isNotEmpty(), "the block shrinks back into the line")
+                }
+                mainClock.advanceTimeBy(500)
+                assertEquals(0, saying("Kettle"), "closed (reduced $reduced)")
+                assertTrue(growth().isEmpty())
+            }
+        }
+    }
 }
