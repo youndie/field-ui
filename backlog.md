@@ -60,7 +60,7 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (7)
+## Open (6)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -68,11 +68,10 @@ picker's day cell is the one exception to the touch target.
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
 | [B-88](docs/backlog/B-88-breath-tick-off-the-main-thread.md) `[ ]` | Breathing over a quarter of the frame on a phone: the tick off the main thread, or the threshold | P2 | M | B-86 |
-| [B-96](docs/backlog/B-96-sample-after-b89.md) `[ ]` | The sample after B-89: stoppable demos, focus returned, the new overloads | P2 | S | - |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 | [B-95](docs/backlog/B-95-fab-sheet-handle-centred.md) `[ ]` | The FAB sheet's handle at the sheet's centre, whatever its width | P3 | S | - |
 
-## Closed (89)
+## Closed (90)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -175,6 +174,7 @@ picker's day cell is the one exception to the touch target.
 - [B-92](docs/backlog/B-92-invisible-shapes-draw-nothing.md) `[x]` - A shape at alpha 0 draws neither the medium's brightness nor the light
 - [B-93](docs/backlog/B-93-scroll-does-not-press.md) `[x]` - A scroll that starts on a control does not press it
 - [B-94](docs/backlog/B-94-label-ellipsis-inside-its-box.md) `[x]` - An ellipsized label stays inside its box
+- [B-96](docs/backlog/B-96-sample-after-b89.md) `[x]` - The sample after B-89: stoppable demos, focus returned, the new overloads
 
 **Built only when the owner asks**
 
