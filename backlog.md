@@ -60,14 +60,13 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (19)
+## Open (17)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
 | [B-102](docs/backlog/B-102-snackbar-queue-and-dismiss.md) `[ ]` | The snackbar: a new message displaces the old; swipe, Escape and a timer dismiss it | P1 | M | B-98 |
 | [B-57](docs/backlog/B-57-device-pass.md) `[ ]` | Device pass: Android, iOS and a phone's browser — frame cost, insets, real widths, gestures | P1 | M | B-53 |
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
-| [B-97](docs/backlog/B-97-re-vendor-2026-11-22.md) `[ ]` | The designer's export of 2026-11-22: tokens `motion` and `layers`, the Actions and Selection pages | P1 | M | - |
 | [B-98](docs/backlog/B-98-medium-and-light-layers.md) `[ ]` | A wave stays in its layer; the page under a scrim reads no medium | P1 | M | B-97 |
 | [B-99](docs/backlog/B-99-overlays-after-the-designer.md) `[ ]` | Overlays: Tab wraps, a Dismiss action, the sheets' overhang and scrim strip, the dialog's title and band, a sheet's fling | P1 | M | B-98 |
 | [B-100](docs/backlog/B-100-popups-after-the-designer.md) `[ ]` | Popups: the tooltip fades, menus stand 8 dp from the window's edge, the opener stays open while its list shows | P2 | S | B-97 |
@@ -82,9 +81,8 @@ picker's day cell is the one exception to the touch target.
 | [B-88](docs/backlog/B-88-breath-tick-off-the-main-thread.md) `[ ]` | Breathing over a quarter of the frame on a phone: the tick off the main thread, or the threshold | P2 | M | B-86 |
 | [B-109](docs/backlog/B-109-after-mvp.md) `[ ]` | After the MVP: a device opening by split and morph; the time picker's 12-hour format | P3 | M | - |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
-| [B-95](docs/backlog/B-95-fab-sheet-handle-centred.md) `[ ]` | The FAB sheet's handle at the sheet's centre, whatever its width | P3 | S | B-97 |
 
-## Closed (90)
+## Closed (92)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -187,7 +185,9 @@ picker's day cell is the one exception to the touch target.
 - [B-92](docs/backlog/B-92-invisible-shapes-draw-nothing.md) `[x]` - A shape at alpha 0 draws neither the medium's brightness nor the light
 - [B-93](docs/backlog/B-93-scroll-does-not-press.md) `[x]` - A scroll that starts on a control does not press it
 - [B-94](docs/backlog/B-94-label-ellipsis-inside-its-box.md) `[x]` - An ellipsized label stays inside its box
+- [B-95](docs/backlog/B-95-fab-sheet-handle-centred.md) `[x]` - The FAB sheet's handle at the sheet's centre, whatever its width
 - [B-96](docs/backlog/B-96-sample-after-b89.md) `[x]` - The sample after B-89: stoppable demos, focus returned, the new overloads
+- [B-97](docs/backlog/B-97-re-vendor-2026-11-22.md) `[x]` - The designer's export of 2026-11-22: tokens `motion` and `layers`, the Actions and Selection pages
 
 **Built only when the owner asks**
 
