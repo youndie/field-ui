@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import io.github.youndie.field.host.FieldOverlay
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.shape.FieldShapeKind
 import io.github.youndie.field.shape.SmoothstepEasing
@@ -146,58 +147,64 @@ public fun FieldModalSideSheet(
         }
     }
     DisposableEffect(returnFocus) { onDispose { if (shown) returnFocus?.requestFocus() } }
-    BoxWithConstraints(
-        Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = SCRIM * m))
-            // Taps only: a clickable would also take the keyboard's focus.
-            .pointerInput(open) { if (open) detectTapGestures { onDismissRequest() } }
-            .onPreviewKeyEvent { e ->
-                if (open && e.type == KeyEventType.KeyDown && e.key == Key.Escape) {
-                    onDismissRequest()
-                    true
-                } else {
-                    false
-                }
-            },
-        contentAlignment = Alignment.TopEnd,
-    ) {
-        var w = 0
-        Box(
-            // The slide stands outermost, so the sheet's bounds, its tag's included, move with it.
+    // An overlay: its surface and what it holds take light only from the sources inside it, never from the page
+    // beneath (B-91).
+    FieldOverlay {
+        BoxWithConstraints(
             Modifier
-                .layoutWidth { w = it }
-                .offset {
-                    androidx.compose.ui.unit
-                        .IntOffset(if (reduced) 0 else (w * (1 - m)).toInt(), 0)
-                }.then(modifier)
-                .width(WIDTH.dp)
-                .fillMaxHeight()
-                .semantics { paneTitle = title }
-                // A tap on the sheet is the sheet's, not the scrim's.
-                .pointerInput(Unit) { detectTapGestures { } }
-                // Leaving, its content answers nothing (B-89): every pointer event is taken before the rows see it,
-                // and every key before a focused row hears it, so no row acts after the sheet was let go.
-                .pointerInput(open) {
-                    if (!open) {
-                        awaitPointerEventScope {
-                            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
-                        }
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = SCRIM * m))
+                // Taps only: a clickable would also take the keyboard's focus.
+                .pointerInput(open) { if (open) detectTapGestures { onDismissRequest() } }
+                .onPreviewKeyEvent { e ->
+                    if (open && e.type == KeyEventType.KeyDown && e.key == Key.Escape) {
+                        onDismissRequest()
+                        true
+                    } else {
+                        false
                     }
-                }.onPreviewKeyEvent { !open }
-                // The focus stays inside while it is open; leaving, it may go back to the opener.
-                .focusProperties { onExit = { if (shown) cancelFocusChange() } }
-                .focusGroup()
-                .fieldShape(
-                    FieldShapeKind.Block,
-                    radius = FieldTokens.Shape.RADIUS.dp,
-                    alpha = if (reduced) m else 1f,
-                ),
+                },
+            contentAlignment = Alignment.TopEnd,
         ) {
-            Box(Modifier.fillMaxSize().then(if (reduced) Modifier.alpha(m) else Modifier)) {
-                // The focus moves in onto this, which draws nothing, so no ring shows until a key moves it on.
-                Box(Modifier.focusRequester(first).focusable())
-                SheetInside(title, onDismissRequest, content)
+            var w = 0
+            Box(
+                // The slide stands outermost, so the sheet's bounds, its tag's included, move with it.
+                Modifier
+                    .layoutWidth { w = it }
+                    .offset {
+                        androidx.compose.ui.unit
+                            .IntOffset(if (reduced) 0 else (w * (1 - m)).toInt(), 0)
+                    }.then(modifier)
+                    .width(WIDTH.dp)
+                    .fillMaxHeight()
+                    .semantics { paneTitle = title }
+                    // A tap on the sheet is the sheet's, not the scrim's.
+                    .pointerInput(Unit) { detectTapGestures { } }
+                    // Leaving, its content answers nothing (B-89): every pointer event is taken before the rows see it,
+                    // and every key before a focused row hears it, so no row acts after the sheet was let go.
+                    .pointerInput(open) {
+                        if (!open) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                                }
+                            }
+                        }
+                    }.onPreviewKeyEvent { !open }
+                    // The focus stays inside while it is open; leaving, it may go back to the opener.
+                    .focusProperties { onExit = { if (shown) cancelFocusChange() } }
+                    .focusGroup()
+                    .fieldShape(
+                        FieldShapeKind.Block,
+                        radius = FieldTokens.Shape.RADIUS.dp,
+                        alpha = if (reduced) m else 1f,
+                    ),
+            ) {
+                Box(Modifier.fillMaxSize().then(if (reduced) Modifier.alpha(m) else Modifier)) {
+                    // The focus moves in onto this, which draws nothing, so no ring shows until a key moves it on.
+                    Box(Modifier.focusRequester(first).focusable())
+                    SheetInside(title, onDismissRequest, content)
+                }
             }
         }
     }

@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import io.github.youndie.field.host.FieldOverlay
 import io.github.youndie.field.icons.FieldIcon
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.shape.FieldShapeKind
@@ -224,13 +225,17 @@ internal fun MenuPanel(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        modifier
-            .widthIn(min = MENU_MIN.dp)
-            .width(androidx.compose.foundation.layout.IntrinsicSize.Max)
-            .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp),
-        content = content,
-    )
+    // An overlay: its surface and what it holds take light only from the sources inside it, never from the page
+    // beneath (B-91).
+    FieldOverlay {
+        Column(
+            modifier
+                .widthIn(min = MENU_MIN.dp)
+                .width(androidx.compose.foundation.layout.IntrinsicSize.Max)
+                .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp),
+            content = content,
+        )
+    }
 }
 
 /**

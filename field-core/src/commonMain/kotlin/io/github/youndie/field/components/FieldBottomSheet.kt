@@ -64,6 +64,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import io.github.youndie.field.host.FieldOverlay
 import io.github.youndie.field.shape.FieldShapeKind
 import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.shape.fieldClickable
@@ -214,108 +215,115 @@ public fun FieldBottomSheet(
                 }
             }
         }
-    Layout(
-        {
-            Box(
-                Modifier
-                    .background(Color.Black.copy(alpha = SCRIM * m))
-                    // Taps only: a clickable would also take the keyboard's focus.
-                    .pointerInput(visible) { if (visible) detectTapGestures { onDismiss() } },
-            )
-            Box(
-                Modifier.fieldShape(
-                    FieldShapeKind.Block,
-                    radius = FieldTokens.Shape.RADIUS.dp,
-                    alpha = if (reduced) m else 1f,
-                ),
-            )
-            Column(
-                Modifier
-                    .alpha(
-                        when {
-                            reduced -> m
-                            source == null -> 1f
-                            else -> ((m - CONTENT_FROM) / (1 - CONTENT_FROM)).coerceIn(0f, 1f)
-                        },
-                    ).then(if (visible) Modifier else Modifier.leaving())
-                    // The focus stays inside while it is open (B-89); leaving, it may go back to the opener.
-                    .focusProperties { onExit = { if (shown) cancelFocusChange() } }
-                    .focusGroup()
-                    .pointerInput(Unit) {
-                        awaitEachGesture {
-                            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                            pressed[0] = true
-                            try {
-                                do {
-                                    val e = awaitPointerEvent(PointerEventPass.Initial)
-                                } while (e.changes.any { it.pressed })
-                            } finally {
-                                pressed[0] = false
-                            }
-                        }
-                    }.nestedScroll(connection)
-                    .draggable(
-                        dragState,
-                        Orientation.Vertical,
-                        onDragStarted = { going[0]?.cancel() },
-                        onDragStopped = { settle(it) },
+    // An overlay: its surface and what it holds take light only from the sources inside it, never from the page
+    // beneath (B-91).
+    FieldOverlay {
+        Layout(
+            {
+                Box(
+                    Modifier
+                        .background(Color.Black.copy(alpha = SCRIM * m))
+                        // Taps only: a clickable would also take the keyboard's focus.
+                        .pointerInput(visible) { if (visible) detectTapGestures { onDismiss() } },
+                )
+                Box(
+                    Modifier.fieldShape(
+                        FieldShapeKind.Block,
+                        radius = FieldTokens.Shape.RADIUS.dp,
+                        alpha = if (reduced) m else 1f,
                     ),
-            ) {
-                Box(Modifier.fillMaxWidth().height(CONTENT_TOP.dp)) {
-                    // The focus moves in onto this, which draws nothing, so no ring shows until a key moves it on.
-                    Box(Modifier.focusRequester(first).focusable())
-                    Box(
-                        Modifier
-                            .align(Alignment.TopCenter)
-                            .padding(top = HANDLE_TOP.dp)
-                            .size(HANDLE_W.dp, FieldTokens.Shape.LINE.dp)
-                            .fieldShape(FieldShapeKind.Line, radius = 1.dp),
-                    )
-                }
-                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), content = content)
-                Spacer(Modifier.height(CONTENT_BOTTOM.dp))
-            }
-        },
-        modifier
-            .onPlaced { root = it }
-            .onPreviewKeyEvent { e ->
-                if (visible && e.type == KeyEventType.KeyDown && e.key == Key.Escape) {
-                    onDismiss()
-                    true
-                } else {
-                    false
+                )
+                Column(
+                    Modifier
+                        .alpha(
+                            when {
+                                reduced -> m
+                                source == null -> 1f
+                                else -> ((m - CONTENT_FROM) / (1 - CONTENT_FROM)).coerceIn(0f, 1f)
+                            },
+                        ).then(if (visible) Modifier else Modifier.leaving())
+                        // The focus stays inside while it is open (B-89); leaving, it may go back to the opener.
+                        .focusProperties { onExit = { if (shown) cancelFocusChange() } }
+                        .focusGroup()
+                        .pointerInput(Unit) {
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                pressed[0] = true
+                                try {
+                                    do {
+                                        val e = awaitPointerEvent(PointerEventPass.Initial)
+                                    } while (e.changes.any { it.pressed })
+                                } finally {
+                                    pressed[0] = false
+                                }
+                            }
+                        }.nestedScroll(connection)
+                        .draggable(
+                            dragState,
+                            Orientation.Vertical,
+                            onDragStarted = { going[0]?.cancel() },
+                            onDragStopped = { settle(it) },
+                        ),
+                ) {
+                    Box(Modifier.fillMaxWidth().height(CONTENT_TOP.dp)) {
+                        // The focus moves in onto this, which draws nothing, so no ring shows until a key moves it on.
+                        Box(Modifier.focusRequester(first).focusable())
+                        Box(
+                            Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = HANDLE_TOP.dp)
+                                .size(HANDLE_W.dp, FieldTokens.Shape.LINE.dp)
+                                .fieldShape(FieldShapeKind.Line, radius = 1.dp),
+                        )
+                    }
+                    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), content = content)
+                    Spacer(Modifier.height(CONTENT_BOTTOM.dp))
                 }
             },
-    ) { measurables, c ->
-        val w = c.maxWidth
-        val h = c.maxHeight
-        val column = measurables[2].measure(Constraints(minWidth = w, maxWidth = w, maxHeight = h))
-        val sh = column.height.toFloat()
-        sheetHeight[0] = sh
-        val final = Rect(0f, h - sh, w.toFloat(), h.toFloat())
-        val origin = root?.takeIf { it.isAttached }?.positionInRoot() ?: Offset.Zero
-        val start =
-            when {
-                reduced -> final
-                source != null -> source.translate(-origin.x, -origin.y)
-                else -> final.translate(0f, sh)
+            modifier
+                .onPlaced { root = it }
+                .onPreviewKeyEvent { e ->
+                    if (visible && e.type == KeyEventType.KeyDown && e.key == Key.Escape) {
+                        onDismiss()
+                        true
+                    } else {
+                        false
+                    }
+                },
+        ) { measurables, c ->
+            val w = c.maxWidth
+            val h = c.maxHeight
+            val column = measurables[2].measure(Constraints(minWidth = w, maxWidth = w, maxHeight = h))
+            val sh = column.height.toFloat()
+            sheetHeight[0] = sh
+            val final = Rect(0f, h - sh, w.toFloat(), h.toFloat())
+            val origin = root?.takeIf { it.isAttached }?.positionInRoot() ?: Offset.Zero
+            val start =
+                when {
+                    reduced -> final
+                    source != null -> source.translate(-origin.x, -origin.y)
+                    else -> final.translate(0f, sh)
+                }
+            val cur =
+                Rect(
+                    start.left + (final.left - start.left) * m,
+                    start.top + (final.top - start.top) * m + drag,
+                    start.right + (final.right - start.right) * m,
+                    start.bottom + (final.bottom - start.bottom) * m + drag,
+                )
+            val scrim = measurables[0].measure(Constraints.fixed(w, h))
+            val shape =
+                measurables[1].measure(
+                    Constraints.fixed(
+                        cur.width.roundToInt().coerceAtLeast(0),
+                        cur.height.roundToInt().coerceAtLeast(0),
+                    ),
+                )
+            layout(w, h) {
+                scrim.place(0, 0)
+                shape.place(cur.left.roundToInt(), cur.top.roundToInt())
+                column.place(0, cur.top.roundToInt())
             }
-        val cur =
-            Rect(
-                start.left + (final.left - start.left) * m,
-                start.top + (final.top - start.top) * m + drag,
-                start.right + (final.right - start.right) * m,
-                start.bottom + (final.bottom - start.bottom) * m + drag,
-            )
-        val scrim = measurables[0].measure(Constraints.fixed(w, h))
-        val shape =
-            measurables[1].measure(
-                Constraints.fixed(cur.width.roundToInt().coerceAtLeast(0), cur.height.roundToInt().coerceAtLeast(0)),
-            )
-        layout(w, h) {
-            scrim.place(0, 0)
-            shape.place(cur.left.roundToInt(), cur.top.roundToInt())
-            column.place(0, cur.top.roundToInt())
         }
     }
 }

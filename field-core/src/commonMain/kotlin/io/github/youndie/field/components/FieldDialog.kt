@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.youndie.field.host.FieldOverlay
 import io.github.youndie.field.shape.FieldShapeKind
 import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.shape.fieldClickable
@@ -172,96 +173,108 @@ public fun FieldDialog(
         }
     }
     DisposableEffect(returnFocus) { onDispose { if (isOpen) returnFocus?.requestFocus() } }
-    BoxWithConstraints(
-        modifier
-            .fillMaxSize()
-            .then(if (open) Modifier else Modifier.leaving())
-            .graphicsLayer { alpha = shown.value }
-            .background(Color.Black.copy(alpha = SCRIM))
-            // Taps only: a clickable would also take the keyboard's focus.
-            .pointerInput(onDismissRequest) { detectTapGestures { onDismissRequest() } }
-            .onPreviewKeyEvent { e ->
-                if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) {
-                    onDismissRequest()
-                    true
-                } else {
-                    false
-                }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        val width = minOf(WIDTH.dp, maxWidth - (2 * MARGIN).dp).coerceAtLeast(MIN_WIDTH.dp)
-        Column(
-            Modifier
-                .width(width)
-                // As on the sides, 16 above and below on a screen too short for it (B-89, D14): the body scrolls.
-                .heightIn(max = (maxHeight - (2 * MARGIN).dp).coerceAtLeast(0.dp))
-                .semantics { paneTitle = title }
-                // A tap on the dialog is the dialog's, not the scrim's.
-                .pointerInput(Unit) { detectTapGestures { } }
-                // The focus stays inside the dialog while it is open; leaving, it may go back to the opener.
-                .focusProperties { onExit = { if (isOpen) cancelFocusChange() } }
-                .focusGroup()
-                .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp)
-                .drawBehind {
-                    val bar = size.height - BAR.dp.toPx()
-                    val d = 1.dp.toPx()
-                    val inset = DIVIDER_INSET.dp.toPx()
-                    drawRect(colors.divider, Offset(inset, bar - d / 2), Size(size.width - 2 * inset, d))
-                    if (dismissLabel != null) {
-                        drawRect(colors.divider, Offset(size.width / 2 - d / 2, bar), Size(d, DIVIDER_SPLIT.dp.toPx()))
+    // An overlay: its surface and what it holds take light only from the sources inside it, never from the page
+    // beneath (B-91).
+    FieldOverlay {
+        BoxWithConstraints(
+            modifier
+                .fillMaxSize()
+                .then(if (open) Modifier else Modifier.leaving())
+                .graphicsLayer { alpha = shown.value }
+                .background(Color.Black.copy(alpha = SCRIM))
+                // Taps only: a clickable would also take the keyboard's focus.
+                .pointerInput(onDismissRequest) { detectTapGestures { onDismissRequest() } }
+                .onPreviewKeyEvent { e ->
+                    if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) {
+                        onDismissRequest()
+                        true
+                    } else {
+                        false
                     }
                 },
+            contentAlignment = Alignment.Center,
         ) {
-            // The title's line stands 16 from the top: centred in 40 from 8 down (R4-Containment).
-            // The focus moves into the dialog onto this, which draws nothing, so no ring shows until a key moves it on.
-            Box(Modifier.focusRequester(first).focusable())
-            Box(
-                Modifier.fillMaxWidth().height(TITLE.dp).padding(top = TITLE_TOP.dp, bottom = TITLE_BOTTOM.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                BasicText(
-                    title,
-                    Modifier.padding(horizontal = PADDING.dp),
-                    style =
-                        style(
-                            TITLE_ROLE,
-                            FieldTheme.typography.body.fontFamily!!,
-                            density,
-                        ).copy(color = colors.accent),
-                    maxLines = 1,
-                    // A word ends in an ellipsis: cut at a space, a question looks finished (B-89).
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Box(
+            val width = minOf(WIDTH.dp, maxWidth - (2 * MARGIN).dp).coerceAtLeast(MIN_WIDTH.dp)
+            Column(
                 Modifier
-                    .fillMaxWidth()
-                    .height(FieldTokens.Shape.LINE.dp)
-                    .fieldShape(FieldShapeKind.Accent, radius = 1.dp),
-            )
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    // What the title, the line and the bar leave, scrolled where the text is taller (B-89, B-62).
-                    .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = PADDING.dp, end = PADDING.dp, top = TEXT_TOP.dp, bottom = TEXT_BOTTOM.dp)
-                    .defaultMinSize(minHeight = TEXT_MIN.dp),
-                contentAlignment = Alignment.CenterStart,
+                    .width(width)
+                    // As on the sides, 16 above and below on a screen too short for it (B-89, D14): the body scrolls.
+                    .heightIn(max = (maxHeight - (2 * MARGIN).dp).coerceAtLeast(0.dp))
+                    .semantics { paneTitle = title }
+                    // A tap on the dialog is the dialog's, not the scrim's.
+                    .pointerInput(Unit) { detectTapGestures { } }
+                    // The focus stays inside the dialog while it is open; leaving, it may go back to the opener.
+                    .focusProperties { onExit = { if (isOpen) cancelFocusChange() } }
+                    .focusGroup()
+                    .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp)
+                    .drawBehind {
+                        val bar = size.height - BAR.dp.toPx()
+                        val d = 1.dp.toPx()
+                        val inset = DIVIDER_INSET.dp.toPx()
+                        drawRect(colors.divider, Offset(inset, bar - d / 2), Size(size.width - 2 * inset, d))
+                        if (dismissLabel != null) {
+                            drawRect(
+                                colors.divider,
+                                Offset(size.width / 2 - d / 2, bar),
+                                Size(d, DIVIDER_SPLIT.dp.toPx()),
+                            )
+                        }
+                    },
             ) {
-                if (text != null) {
+                // The title's line stands 16 from the top: centred in 40 from 8 down (R4-Containment).
+                // The focus moves into the dialog onto this, which draws nothing, so no ring shows until a key moves it on.
+                Box(Modifier.focusRequester(first).focusable())
+                Box(
+                    Modifier.fillMaxWidth().height(TITLE.dp).padding(top = TITLE_TOP.dp, bottom = TITLE_BOTTOM.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
                     BasicText(
-                        text,
-                        style = FieldTheme.typography.label.copy(color = colors.text, fontWeight = FontWeight.Normal),
+                        title,
+                        Modifier.padding(horizontal = PADDING.dp),
+                        style =
+                            style(
+                                TITLE_ROLE,
+                                FieldTheme.typography.body.fontFamily!!,
+                                density,
+                            ).copy(color = colors.accent),
+                        maxLines = 1,
+                        // A word ends in an ellipsis: cut at a space, a question looks finished (B-89).
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-            }
-            Row(Modifier.fillMaxWidth().height(BAR.dp)) {
-                if (dismissLabel != null) {
-                    DialogButton(dismissLabel, FontWeight.Normal, onDismissRequest, Modifier.weight(1f))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(FieldTokens.Shape.LINE.dp)
+                        .fieldShape(FieldShapeKind.Accent, radius = 1.dp),
+                )
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        // What the title, the line and the bar leave, scrolled where the text is taller (B-89, B-62).
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
+                        .padding(start = PADDING.dp, end = PADDING.dp, top = TEXT_TOP.dp, bottom = TEXT_BOTTOM.dp)
+                        .defaultMinSize(minHeight = TEXT_MIN.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (text != null) {
+                        BasicText(
+                            text,
+                            style =
+                                FieldTheme.typography.label.copy(
+                                    color = colors.text,
+                                    fontWeight = FontWeight.Normal,
+                                ),
+                        )
+                    }
                 }
-                DialogButton(confirmLabel, FontWeight.Medium, onConfirm, Modifier.weight(1f))
+                Row(Modifier.fillMaxWidth().height(BAR.dp)) {
+                    if (dismissLabel != null) {
+                        DialogButton(dismissLabel, FontWeight.Normal, onDismissRequest, Modifier.weight(1f))
+                    }
+                    DialogButton(confirmLabel, FontWeight.Medium, onConfirm, Modifier.weight(1f))
+                }
             }
         }
     }
