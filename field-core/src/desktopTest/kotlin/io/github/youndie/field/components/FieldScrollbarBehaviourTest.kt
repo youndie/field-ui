@@ -12,6 +12,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -59,6 +61,11 @@ class FieldScrollbarBehaviourTest {
     private fun content(
         scroll: ScrollState,
         contentHeight: Int = 1000,
+    ): @androidx.compose.runtime.Composable () -> Unit = content(scroll) { contentHeight }
+
+    private fun content(
+        scroll: ScrollState,
+        contentHeight: () -> Int,
     ): @androidx.compose.runtime.Composable () -> Unit =
         {
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
@@ -68,7 +75,7 @@ class FieldScrollbarBehaviourTest {
                     ground = FieldTheme.colors.ground
                     Row(Modifier.size(300.dp, 200.dp)) {
                         Column(Modifier.width(200.dp).fillMaxHeight().verticalScroll(scroll)) {
-                            Box(Modifier.height(contentHeight.dp))
+                            Box(Modifier.height(contentHeight().dp))
                         }
                         FieldVerticalScrollbar(scroll, Modifier.testTag("bar"))
                     }
@@ -111,8 +118,8 @@ class FieldScrollbarBehaviourTest {
             assertTrue(rows(6, accent).isNotEmpty(), "8 wide while grabbed")
             onNodeWithTag("bar").performTouchInput { up() }
             waitForIdle()
-            // 60 of the room's 160 past the slop's start: 40 dp of drag counts once the slop is crossed.
-            assertTrue(scroll.value in 190..310, "${scroll.value}")
+            // Pressed on the thumb, the whole 60 counts (B-89): 60 of the room's 160 is 300 of 800.
+            assertEquals(300, scroll.value)
             assertTrue(rows(1, accent).isEmpty(), "let go, the line again")
             val before = scroll.value
             onNodeWithTag("bar").performTouchInput { click(Offset(4f, 195f)) }
@@ -175,5 +182,76 @@ class FieldScrollbarBehaviourTest {
             mainClock.advanceTimeBy(64)
             val host = assertNotNull(state)
             assertEquals(1.0, host.registered.single { it.k == "a" }.e, "an emitting accent")
+        }
+
+    /** B-89 F-divider-scrollbar-02: the slop no longer slips the thumb from under a finger, and a press is a grab. */
+    @Test
+    fun `a press on the thumb grabs it, and the thumb stays under the finger as it drags`() =
+        runComposeUiTest {
+            val scroll = ScrollState(0)
+            setContent(content(scroll))
+            waitForIdle()
+            onNodeWithTag("bar").performTouchInput { down(Offset(4f, 20f)) }
+            waitForIdle()
+            assertTrue(rows(6, accent).isNotEmpty(), "held still, grabbed: 8 of the accent")
+            onNodeWithTag("bar").performTouchInput {
+                repeat(10) { moveBy(Offset(0f, 3f)) }
+            }
+            waitForIdle()
+            // 30 of the room's 160 is 150 of 800: the thumb moved as far as the finger, the slop included.
+            assertEquals(150, scroll.value, "the thumb under the finger")
+            assertEquals((30 until 70).toList(), rows(1, accent), "40 long, 30 down")
+            onNodeWithTag("bar").performTouchInput { up() }
+            waitForIdle()
+            assertTrue(rows(1, accent).isEmpty(), "let go")
+        }
+
+    /** B-89 F-divider-scrollbar-03: the wheel over the bar scrolls what the bar shows. */
+    @Test
+    fun `the wheel over the bar scrolls the content`() =
+        runComposeUiTest {
+            val scroll = ScrollState(0)
+            setContent(content(scroll))
+            waitForIdle()
+            onNodeWithTag("bar").performMouseInput {
+                moveTo(Offset(4f, 150f))
+                scroll(3f)
+            }
+            waitForIdle()
+            assertTrue(scroll.value > 0, "scrolled by the wheel: ${scroll.value}")
+            val after = scroll.value
+            onNodeWithTag("bar").performMouseInput { scroll(-3f) }
+            waitForIdle()
+            assertTrue(scroll.value < after, "and back: ${scroll.value}")
+        }
+
+    /**
+     * B-89 F-divider-scrollbar-04: the thumb is laid out from the content's size of the same frame. Composed from it,
+     * it stood a frame behind: the content shrunk at its end, or come to fit, under the old thumb.
+     */
+    @Test
+    fun `a content that changes its size moves the thumb in the same frame`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            val scroll = ScrollState(0)
+            var h by androidx.compose.runtime.mutableIntStateOf(1000)
+            setContent(content(scroll) { h })
+            mainClock.advanceTimeBy(100)
+            kotlinx.coroutines.runBlocking { scroll.scrollTo(800) }
+            mainClock.advanceTimeBy(100)
+            assertEquals((160 until 200).toList(), rows(1, line), "40 at the end")
+            h = 600
+            mainClock.advanceTimeByFrame()
+            assertEquals(400, scroll.maxValue, "the content's new size, this frame")
+            // 200 of 600: 67 long, at the end.
+            assertEquals((133 until 200).toList(), rows(1, line), "the thumb of the same frame")
+            h = 150
+            mainClock.advanceTimeByFrame()
+            assertEquals(0, scroll.maxValue, "fits, this frame")
+            assertTrue(rows(1, line).isEmpty(), "and no thumb in it")
+            h = 1000
+            mainClock.advanceTimeByFrame()
+            assertEquals(800, scroll.maxValue, "grown, this frame")
+            assertEquals((0 until 40).toList(), rows(1, line), "the thumb with it")
         }
 }
