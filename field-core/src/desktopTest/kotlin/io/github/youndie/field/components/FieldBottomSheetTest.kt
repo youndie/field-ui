@@ -77,7 +77,18 @@ class FieldBottomSheetTest {
         }
 
     private companion object {
-        /** Pixels apart, measured 2026-11-20; every other cell is 0 px. */
-        val KNOWN = mapOf<String, Int>()
+        /**
+         * Pixels apart, measured 2026-11-22 (B-99): every cell 778 px, one line. The designer's answer 47 (2026-11-22):
+         * the sheet's bottom edge and corners run `sheet.overhang` (4 dp) past the screen's edge, as the prototype
+         * draws it (`R5-Fab`, `c.H + 4`); the R4-Containment page, not redrawn, draws them on the phone's bottom edge.
+         * The prototype wins (research D4, X9): the page's edge line along the phone's bottom is the kit's surface.
+         */
+        val KNOWN =
+            mapOf(
+                "FieldBottomSheet_Open_Dark" to 778,
+                "FieldBottomSheet_Open_Light" to 778,
+                "FieldBottomSheet_Pressed_Dark" to 778,
+                "FieldBottomSheet_Pressed_Light" to 778,
+            )
     }
 }

@@ -109,7 +109,8 @@ public fun FieldSideSheet(
 /**
  * A modal side sheet (B-29; components.json `side-sheet`, «модальный»): fill the screen with it. Over a scrim of 50 %
  * black, the sheet's block at the screen's end, as tall as the screen and 256 wide (the [modifier]'s width if it
- * sets one), with [FieldSideSheet]'s header, rule and [content]; it slides in from the end over `field.morph` while
+ * sets one), its block running `sheet.overhang` (4) past the screen's end (B-99), with [FieldSideSheet]'s header, rule
+ * and [content]; it slides in from the end over `field.morph` while
  * [open] (designed here, research D14), and under reduced motion fades in and out where it stands over
  * `reducedMotion.morph`, 150 ms. The keyboard's focus moves into it and stays, Tab going round its controls;
  * Escape, a tap on the scrim, the close button and a reader's «Dismiss» call [onDismissRequest]; as it starts to go,
@@ -145,6 +146,7 @@ public fun FieldModalSideSheet(
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
+                .clipPast(ScreenEdge.End)
                 .background(Color.Black.copy(alpha = SCRIM * m))
                 // Taps only: a clickable would also take the keyboard's focus.
                 .pointerInput(open) { if (open) detectTapGestures { onDismissRequest() } }
@@ -194,11 +196,14 @@ public fun FieldModalSideSheet(
                     }.onPreviewKeyEvent { !open }
                     // The focus stays inside while it is open, Tab going round; leaving, it may go back to the opener.
                     .modalFocusGroup(focus, open)
+                    // Its block runs `sheet.overhang` past the screen's end, its edge and corners there unseen (the
+                    // designer's 47); what it holds stands where it did.
+                    .overhangPast(ScreenEdge.End)
                     .fieldShape(
                         FieldShapeKind.Block,
                         radius = FieldTokens.Shape.RADIUS.dp,
                         alpha = if (reduced) m else 1f,
-                    ),
+                    ).overhangInset(ScreenEdge.End),
             ) {
                 Box(Modifier.fillMaxSize().then(if (reduced) Modifier.alpha(m) else Modifier)) {
                     ModalFocusHolder(focus)

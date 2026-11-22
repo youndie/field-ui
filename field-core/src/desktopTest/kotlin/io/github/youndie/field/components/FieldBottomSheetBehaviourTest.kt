@@ -85,7 +85,12 @@ class FieldBottomSheetBehaviourTest {
         val (early, mid, end) = grow(null)
         assertEquals(600.0 - 140, end.y, 0.5)
         assertEquals(390.0, end.w, 0.5)
-        assertEquals(140.0, end.h, 0.5, "22 + two rows of 48 + 22")
+        assertEquals(
+            144.0,
+            end.h,
+            0.5,
+            "22 + two rows of 48 + 22, and 4 past the screen's bottom (B-99, `sheet.overhang`)",
+        )
         assertTrue(mid.y in end.y + 5..600.0 - 5, "mid-way at 160 ms: ${mid.y}")
         assertTrue(early.y > mid.y)
     }

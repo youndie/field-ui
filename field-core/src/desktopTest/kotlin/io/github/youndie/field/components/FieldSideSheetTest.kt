@@ -123,11 +123,15 @@ class FieldSideSheetTest {
         /**
          * Pixels apart, measured 2026-11-20: the checked checkboxes' corners, anti-aliased apart (6 px of the light
          * theme's); standard, besides, the sheet's line where the page's window border crosses it at the top and the
-         * bottom (4 px), a drawing aid.
+         * bottom (4 px), a drawing aid. The modal sheet, measured 2026-11-22 (B-99): 462 and 468 px, one line — the
+         * designer's answer 47 (2026-11-22) runs its block `sheet.overhang` (4 dp) past the screen's end, as the
+         * prototype's sheets, where the R4-Containment page, not redrawn, draws its edge on the window's right edge.
+         * The prototype wins (research D4, X9).
          */
         val KNOWN =
             mapOf(
-                "FieldSideSheet_Modal_Light" to 6,
+                "FieldSideSheet_Modal_Dark" to 462,
+                "FieldSideSheet_Modal_Light" to 468,
                 "FieldSideSheet_Standard_Dark" to 4,
                 "FieldSideSheet_Standard_Light" to 10,
             )
