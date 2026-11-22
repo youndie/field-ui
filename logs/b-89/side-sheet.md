@@ -132,3 +132,59 @@ bottom sheet move the focus in onto the same holder with the same trap (`FieldDi
 - In a window narrower than the sheet's 256 there is no scrim left to tap; Escape and the close button remain. The
   design's sheet is a desktop one (components.json «desktop»).
 - The sample passes no `returnFocus` (known), so after closing it the focus is nowhere (`focus after escape: -`).
+
+## Fixed
+
+Each in `FieldSideSheet.kt`, with a kept test in `FieldSideSheetBehaviourTest` and a mutant killed after the commit
+(the one line changed, the aimed test run, its `<failure>` read in the JUnit XML, the file checked out again):
+
+| Finding | Commit | Kept test | Mutant | Killed by |
+|---|---|---|---|---|
+| F-side-sheet-02 | `ebdea77` | the focus goes back to the opener as the sheet starts to leave, not once it has gone | no `returnFocus?.requestFocus()` as `open` turns false | that test and «the focus moves in, stays in, and goes back to the opener» |
+| F-side-sheet-01 | `9bbe2a7` | a leaving sheet's rows answer no tap and no key | the leaving pointer filter consumes nothing | «a tap on a leaving row: expected 1 but was 2» |
+| F-side-sheet-01 | `9bbe2a7` | (same) | the leaving key filter returns `false` | «Enter on a leaving row: expected 1 but was 2» |
+| F-side-sheet-03 | `2f40f8a` | rows taller than the window scroll under the rule, by the wheel and by the focus | no `verticalScroll` | «row11 is not displayed» |
+| F-side-sheet-03 | `2f40f8a` | `KitSweepTest` (the standard sheet in a vertical scroll) | `boundedHeight` hands the unbounded constraint on | «SideSheet \| vscroll \| … Vertically scrollable component was measured with an infinity maximum height» |
+| F-side-sheet-04 | `8a5f8f2` | under reduced motion the sheet fades in and out where it stands over 150 ms | a tween of 0 ms under reduced motion | «not yet all there 64 ms in: 0.184 → 0.333 → 0.333» |
+| F-side-sheet-04 | `8a5f8f2` | (same) | the slide kept under reduced motion | «where it stands, no slide: expected 544 but was 770» |
+
+No public API changed (`returnFocus` was already a parameter of `FieldModalSideSheet`), so no `updateKotlinAbi`.
+The goldens `FieldSideSheet_{Modal,Standard}_{Dark,Light}` pass unchanged with the rows in a scroll.
+
+### After
+
+The same two scratch tests, re-run on `8a5f8f2`, to `/private/tmp/b89-side-sheet/after/`:
+
+- F-side-sheet-01: `after/lab/log.txt` `leaving`: the row tapped at +64 of the exit and Enter at +48 leave
+  `clicks=00` (before `10`, `20`); `after/sample-dark-d1-mouse/log.txt` `leaving-key`: «Only nearby» stays `On`
+  through the exit (before `Off` at +114).
+- F-side-sheet-02: `after/lab/log.txt` `leaving` `tap`: the opener is focused from the first frame of the exit
+  (before from +304); the sheet still slides out over the same frames (`after/lab/leaving-tap.png`).
+- F-side-sheet-03: `after/lab/long-swipe-last.png` — a finger's swipe scrolls the twelve rows under the rule to
+  row 12 and the checkbox (before nothing moved); `long-open.png` the rows from 60 down as before.
+- F-side-sheet-04: `after/sample-dark-d1-mouse/rm-open.png`, `rm-close.png`, `after/lab/rm-open.png`,
+  `rm-close.png` — the sheet and the scrim fade in and out over ~150 ms where the sheet stands (before one frame).
+  In the middle of the fade the sheet's block is brighter than at rest (`after/lab/rm-close.png` +64…+112,
+  `rm-open.png` +96…+128) and settles over ~50 ms after it: the block's medium brightness is not scaled by its
+  alpha, the known `shape/` defect («shapes with alpha 0 still drawing the medium's brightness»); the bottom
+  sheet's reduced-motion fade shares it. The kept test does not compare the mid-fade frame with the ground for that
+  reason.
+- Everything else as before: the slide and scrim with motion, the press's wave and light on the modal and the
+  standard sheet (`after/sample-dark-d1-mouse/press-check*.png`, `press-standard-frame-6.png`), both themes,
+  density 2, the narrow windows; F-side-sheet-05…07 unchanged (`after/lab/under-*`: 7 063 and 7 468 px).
+
+## Not verified
+
+- The browser, iOS and Android: not run; the changes are common code with no platform part.
+- The lab's wheel case sent the wheel without moving the mouse onto the sheet first and scrolled nothing in
+  either phase; the wheel is proved by the kept test, which moves onto the sheet first.
+- A real touchscreen or trackpad: only the test's touch and mouse injection.
+- A screen reader: only the semantics tree was read (focus and `paneTitle`). No overlay of the kit has a semantics
+  Dismiss action (`cmp-ui-component` §9); not raised here, as it is the same for the dialog and the bottom sheet.
+- The dialog and the bottom sheet were not composed: F-side-sheet-05 and -07 are said to hold for them from the code.
+
+## Gate
+
+On `8a5f8f2` with the scratch tests deleted: `LOCAL=1 ./gradlew :field-core:desktopTest :sample:desktopTest
+:field-core:ktlintCheck :sample:ktlintCheck --continue` — 307 tests (291 in `field-core`, 16 in `sample`), none
+failed or errored (read from the JUnit XML); both ktlint checks clean.
