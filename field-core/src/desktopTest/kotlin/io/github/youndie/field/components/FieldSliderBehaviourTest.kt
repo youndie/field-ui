@@ -421,6 +421,10 @@ class FieldSliderBehaviourTest {
             mainClock.advanceTimeBy(16)
             assertEquals(0.9f, v, 0.005f, "a tap near the left end")
             assertEquals(130.0, centre(), 1.0, "the knob where the tap was")
+            assertTrue(
+                host.medium.live.any { it.sign == -1.0 && abs(it.x - 130) < 1 },
+                "the release at the knob: ${host.medium.live.filter { it.sign == -1.0 }.map { it.x }}",
+            )
             val k = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))[0]
             k.requestFocus()
             k.performKeyInput { pressKey(Key.DirectionRight) }
@@ -431,6 +435,39 @@ class FieldSliderBehaviourTest {
             k.performKeyInput { pressKey(Key.DirectionUp) }
             assertEquals(0.92f, v, 1e-4f, "up still raises the value")
         }
+
+    @Test
+    fun `a tap's release starts where the knob lands, not where it was (B-89)`() {
+        for (range in listOf(false, true)) {
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                var state: FieldHostState? = null
+                var v by mutableFloatStateOf(0.6f)
+                var r by mutableStateOf(0.5f..0.6f)
+                setContent {
+                    FieldTheme {
+                        FieldHost(Modifier.size(400.dp, 100.dp)) {
+                            state = LocalFieldHost.current
+                            val m = Modifier.offset(40.dp, 20.dp).width(300.dp).testTag("s")
+                            if (range) FieldRangeSlider(r, { r = it }, m) else FieldSlider(v, { v = it }, m)
+                        }
+                    }
+                }
+                mainClock.advanceTimeBy(100)
+                val host = assertNotNull(state)
+                // A press held a while and lifted at 60 of 300, all in one frame's input.
+                onNodeWithTag("s").performTouchInput {
+                    down(Offset(60f, 24f))
+                    advanceEventTime(96)
+                    up()
+                }
+                mainClock.advanceTimeBy(16)
+                val releases = host.medium.live.filter { it.sign == -1.0 }.map { it.x }
+                assertEquals(1, releases.size, "range $range: $releases")
+                assertEquals(100.0, releases.single(), 1.0, "range $range: the release at the knob's new place")
+            }
+        }
+    }
 
     @Test
     fun `a disabled slider is not moved and lights nothing`() =

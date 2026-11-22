@@ -196,7 +196,24 @@ private fun SliderImpl(
                     // Distances from the start, which right to left is at the right as the drawing has it (B-89).
                     fun along(x: Float) = if (rtl) w - x else x
 
-                    fun knobAt(k: Int) = Offset(along(current[k] * w), cy)
+                    // Where the grabbed knob was sent last: the values reach `current` only at the next composition,
+                    // after the release (B-89). A range's knob stops at the other one, which this gesture does not move.
+                    var landed = Float.NaN
+
+                    fun send(
+                        k: Int,
+                        f: Float,
+                    ) {
+                        change(k, f)
+                        landed =
+                            when {
+                                current.size < 2 -> f
+                                k == 0 -> f.coerceAtMost(current[1])
+                                else -> f.coerceAtLeast(current[0])
+                            }
+                    }
+
+                    fun knobAt(k: Int) = Offset(along((if (landed.isNaN()) current[k] else landed) * w), cy)
 
                     fun inHost(p: Offset) = coordinates?.let { c -> host?.positionOf(c, p) }
                     // The press grabs the nearer knob and sends the tap where it lands, but moves no value: that
@@ -222,7 +239,7 @@ private fun SliderImpl(
                             grabbed = k
                         }
                         val f = snap(to / w, steps)
-                        change(k, f)
+                        send(k, f)
                         val x = f * w
                         if (abs(x - woke) / density > WAKE_EVERY) {
                             woke = x
@@ -240,7 +257,7 @@ private fun SliderImpl(
                         val up = currentEvent.changes.firstOrNull { it.id == down.id }
                         if (up != null && up.changedToUpIgnoreConsumed() && !up.isConsumed) {
                             up.consume()
-                            change(k, snap(along(up.position.x) / w, steps))
+                            send(k, snap(along(up.position.x) / w, steps))
                         }
                     }
                     inHost(knobAt(k))?.let { host?.emit(FieldEvent.Release, it.x.toDouble(), it.y.toDouble()) }
