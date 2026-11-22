@@ -199,7 +199,7 @@ class FieldTooltipInputTest {
         }
 
     @Test
-    fun `a tooltip put away by a press elsewhere does not come back as the focus leaves`() =
+    fun `a tooltip put away stays away as the focus or the mouse leaves`() =
         runComposeUiTest {
             mainClock.autoAdvance = false
             setContent {
@@ -239,5 +239,40 @@ class FieldTooltipInputTest {
                 mainClock.advanceTimeBy(16)
                 assertNull(bounds("tip"), "frame ${it + 1} after the mouse left")
             }
+        }
+
+    @Test
+    fun `a tooltip goes with its carrier scrolled out of view and comes back with it`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            val scroll = ScrollState(0)
+            setContent {
+                FieldTheme(breathe = false) {
+                    Box(Modifier.fillMaxSize()) {
+                        Box(Modifier.offset(200.dp, 300.dp).size(400.dp, 200.dp)) {
+                            Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+                                Spacer(Modifier.size(10.dp, 60.dp))
+                                FieldTooltipBox({ FieldPlainTooltip("Reset", Modifier.testTag("tip")) }) {
+                                    FieldButton("Reset", {}, Modifier.testTag("carrier"))
+                                }
+                                Spacer(Modifier.size(10.dp, 900.dp))
+                            }
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(200)
+            onNodeWithTag("carrier").requestFocus()
+            mainClock.advanceTimeBy(64)
+            assertNotNull(bounds("tip"))
+            runBlocking { scroll.scrollTo(80) }
+            mainClock.advanceTimeBy(48)
+            assertNotNull(bounds("tip"), "still there while part of the carrier shows")
+            runBlocking { scroll.scrollTo(200) }
+            mainClock.advanceTimeBy(48)
+            assertNull(bounds("tip"), "gone with the carrier")
+            runBlocking { scroll.scrollTo(0) }
+            mainClock.advanceTimeBy(48)
+            assertNotNull(bounds("tip"), "back with the carrier, the focus still on it")
         }
 }

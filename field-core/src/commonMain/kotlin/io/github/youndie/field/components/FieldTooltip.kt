@@ -35,6 +35,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -181,7 +183,8 @@ public fun FieldRichTooltip(
  * A carrier and its [tooltip] (B-31): the tooltip shows 500 ms after a mouse comes over the [content], at once when
  * the keyboard's focus reaches it or a finger holds it, in a popup 4 dp above it, centred on it, or below where
  * there is no room above; it goes 150 ms after the mouse leaves the carrier and the tooltip, when the focus leaves,
- * on Escape, or on a tap elsewhere.
+ * on Escape, or on a tap elsewhere, and it is not shown while none of the carrier is in view (scrolled out of its
+ * viewport). A plain tooltip takes no press: what its plate lies over is pressed through it.
  */
 @Composable
 public fun FieldTooltipBox(
@@ -230,8 +233,13 @@ public fun FieldTooltipBox(
     }
     val gap = with(LocalDensity.current) { GAP.dp.roundToPx() }
     val plate = remember { TooltipPlate() }
+    // Whether any of the carrier shows: a popup stands by the carrier's unclipped bounds, and would stay drawn over
+    // whatever lies there once a scroll has taken the carrier out of its viewport (F-tooltip-05). The bounds are
+    // clipped by every ancestor's, so a carrier laid out wholly outside its parent counts as out of view too.
+    var inView by remember { mutableStateOf(true) }
     Box(
         modifier
+            .onGloballyPositioned { inView = !it.boundsInWindow().isEmpty }
             .hoverable(carrier)
             .onFocusChanged {
                 // The keyboard's focus only: a press focuses the carrier too, and a tap is not a request for its tooltip.
@@ -274,7 +282,7 @@ public fun FieldTooltipBox(
             },
     ) {
         content()
-        if (shown && !dismissed) {
+        if (shown && !dismissed && inView) {
             Popup(
                 popupPositionProvider = remember(gap, plate) { AboveCentre(gap, plate) },
                 onDismissRequest = {
