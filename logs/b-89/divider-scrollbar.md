@@ -124,3 +124,48 @@ late (`grow-1000`, `grow-100000`). The same at density 2 (`lab-dark-d2/log.txt`)
 - The desktop list screen's detail card composes a scrollbar that never shows: its content fits the card
   (`screen-desktop-list-dark-d1/log.txt`: the column's range `0/0`). Not a defect; the sample's only visible
   scrollbar is the Navigation section's.
+
+## Fixed
+
+The after-frames are the same passes on the fixed code, in `/private/tmp/b89-divider-scrollbar/after/` (the before
+pass `sample-bar-dark-d1/` was re-recorded from the scrollbar of `d8dc926` after a probe overwrote it).
+
+- **F-01** — `2865fc3`: `FieldSectionHeader` is a layout: the label at its top, the rule at the lower of 22 dp and
+  the label's bottom + 6, the header as tall as the rule's bottom; under no width it is as wide as its words. At scale
+  1 the rule's rows are 22–23 and the header 24, as before (`FieldDividerTest`'s goldens did not move); at font scale 2
+  the rule is at 38–39 and the header 40 (`after/lab-font2-dark-d1/headers.png`).
+  Test: `FieldDividerBehaviourTest` «the rule stands under the label at any font scale…» reads the rule's rows from the
+  pixels past the words and the label's box from its text node. Mutant: the rule at 22 whatever the label — killed
+  («the rule at 22 under the label's 32.0»).
+- **F-02 and F-04** — `618dd8c`: the gesture is one `awaitEachGesture`. A press on the thumb grabs it at once (8 dp,
+  the accent, the light) and the drag counts from the press; a press beside it is a tap until it passes the slop, then
+  a drag from where the slop ends (B-46's track drag), and a tap that ends inside the bar pages towards it. The thumb's
+  length and place are computed in a `layout` modifier from the scroll state of that frame; while the content fits the
+  thumb is measured but not placed, so not drawn, in the same frame. After: by touch 84 px of finger move the thumb
+  83.9 px (`after/sample-bar-touch-light-d1/log.txt`, 235 of 360), at density 2 168 against 168.3
+  (`after/sample-bar-touch-dark-d2/`), by the mouse 90 against 90.0 (`after/sample-bar-dark-d1/`, 252 of 360); a
+  mouse press held still is the accent from the frame after it (`after/sample-bar-dark-d1/press.png`); every content
+  change shows in the frame the content changes (`after/lab-dark-d1/log.txt`: `shrink-600`, `shrink-fits`,
+  `grow-1000`, `grow-100000` all at +48; the same at density 2).
+  Tests: `FieldScrollbarBehaviourTest` «a press on the thumb grabs it, and the thumb stays under the finger as it
+  drags» (held still: 8 of the accent; 30 dp of finger is 150 of 800, the thumb at rows 30–69) and «a content that
+  changes its size moves the thumb in the same frame» (clock held, one frame after each change: 600 → the thumb
+  133–199, 150 → none, 1000 → 0–39); the drag test of B-46 now holds the whole 60 dp (300 exactly, not 190–310).
+  Mutants: no grab on press — killed («held still, grabbed: 8 of the accent»; also B-46's «the accent while
+  grabbed»); the drag counted from the slop again — killed («the thumb under the finger … expected 150 but was 45»;
+  B-46's «expected 300 but was 200»); the scrollbar of `d8dc926` with the new tests — the four new or tightened
+  tests fail, the same-frame one at «the thumb of the same frame».
+- **F-03** — `92916a5`: the bar carries `scrollable` over its content's `ScrollableState` (the `ScrollState` or the
+  `LazyListState`), not reversed as a column is, so the platform's wheel settings apply over the bar as over the
+  content; the gesture above consumes a drag before it, so a touch drag on the bar is still the thumb's. After: two
+  notches over the bar scroll 222 → 242 (`after/sample-bar-dark-d1/log.txt` `wheel-bar`).
+  Test: «the wheel over the bar scrolls the content» (three notches on, three back). Mutants: no `scrollable` —
+  killed («scrolled by the wheel: 0»); reversed like a raw scrollable — killed (the same).
+
+No public API changed (`FieldScrollAdapter` and the thumb are internal); no `updateKotlinAbi`. Not run: wasm and iOS
+(the code is common; the wheel through `scrollable` and the gesture through `awaitEachGesture` are common Compose).
+
+Gate on the worktree: `:field-core:desktopTest :sample:desktopTest` — 331 tests, 0 failures, 0 skipped (JUnit XML);
+`:field-core:ktlintCheck` found the new code's indentation and chains, formatted by `ktlintFormat` in `83b54ad`, then
+`:field-core:ktlintCheck :sample:ktlintCheck` green, and the divider's, scrollbar's and the QA sweeps' tests green again
+on the formatted code.
