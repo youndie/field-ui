@@ -8,7 +8,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldHost
@@ -138,5 +144,30 @@ class FieldProgressBehaviourTest {
                 } == first,
                 "the light stands",
             )
+        }
+
+    @Test
+    fun `an indeterminate bar, an indeterminate ring and the loading indicator read as indeterminate progress`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 200.dp)) {
+                        FieldLinearProgress(null, Modifier.width(300.dp).testTag("linear"))
+                        FieldCircularProgress(null, Modifier.offset(y = 40.dp).testTag("circular"))
+                        FieldLoadingIndicator(Modifier.offset(y = 100.dp).testTag("loading"))
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            // A reader hears that something is in progress; before B-89 the three had no semantics at all.
+            for (tag in listOf("linear", "circular", "loading")) {
+                onNodeWithTag(tag).assert(
+                    SemanticsMatcher.expectValue(
+                        SemanticsProperties.ProgressBarRangeInfo,
+                        ProgressBarRangeInfo.Indeterminate,
+                    ),
+                )
+            }
         }
 }

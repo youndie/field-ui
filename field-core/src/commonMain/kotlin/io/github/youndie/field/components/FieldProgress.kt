@@ -123,11 +123,15 @@ public fun FieldLinearProgress(
             .height(4.dp)
             .onPlaced { coordinates = it }
             .semantics {
-                if (progress !=
-                    null
-                ) {
-                    progressBarRangeInfo = ProgressBarRangeInfo(progress.fraction(), 0f..1f)
-                }
+                // Unknown is still progress to a reader: indeterminate, not nothing (B-89 F-progress-05).
+                progressBarRangeInfo =
+                    if (progress !=
+                        null
+                    ) {
+                        ProgressBarRangeInfo(progress.fraction(), 0f..1f)
+                    } else {
+                        ProgressBarRangeInfo.Indeterminate
+                    }
             },
     ) {
         val lw = maxWidth
@@ -199,7 +203,10 @@ public fun FieldCircularProgress(
         modifier
             .size(RING.dp)
             .onPlaced { coordinates = it }
-            .semantics { if (progress != null) progressBarRangeInfo = ProgressBarRangeInfo(sweep, 0f..1f) },
+            .semantics {
+                progressBarRangeInfo =
+                    if (progress != null) ProgressBarRangeInfo(sweep, 0f..1f) else ProgressBarRangeInfo.Indeterminate
+            },
     ) {
         Canvas(Modifier.matchParentSize()) {
             val r = size.minDimension / 2
@@ -243,7 +250,12 @@ public fun FieldLoadingIndicator(modifier: Modifier = Modifier) {
         }
     // 0 at the smallest, 1 at the widest: a sine that starts at its widest with the pulse.
     val k = if (phase == null) 0f else (0.5f + 0.5f * cos(2 * PI.toFloat() * phase))
-    LoadingDot(k, modifier.onPlaced { coordinates = it })
+    LoadingDot(
+        k,
+        modifier
+            .onPlaced { coordinates = it }
+            .semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
+    )
 }
 
 /** The loading indicator at breath [k], 0 smallest to 1 widest. */
