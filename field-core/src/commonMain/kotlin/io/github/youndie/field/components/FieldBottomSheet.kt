@@ -51,6 +51,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -82,6 +83,12 @@ private const val SCRIM = 0.5f
 
 /** Dragged down past a third of its height, a sheet is let go (designed here, research D14). */
 private const val DISMISS_SHARE = 1f / 3
+
+/**
+ * Let go moving down faster than this, in dp a second, a dragged sheet is dismissed however far it went (designed here,
+ * research D14, B-89): a flick of 40 dp in 32 ms is about 1 250; a slow drag let go is under 200.
+ */
+private const val FLICK = 500
 
 /** The content shows over the last 15 % of a growth from a source, as the FAB's sheet's does. */
 private const val CONTENT_FROM = 0.85f
@@ -146,6 +153,19 @@ public fun FieldBottomSheet(
         }
     }
     DisposableEffect(returnFocus) { onDispose { if (shown) returnFocus?.requestFocus() } }
+    val flick = with(LocalDensity.current) { FLICK.dp.toPx() }
+
+    // Let go: past a third, or moving down faster than a flick, it is dismissed; else it springs back (B-28, B-89).
+    fun settle(velocity: Float) {
+        if (drag > sheetHeight[0] * DISMISS_SHARE || (drag > 0f && velocity > flick)) {
+            onDismiss()
+        } else {
+            going[0] =
+                scope.launch {
+                    animate(drag, 0f, animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt())) { v, _ -> drag = v }
+                }
+        }
+    }
     val dragState =
         rememberDraggableState { delta -> if (visible) drag = (drag + delta).coerceAtLeast(0f) }
     Layout(
@@ -179,23 +199,7 @@ public fun FieldBottomSheet(
                         dragState,
                         Orientation.Vertical,
                         onDragStarted = { going[0]?.cancel() },
-                        onDragStopped = {
-                            if (drag > sheetHeight[0] * DISMISS_SHARE) {
-                                onDismiss()
-                            } else {
-                                going[0] =
-                                    scope.launch {
-                                        animate(
-                                            drag,
-                                            0f,
-                                            animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt()),
-                                        ) { v, _ ->
-                                            drag =
-                                                v
-                                        }
-                                    }
-                            }
-                        },
+                        onDragStopped = { settle(it) },
                     ),
             ) {
                 Box(Modifier.fillMaxWidth().height(CONTENT_TOP.dp)) {

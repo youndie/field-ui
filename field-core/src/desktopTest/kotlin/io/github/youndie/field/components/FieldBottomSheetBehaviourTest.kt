@@ -258,7 +258,8 @@ class FieldBottomSheetBehaviourTest {
             val rest = top()
             onNodeWithText("Row 1").performTouchInput {
                 down(center)
-                repeat(5) { moveBy(Offset(0f, 10f), 16) }
+                // Slowly, or it would be a flick.
+                repeat(5) { moveBy(Offset(0f, 10f), 40) }
                 up()
             }
             mainClock.advanceTimeBy(48)
@@ -302,5 +303,33 @@ class FieldBottomSheetBehaviourTest {
             val step = ys.zipWithNext { a, b -> kotlin.math.abs(b - a) }.max()
             assertTrue(step <= 20f, "the largest step $step in $ys")
             assertEquals(rest, ys.last(), 0.5f)
+        }
+
+    @Test
+    fun `a flick down lets it go, a slow short drag does not`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            val p = page()
+            p.open = true
+            mainClock.advanceTimeBy(400)
+            // 40 dp in 48 ms: short of a third of 188 once the slop is taken, but fast.
+            onNodeWithText("Row 1").performTouchInput {
+                down(center)
+                repeat(3) { moveBy(Offset(0f, 14f), 16) }
+                up()
+            }
+            mainClock.advanceTimeBy(16)
+            assertEquals(1, p.dismissed, "a flick")
+            mainClock.advanceTimeBy(400)
+            p.open = true
+            mainClock.advanceTimeBy(400)
+            // The same 40 dp over 400 ms springs back.
+            onNodeWithText("Row 1").performTouchInput {
+                down(center)
+                repeat(20) { moveBy(Offset(0f, 2f), 20) }
+                up()
+            }
+            mainClock.advanceTimeBy(400)
+            assertEquals(1, p.dismissed, "a slow drag")
         }
 }
