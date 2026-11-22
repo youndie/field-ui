@@ -98,6 +98,44 @@ and every answer changes what the kit draws: an overflow «More» menu of the ac
 row of actions that scrolls sideways under its own edge, or the limit written in the KDoc for the app to keep. The
 owner's call; until then a target out of reach is the app's to avoid. Not fixed here.
 
+## Fixes
+
+Both in `field-core/src/commonMain/kotlin/io/github/youndie/field/components/FieldTopAppBar.kt`, held in
+`FieldTopAppBarBehaviourTest`; after-frames from the same throwaway test in `/private/tmp/b89-app-bars/after/<pass>/`.
+No golden or reference moved: `FieldTopAppBarTest` (rest, scrolled, large, both themes) passes unchanged, as neither
+fix changes a bar at rest at font scale 1. No public API changed.
+
+### F-app-bars-01 — the top bar's buttons take the bar's look (`25d9fd8`, `982f62e`)
+
+`FieldTopAppBar` provides `LocalFieldBar` to its navigation button and its actions, as the bottom bar and the toolbar
+do: a mouse tints the button by `--press` at 8 %, the keyboard's ring stands on the shape's edge.
+
+- Test `the bar's buttons are tinted under a mouse and ringed on their edge`: for the navigation button and an action,
+  a column 12 dp into the target changes in at least 20 of 31 pixels under the mouse; focused, the column on the
+  shape's edge changes, the one 2 dp outside the target does not.
+- Mutants: the actions' `LocalFieldBar provides false` — killed (`a mouse over the button tints it: 0 px of 31
+  changed`); the navigation button's — killed (`Menu under a mouse is tinted: 0 px of 31 changed`).
+- After: `after/lab-dark-d2/lab-back-hover.png` (the back button tinted from the first frame under the pointer),
+  `after/lab-dark-d1/focus.png` (`tab5 Back`, `tab6 More`, `tab7 Menu`, `tab8 Search` ringed on the edge as `tab15
+  BSearch` is), `after/sample-dark-d1-mouse/top-search-hover.png`.
+
+### F-app-bars-02 — the large bar grows with its title (`9ecb7c5`)
+
+The large bar is `heightIn(min = 112)`, its title padded 62 above and 10 below (`LARGE_TITLE_BOTTOM`, the design's
+112 − 62 − 40) instead of offset by 62 in a fixed 112; the line follows the bar's bottom. At scale 1 the bar is 112
+and the title where it was; at scale 2 the bar is 152 with the title's 80 dp line whole above it.
+
+- Test `at font scale 2 the large bar grows to hold its title`: the title's line is taller than 40, stands 62 from
+  the bar's top and 10 above its bottom.
+- Mutant: the large bar back to `height(112)` — killed (`the title's line grows with the font scale: 40.0`: the fixed
+  bar squeezes the line it used to let run out).
+- After: `after/lab-fontscale2-dark-d1/lab-rest.png` («Devices» and «A large title …» whole, each above its line).
+
+## Gate
+
+`LOCAL=1 ./gradlew :field-core:desktopTest :sample:desktopTest :field-core:ktlintCheck :sample:ktlintCheck --continue`
+on the branch's head (`9ecb7c5`): green, 329 tests and 0 failures read from the JUnit XML, ktlint clean.
+
 ## Not looked at
 
 - **The wasm and iOS samples**: only the desktop JVM in the test runtime.
