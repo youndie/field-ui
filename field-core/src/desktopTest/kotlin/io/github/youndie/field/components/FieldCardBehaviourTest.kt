@@ -38,6 +38,7 @@ import io.github.youndie.field.host.FieldHostState
 import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.theme.FieldColors
 import io.github.youndie.field.theme.FieldTheme
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -354,4 +355,42 @@ class FieldCardBehaviourTest {
             }
             assertTrue(seen.any { it.startsWith("p=1.0 s=0.0") }, "the press reached the card: $seen")
         }
+
+    @Test
+    fun `a card's selection turns over 160 ms, at once under reduced motion`() {
+        for (reduced in listOf(false, true)) {
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                var state: FieldHostState? = null
+                var selected by mutableStateOf(false)
+                setContent {
+                    FieldTheme(reducedMotion = reduced) {
+                        FieldHost(Modifier.size(390.dp, 400.dp)) {
+                            state = LocalFieldHost.current
+                            FieldCard("Keyboard", Modifier.width(300.dp), "Connected", onClick = {}, selected = selected)
+                        }
+                    }
+                }
+                mainClock.advanceTimeBy(100)
+
+                fun s() = assertNotNull(state).registered.single { it.w == 300.0 }.s ?: 0.0
+                for (to in listOf(1.0, 0.0)) {
+                    selected = to == 1.0
+                    val seen = ArrayList<Double>()
+                    repeat(16) {
+                        mainClock.advanceTimeBy(16)
+                        seen += s()
+                    }
+                    assertEquals(to, seen.last(), 1e-6, "reduced=$reduced: settled at $to: $seen")
+                    val steps = (listOf(1.0 - to) + seen).zipWithNext { a, b -> abs(b - a) }
+                    if (reduced) {
+                        assertEquals(to, seen.first(), 1e-6, "under reduced motion at once: $seen")
+                    } else {
+                        assertTrue(steps.max() < 0.25, "the selection steps by ${steps.max()} in a frame: $seen")
+                        assertTrue(seen.count { it > 0.05 && it < 0.95 } >= 5, "it turns over several frames: $seen")
+                    }
+                }
+            }
+        }
+    }
 }

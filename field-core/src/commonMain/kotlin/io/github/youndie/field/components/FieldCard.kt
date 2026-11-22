@@ -91,6 +91,12 @@ private const val CARD_MIN_HEIGHT = 88
 /** components.json `card`: «отступ 16». */
 private const val CARD_PADDING = 16
 
+/**
+ * A selection turns over 160 ms, smoothstep: the prototype's `tw('chip', …, 160)`, which the kit's chip and toggle
+ * button take for the same block turned selected (D14; the page draws the selected card still).
+ */
+private const val TURN_MS = 160
+
 /** The words turn to the text colour once the fill under them is half the accent fill (`cmp-ui-component` §4). */
 private const val ON_FILL_FROM = 0.5f
 
@@ -126,8 +132,14 @@ public fun FieldCard(
     // shape eases it, so a release leaves no muted word on a fill still pressed (B-89 F-card-01).
     val pressTarget = if (pressed && enabled) 1f else 0f
     val held by animateFloatAsState(pressTarget, tween(PRESS_MS, easing = SmoothstepEasing), label = "held")
-    val drawnPress = if (FieldTheme.reducedMotion) pressTarget else held
-    val onFill = selected || drawnPress >= ON_FILL_FROM
+    val reduced = FieldTheme.reducedMotion
+    val drawnPress = if (reduced) pressTarget else held
+    // The selection turns over 160 ms, as the chip's and the toggle button's do, and at once under reduced motion
+    // (B-89 F-card-02, D14).
+    val selectTarget = if (selected) 1f else 0f
+    val turned by animateFloatAsState(selectTarget, tween(TURN_MS, easing = SmoothstepEasing), label = "selected")
+    val drawnSelection = if (reduced) selectTarget else turned
+    val onFill = drawnSelection >= ON_FILL_FROM || drawnPress >= ON_FILL_FROM
     Column(
         modifier
             .defaultMinSize(minHeight = CARD_MIN_HEIGHT.dp)
@@ -139,7 +151,7 @@ public fun FieldCard(
                 } else {
                     Modifier
                 },
-            ).fieldControlShape(state, enabled = enabled, selected = if (selected) 1f else 0f)
+            ).fieldControlShape(state, enabled = enabled, selected = drawnSelection)
             .padding(CARD_PADDING.dp),
     ) {
         CompositionLocalProvider(LocalFieldOnAccentFill provides onFill) { content() }
