@@ -30,6 +30,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -107,7 +108,8 @@ public fun FieldSideSheet(
  * A modal side sheet (B-29; components.json `side-sheet`, «модальный»): fill the screen with it. Over a scrim of 50 %
  * black, the sheet's block at the screen's end, as tall as the screen and 256 wide (the [modifier]'s width if it
  * sets one), with [FieldSideSheet]'s header, rule and [content]; it slides in from the end over `field.morph` while
- * [open] (designed here, research D14; at once under reduced motion). The keyboard's focus moves into it and stays;
+ * [open] (designed here, research D14), and under reduced motion fades in and out where it stands over
+ * `reducedMotion.morph`, 150 ms. The keyboard's focus moves into it and stays;
  * Escape, a tap on the scrim and the close button call [onDismissRequest]; as it starts to go, [returnFocus] — the
  * opener's — takes the focus back, and without one the focus is left to the window.
  */
@@ -121,12 +123,15 @@ public fun FieldModalSideSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val reduced = FieldTheme.reducedMotion
-    val eased by animateFloatAsState(
+    // Under reduced motion the morph is `reducedMotion.morph`: a cross-fade of 150 ms where it stands (B-89).
+    val m by animateFloatAsState(
         if (open) 1f else 0f,
-        tween(FieldTokens.Field.MORPH_MS.toInt(), easing = SmoothstepEasing),
+        tween(
+            if (reduced) FieldTokens.ReducedMotion.MORPH_CROSSFADE_MS.toInt() else FieldTokens.Field.MORPH_MS.toInt(),
+            easing = SmoothstepEasing,
+        ),
         label = "side-sheet",
     )
-    val m = if (reduced) (if (open) 1f else 0f) else eased
     if (m <= 0.004f) return
     val shown by rememberUpdatedState(open)
     val first = remember { FocusRequester() }
@@ -164,7 +169,7 @@ public fun FieldModalSideSheet(
                 .layoutWidth { w = it }
                 .offset {
                     androidx.compose.ui.unit
-                        .IntOffset((w * (1 - m)).toInt(), 0)
+                        .IntOffset(if (reduced) 0 else (w * (1 - m)).toInt(), 0)
                 }.then(modifier)
                 .width(WIDTH.dp)
                 .fillMaxHeight()
@@ -183,11 +188,17 @@ public fun FieldModalSideSheet(
                 // The focus stays inside while it is open; leaving, it may go back to the opener.
                 .focusProperties { onExit = { if (shown) cancelFocusChange() } }
                 .focusGroup()
-                .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp),
+                .fieldShape(
+                    FieldShapeKind.Block,
+                    radius = FieldTokens.Shape.RADIUS.dp,
+                    alpha = if (reduced) m else 1f,
+                ),
         ) {
-            // The focus moves in onto this, which draws nothing, so no ring shows until a key moves it on.
-            Box(Modifier.focusRequester(first).focusable())
-            SheetInside(title, onDismissRequest, content)
+            Box(Modifier.fillMaxSize().then(if (reduced) Modifier.alpha(m) else Modifier)) {
+                // The focus moves in onto this, which draws nothing, so no ring shows until a key moves it on.
+                Box(Modifier.focusRequester(first).focusable())
+                SheetInside(title, onDismissRequest, content)
+            }
         }
     }
 }

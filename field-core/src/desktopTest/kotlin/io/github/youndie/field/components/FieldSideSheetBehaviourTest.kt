@@ -1,9 +1,11 @@
 package io.github.youndie.field.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -12,7 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -21,6 +25,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -32,8 +37,11 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.theme.FieldTheme
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -271,5 +279,50 @@ class FieldSideSheetBehaviourTest {
             waitForIdle()
             onNodeWithTag("row11").assertIsFocused()
             onNodeWithTag("row11").assertIsDisplayed()
+        }
+
+    @Test
+    fun `under reduced motion the sheet fades in and out where it stands over 150 ms`() =
+        runComposeUiTest {
+            var open by mutableStateOf(false)
+            mainClock.autoAdvance = false
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                    FieldTheme(reducedMotion = true, breathe = false) {
+                        FieldHost(Modifier.size(800.dp, 400.dp).testTag("screen")) {
+                            Box(Modifier.size(800.dp, 400.dp).background(FieldTheme.colors.ground)) {
+                                FieldModalSideSheet(open, { open = false }, "Filters", Modifier.testTag("sheet")) {}
+                            }
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(100)
+
+            // The brightness of the sheet's surface at (700, 300), or of the ground there before it comes.
+            fun surface(): Float {
+                val c = onNodeWithTag("screen").captureToImage().toPixelMap()[700, 300]
+                return c.red + c.green + c.blue
+            }
+            val ground = surface()
+            open = true
+            // B-89 F-side-sheet-04: `reducedMotion.morph` is a cross-fade of 150 ms; 64 ms in, the sheet is on its way.
+            mainClock.advanceTimeBy(64)
+            val sheet = onNodeWithTag("sheet").fetchSemanticsNode().boundsInRoot
+            assertEquals(544f, sheet.left, 0.5f, "where it stands, no slide")
+            val coming = surface()
+            mainClock.advanceTimeBy(400)
+            val shown = surface()
+            val span = shown - ground
+            assertTrue(abs(span) > 0.05f, "the sheet differs from the ground: $ground → $shown")
+            assertTrue(abs(coming - shown) > 0.02f, "not yet all there 64 ms in: $ground → $coming → $shown")
+            open = false
+            mainClock.advanceTimeBy(64)
+            assertEquals(544f, onNodeWithTag("sheet").fetchSemanticsNode().boundsInRoot.left, 0.5f, "no slide out")
+            val going = surface()
+            // Not compared with the ground: a block's brightness under a partial alpha is the shape's (B-89).
+            assertTrue(abs(going - shown) > 0.02f, "going, not gone and not whole 64 ms in: $shown → $going")
+            mainClock.advanceTimeBy(400)
+            onNodeWithTag("sheet").assertDoesNotExist()
         }
 }
