@@ -239,49 +239,51 @@ internal fun SearchBar(
                 .mix(colors.accent.rgb(), fa.toDouble())
                 .color()
         }
-    BasicTextField(
-        query,
-        onQueryChange,
-        modifier.fillMaxWidth(),
-        enabled = enabled,
-        textStyle = typography.body.copy(color = if (enabled) colors.text else colors.disabled),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { onSearch(query) }),
-        singleLine = true,
-        interactionSource = source,
-        cursorBrush = SolidColor(colors.accent),
-        decorationBox = { inner ->
-            Box(Modifier.fillMaxWidth().height(HEIGHT.dp)) {
-                Box(Modifier.offset(x = ICON_START.dp, y = (VALUE_TOP + (VALUE_H - 24) / 2).dp)) {
-                    FieldIcon(FieldIcons.Search, null, tint = icon)
-                }
-                Box(
-                    Modifier
-                        .offset(y = VALUE_TOP.dp)
-                        .fillMaxWidth()
-                        .height(VALUE_H.dp)
-                        .padding(start = TEXT_START.dp, end = TEXT_END.dp),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    // Focused, the page shows the caret alone (R4-TextInputs, «Фокус»).
-                    if (query.isEmpty() && placeholder != null && !focused) {
-                        BasicText(
-                            placeholder,
-                            style = typography.body.copy(color = if (enabled) colors.muted else colors.disabled),
-                            maxLines = 1,
-                        )
+    FieldSelectionColors {
+        BasicTextField(
+            query,
+            onQueryChange,
+            modifier.fillMaxWidth(),
+            enabled = enabled,
+            textStyle = typography.body.copy(color = if (enabled) colors.text else colors.disabled),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { onSearch(query) }),
+            singleLine = true,
+            interactionSource = source,
+            cursorBrush = SolidColor(colors.accent),
+            decorationBox = { inner ->
+                Box(Modifier.fillMaxWidth().height(HEIGHT.dp)) {
+                    Box(Modifier.offset(x = ICON_START.dp, y = (VALUE_TOP + (VALUE_H - 24) / 2).dp)) {
+                        FieldIcon(FieldIcons.Search, null, tint = icon)
                     }
-                    inner()
+                    Box(
+                        Modifier
+                            .offset(y = VALUE_TOP.dp)
+                            .fillMaxWidth()
+                            .height(VALUE_H.dp)
+                            .padding(start = TEXT_START.dp, end = TEXT_END.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        // Focused, the page shows the caret alone (R4-TextInputs, «Фокус»).
+                        if (query.isEmpty() && placeholder != null && !focused) {
+                            BasicText(
+                                placeholder,
+                                style = typography.body.copy(color = if (enabled) colors.muted else colors.disabled),
+                                maxLines = 1,
+                            )
+                        }
+                        inner()
+                    }
+                    if (query.isNotEmpty() && enabled) {
+                        ClearButton({ onQueryChange("") }, Modifier.align(Alignment.TopEnd))
+                    }
+                    // The text field's line stands 50 down; this one 46.
+                    Box(Modifier.offset(y = (LINE - 50).dp).fillMaxWidth().height(52.dp)) { FieldUnderline(line) }
+                    popup()
                 }
-                if (query.isNotEmpty() && enabled) {
-                    ClearButton({ onQueryChange("") }, Modifier.align(Alignment.TopEnd))
-                }
-                // The text field's line stands 50 down; this one 46.
-                Box(Modifier.offset(y = (LINE - 50).dp).fillMaxWidth().height(52.dp)) { FieldUnderline(line) }
-                popup()
-            }
-        },
-    )
+            },
+        )
+    }
 }
 
 /** The clear button: `close` in `color.muted` on a 48 dp target centred 14 dp from the line's end, no shape. */

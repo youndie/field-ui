@@ -16,7 +16,10 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -160,80 +163,95 @@ public fun FieldTextField(
         at?.let { host?.emit(event, it.x.toDouble(), it.y.toDouble()) }
     }
     val family = typography.body.fontFamily!!
-    BasicTextField(
-        value,
-        onValueChange,
-        modifier
-            .fillMaxWidth()
-            .onPlaced { coordinates = it }
-            .semantics { if (status == FieldTextFieldStatus.Error && helper != null) error(helper) },
-        enabled = enabled,
-        textStyle = typography.body.copy(color = if (enabled) colors.text else colors.disabled),
-        keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-        singleLine = singleLine,
-        visualTransformation = visualTransformation,
-        interactionSource = source,
-        cursorBrush = SolidColor(colors.accent),
-        decorationBox = { inner ->
-            Column {
-                Box(Modifier.fillMaxWidth().height((LINE_TOP + 2).dp)) {
-                    if (label != null) {
-                        BasicText(
-                            label.uppercase(),
-                            Modifier.height(LABEL_H.dp),
-                            style = style(LABEL, family, density).copy(color = colors.muted),
-                            maxLines = 1,
-                        )
-                    }
-                    Box(
-                        Modifier
-                            .offset(y = VALUE_TOP.dp)
-                            .fillMaxWidth()
-                            .height(VALUE_H.dp)
-                            .padding(start = INSET.dp, end = (INSET + 24 + INSET).dp),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        if (value.isEmpty() && placeholder != null) {
-                            BasicText(placeholder, style = typography.body.copy(color = colors.muted), maxLines = 1)
+    FieldSelectionColors {
+        BasicTextField(
+            value,
+            onValueChange,
+            modifier
+                .fillMaxWidth()
+                .onPlaced { coordinates = it }
+                .semantics { if (status == FieldTextFieldStatus.Error && helper != null) error(helper) },
+            enabled = enabled,
+            textStyle = typography.body.copy(color = if (enabled) colors.text else colors.disabled),
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            singleLine = singleLine,
+            visualTransformation = visualTransformation,
+            interactionSource = source,
+            cursorBrush = SolidColor(colors.accent),
+            decorationBox = { inner ->
+                Column {
+                    Box(Modifier.fillMaxWidth().height((LINE_TOP + 2).dp)) {
+                        if (label != null) {
+                            BasicText(
+                                label.uppercase(),
+                                Modifier.height(LABEL_H.dp),
+                                style = style(LABEL, family, density).copy(color = colors.muted),
+                                maxLines = 1,
+                            )
                         }
-                        inner()
-                    }
-                    if (enabled && status != FieldTextFieldStatus.Neutral) {
                         Box(
                             Modifier
-                                .align(Alignment.TopEnd)
-                                .offset(x = (-INSET).dp, y = (VALUE_TOP + (VALUE_H - 24) / 2).dp),
+                                .offset(y = VALUE_TOP.dp)
+                                .fillMaxWidth()
+                                .height(VALUE_H.dp)
+                                .padding(start = INSET.dp, end = (INSET + 24 + INSET).dp),
+                            contentAlignment = Alignment.CenterStart,
                         ) {
-                            if (status == FieldTextFieldStatus.Error) {
-                                FieldIcon(FieldIcons.Alert, null, tint = colors.error)
-                            } else {
-                                FieldIcon(FieldIcons.Check, null, tint = colors.success)
+                            if (value.isEmpty() && placeholder != null) {
+                                BasicText(placeholder, style = typography.body.copy(color = colors.muted), maxLines = 1)
+                            }
+                            inner()
+                        }
+                        if (enabled && status != FieldTextFieldStatus.Neutral) {
+                            Box(
+                                Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(x = (-INSET).dp, y = (VALUE_TOP + (VALUE_H - 24) / 2).dp),
+                            ) {
+                                if (status == FieldTextFieldStatus.Error) {
+                                    FieldIcon(FieldIcons.Alert, null, tint = colors.error)
+                                } else {
+                                    FieldIcon(FieldIcons.Check, null, tint = colors.success)
+                                }
                             }
                         }
+                        FieldUnderline(lineColour)
                     }
-                    FieldUnderline(lineColour)
+                    if (helper != null) {
+                        BasicText(
+                            helper,
+                            Modifier.padding(top = (HELPER_TOP - LINE_TOP - 2).dp),
+                            style =
+                                style(HELPER, family, density).copy(
+                                    color =
+                                        if (enabled &&
+                                            status == FieldTextFieldStatus.Error
+                                        ) {
+                                            colors.error
+                                        } else {
+                                            colors.muted
+                                        },
+                                ),
+                        )
+                    }
                 }
-                if (helper != null) {
-                    BasicText(
-                        helper,
-                        Modifier.padding(top = (HELPER_TOP - LINE_TOP - 2).dp),
-                        style =
-                            style(HELPER, family, density).copy(
-                                color =
-                                    if (enabled &&
-                                        status == FieldTextFieldStatus.Error
-                                    ) {
-                                        colors.error
-                                    } else {
-                                        colors.muted
-                                    },
-                            ),
-                    )
-                }
-            }
-        },
-    )
+            },
+        )
+    }
+}
+
+/**
+ * Selected text in the kit's colours (B-89, F-text-field-02; D14 — the page draws no selection): the accent's fill
+ * behind it, `--acc-dim`, under `color.text` at 9.9:1 dark and 10.1:1 light, and the handles in the accent. Without
+ * it a selection was the toolkit's blue in every accent and theme.
+ */
+@Composable
+internal fun FieldSelectionColors(content: @Composable () -> Unit) {
+    val colors = FieldTheme.colors
+    val selection =
+        remember(colors) { TextSelectionColors(handleColor = colors.accent, backgroundColor = colors.accentFill) }
+    CompositionLocalProvider(LocalTextSelectionColors provides selection, content = content)
 }
 
 /**
