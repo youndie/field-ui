@@ -348,6 +348,34 @@ class FieldSliderBehaviourTest {
         }
 
     @Test
+    fun `narrower than its target, the knob keeps its size and its place (B-89)`() {
+        for (width in listOf(300, 40, 8, 0)) {
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                var state: FieldHostState? = null
+                setContent {
+                    FieldTheme {
+                        FieldHost(Modifier.size(400.dp, 100.dp)) {
+                            state = LocalFieldHost.current
+                            Box(Modifier.offset(100.dp, 20.dp)) { FieldSlider(0.25f, {}, Modifier.width(width.dp)) }
+                        }
+                    }
+                }
+                mainClock.advanceTimeBy(100)
+                val host = assertNotNull(state)
+                val k = knob(host)
+                val halo = host.registered.single { it.k == "h" }
+                val at = 100 + width * 0.25
+                assertEquals(14.0, k.w, 1e-6, "width $width: the knob's width")
+                assertEquals(14.0, k.h, 1e-6, "width $width: the knob's height")
+                assertEquals(at, k.x + k.w / 2, 0.5, "width $width: the knob's centre")
+                assertEquals(30.0, halo.w, 1e-6, "width $width: the halo's width")
+                assertEquals(at, halo.x + halo.w / 2, 0.5, "width $width: the halo's centre")
+            }
+        }
+    }
+
+    @Test
     fun `a disabled slider is not moved and lights nothing`() =
         runComposeUiTest {
             var state: FieldHostState? = null

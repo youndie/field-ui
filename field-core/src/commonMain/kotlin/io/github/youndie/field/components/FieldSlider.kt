@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -79,7 +80,8 @@ private const val PAGE_STEP = 0.1f
  * The value changes on release, where the press lifts, or once a drag passes the horizontal slop, from then on —
  * never on the press itself, so a scroll begun on the slider leaves it where it was (components.json `slider` since
  * 2026-11-21, B-66); the medium wakes every 14 dp the knob travels. The keyboard moves it by 1 % (or a step), Page
- * Up and Down by 10 %, Home and End to the ends.
+ * Up and Down by 10 %, Home and End to the ends. The knob keeps its size on a slider narrower than its target and
+ * overflows it, as its halo overflows the line's ends.
  *
  * @param steps the number of stops between the ends; 0 is continuous
  */
@@ -277,6 +279,8 @@ private fun SliderImpl(
             Box(
                 Modifier
                     .offset(x = w * f - target / 2)
+                    // The target overflows a slider narrower than itself rather than squeezing the knob (B-89).
+                    .wrapContentWidth(Alignment.Start, unbounded = true)
                     .size(target)
                     .semantics {
                         progressBarRangeInfo = ProgressBarRangeInfo(valueRange.start + f * span, valueRange, steps)
