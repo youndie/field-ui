@@ -137,6 +137,34 @@ class FieldMenuBehaviourTest {
         }
 
     @Test
+    fun `the arrows wrap from the last item to the first and back, never onto nothing`() =
+        runComposeUiTest {
+            setContent {
+                FieldTheme {
+                    Box(Modifier.size(600.dp, 500.dp)) {
+                        Box(Modifier.offset(384.dp, 100.dp).size(48.dp)) {
+                            FieldMenu(true, {}) {
+                                FieldMenuItem("Connect", {}, Modifier.testTag("a"))
+                                FieldMenuItem("Rename", {}, Modifier.testTag("b"))
+                                FieldMenuItem("Forget", {}, Modifier.testTag("c"), enabled = false)
+                            }
+                        }
+                    }
+                }
+            }
+            waitForIdle()
+            onAllNodes(isRoot()).onLast().performKeyInput { pressKey(Key.DirectionDown) }
+            onNodeWithTag("a").assertIsFocused()
+            onNodeWithTag("a").performKeyInput { pressKey(Key.DirectionDown) }
+            onNodeWithTag("b").assertIsFocused()
+            // Past the last enabled item: the first, not the popup's invisible holder (B-89 F-menus-03).
+            onNodeWithTag("b").performKeyInput { pressKey(Key.DirectionDown) }
+            onNodeWithTag("a").assertIsFocused()
+            onNodeWithTag("a").performKeyInput { pressKey(Key.DirectionUp) }
+            onNodeWithTag("b").assertIsFocused()
+        }
+
+    @Test
     fun `the combo field opens its list under the line, picks, and closes`() =
         runComposeUiTest {
             var selected by mutableIntStateOf(0)

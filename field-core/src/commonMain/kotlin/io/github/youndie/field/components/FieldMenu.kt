@@ -29,7 +29,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -128,7 +130,8 @@ public fun FieldMenu(
 
 /**
  * The keyboard in a popup: its focus moves in, onto a holder that draws nothing, so no ring shows until a key moves
- * it on; Escape lets the popup go; the arrow keys move along its items.
+ * it on; Escape lets the popup go; the arrow keys move along its items. Once the focus has left the holder it is no
+ * longer focusable, so the arrows wrap from the last item to the first, not through a stop that shows nothing (B-89).
  */
 @Composable
 internal fun PopupKeys(
@@ -136,13 +139,26 @@ internal fun PopupKeys(
     content: @Composable () -> Unit,
 ) {
     val holder = remember { FocusRequester() }
+    var held by remember { mutableStateOf(false) }
+    var holding by remember { mutableStateOf(true) }
     // After a frame: the holder must be attached before it can take the focus.
     LaunchedEffect(Unit) {
         withFrameMillis { }
         holder.requestFocus()
     }
     Box(Modifier.menuKeys(onDismissRequest)) {
-        Box(Modifier.focusRequester(holder).focusable())
+        Box(
+            Modifier
+                .focusRequester(holder)
+                .onFocusChanged {
+                    if (it.isFocused) {
+                        held = true
+                    } else if (held) {
+                        holding = false
+                    }
+                }.focusProperties { canFocus = holding }
+                .focusable(),
+        )
         content()
     }
 }

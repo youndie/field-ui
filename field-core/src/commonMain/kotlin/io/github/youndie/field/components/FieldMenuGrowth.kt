@@ -10,8 +10,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.testTag
@@ -66,12 +70,17 @@ internal class GrowSource(
 /**
  * A menu opening (B-71; components.json `menu`, `split-button` since 2026-11-21): a block grows from [source]'s
  * rectangle to the menu's over `field.morph`, smoothstep, and the menu's [content] — its own block and items — fades
- * in over the last 15 %; the growing block goes once it has grown. Under reduced motion nothing grows: the content
- * fades in over `overlay.fade`. Until the popup is placed and the source known, nothing is drawn (B-77).
+ * in over the last 15 %, inside the growing block, never past it (B-89: drawn at its full size it stood beside the
+ * block for the last frames, a second, larger menu); the growing block goes once it has grown. Under reduced motion
+ * nothing grows: the content fades in over `overlay.fade`. Until the popup is placed and the source known, nothing is
+ * drawn (B-77).
  *
  * When [visible] turns false it closes the same way back (B-82): the content fades over the first 15 %, the block
  * shrinks into the source's edge over `field.morph` — under reduced motion the content fades over `overlay.fade` —
  * and then [onGone] lets the popup go.
+ *
+ * Its items answer the pointer only while it is open and grown (B-89): a press on them while they grow in, invisible,
+ * or while they close — a double click on an option, a click where a faded row had stood — is taken before them.
  */
 @Composable
 internal fun GrowFromSource(
@@ -89,6 +98,8 @@ internal fun GrowFromSource(
         if (!visible) gone()
     }
     val growing by remember(reduced) { derivedStateOf { !reduced && m.value < 1f } }
+    val open by rememberUpdatedState(visible)
+    val shown by remember { derivedStateOf { open && m.value >= 1f } }
     Layout({
         if (growing) {
             Box(
@@ -99,10 +110,30 @@ internal fun GrowFromSource(
             )
         }
         Box(
-            Modifier.layoutId("content").graphicsLayer {
-                val p = m.value
-                alpha = if (reduced) p else ((p - CONTENT_FROM) / (1 - CONTENT_FROM)).coerceIn(0f, 1f)
-            },
+            Modifier
+                .layoutId("content")
+                .pointerInput(Unit) {
+                    // Before the items see it: a menu not shown takes no press.
+                    awaitPointerEventScope {
+                        while (true) {
+                            val e = awaitPointerEvent(PointerEventPass.Initial)
+                            if (!shown) e.changes.forEach { it.consume() }
+                        }
+                    }
+                }.drawWithContent {
+                    val p = m.value
+                    val start = source.rect
+                    // Growing, the content is drawn only where the block stands; grown, or reduced, all of it.
+                    if (reduced || p >= 1f || start == null) {
+                        drawContent()
+                    } else {
+                        val r = grown(start, Rect(0f, 0f, size.width, size.height), p)
+                        clipRect(r.left, r.top, r.right, r.bottom) { this@drawWithContent.drawContent() }
+                    }
+                }.graphicsLayer {
+                    val p = m.value
+                    alpha = if (reduced) p else ((p - CONTENT_FROM) / (1 - CONTENT_FROM)).coerceIn(0f, 1f)
+                },
         ) { content() }
     }) { measurables, c ->
         val body = measurables.first { it.layoutId == "content" }.measure(c)
@@ -111,15 +142,7 @@ internal fun GrowFromSource(
         val p = m.value
         // Unknown until the popup is placed: then the block waits, rather than flash at the menu's size (B-77).
         val start = source.rect
-        val cur =
-            start?.let {
-                Rect(
-                    it.left + (full.left - it.left) * p,
-                    it.top + (full.top - it.top) * p,
-                    it.right + (full.right - it.right) * p,
-                    it.bottom + (full.bottom - it.bottom) * p,
-                )
-            }
+        val cur = start?.let { grown(it, full, p) }
         val shape =
             if (cur == null) {
                 null
@@ -137,3 +160,16 @@ internal fun GrowFromSource(
         }
     }
 }
+
+/** The growing block at [p] of the way from the source's [start] to the menu's [full] rectangle. */
+private fun grown(
+    start: Rect,
+    full: Rect,
+    p: Float,
+): Rect =
+    Rect(
+        start.left + (full.left - start.left) * p,
+        start.top + (full.top - start.top) * p,
+        start.right + (full.right - start.right) * p,
+        start.bottom + (full.bottom - start.bottom) * p,
+    )
