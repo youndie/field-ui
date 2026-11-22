@@ -1,0 +1,146 @@
+package io.github.youndie.field.sample
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SkikoComposeUiTest
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.v2.runSkikoComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import io.github.youndie.field.host.FieldHost
+import io.github.youndie.field.sample.screens.DesktopFormScreen
+import io.github.youndie.field.sample.screens.DesktopListScreen
+import io.github.youndie.field.sample.screens.DesktopSettingsScreen
+import io.github.youndie.field.sample.screens.FormScreen
+import io.github.youndie.field.sample.screens.ListScreen
+import io.github.youndie.field.sample.screens.SettingsScreen
+import io.github.youndie.field.sample.screens.SettingsWords
+import io.github.youndie.field.theme.FieldMode
+import io.github.youndie.field.theme.FieldTheme
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** B-89: the screens as a user uses them — what they draw while a device opens, a row is held, a label is tapped. */
+@OptIn(ExperimentalTestApi::class)
+class ScreensLookTest {
+    /** A screen as the sample hosts it: on the ground, under the host's light, the clock held. */
+    private fun screen(
+        w: Int,
+        h: Int,
+        window: Size = Size(w.toFloat(), h.toFloat()),
+        content: @Composable () -> Unit,
+        check: SkikoComposeUiTest.() -> Unit,
+    ) = runSkikoComposeUiTest(window, Density(1f)) {
+        mainClock.autoAdvance = false
+        setContent {
+            FieldTheme(FieldMode.Dark, breathe = false) {
+                FieldHost(Modifier.fillMaxSize().background(FieldTheme.colors.ground).testTag("root")) {
+                    Box(Modifier.size(w.dp, h.dp)) { content() }
+                }
+            }
+        }
+        mainClock.advanceTimeBy(600)
+        check()
+    }
+
+    private fun SkikoComposeUiTest.bounds(
+        text: String,
+        index: Int = 0,
+    ): Rect = onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes()[index].boundsInRoot
+
+    private fun SkikoComposeUiTest.pixels(): PixelMap = onNodeWithTag("root").captureToImage().toPixelMap()
+
+    /** Pixels inside [r] brighter than the text's grey: the light ink of words on the dark theme. */
+    private fun ink(
+        px: PixelMap,
+        r: Rect,
+    ): Int {
+        var n = 0
+        for (y in r.top.toInt() until r.bottom.toInt()) {
+            for (x in r.left.toInt() until r.right.toInt()) {
+                val c = px[x, y]
+                if (c.red > 0.7f && c.green > 0.7f && c.blue > 0.7f) n++
+            }
+        }
+        return n
+    }
+
+    /**
+     * F-screens-01: opening a device above the last one leaves every row of the list on the screen in every frame. The
+     * panels were composed by position, so the panel under the open device gained a row and grew its last one in.
+     */
+    @Test
+    fun `opening a device leaves the last row drawn in every frame`() {
+        for ((case, last, tap) in listOf(Triple("phone", "TV", "Headphones"), Triple("desktop", "Gamepad", "Mouse"))) {
+            val (w, h) = if (case == "phone") 390 to 844 else 1280 to 800
+            screen(w, h, content = { if (case == "phone") ListScreen() else DesktopListScreen() }) {
+                val at = bounds(tap).center
+                val before = ink(pixels(), bounds(last))
+                assertTrue(before > 20, "$case: $last's word is drawn at rest ($before px)")
+                if (case == "phone") {
+                    onNodeWithTag("root").performTouchInput { click(at) }
+                } else {
+                    onNodeWithTag("root").performMouseInput { click(at) }
+                }
+                val worst =
+                    (1..25).minOf {
+                        mainClock.advanceTimeBy(16)
+                        // The row's word may not be composed at all while it grows in.
+                        val nodes = onAllNodesWithText(last, useUnmergedTree = true).fetchSemanticsNodes()
+                        if (nodes.isEmpty()) 0 else ink(pixels(), nodes[0].boundsInRoot)
+                    }
+                assertTrue(worst > before / 2, "$case: $last's word fell to $worst px of its $before while $tap opened")
+            }
+        }
+    }
+
+    private fun SkikoComposeUiTest.state(description: String) =
+        onNodeWithContentDescription(description).fetchSemanticsNode().config.let {
+            it.getOrNull(SemanticsProperties.ToggleableState) ?: ToggleableState(
+                it.getOrNull(SemanticsProperties.Selected) == true,
+            )
+        }
+
+    private fun SkikoComposeUiTest.tapLabel(
+        text: String,
+        mouse: Boolean,
+        index: Int = 0,
+    ) {
+        val at = bounds(text, index).center
+        if (mouse) {
+            onNodeWithTag("root").performMouseInput { click(at) }
+        } else {
+            onNodeWithTag("root").performTouchInput { click(at) }
+        }
+        mainClock.advanceTimeBy(300)
+    }
+
+    private fun near(
+        a: Color,
+        b: Color,
+    ) = abs(a.red - b.red) < 0.02f && abs(a.green - b.green) < 0.02f && abs(a.blue - b.blue) < 0.02f
+}
