@@ -1,25 +1,27 @@
 package io.github.youndie.field.components
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
@@ -130,7 +132,9 @@ class FieldSegmentedBehaviourTest {
     private fun SemanticsNodeInteraction.colour(): Color {
         val out = mutableListOf<TextLayoutResult>()
         fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(out)
-        return out.single().layoutInput.style.color
+        return out
+            .single()
+            .layoutInput.style.color
     }
 
     @Test
@@ -173,11 +177,62 @@ class FieldSegmentedBehaviourTest {
                 val f = fill()
                 if (f < rest - 6) {
                     shown++
-                    assertEquals(colors.text, word.colour(), "frame $frame, the fill $f from the accent fill (at rest $rest)")
+                    assertEquals(
+                        colors.text,
+                        word.colour(),
+                        "frame $frame, the fill $f from the accent fill (at rest $rest)",
+                    )
                 }
             }
             assertTrue(shown >= 2, "the fill fades over frames after the press ends: $shown")
             assertEquals(colors.muted, word.colour(), "once the fill is gone")
             seg.performMouseInput { release() }
+        }
+
+    @Test
+    fun `a selection outside the items draws no bar, and the first one stands at once (B-89)`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var selected by mutableIntStateOf(-1)
+            var past by mutableIntStateOf(5)
+            var empty by mutableStateOf(emptyList<String>())
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(600.dp, 400.dp)) {
+                        state = LocalFieldHost.current
+                        Column {
+                            FieldSegmented(listOf("A", "B", "C"), selected, { selected = it }, Modifier.width(302.dp))
+                            FieldSegmented(listOf("D", "E", "F"), past, { past = it }, Modifier.width(302.dp))
+                            FieldTabs(empty, 0, {}, Modifier.width(302.dp))
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(64)
+            val host = assertNotNull(state)
+
+            fun bars() = host.registered.filter { it.k == "a" && it.e == 1.0 }
+            assertEquals(emptyList(), bars().map { it.x to it.y }, "-1, 5 of 3 and an empty list draw no bar")
+            // The first item chosen: the bar stands on it from its first frame, with no run from outside.
+            selected = 0
+            for (frame in 1..20) {
+                mainClock.advanceTimeBy(16)
+                assertEquals(listOf(0.0), bars().map { it.x }, "frame $frame")
+            }
+            // A later choice travels as before.
+            selected = 2
+            mainClock.advanceTimeBy(140)
+            val mid = bars().single().x
+            assertTrue(mid > 20.0 && mid < 180.0, "mid-way at $mid")
+            mainClock.advanceTimeBy(300)
+            assertEquals(200.0, bars().single().x, 0.5)
+            // One that comes back into range from past the end stands at once too.
+            past = 1
+            mainClock.advanceTimeBy(16)
+            assertEquals(listOf(100.0, 200.0), bars().map { it.x }.sorted(), "5 → 1 stands at once")
+            empty = listOf("G")
+            mainClock.advanceTimeBy(16)
+            assertEquals(3, bars().size, "an empty list given an item marks it")
         }
 }

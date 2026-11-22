@@ -1,5 +1,6 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -14,7 +15,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -58,6 +63,7 @@ private const val RING_H = 46
 /**
  * A segmented control (B-17): [items] side by side, [selected] marked by the bar on the line. The bar travels to a
  * new item over 280 ms (instantly under reduced motion) and lights its neighbours. Labels in `type.tab`, capitals.
+ * A [selected] that is not one of the [items] draws no bar.
  */
 @Composable
 public fun FieldSegmented(
@@ -68,14 +74,7 @@ public fun FieldSegmented(
     enabled: Boolean = true,
 ) {
     val colors = FieldTheme.colors
-    val reduced = FieldTheme.reducedMotion
-    val eased by animateFloatAsState(
-        selected.toFloat(),
-        tween(FieldTokens.Field.MORPH_MS.toInt(), easing = SmoothstepEasing),
-        label = "bar",
-    )
-    // Under reduced motion the engine's tween is instant (`tw` without `keep`): the bar stands at the selection.
-    val pos = if (reduced) selected.toFloat() else eased
+    val pos = segmentPosition(selected, items.size)
     BoxWithConstraints(modifier.height(HEIGHT.dp)) {
         val pw = maxWidth
         val n = items.size.coerceAtLeast(1)
@@ -111,23 +110,55 @@ public fun FieldSegmented(
                 }
             },
         )
-        Box(
-            Modifier
-                .offset(x = sw * pos, y = (LINE_Y + FieldTokens.Shape.LINE - FieldTokens.Shape.SELECT_BAR).dp)
-                .size(sw + 2.dp, FieldTokens.Shape.SELECT_BAR.dp)
-                .then(
-                    if (enabled) {
-                        Modifier.fieldShape(FieldShapeKind.Accent, radius = 1.dp, emission = 1f)
-                    } else {
-                        Modifier.fieldShape(
-                            FieldShapeKind.Block,
-                            radius = 1.dp,
-                            edgeColor = colors.disabled,
-                            color = colors.surface,
-                        )
-                    },
-                ),
-        )
+        if (pos != null) {
+            Box(
+                Modifier
+                    .offset(x = sw * pos, y = (LINE_Y + FieldTokens.Shape.LINE - FieldTokens.Shape.SELECT_BAR).dp)
+                    .size(sw + 2.dp, FieldTokens.Shape.SELECT_BAR.dp)
+                    .then(
+                        if (enabled) {
+                            Modifier.fieldShape(FieldShapeKind.Accent, radius = 1.dp, emission = 1f)
+                        } else {
+                            Modifier.fieldShape(
+                                FieldShapeKind.Block,
+                                radius = 1.dp,
+                                edgeColor = colors.disabled,
+                                color = colors.surface,
+                            )
+                        },
+                    ),
+            )
+        }
+    }
+}
+
+/**
+ * The bar's place, eased over `field.morph`, or the selection itself under reduced motion (the engine's `tw` without
+ * `keep`); `null` while [selected] is not one of the [count] items, which draws no bar (B-89). A bar that arrives from
+ * none stands at once where it is chosen, with no run from outside. The navigation bar's rule (`FieldNavigation.kt`).
+ */
+@Composable
+private fun segmentPosition(
+    selected: Int,
+    count: Int,
+): Float? {
+    val valid = selected in 0 until count
+    val eased = remember { Animatable(selected.coerceAtLeast(0).toFloat()) }
+    var placed by remember { mutableStateOf(valid) }
+    LaunchedEffect(selected, valid) {
+        if (!valid) {
+            placed = false
+        } else if (!placed) {
+            eased.snapTo(selected.toFloat())
+            placed = true
+        } else {
+            eased.animateTo(selected.toFloat(), tween(FieldTokens.Field.MORPH_MS.toInt(), easing = SmoothstepEasing))
+        }
+    }
+    return when {
+        !valid -> null
+        FieldTheme.reducedMotion || !placed -> selected.toFloat()
+        else -> eased.value
     }
 }
 
