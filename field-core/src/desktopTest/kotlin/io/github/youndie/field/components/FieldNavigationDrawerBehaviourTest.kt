@@ -11,6 +11,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -28,6 +29,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.host.FieldHostState
@@ -148,5 +151,32 @@ class FieldNavigationDrawerBehaviourTest {
             tabs[3].requestFocus()
             tabs[3].performKeyInput { pressKey(Key.Enter) }
             assertEquals(3, selected, "Enter selects")
+        }
+
+    @Test
+    fun `a label too long for the drawer ends in an ellipsis 16 dp before its end`() =
+        runComposeUiTest {
+            val long = "Notifications from every device you have ever paired"
+            setContent {
+                FieldTheme {
+                    FieldNavigationDrawer(listOf(items[0], FieldNavItem(long, FieldIcons.Notifications)), 0, {})
+                }
+            }
+            val d = density.density
+            val label = onNodeWithText(long, useUnmergedTree = true)
+            val layouts = mutableListOf<TextLayoutResult>()
+            label
+                .fetchSemanticsNode()
+                .config[SemanticsActions.GetTextLayoutResult]
+                .action
+                ?.invoke(layouts)
+            // B-89 F-nav-drawer-05: one line, ending in an ellipsis rather than at a word with nothing to say so.
+            val layout = layouts.single()
+            assertEquals(1, layout.lineCount)
+            // Skiko's layout does not say which line it ellipsized; the overflow it was given and the overflow it met do.
+            assertEquals(TextOverflow.Ellipsis, layout.layoutInput.overflow)
+            assertTrue(layout.hasVisualOverflow, "the label is longer than its line")
+            val bounds = label.fetchSemanticsNode().boundsInRoot
+            assertTrue(bounds.right <= (300 - 16) * d + 0.5f, "$bounds ends 16 dp before the drawer's end")
         }
 }

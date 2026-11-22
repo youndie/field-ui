@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.engine.FieldEngineConstants
 import io.github.youndie.field.icons.FieldIcon
@@ -226,7 +227,11 @@ private fun DrawerItem(
         Box(Modifier.fillMaxSize().padding(start = PADDING.dp), contentAlignment = Alignment.CenterStart) {
             FieldIcon(item.icon, null, tint = content)
         }
-        Box(Modifier.fillMaxSize().padding(start = LABEL_START.dp), contentAlignment = Alignment.CenterStart) {
+        // A label too long for the drawer ends in an ellipsis 16 dp before its end, the inset of its start (B-89, D14).
+        Box(
+            Modifier.fillMaxSize().padding(start = LABEL_START.dp, end = PADDING.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
             BasicText(
                 item.label,
                 style =
@@ -234,6 +239,8 @@ private fun DrawerItem(
                         color = content,
                         fontWeight = if (selected && enabled) FontWeight.Medium else FontWeight.Normal,
                     ),
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
                 maxLines = 1,
             )
         }
