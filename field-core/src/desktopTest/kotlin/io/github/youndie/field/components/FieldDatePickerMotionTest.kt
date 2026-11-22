@@ -3,24 +3,34 @@ package io.github.youndie.field.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import io.github.youndie.field.engine.FieldPrim
+import io.github.youndie.field.host.FieldHost
+import io.github.youndie.field.host.FieldHostState
+import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.theme.FieldDate
 import io.github.youndie.field.theme.FieldTheme
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -121,4 +131,70 @@ class FieldDatePickerMotionTest {
                 }
             assertEquals("Dec:13", down.last(), "Down from November 29th, past December 6th: $down")
         }
+
+    /** The host's block of the day whose number is [n] in [picker]: the 32 dp block nearest its cell's centre. */
+    private fun ComposeUiTest.dayPrim(
+        host: FieldHostState,
+        n: Int,
+        picker: String = "picker",
+    ): FieldPrim {
+        val d = density.density
+        val c = onNode(hasText(n.toString()) and hasAnyAncestor(hasTestTag(picker))).fetchSemanticsNode().boundsInRoot.center
+        return host.registered
+            .filter { it.w == DAY_DP && it.h == DAY_DP }
+            .minBy { abs(it.x + it.w / 2 - c.x / d) + abs(it.y + it.h / 2 - c.y / d) }
+    }
+
+    /**
+     * F-date-picker-02: a day with no block at rest showed its pressed block whole on the press's first frame, and a
+     * press that ended without a click — the finger dragged off — removed it in one frame while the press was 1.0.
+     */
+    @Test
+    fun `a plain day's press block comes and goes over the press, not in one frame`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            setContent {
+                FieldTheme(breathe = false) {
+                    FieldHost(Modifier.size(400.dp, 480.dp)) {
+                        state = LocalFieldHost.current
+                        FieldDatePicker(
+                            FieldDate(2026, 11, 24),
+                            {},
+                            FieldDate(2026, 11, 19),
+                            {},
+                            {},
+                            Modifier.testTag("picker"),
+                        )
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(500)
+            val host = assertNotNull(state)
+            val twelve = onNode(hasText("12") and hasAnyAncestor(hasTestTag("picker")))
+            assertEquals(0.0, dayPrim(host, 12).al, "at rest the 12th has no block")
+            twelve.performTouchInput { down(center) }
+            val frames = mutableListOf<FieldPrim>()
+            repeat(10) {
+                mainClock.advanceTimeBy(16)
+                frames += dayPrim(host, 12)
+            }
+            twelve.performTouchInput { moveBy(Offset(0f, 300f)) }
+            repeat(10) {
+                mainClock.advanceTimeBy(16)
+                frames += dayPrim(host, 12)
+            }
+            twelve.performTouchInput { up() }
+            val alphas = frames.map { it.al ?: 1.0 }
+            val steps = alphas.zipWithNext { a, b -> abs(b - a) }
+            assertTrue(steps.max() <= 0.5, "the block's alpha steps by ${steps.max()} in a frame: $alphas")
+            assertEquals(1.0, alphas[9], "held, the block is whole")
+            assertEquals(0.0, alphas.last(), "cancelled, it is gone")
+            for (f in frames) if ((f.al ?: 1.0) > 0.0) assertEquals("n", f.k, "what shows is the pressed block")
+        }
+
+    private companion object {
+        /** components.json `date-picker`: «день 32 × 32». */
+        const val DAY_DP = 32.0
+    }
 }

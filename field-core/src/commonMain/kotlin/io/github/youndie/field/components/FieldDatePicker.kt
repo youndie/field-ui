@@ -1,5 +1,7 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -40,6 +42,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.shape.FieldShapeKind
+import io.github.youndie.field.shape.PRESS_MS
+import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.shape.fieldClickable
 import io.github.youndie.field.shape.fieldControlShape
 import io.github.youndie.field.shape.fieldFocusRing
@@ -358,6 +362,10 @@ private fun DayCell(
     val hovered by state.source.collectIsHoveredAsState()
     val focused by state.source.collectIsFocusedAsState()
     val tint = hoverOverlay(FieldTheme.mode, HOVER)
+    // A day with no block at rest shows its pressed block over the press's 70 ms, coming and going with it (B-89, as
+    // the text button's, F-buttons-01): it stood whole on the press's first frame and left on a cancel's first.
+    val shown = rememberPressShown(pressed && enabled)
+    val standing = selected || today
     val inset = ((CELL_W - DAY) / 2).dp
     val top = ((CELL_H - DAY) / 2).dp
     Box(
@@ -392,10 +400,11 @@ private fun DayCell(
                 .fieldControlShape(
                     state,
                     enabled = enabled,
-                    kind = if (pressed || selected || today) FieldShapeKind.Block else FieldShapeKind.Plain,
+                    kind = if (standing || shown > 0f) FieldShapeKind.Block else FieldShapeKind.Plain,
                     radius = FieldTokens.Shape.RADIUS.dp,
                     selected = if (selected) 1f else 0f,
-                    visible = selected || today || (enabled && pressed),
+                    alpha = if (standing) 1f else shown,
+                    visible = standing || shown > 0f,
                     ring = false,
                 ).drawBehind { if (enabled && hovered && !pressed && !selected) drawRect(tint) }
                 .fieldFocusRing(
@@ -416,4 +425,15 @@ private fun DayCell(
             )
         }
     }
+}
+
+/**
+ * The press as the shape draws it — the engine's `held`, 70 ms of smoothstep, the target itself under reduced motion —
+ * for a day whose block exists only while pressed: the block's alpha follows it (B-89).
+ */
+@Composable
+private fun rememberPressShown(pressed: Boolean): Float {
+    val target = if (pressed) 1f else 0f
+    val eased by animateFloatAsState(target, tween(PRESS_MS, easing = SmoothstepEasing), label = "shown")
+    return if (FieldTheme.reducedMotion) target else eased
 }
