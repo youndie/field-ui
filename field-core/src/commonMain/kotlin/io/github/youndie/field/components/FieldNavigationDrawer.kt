@@ -19,15 +19,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
@@ -79,7 +83,8 @@ private const val SCRIM = 0.5f
  * sets one), its [title] a section header, and the [items] 48 tall 52 apart, each its icon 16 dp in and its label in
  * `type.label` 56 dp in — the [selected] one in the text colour at 500 with a 7 × 40 accent bar on the drawer's left
  * edge that lights its neighbours and travels over `field.morph`, the others muted at 400, an item not [enabled] in
- * `color.disabled`. A mouse over an item tints it, a press is a block 4 dp in.
+ * `color.disabled`. A mouse over an item tints it, a press is a block 4 dp in. Up and Down move the keyboard's focus
+ * to the neighbouring enabled item, wrapping, as the rail's do; Enter and Space select.
  */
 @Composable
 public fun FieldNavigationDrawer(
@@ -97,6 +102,22 @@ public fun FieldNavigationDrawer(
         label = "bar",
     )
     val pos = if (reduced) selected.toFloat() else eased
+    val focus = remember(items.size) { List(items.size) { FocusRequester() } }
+
+    // The arrows move the focus to the next enabled item that way, round the ends; they select nothing (B-89, D14).
+    fun step(
+        from: Int,
+        by: Int,
+    ) {
+        var i = from
+        repeat(items.size - 1) {
+            i = (i + by).mod(items.size)
+            if (enabled(i)) {
+                focus[i].requestFocus()
+                return
+            }
+        }
+    }
     Box(
         modifier
             .width(WIDTH.dp)
@@ -113,6 +134,8 @@ public fun FieldNavigationDrawer(
                 enabled(i),
                 { onSelect(i) },
                 Modifier.offset(y = (ITEMS_TOP + STEP * i).dp),
+                focus[i],
+                { by -> step(i, by) },
             )
         }
         Box(
@@ -131,6 +154,8 @@ private fun DrawerItem(
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier,
+    focus: FocusRequester,
+    onStep: (Int) -> Unit,
 ) {
     val colors = FieldTheme.colors
     val state = rememberFieldControlState()
@@ -159,6 +184,17 @@ private fun DrawerItem(
                             .toPx()
                     drawRect(tint, Offset(ew, 0f), Size(size.width - 2 * ew, size.height))
                 }
+            }.focusRequester(focus)
+            .onKeyEvent { e ->
+                val by =
+                    when {
+                        e.type != KeyEventType.KeyDown -> 0
+                        e.key == Key.DirectionDown -> 1
+                        e.key == Key.DirectionUp -> -1
+                        else -> 0
+                    }
+                if (by != 0) onStep(by)
+                by != 0
             }.fieldClickable(state, onClick, enabled, Role.Tab),
     ) {
         Box(

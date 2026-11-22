@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
@@ -118,5 +119,34 @@ class FieldNavigationDrawerBehaviourTest {
             drawer.assertWidthIsEqualTo(270.dp)
             w = 300
             drawer.assertWidthIsEqualTo(260.dp)
+        }
+
+    @Test
+    fun `Up and Down move the focus between enabled items, wrapping, and select nothing`() =
+        runComposeUiTest {
+            var selected by mutableIntStateOf(1)
+            val four = items + FieldNavItem("Help", FieldIcons.Person)
+            setContent {
+                FieldTheme {
+                    FieldNavigationDrawer(four, selected, { selected = it }, enabled = { it != 2 })
+                }
+            }
+            val tabs = onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+            tabs[0].requestFocus()
+            // B-89 F-nav-drawer-08 (from F-nav-bar-rail-06): the arrows walk the items, past the disabled one, round.
+            tabs[0].performKeyInput { pressKey(Key.DirectionDown) }
+            tabs[1].assertIsFocused()
+            tabs[1].performKeyInput { pressKey(Key.DirectionDown) }
+            tabs[3].assertIsFocused()
+            tabs[3].performKeyInput { pressKey(Key.DirectionDown) }
+            tabs[0].assertIsFocused()
+            tabs[0].performKeyInput { pressKey(Key.DirectionUp) }
+            tabs[3].assertIsFocused()
+            tabs[3].performKeyInput { pressKey(Key.DirectionUp) }
+            tabs[1].assertIsFocused()
+            assertEquals(1, selected, "the arrows select nothing")
+            tabs[3].requestFocus()
+            tabs[3].performKeyInput { pressKey(Key.Enter) }
+            assertEquals(3, selected, "Enter selects")
         }
 }
