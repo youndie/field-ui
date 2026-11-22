@@ -7,7 +7,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -48,6 +47,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -398,8 +399,8 @@ private class RowLook(
 
 /**
  * One gesture on a row, as the swipe prototype's `onDown`, `onMove`, `onUp`: a tap where it goes down, the row
- * following the pointer sideways past the slop with a wake every 14 dp, a release where it lifts; then the row grows
- * back, or past 110 dp is removed.
+ * following the pointer sideways from its first move (taking the pointer past the slop) with a wake every 14 dp, a
+ * release where it lifts; then the row grows back, or past 110 dp is removed.
  */
 private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.rowGesture(
     s: PanelRowState,
@@ -433,8 +434,11 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.rowGestu
             val startDx = s.dx
             var wokeAt = startX
 
-            fun follow(c: PointerInputChange) {
-                c.consume()
+            fun follow(
+                c: PointerInputChange,
+                take: Boolean = true,
+            ) {
+                if (take) c.consume()
                 last = c.position
                 val px = inPanel(c.position)?.x ?: return
                 s.dx = (startDx + (px - startX) / d).coerceIn(-DRAG_LIMIT, DRAG_LIMIT)
@@ -446,12 +450,25 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.rowGestu
                     )?.let { host?.emit(FieldEvent.Wake, it.x.toDouble(), it.y.toDouble()) }
                 }
             }
-            val slop = awaitHorizontalTouchSlopOrCancellation(down.id) { c, _ -> follow(c) }
-            if (slop != null) {
-                horizontalDrag(slop.id) { c -> follow(c) }
-            } else {
-                currentEvent.changes.firstOrNull()?.let { last = it.position }
+            // The row leans with the pointer from its first move, as the prototype's follows it, and takes the
+            // pointer once it is past the slop; a tap, or a scroll taking the pointer, lets it grow back. Waiting for
+            // the slop first moved it by the whole slop in one frame (B-89 F-list-08).
+            var dragging: PointerId? = null
+            while (true) {
+                val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                last = c.position
+                if (!c.pressed || c.isConsumed) break
+                follow(c, take = false)
+                val px = inPanel(c.position)?.x ?: break
+                if (abs(px - startX) > viewConfiguration.touchSlop) {
+                    c.consume()
+                    dragging = c.id
+                    break
+                }
+                awaitPointerEvent(PointerEventPass.Final)
+                if (c.isConsumed) break
             }
+            dragging?.let { id -> horizontalDrag(id) { c -> follow(c) } }
         } else {
             waitForUpOrCancellation()?.let { last = it.position }
         }

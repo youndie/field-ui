@@ -524,4 +524,69 @@ class FieldListBehaviourTest {
             }
             assertEquals(3, rows(host).size)
         }
+
+    @Test
+    fun `a dragged row leaves its place by no more than the pointer moves, by touch and by mouse`() {
+        for (mouse in listOf(false, true)) {
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                var state: FieldHostState? = null
+                setContent {
+                    FieldTheme {
+                        FieldHost(Modifier.size(390.dp, 400.dp)) {
+                            state = LocalFieldHost.current
+                            FieldList(
+                                listOf("Alpha", "Bravo", "Charlie"),
+                                { it },
+                                Modifier.offset(16.dp, 20.dp).width(358.dp),
+                                onDelete = {},
+                            ) {
+                                BasicText(it)
+                            }
+                        }
+                    }
+                }
+                mainClock.advanceTimeBy(32)
+                val host = assertNotNull(state)
+                val node = onNodeWithText("Bravo")
+                if (mouse) {
+                    node.performMouseInput {
+                        moveTo(center)
+                        press()
+                    }
+                } else {
+                    node.performTouchInput { down(center) }
+                }
+                mainClock.advanceTimeBy(16)
+                // 4 dp a frame through the slop and past it (B-89 F-list-08).
+                val xs = ArrayList<Double>()
+                val gaps = ArrayList<Double>()
+                repeat(20) {
+                    if (mouse) {
+                        node.performMouseInput {
+                            moveBy(
+                                Offset(-4f, 0f),
+                            )
+                        }
+                    } else {
+                        node.performTouchInput { moveBy(Offset(-4f, 0f)) }
+                    }
+                    mainClock.advanceTimeBy(16)
+                    val (a, b, _) = rows(host)
+                    xs += b.x
+                    gaps += b.y - (a.y + a.h)
+                }
+                if (mouse) node.performMouseInput { release() } else node.performTouchInput { up() }
+                // The test's input reaches a frame twice now and then: two moves of 4 in one frame.
+                val steps = (listOf(16.0) + xs).zipWithNext { p, q -> p - q }
+                assertTrue(
+                    steps.all { it <= 8.5 },
+                    "${if (mouse) "mouse" else "touch"}: no step past the pointer's: $xs",
+                )
+                assertTrue(xs.last() < 16 - 30, "${if (mouse) "mouse" else "touch"}: it was dragged: $xs")
+                val gapSteps = (listOf(0.0) + gaps).zipWithNext { p, q -> q - p }
+                assertTrue(gapSteps.all { it <= 8.5 * 12 / 36 + 0.01 }, "the gap opens with the drag: $gaps")
+            }
+        }
+    }
 }
