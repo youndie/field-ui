@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.BasicText
@@ -36,7 +37,10 @@ import io.github.youndie.field.components.FieldTooltipBox
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.theme.FieldTheme
 
-/** The desktop's rail: its plate and line run the window's height, its items stand 120 down (round 2, D1–D3). */
+/**
+ * The desktop's rail: its plate and line run the screen's height and end with it, its items stand 120 down (round 2,
+ * D1–D3).
+ */
 @Composable
 internal fun DesktopRail(
     sections: List<String>,
@@ -62,7 +66,9 @@ internal fun DesktopRail(
         ),
         selected,
         onSelect,
-        Modifier.offset(y = 116.dp).fillMaxHeight(),
+        // Under a padding, not an offset: an offset rail filled the screen's height from 116 down and ran 116 dp past
+        // its bottom, into the next screen of the sample (B-89 F-screens-05).
+        Modifier.padding(top = 116.dp).fillMaxHeight(),
     )
 }
 
