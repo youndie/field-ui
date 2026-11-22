@@ -2,6 +2,7 @@
 id: B-95
 title: "The FAB sheet's handle at the sheet's centre, whatever its width"
 status: open
+blocked_by: [B-97]
 priority: P3
 size: S
 stage: stage-5-owner
@@ -45,3 +46,7 @@ a parity check against the design's own page, and a reference is not moved to pa
   2. centre only from the prototype's width up (`max(179, …)`), the page and the goldens untouched, narrow sheets
      still off-centre;
   3. leave 179.
+
+## The designer's answer (2026-11-22)
+
+Option (a): centre the handle; the designer fixed the Actions page to draw it centred. Done with the re-vendor in [B-97](B-97-re-vendor-2026-11-22.md).
