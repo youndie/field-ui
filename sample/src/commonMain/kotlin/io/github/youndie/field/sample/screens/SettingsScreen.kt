@@ -1,6 +1,7 @@
 package io.github.youndie.field.sample.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -174,8 +178,12 @@ internal fun SwitchRow(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // The label takes the row up to the switch's box, on one line, ending in an ellipsis when it does not
-                // fit: without a weight a long one left the switch no width at all (B-89 F-screens-04).
-                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
+                // fit: without a weight a long one left the switch no width at all (B-89 F-screens-04). A tap on it
+                // toggles the switch, as the engine's settings panel takes a tap anywhere in the row (F-screens-03).
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().usesControl { onChange(!checked) },
+                    contentAlignment = Alignment.CenterStart,
+                ) {
                     BasicText(
                         label,
                         style = FieldTheme.typography.body.copy(color = FieldTheme.colors.text),
@@ -199,3 +207,12 @@ internal fun SwitchRow(
         if (!first && over) FieldDivider()
     }
 }
+
+/**
+ * A control's label that uses the control (B-89 F-screens-03, D14): a tap on it, on release, does [onTap] — what a tap
+ * on the control does — and the mouse shows the hand over it. It takes no focus and adds no action for a reader, as the
+ * control is already named by its label; it draws no press of its own and sends no wave, as the control's press is
+ * read from the control's own clickable: what moves is the control turning.
+ */
+internal fun Modifier.usesControl(onTap: () -> Unit): Modifier =
+    pointerHoverIcon(PointerIcon.Hand).pointerInput(onTap) { detectTapGestures(onTap = { onTap() }) }

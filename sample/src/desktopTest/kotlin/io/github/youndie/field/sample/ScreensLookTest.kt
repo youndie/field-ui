@@ -164,6 +164,34 @@ class ScreensLookTest {
         mainClock.advanceTimeBy(300)
     }
 
+    /** F-screens-03: a tap on a label beside a switch, the checkbox or a radio uses the control, on every screen. */
+    @Test
+    fun `a tap on a control's label uses the control`() {
+        for (desktop in listOf(false, true)) {
+            val (w, h) = if (desktop) 1280 to 800 else 390 to 844
+            screen(w, h, content = { if (desktop) DesktopSettingsScreen() else SettingsScreen() }) {
+                assertEquals(ToggleableState.On, state("Bluetooth"))
+                tapLabel("Bluetooth", desktop)
+                assertEquals(ToggleableState.Off, state("Bluetooth"), "desktop $desktop: Bluetooth's label")
+                // Past the word, up to the switch: the row's label takes its width.
+                val row = bounds("Airplane mode")
+                val sw = onNodeWithContentDescription("Airplane mode").fetchSemanticsNode().boundsInRoot
+                val past = Offset((row.right + sw.left) / 2 - 30f, row.center.y)
+                onNodeWithTag("root").performTouchInput { click(past) }
+                mainClock.advanceTimeBy(300)
+                assertEquals(ToggleableState.On, state("Airplane mode"), "desktop $desktop: the row past the word")
+            }
+            screen(w, h, content = { if (desktop) DesktopFormScreen() else FormScreen() }) {
+                assertEquals(ToggleableState.On, state("Connect automatically"))
+                tapLabel("Connect automatically", desktop)
+                assertEquals(ToggleableState.Off, state("Connect automatically"), "desktop $desktop: the option")
+                assertEquals(ToggleableState.Off, state("5 GHz"))
+                tapLabel("5 GHz", desktop)
+                assertEquals(ToggleableState.On, state("5 GHz"), "desktop $desktop: the choice's label")
+            }
+        }
+    }
+
     /** F-screens-04: a label longer than its row leaves the switch its box; the label ends in an ellipsis. */
     @Test
     fun `a long label leaves the switch in its row`() {

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -26,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import io.github.youndie.field.components.FieldButton
 import io.github.youndie.field.components.FieldButtonStyle
 import io.github.youndie.field.components.FieldCheckbox
-import io.github.youndie.field.components.FieldRadio
 import io.github.youndie.field.components.FieldSectionHeader
 import io.github.youndie.field.components.FieldTextField
 import io.github.youndie.field.components.FieldTextFieldStatus
@@ -102,34 +102,18 @@ fun DesktopFormScreen(
                     },
                 )
             }
-            BasicText(
-                words.autoConnect,
-                Modifier.offset(x = (-10).dp),
-                style = FieldTheme.typography.body.copy(color = colors.text),
-            )
+            // The label toggles the option, as the phone's (B-89 F-screens-03).
+            Box(
+                Modifier.offset(x = (-10).dp).fillMaxHeight().usesControl { auto = !auto },
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                BasicText(words.autoConnect, style = FieldTheme.typography.body.copy(color = colors.text))
+            }
         }
         FieldSectionHeader(words.band, Modifier.offset(128.dp, 384.dp).then(column))
+        // The phone's choices, their labels selecting them (B-89 F-screens-03).
         words.bands.forEachIndexed { i, label ->
-            Row(
-                Modifier.offset((128 + 150 * i).dp, 418.dp).width(140.dp).height(48.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.offset(x = (-12).dp)) {
-                    FieldRadio(
-                        band == i,
-                        { band = i },
-                        Modifier.semantics {
-                            contentDescription =
-                                label
-                        },
-                    )
-                }
-                BasicText(
-                    label,
-                    Modifier.offset(x = (-12).dp),
-                    style = FieldTheme.typography.body.copy(color = colors.text),
-                )
-            }
+            Choice(label, band == i, { band = i }, Modifier.offset((128 + 150 * i).dp, 418.dp))
         }
         Box(Modifier.offset(128.dp, 520.dp).height(44.dp)) {
             Row(Modifier.wrapContentHeight(unbounded = true), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

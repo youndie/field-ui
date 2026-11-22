@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -116,11 +117,13 @@ fun FormScreen(
                     },
                 )
             }
-            BasicText(
-                words.autoConnect,
-                Modifier.offset(x = (-10).dp),
-                style = FieldTheme.typography.body.copy(color = colors.text),
-            )
+            // The label toggles the option, over the row's whole 48 (B-89 F-screens-03).
+            Box(
+                Modifier.offset(x = (-10).dp).fillMaxHeight().usesControl { auto = !auto },
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                BasicText(words.autoConnect, style = FieldTheme.typography.body.copy(color = colors.text))
+            }
         }
         FieldSectionHeader(words.band, Modifier.offset(y = 528.dp))
         words.bands.forEachIndexed { i, label ->
@@ -135,9 +138,9 @@ fun FormScreen(
     }
 }
 
-/** A choice of the page's: the radio centred 12 dp in, its label 36 in. */
+/** A choice of the page's: the radio centred 12 dp in, its label 36 in; a tap on the label selects it. */
 @Composable
-private fun Choice(
+internal fun Choice(
     label: String,
     selected: Boolean,
     onSelect: () -> Unit,
@@ -155,10 +158,12 @@ private fun Choice(
                 },
             )
         }
-        BasicText(
-            label,
-            Modifier.offset(x = (-12).dp),
-            style = FieldTheme.typography.body.copy(color = FieldTheme.colors.text),
-        )
+        // The label selects the choice, over the rest of its 140 and the row's 48 (B-89 F-screens-03).
+        Box(
+            Modifier.offset(x = (-12).dp).weight(1f).fillMaxHeight().usesControl(onSelect),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            BasicText(label, style = FieldTheme.typography.body.copy(color = FieldTheme.colors.text))
+        }
     }
 }
