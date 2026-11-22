@@ -1,5 +1,7 @@
 package io.github.youndie.field.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -291,5 +293,48 @@ class FieldSegmentedBehaviourTest {
             key(Key.DirectionRight)
             tabs[3].assertIsFocused()
             assertEquals(0, rtl)
+        }
+
+    @Test
+    fun `a long label keeps clear of the divider and the next word (B-89)`() =
+        runComposeUiTest {
+            lateinit var colors: FieldColors
+            setContent {
+                FieldTheme {
+                    colors = FieldTheme.colors
+                    Box(Modifier.background(FieldTheme.colors.ground).testTag("seg")) {
+                        FieldSegmented(
+                            listOf("Notifications and alerts", "Account settings", "Privacy"),
+                            0,
+                            {},
+                            Modifier.width(320.dp),
+                        )
+                    }
+                }
+            }
+            val image = onNodeWithTag("seg").captureToImage().toPixelMap()
+            val ground = colors.ground
+            // Either side of the first divider (106.5 dp), the label's line: nothing but the ground within 7 dp.
+            var ink = 0
+            for (x in (100 until 105) + (109 until 114)) {
+                for (y in 9 until 29) {
+                    val p = image[x, y]
+                    if (abs(p.red - ground.red) + abs(p.green - ground.green) + abs(p.blue - ground.blue) > 0.06f) ink++
+                }
+            }
+            assertEquals(0, ink, "pixels of a word within 7 dp of the divider")
+            // The words are still there, in an ellipsis: ink in the middle of both cells.
+            var words = 0
+            for (x in (20 until 90) + (126 until 196)) {
+                for (y in 9 until 29) {
+                    val p = image[x, y]
+                    if (abs(p.red - ground.red) + abs(p.green - ground.green) + abs(p.blue - ground.blue) >
+                        0.06f
+                    ) {
+                        words++
+                    }
+                }
+            }
+            assertTrue(words > 300, "the words are drawn: $words px")
         }
 }

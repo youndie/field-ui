@@ -270,13 +270,19 @@ private fun SegmentItem(
             ),
             Modifier
                 .fillMaxWidth()
-                .padding(top = LABEL_TOP.dp),
+                .padding(start = LABEL_SIDE.dp, top = LABEL_TOP.dp, end = LABEL_SIDE.dp),
         )
     }
 }
 
 /** The label's line stands 9 dp from the top: the page centres its 20 dp line in the 38 dp above the bar. */
 private const val LABEL_TOP = 9
+
+/**
+ * A label keeps 8 dp from each side of its cell, the ring's own inset, and ends in an ellipsis inside it, so a long
+ * word never runs into the divider or the next word (B-89, D14: the page draws only short words).
+ */
+private const val LABEL_SIDE = RING_LEFT
 
 /**
  * A group of buttons (components.json `button-group`): tonal buttons side by side 8 dp apart, which never grow
