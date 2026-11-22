@@ -81,6 +81,7 @@ internal class LightImages(
             light: FieldLight,
             paints: FieldPaints,
             waving: Boolean,
+            reuse: LightImages? = null,
         ): LightImages {
             val n = light.lightWidth * light.lightHeight
             val ac = paints.accent.rounded()
@@ -101,11 +102,11 @@ internal class LightImages(
                         wb[i * 4 + 2] = wv
                         wb[i * 4 + 3] = light.waveAlpha[i]
                     }
-                    rgbaImage(light.lightWidth, light.lightHeight, wb)
+                    rgbaImage(light.lightWidth, light.lightHeight, wb, reuse?.wave)
                 } else {
                     null
                 }
-            return LightImages(rgbaImage(light.lightWidth, light.lightHeight, lb), wave)
+            return LightImages(rgbaImage(light.lightWidth, light.lightHeight, lb, reuse?.light), wave)
         }
     }
 }
