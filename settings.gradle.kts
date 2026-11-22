@@ -30,3 +30,4 @@ rootProject.name = "field-ui"
 
 include(":field-core")
 include(":sample")
+include(":bench-android")
