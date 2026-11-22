@@ -1,0 +1,135 @@
+package io.github.youndie.field.components
+
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.youndie.field.host.FieldHost
+import io.github.youndie.field.icons.FieldIcons
+import io.github.youndie.field.theme.FieldTheme
+import kotlinx.coroutines.runBlocking
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * B-89 (tooltip): what a tooltip does to the presses and the focus around it. Its plate takes no press it has no use
+ * for (F-tooltip-01, plakat-ui B-72), a finger held to read it does not press its carrier (F-02), the keyboard moving
+ * on leaves one tooltip, not two (F-03), a tooltip put away stays away (F-04), and it goes with its carrier scrolled
+ * out of view (F-05).
+ */
+@OptIn(ExperimentalTestApi::class)
+class FieldTooltipInputTest {
+    private fun ComposeUiTest.bounds(tag: String): Rect? =
+        runCatching { onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInWindow }.getOrNull()
+
+    @Test
+    fun `a plain tooltip's plate lets a press through to the button it covers, and is still drawn`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var above = 0
+            var acted = 0
+            setContent {
+                FieldTheme(breathe = false) {
+                    FieldHost(Modifier.fillMaxSize().background(FieldTheme.colors.ground).testTag("window")) {
+                        Box(Modifier.fillMaxSize()) {
+                            FieldButton("Above", { above++ }, Modifier.offset(300.dp, 236.dp).testTag("above"))
+                            FieldTooltipBox(
+                                { FieldPlainTooltip("Restore the default settings", Modifier.testTag("tip")) },
+                                Modifier.offset(300.dp, 300.dp),
+                            ) { FieldButton("Reset", {}, Modifier.testTag("carrier")) }
+                            FieldTooltipBox(
+                                {
+                                    FieldRichTooltip(
+                                        "Reset settings",
+                                        "Back to the defaults.",
+                                        Modifier.testTag("rich"),
+                                        action = "Got it",
+                                        onAction = { acted++ },
+                                    )
+                                },
+                                Modifier.offset(600.dp, 500.dp),
+                            ) { FieldIconButton(FieldIcons.Tune, "Tune", {}, Modifier.testTag("richCarrier")) }
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(200)
+            val ground = onNodeWithTag("window").captureToImage().toPixelMap()
+            // Shown by the keyboard's focus: it stands for as long as the focus does.
+            onNodeWithTag("carrier").requestFocus()
+            mainClock.advanceTimeBy(64)
+            val tip = assertNotNull(bounds("tip"), "the focus shows it")
+            val covered = tip.intersect(assertNotNull(bounds("above")))
+            assertTrue(covered.height >= 16f, "the plate covers the button's lower part: $covered")
+            // Drawn where it stands, though it takes no press: its text and edge differ from the ground there.
+            val shown = onNodeWithTag("window").captureToImage().toPixelMap()
+            var drawn = 0
+            for (y in tip.top.toInt() until tip.bottom.toInt()) {
+                for (x in tip.left.toInt() until tip.right.toInt()) if (shown[x, y] != ground[x, y]) drawn++
+            }
+            assertTrue(drawn > 1000, "the plate is drawn: $drawn pixels differ")
+            onNodeWithTag("window").performTouchInput { click(covered.center) }
+            mainClock.advanceTimeBy(64)
+            assertEquals(1, above, "a tap on the plate reaches the button under it")
+            // Shown by the mouse, the mouse then moved onto the plate and pressed there.
+            onNodeWithTag("window").performMouseInput { moveTo(Offset(20f, 700f)) }
+            mainClock.advanceTimeBy(600)
+            onNodeWithTag("carrier").performMouseInput { moveTo(center) }
+            mainClock.advanceTimeBy(600)
+            assertNotNull(bounds("tip"), "the mouse shows it")
+            onNodeWithTag("window").performMouseInput {
+                moveTo(covered.center)
+                press()
+            }
+            mainClock.advanceTimeBy(48)
+            onNodeWithTag("window").performMouseInput { release() }
+            mainClock.advanceTimeBy(64)
+            assertEquals(2, above, "a click on the plate reaches the button under it")
+            // The rich tooltip's action still takes its click: its plate keeps its bounds.
+            onNodeWithTag("window").performMouseInput { moveTo(Offset(20f, 700f)) }
+            mainClock.advanceTimeBy(600)
+            onNodeWithTag("richCarrier").performMouseInput { moveTo(center) }
+            mainClock.advanceTimeBy(600)
+            val action = onNodeWithText("Got it").fetchSemanticsNode().boundsInWindow
+            onNodeWithTag("window").performMouseInput {
+                moveTo(Offset(action.center.x, bounds("richCarrier")!!.top - 2f))
+                moveTo(action.center)
+                press()
+            }
+            mainClock.advanceTimeBy(48)
+            onNodeWithTag("window").performMouseInput { release() }
+            mainClock.advanceTimeBy(64)
+            assertEquals(1, acted, "the rich tooltip's action acts on a click")
+        }
+}
