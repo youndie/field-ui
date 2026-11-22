@@ -199,7 +199,13 @@ public fun FieldTextField(
                             contentAlignment = Alignment.CenterStart,
                         ) {
                             if (value.isEmpty() && placeholder != null) {
-                                BasicText(placeholder, style = typography.body.copy(color = colors.muted), maxLines = 1)
+                                // Disabled, the placeholder is `color.disabled` with the line, as the search's (B-89,
+                                // F-text-field-06: it stayed the enabled muted under a disabled line).
+                                BasicText(
+                                    placeholder,
+                                    style = typography.body.copy(color = if (enabled) colors.muted else colors.disabled),
+                                    maxLines = 1,
+                                )
                             }
                             inner()
                         }

@@ -89,4 +89,31 @@ class FieldTextFieldMotionTest {
             }
         }
     }
+
+    /**
+     * F-text-field-06: a disabled field's placeholder stayed `color.muted`, as an enabled one's, under its disabled
+     * line. In the value row there is the placeholder alone, so the row holds no muted ink and some disabled ink.
+     */
+    @Test
+    fun `a disabled field's placeholder is the disabled colour`() =
+        runSkikoComposeUiTest(Size(400f, 200f), Density(1f)) {
+            mainClock.autoAdvance = false
+            lateinit var colors: FieldColors
+            setContent {
+                FieldTheme(breathe = false) {
+                    colors = FieldTheme.colors
+                    Box(Modifier.size(400.dp, 200.dp).background(colors.ground)) {
+                        FieldTextField("", {}, Modifier.width(300.dp).testTag("f"), placeholder = "8080", enabled = false)
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(100)
+            val map = onNodeWithTag("f").captureToImage().toPixelMap()
+            // The value row, 20..48 dp, under no label: its brightest ink is the placeholder's, no brighter than
+            // `color.disabled` and well above the ground (dark theme: muted is far brighter than disabled).
+            var top = 0f
+            for (y in 20 until 48) for (x in 0 until map.width) top = maxOf(top, map[x, y].green)
+            assertTrue(top * 255 > colors.ground.green * 255 + 30, "the placeholder is drawn: $top")
+            assertTrue(top * 255 <= colors.disabled.green * 255 + 2, "no ink brighter than the disabled colour: ${top * 255}")
+        }
 }
