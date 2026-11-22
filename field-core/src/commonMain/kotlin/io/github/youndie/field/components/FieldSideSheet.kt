@@ -18,15 +18,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -36,11 +40,13 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.shape.FieldShapeKind
@@ -102,9 +108,10 @@ public fun FieldSideSheet(
  * A modal side sheet (B-29; components.json `side-sheet`, «модальный»): fill the screen with it. Over a scrim of 50 %
  * black, the sheet's block at the screen's end, as tall as the screen and 256 wide (the [modifier]'s width if it
  * sets one), with [FieldSideSheet]'s header, rule and [content]; it slides in from the end over `field.morph` while
- * [open] (designed here, research D14; at once under reduced motion). The keyboard's focus moves into it and stays;
- * Escape, a tap on the scrim and the close button call [onDismissRequest]; when it goes, [returnFocus] takes the
- * focus back.
+ * [open] (designed here, research D14), and under reduced motion fades in and out where it stands over
+ * `reducedMotion.morph`, 150 ms. The keyboard's focus moves into it and stays;
+ * Escape, a tap on the scrim and the close button call [onDismissRequest]; as it starts to go, [returnFocus] — the
+ * opener's — takes the focus back, and without one the focus is left to the window.
  */
 @Composable
 public fun FieldModalSideSheet(
@@ -116,21 +123,29 @@ public fun FieldModalSideSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val reduced = FieldTheme.reducedMotion
-    val eased by animateFloatAsState(
+    // Under reduced motion the morph is `reducedMotion.morph`: a cross-fade of 150 ms where it stands (B-89).
+    val m by animateFloatAsState(
         if (open) 1f else 0f,
-        tween(FieldTokens.Field.MORPH_MS.toInt(), easing = SmoothstepEasing),
+        tween(
+            if (reduced) FieldTokens.ReducedMotion.MORPH_CROSSFADE_MS.toInt() else FieldTokens.Field.MORPH_MS.toInt(),
+            easing = SmoothstepEasing,
+        ),
         label = "side-sheet",
     )
-    val m = if (reduced) (if (open) 1f else 0f) else eased
     if (m <= 0.004f) return
+    val shown by rememberUpdatedState(open)
     val first = remember { FocusRequester() }
+    // In as it opens, after a frame: the holder must be attached before it can take the focus. Back to the opener as
+    // it goes, not once it has slid out, so no key reaches it on its way (B-89, as the bottom sheet's).
     LaunchedEffect(open) {
-        if (!open) return@LaunchedEffect
-        // After a frame: the holder must be attached before it can take the focus.
-        withFrameMillis { }
-        first.requestFocus()
+        if (open) {
+            withFrameMillis { }
+            first.requestFocus()
+        } else {
+            returnFocus?.requestFocus()
+        }
     }
-    DisposableEffect(returnFocus) { onDispose { returnFocus?.requestFocus() } }
+    DisposableEffect(returnFocus) { onDispose { if (shown) returnFocus?.requestFocus() } }
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
@@ -154,20 +169,36 @@ public fun FieldModalSideSheet(
                 .layoutWidth { w = it }
                 .offset {
                     androidx.compose.ui.unit
-                        .IntOffset((w * (1 - m)).toInt(), 0)
+                        .IntOffset(if (reduced) 0 else (w * (1 - m)).toInt(), 0)
                 }.then(modifier)
                 .width(WIDTH.dp)
                 .fillMaxHeight()
                 .semantics { paneTitle = title }
                 // A tap on the sheet is the sheet's, not the scrim's.
                 .pointerInput(Unit) { detectTapGestures { } }
-                .focusProperties { onExit = { cancelFocusChange() } }
+                // Leaving, its content answers nothing (B-89): every pointer event is taken before the rows see it,
+                // and every key before a focused row hears it, so no row acts after the sheet was let go.
+                .pointerInput(open) {
+                    if (!open) {
+                        awaitPointerEventScope {
+                            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                        }
+                    }
+                }.onPreviewKeyEvent { !open }
+                // The focus stays inside while it is open; leaving, it may go back to the opener.
+                .focusProperties { onExit = { if (shown) cancelFocusChange() } }
                 .focusGroup()
-                .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp),
+                .fieldShape(
+                    FieldShapeKind.Block,
+                    radius = FieldTokens.Shape.RADIUS.dp,
+                    alpha = if (reduced) m else 1f,
+                ),
         ) {
-            // The focus moves in onto this, which draws nothing, so no ring shows until a key moves it on.
-            Box(Modifier.focusRequester(first).focusable())
-            SheetInside(title, onDismissRequest, content)
+            Box(Modifier.fillMaxSize().then(if (reduced) Modifier.alpha(m) else Modifier)) {
+                // The focus moves in onto this, which draws nothing, so no ring shows until a key moves it on.
+                Box(Modifier.focusRequester(first).focusable())
+                SheetInside(title, onDismissRequest, content)
+            }
         }
     }
 }
@@ -216,9 +247,33 @@ private fun SheetInside(
             .height(FieldTokens.Shape.LINE.dp)
             .fieldShape(FieldShapeKind.Line, radius = 1.dp),
     )
+    // The rows scroll under the rule when they are taller than the sheet, which is the window's height (B-89).
     Column(
-        Modifier.fillMaxWidth().padding(top = CONTENT_TOP.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(top = CONTENT_TOP.dp)
+            .boundedHeight()
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(ROW_GAP.dp),
         content = content,
     )
 }
+
+/**
+ * A scroll needs a bounded height. Under none — the standard sheet in a consumer's vertical scroll — the rows take
+ * what they need, as before: the limit handed on is only the largest a constraint holds, never reached.
+ */
+private fun Modifier.boundedHeight(): Modifier =
+    this.then(
+        Modifier.layout { m, c ->
+            val p =
+                m.measure(
+                    if (c.hasBoundedHeight) {
+                        c
+                    } else {
+                        Constraints.fitPrioritizingWidth(c.minWidth, c.maxWidth, c.minHeight, Constraints.Infinity - 1)
+                    },
+                )
+            layout(p.width, p.height) { p.place(0, 0) }
+        },
+    )
