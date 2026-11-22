@@ -1,11 +1,14 @@
 package io.github.youndie.field.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -336,5 +339,57 @@ class FieldSegmentedBehaviourTest {
                 }
             }
             assertTrue(words > 300, "the words are drawn: $words px")
+        }
+
+    private fun SemanticsNodeInteraction.layout(): TextLayoutResult {
+        val out = mutableListOf<TextLayoutResult>()
+        fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(out)
+        return out.single()
+    }
+
+    @Test
+    fun `with no width the items take their widest word and the line runs under them (B-89)`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var selected by mutableIntStateOf(0)
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(600.dp, 200.dp)) {
+                        state = LocalFieldHost.current
+                        Column {
+                            Row(Modifier.width(300.dp).horizontalScroll(rememberScrollState())) {
+                                FieldTabs(listOf("Xx", "Communication", "Zz"), selected, { selected = it })
+                            }
+                            Row(Modifier.width(300.dp).horizontalScroll(rememberScrollState())) {
+                                FieldSegmented(listOf("I", "J"), -1, {})
+                            }
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(64)
+            val host = assertNotNull(state)
+            val tabs =
+                onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+                    .fetchSemanticsNodes()
+                    .map { it.size.width }
+            val sw = tabs.first()
+            assertEquals(listOf(sw, sw, sw), tabs.take(3), "equal cells")
+            assertEquals(listOf(48, 48), tabs.drop(3), "short words: touch.min")
+            // The longest word is whole: its box is at least the word's own width, so no ellipsis.
+            val word = onNodeWithText("COMMUNICATION", useUnmergedTree = true).layout()
+            assertTrue(
+                word.multiParagraph.intrinsics.maxIntrinsicWidth <= word.size.width,
+                "the word ${word.multiParagraph.intrinsics.maxIntrinsicWidth} in ${word.size.width}",
+            )
+            assertTrue(sw >= word.size.width + 16, "8 dp either side: $sw for ${word.size.width}")
+            val line = host.registered.filter { it.k == "a" && it.h == 2.0 }.minBy { it.y }
+            assertEquals(3.0 * sw + 2, line.w, 0.5, "the line runs under every item")
+            selected = 2
+            mainClock.advanceTimeBy(400)
+            val bar = host.registered.single { it.k == "a" && it.e == 1.0 }
+            assertEquals(2.0 * sw, bar.x, 0.5, "the bar under the third item")
+            assertEquals(sw + 2.0, bar.w, 0.5)
         }
 }

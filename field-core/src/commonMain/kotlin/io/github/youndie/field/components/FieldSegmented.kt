@@ -32,10 +32,12 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -73,7 +75,8 @@ private const val RING_H = 46
  * A segmented control (B-17): [items] side by side, [selected] marked by the bar on the line. The bar travels to a
  * new item over 280 ms (instantly under reduced motion) and lights its neighbours. Labels in `type.tab`, capitals.
  * Left and Right move the keyboard's focus to the neighbouring item (mirrored right to left), wrapping; Enter and
- * Space select. A [selected] that is not one of the [items] draws no bar.
+ * Space select. A [selected] that is not one of the [items] draws no bar. Given no width (in a row that scrolls
+ * sideways), each item takes the widest label's width and 8 dp either side, at least 48 dp.
  */
 @Composable
 public fun FieldSegmented(
@@ -87,20 +90,38 @@ public fun FieldSegmented(
     val pos = segmentPosition(selected, items.size)
     val focus = remember(items.size) { List(items.size) { FocusRequester() } }
     val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    // Under no width (a row that scrolls sideways), the control's max-content: each cell its widest label and the
+    // label's room, at least `touch.min` (B-89).
+    val style = FieldTheme.typography.tab
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val widest =
+        remember(items, style, density) {
+            with(density) {
+                (items.maxOfOrNull { measurer.measure(it.uppercase(), style).size.width } ?: 0).toDp() + 1.dp
+            }
+        }
     BoxWithConstraints(modifier.height(HEIGHT.dp)) {
-        val pw = maxWidth
         val n = items.size.coerceAtLeast(1)
-        // The prototype's item width: the line's width less 2, shared (`sw = (PW − 2) / 3`).
-        val sw = (pw - 2.dp) / n
+        val sw: Dp
+        val pw: Dp
+        if (constraints.hasBoundedWidth) {
+            pw = maxWidth
+            // The prototype's item width: the line's width less 2, shared (`sw = (PW − 2) / 3`).
+            sw = (pw - 2.dp) / n
+        } else {
+            sw = maxOf(widest + (2 * LABEL_SIDE).dp, FieldTokens.Shape.TOUCH_MIN.dp)
+            pw = sw * n + 2.dp
+        }
         // The line, and the bar on it: accent shapes; the bar is the light source. Disabled, both in color.disabled.
         Box(
             Modifier
                 .offset(y = LINE_Y.dp)
-                .fillMaxWidth()
+                .width(pw)
                 .height(FieldTokens.Shape.LINE.dp)
                 .fieldShape(FieldShapeKind.Accent, radius = 1.dp, color = if (enabled) null else colors.disabled),
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+        Row(Modifier.width(pw), horizontalArrangement = Arrangement.Start) {
             items.forEachIndexed { i, label ->
                 SegmentItem(
                     label,
