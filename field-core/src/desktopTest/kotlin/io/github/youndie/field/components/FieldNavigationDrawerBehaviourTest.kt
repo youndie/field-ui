@@ -347,4 +347,42 @@ class FieldNavigationDrawerBehaviourTest {
             onNodeWithText("Search").performClick()
             assertEquals(1, picked, "open, an item answers")
         }
+
+    @Test
+    fun `under reduced motion the modal fades in and out where it stands over 150 ms`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var open by mutableStateOf(false)
+            var state: FieldHostState? = null
+            setContent {
+                FieldTheme(reducedMotion = true) {
+                    FieldHost(Modifier.size(390.dp, 600.dp)) {
+                        state = LocalFieldHost.current
+                        FieldModalNavigationDrawer(open, { open = false }, items, 0, {})
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val host = assertNotNull(state)
+
+            // The drawer's block, 300 wide: where it stands and how much of it is drawn.
+            fun block() = host.registered.singleOrNull { it.k == "n" && abs(it.w - 300) < 1 }
+
+            fun frames() =
+                (1..12).map {
+                    mainClock.advanceTimeBy(16)
+                    block()?.let { it.x to (it.al ?: 1.0) }
+                }
+            // B-89 F-nav-drawer-03: not one frame's cut, a fade over `reducedMotion.morph`, and no slide.
+            open = true
+            val coming = frames()
+            assertTrue(coming.any { it != null && it.second > 0.05 && it.second < 0.95 }, "coming in: $coming")
+            assertTrue(coming.filterNotNull().all { abs(it.first) < 0.5 }, "where it stands: $coming")
+            assertEquals(1.0, coming.last()?.second ?: 0.0, 0.001)
+            open = false
+            val going = frames()
+            assertTrue(going.any { it != null && it.second > 0.05 && it.second < 0.95 }, "going: $going")
+            assertTrue(going.filterNotNull().all { abs(it.first) < 0.5 }, "where it stands: $going")
+            assertEquals(null, going.last(), "gone after 150 ms and a frame")
+        }
 }

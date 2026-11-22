@@ -30,6 +30,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -107,6 +108,18 @@ public fun FieldNavigationDrawer(
     modifier: Modifier = Modifier,
     title: String? = null,
     enabled: (Int) -> Boolean = { true },
+): Unit = NavigationDrawer(items, selected, onSelect, modifier, title, enabled, alpha = 1f)
+
+/** [FieldNavigationDrawer] drawn at [alpha]: the modal one's cross-fade under reduced motion. */
+@Composable
+private fun NavigationDrawer(
+    items: List<FieldNavItem>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier,
+    title: String?,
+    enabled: (Int) -> Boolean,
+    alpha: Float,
 ) {
     val reduced = FieldTheme.reducedMotion
     val eased by animateFloatAsState(
@@ -120,16 +133,19 @@ public fun FieldNavigationDrawer(
         modifier
             .width(WIDTH.dp)
             .height(tall)
-            .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp),
+            .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp, alpha = alpha),
     ) {
         // Given less room than its items need, the drawer scrolls them inside its block (B-89); with room enough it
         // is no scroll container at all, so a touch on an item presses it at once.
         Box(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState(), enabled = maxHeight < tall),
+                .verticalScroll(rememberScrollState(), enabled = maxHeight < tall)
+                .then(if (alpha < 1f) Modifier.alpha(alpha) else Modifier),
         ) {
-            Box(Modifier.fillMaxWidth().height(tall)) { DrawerContent(items, selected, onSelect, title, enabled, pos) }
+            Box(Modifier.fillMaxWidth().height(tall)) {
+                DrawerContent(items, selected, onSelect, title, enabled, pos, alpha)
+            }
         }
     }
 }
@@ -142,6 +158,7 @@ private fun DrawerContent(
     title: String?,
     enabled: (Int) -> Boolean,
     pos: Float,
+    alpha: Float,
 ) {
     val focus = remember(items.size) { List(items.size) { FocusRequester() } }
 
@@ -178,7 +195,7 @@ private fun DrawerContent(
             Modifier
                 .offset(y = (ITEMS_TOP + STEP * pos + (ITEM - BAR) / 2f).dp)
                 .size(FieldTokens.Shape.SELECT_BAR.dp, BAR.dp)
-                .fieldShape(FieldShapeKind.Accent, radius = 1.dp, emission = 1f),
+                .fieldShape(FieldShapeKind.Accent, radius = 1.dp, emission = 1f, alpha = alpha),
         )
     }
 }
@@ -291,7 +308,8 @@ private fun DrawerItem(
 /**
  * A modal navigation drawer (B-36): over a scrim of 50 % black, [FieldNavigationDrawer] at the start, as wide as the
  * screen less 60 within 260–300 and never wider than the screen, sliding in from the edge over `field.morph` while
- * [open] (designed here, research D14; at once under reduced motion). A tap on the scrim and Escape call [onDismiss];
+ * [open] (designed here, research D14), and under reduced motion fading in and out where it stands over
+ * `reducedMotion.morph`, 150 ms. A tap on the scrim and Escape call [onDismiss];
  * selecting an item calls [onSelect] and then [onDismiss], so the drawer slides out (components.json
  * `navigation-drawer` since 2026-11-21, B-70). The standing [FieldNavigationDrawer] stays open. The keyboard's focus
  * moves into it as it opens and stays; as it starts to go, [returnFocus] — the opener's — takes the focus back, and
@@ -310,12 +328,15 @@ public fun FieldModalNavigationDrawer(
     returnFocus: FocusRequester? = null,
 ) {
     val reduced = FieldTheme.reducedMotion
-    val eased by animateFloatAsState(
+    // Under reduced motion the morph is `reducedMotion.morph`: a cross-fade of 150 ms where it stands (B-89).
+    val m by animateFloatAsState(
         if (open) 1f else 0f,
-        tween(FieldTokens.Field.MORPH_MS.toInt(), easing = SmoothstepEasing),
+        tween(
+            if (reduced) FieldTokens.ReducedMotion.MORPH_CROSSFADE_MS.toInt() else FieldTokens.Field.MORPH_MS.toInt(),
+            easing = SmoothstepEasing,
+        ),
         label = "drawer",
     )
-    val m = if (reduced) (if (open) 1f else 0f) else eased
     if (m <= 0.004f) return
     val shown by rememberUpdatedState(open)
     val first = remember { FocusRequester() }
@@ -348,7 +369,7 @@ public fun FieldModalNavigationDrawer(
         val w = (maxWidth - MODAL_LEAVES.dp).coerceIn(MODAL_MIN.dp, WIDTH.dp).coerceAtMost(maxWidth)
         Box(
             Modifier
-                .offset(x = -w * (1 - m))
+                .offset(x = if (reduced) 0.dp else -w * (1 - m))
                 .width(w)
                 // A tap on the drawer is the drawer's, not the scrim's.
                 .pointerInput(Unit) { detectTapGestures { } }
@@ -367,7 +388,7 @@ public fun FieldModalNavigationDrawer(
         ) {
             // The focus moves in onto this, which draws nothing, so no ring shows until a key moves it on.
             Box(Modifier.focusRequester(first).focusable())
-            FieldNavigationDrawer(
+            NavigationDrawer(
                 items,
                 selected,
                 { i ->
@@ -377,6 +398,7 @@ public fun FieldModalNavigationDrawer(
                 Modifier.width(w),
                 title,
                 enabled,
+                alpha = if (reduced) m else 1f,
             )
         }
     }
