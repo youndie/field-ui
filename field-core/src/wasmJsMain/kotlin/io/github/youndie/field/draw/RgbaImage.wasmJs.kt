@@ -24,6 +24,7 @@ internal actual fun rgbaImage(
     width: Int,
     height: Int,
     rgba: ByteArray,
+    reuse: ImageBitmap?,
 ): ImageBitmap {
     val bitmap = Bitmap()
     val info = ImageInfo(width, height, ColorType.RGBA_8888, ColorAlphaType.UNPREMUL)

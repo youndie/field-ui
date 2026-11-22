@@ -115,6 +115,13 @@ internal class FieldHostState {
     var images: LightImages? = null
         private set
 
+    /**
+     * The images of the tick before last, written into by the next one where the platform can (B-86). Two ticks
+     * old, not one: every draw that reads the images reads the light's frame and has been recorded again since, and
+     * the render thread has drawn the frame that held them.
+     */
+    private var spare: LightImages? = null
+
     fun configure(
         density: Density,
         reducedMotion: Boolean,
@@ -255,7 +262,9 @@ internal class FieldHostState {
         if (breathing()) ct += dt
         val lit = prims.values.map { it.light() }
         light.fill(lit, ct, medium)
-        images = if (light.lit || medium.waving) LightImages.of(light, paints, medium.waving) else null
+        val next = if (light.lit || medium.waving) LightImages.of(light, paints, medium.waving, spare) else null
+        spare = images
+        images = next
         if (medium.waving || wasWaving) waveFrame.longValue = ticks
         if (light.lit || medium.waving) lightFrame.longValue = ticks
     }
