@@ -210,14 +210,15 @@ private fun ChipImpl(
     )
     val s = if (reduced) (if (selected) 1f else 0f) else eased
     // The press fill as the shape draws it (`held`, 70 ms): a press that ends without a click fades it out after the
-    // press is over, and the words on it stay the text colour while any of it is drawn (B-64, B-89).
+    // press is over, and the selection's fill fades over the turn once unselected; the words and the icon on either
+    // stay the text colour while any of it is drawn (B-64, B-89). The weight still turns at once, as the page's `sty`.
     val heldEased by animateFloatAsState(
         if (pressed && enabled) 1f else 0f,
         tween(PRESS_MS, easing = SmoothstepEasing),
         label = "held",
     )
     val held = if (reduced) (if (pressed && enabled) 1f else 0f) else heldEased
-    val onFill = selected || pressed || held > 0f
+    val onFill = selected || pressed || held > 0f || s > 0f
     val text =
         when {
             !enabled -> colors.disabled

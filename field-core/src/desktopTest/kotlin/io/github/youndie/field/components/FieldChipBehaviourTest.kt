@@ -232,4 +232,42 @@ class FieldChipBehaviourTest {
             assertEquals(0, clicks)
             assertEquals(colors.muted, word.colour(), "the fill gone, the word muted again")
         }
+
+    @Test
+    fun `unselected, the word stays the text colour while the selection's fill fades (B-89)`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            lateinit var colors: FieldColors
+            var on by mutableStateOf(true)
+            setContent {
+                FieldTheme {
+                    colors = FieldTheme.colors
+                    FieldHost(Modifier.size(390.dp, 200.dp)) {
+                        state = LocalFieldHost.current
+                        FieldFilterChip(on, { on = !on }, "Nearby", Modifier.testTag("c"))
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(300)
+            val host = assertNotNull(state)
+
+            fun turn() = host.registered.single { it.h == 34.0 }.s ?: 0.0
+            val word = onNodeWithText("Nearby", useUnmergedTree = true)
+            assertEquals(1.0, turn())
+            assertEquals(colors.text, word.colour(), "selected")
+            on = false
+            var shown = 0
+            for (frame in 1..16) {
+                mainClock.advanceTimeBy(16)
+                val s = turn()
+                if (s > 0.0) {
+                    shown++
+                    assertEquals(colors.text, word.colour(), "frame $frame, the selection's fill $s still drawn")
+                }
+            }
+            assertTrue(shown >= 5, "the fill fades over the 160 ms turn: $shown frames")
+            assertEquals(0.0, turn())
+            assertEquals(colors.muted, word.colour(), "the fill gone, the word muted")
+        }
 }
