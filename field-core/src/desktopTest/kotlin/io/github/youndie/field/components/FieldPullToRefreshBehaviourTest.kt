@@ -425,6 +425,17 @@ class FieldPullToRefreshBehaviourTest {
             assertEquals(0f, mouseDrag(), 0.5f, "the list is not at its top: no pull")
             assertEquals(1, refreshed)
             assertEquals(scrolled, at(), "the list stays where it was")
+            // The wheel takes it back to its top, and past it: the mouse's drag pulls again.
+            repeat(30) {
+                p.performMouseInput {
+                    moveTo(Offset(195f, 300f))
+                    scroll(-10f)
+                }
+                mainClock.advanceTimeBy(100)
+            }
+            assertEquals(0 to 0, at(), "the wheel took the list to its top")
+            assertTrue(mouseDrag() > 56f, "at its top again, the drag pulls")
+            assertEquals(2, refreshed)
         }
 
     @Test
