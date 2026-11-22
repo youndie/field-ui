@@ -169,8 +169,65 @@ panel's goldens (`cmp-ui-component` §8), and an ellipsis changes what the kit d
 
 ## Fixes
 
-(Filled in after the fixes.)
+| Finding | Commit | Kept test (`FieldListBehaviourTest`) | Mutant | Killed |
+|---|---|---|---|---|
+| F-list-01 | `913320b` | `a row held while a row above it leaves keeps its drag and its focus` — a touch drag of 60 held while the app removes the row above; a further move moves the row, the lifting brings it back, and a focused row keeps its focus across another removal | `key(rowKey(i))` → `key(i)` | yes: «it follows the finger after the removal. Expected <-56.0> with absolute tolerance <0.5>, actual <-30.0>» |
+| F-list-02 | `6d594cd`, `e0aaad9` | `reduced motion switched on while the list is shown deletes and returns a released row at once` — the rows touched first (their gestures running), reduced motion switched on, a drag of 60 and one of 160 let go | `val currentReduced by rememberUpdatedState(reduced)` → `val currentReduced = reduced` | yes, by the test as `e0aaad9` has it: «a row let go short is back at once ==> expected: <[16.0, 16.0, 16.0]> but was: <[16.0, 16.0, -43.0]>»; the test as `6d594cd` had it touched the rows only after the switch and let the mutant survive, hence `e0aaad9` |
+| F-list-03 | `76e9740` | `a row arriving at the top never takes the panel's top edge` — every frame of an arrival at the top: the topmost row with a height has its top edge and no divider stands above it | `on = s.gone == null && !(s.born == 0f && !reduced)` → `on = s.gone == null` | yes: «frame 1: the top edge, not a divider, at y 20.0 (h 56.0) ==> expected: <1.5> but was: <0.0>» |
+| F-list-08 | `be89dd1` | `a dragged row leaves its place by no more than the pointer moves, by touch and by mouse` — 4 dp a frame through the slop and past it: no frame moves the row or opens its gap by more than the pointer's travel | the lean before the slop (`follow(c, take = false)`) removed | yes: «touch: no step past the pointer's: [16.0, 16.0, 16.0, 16.0, 16.0, -8.0, …]» |
+| F-list-09 | `6b3a24e` | `a row selected and unselected by the app turns over 160 ms, at once under reduced motion` — the row's `s` each frame after the app selects and unselects it, with and without reduced motion | `if (reduced) chosenTarget else turned` → `chosenTarget` | yes: «on turns over frames: [1.0, 1.0, …]» |
+
+How each is fixed (all in `FieldPanel.kt`, shared by `FieldList` and `FieldCardPanel`):
+
+- F-list-01: `PanelLayout` takes `rowKey` (by default the index, for the fixtures that freeze a state) and keys each
+  row's composition by it; `SwipePanel` passes the item's key.
+- F-list-02: `SwipePanel` reads the theme's reduced motion through `rememberUpdatedState` in `grow`, `remove` and
+  `settle`, which a row's long-running gesture calls.
+- F-list-03: a row whose growth has not begun (`born` exactly 0) is handed to the engine as off the list, with no
+  spacer, until its first frame of height; under reduced motion it is there at once, as before.
+- F-list-08: `rowGesture` waits for the slop itself: before it, each move leans the row with the pointer without
+  taking the pointer (a click, a press and a parent's scroll still see it); past it, the pointer is taken and
+  `horizontalDrag` goes on. A tap, a release before the slop or a parent consuming the move ends the gesture and the
+  row grows back over `field.merge` as before. 110 dp is still measured on the pointer's travel from where it went
+  down. Number decided here (D14): none new; the slop is the platform's `touchSlop`.
+- F-list-09: each row's selection is an `animateFloatAsState` over 160 ms, smoothstep (`TURN_MS`, the chip's and the
+  card's), at once under reduced motion; the engine's `SwipeRow.selected` is no longer set by the stateful panel,
+  and `PanelRow` draws `max(drag light, selection)`; a row stands over its slot while its selection is above 0. The
+  fixtures that freeze a state keep the boolean (`PanelLayout`'s `selection` defaults to it).
+
+Goldens: none re-recorded and none moved — `FieldListTest`'s and `FieldCardTest`'s parity cells draw `PanelLayout`
+with frozen rows, whose look did not change. No public signature changed (`PanelLayout` and `SwipePanel` are
+internal; the ABI dump was not updated).
+
+After-frames, looked at (the same lab and sample passes, `/private/tmp/b89-list/after/`; the frames above are under
+`before/`):
+
+- F-list-01: `after/dark-d1-drag-across-delete.png` — the held row keeps following through the removal (`hold2`),
+  moves with `move2` and grows back after `up2`; `after/lab-log.txt` ends with every row at x 16 (before: −44 for
+  good), and the same in `light-d1` and `dark-d2`.
+- F-list-02: `after/sample-dark-d1-rm-swipe-past.png` — with the header's reduced motion on, the row let go is gone
+  at +160 and «Restore» brings it back at once (before: still flying at +364).
+- F-list-03: `after/lab-log.txt` `app-add` +16 and +32 «diff=0» (before 708 px, the doubled divider), +528 and +544
+  «diff=0» (before, the top edge dimmed); `after/sample-dark-d1-restore.png` draws no line before the rows grow.
+- F-list-08: `after/dark-d1-swipe-short.png`, `after/dark-d1-mouse-short.png` — the row moves with the pointer from
+  the first move, its gap and light opening with it.
+- F-list-09: `after/dark-d1-select.png` and `after/lab-log.txt` `select` — `s` 0.1, 0.2, 0.4, 0.5, 0.6, 0.8, 0.9, 1.0
+  over +144…+256 while the row parts, and back over +576…+688 (before: 0 → 1 at +96, 1 → 0 at +576).
+- Everything else as before: the press in place, the swipes, flicks, two rows, the last and only row, the kept row,
+  the mouse, the scroll, both themes, density 2, reduced motion.
+
+Gate, on the branch's head with the scratch tests deleted: `LOCAL=1 ./gradlew :field-core:desktopTest
+:sample:desktopTest :field-core:ktlintCheck :sample:ktlintCheck --continue --rerun-tasks` — 300 tests (284 in
+`field-core`, 16 in `sample`), none failed (read from the JUnit XML); both ktlint checks clean.
 
 ## Not verified
 
-(Filled in after the fixes.)
+- The browser, iOS and Android: not run; the changes are common code with no platform part. A finger's lean before
+  the slop was driven by the test's touch and mouse injection only, not by a real touchscreen or trackpad.
+- The card panel was not composed in this pass: F-list-10 and F-list-11 rest on the card agent's frames and the
+  code, and F-list-01, -02, -03, -08 and -09 reach it through the shared `SwipePanel` (its behaviour tests,
+  `FieldCardBehaviourTest`, pass) without frames of it after the fixes.
+- F-list-07's removal after «Restore» was read from the code; its frames were not captured. Under reduced motion it
+  no longer happens in the sample, as the release now deletes at once (`after/sample-dark-d1-rm-swipe-past.png`).
+- A screen reader: only the semantics tree was read (focus kept, F-list-01).
+- F-list-04…07, -10 and -11 are for the owner, `shape/` and the sample; nothing was changed for them.
