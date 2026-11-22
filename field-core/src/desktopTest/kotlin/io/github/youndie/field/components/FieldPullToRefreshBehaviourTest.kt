@@ -303,6 +303,61 @@ class FieldPullToRefreshBehaviourTest {
     }
 
     @Test
+    fun `a refresh that starts or ends on the way takes the content from where it stands`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var refreshing by mutableStateOf(false)
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 600.dp)) {
+                        FieldPullToRefresh(refreshing, { refreshing = true }, Modifier.fillMaxSize().testTag("p")) {
+                            Box(Modifier.fillMaxSize().testTag("content"))
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val p = onNodeWithTag("p")
+
+            fun top() = onNodeWithTag("content").getUnclippedBoundsInRoot().top.value
+
+            fun frames(n: Int) =
+                List(n) {
+                    mainClock.advanceTimeBy(16)
+                    top()
+                }
+            // A short pull let go; on its way back the app starts a refresh (as F5 would): the content turns down to 48.
+            p.performTouchInput { down(Offset(195f, 100f)) }
+            mainClock.advanceTimeBy(16)
+            repeat(20) {
+                p.performTouchInput { moveBy(Offset(0f, 4f)) }
+                mainClock.advanceTimeBy(16)
+            }
+            p.performTouchInput { up() }
+            mainClock.advanceTimeBy(48)
+            refreshing = true
+            val down = frames(24)
+            down.zipWithNext().forEach { (a, b) -> assertTrue(b >= a - 0.5f, "turning down to 48 it went up, $a to $b in $down") }
+            assertEquals(48f, down.last(), 0.5f)
+            // Held by a finger that has not pulled yet, the refresh ends and the content starts back; the pull then
+            // takes it where it is.
+            p.performTouchInput { down(Offset(195f, 100f)) }
+            mainClock.advanceTimeBy(16)
+            refreshing = false
+            mainClock.advanceTimeBy(32)
+            val pulled = mutableListOf<Float>()
+            repeat(10) {
+                p.performTouchInput { moveBy(Offset(0f, 6f)) }
+                mainClock.advanceTimeBy(16)
+                pulled += top()
+            }
+            p.performTouchInput { up() }
+            // Past the slop every step pulls down; none goes up.
+            assertTrue(pulled.last() > 30f, "the pull took it on the way back: $pulled")
+            pulled.drop(4).zipWithNext().forEach { (a, b) -> assertTrue(b >= a - 0.5f, "pulled, it went up, $a to $b in $pulled") }
+        }
+
+    @Test
     fun `F5 and the screen reader's action refresh`() =
         runComposeUiTest {
             var refreshed = 0
