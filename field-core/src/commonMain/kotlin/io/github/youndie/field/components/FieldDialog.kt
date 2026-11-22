@@ -17,9 +17,12 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -127,6 +130,9 @@ public fun FieldDialog(
  * reduced motion the same, a fade being motion's reduced form (components.json `dialog` since 2026-11-21, B-69). When
  * [open] turns false it fades out the same way and then leaves the composition; while it leaves, nothing in it answers
  * a pointer, a key or a reader (designed here, research D14, B-89).
+ *
+ * It stands at most the screen's height less 16 above and below; a body taller than what the title and the buttons
+ * leave scrolls between them, and they stay on the screen (B-89).
  */
 @Composable
 public fun FieldDialog(
@@ -186,6 +192,8 @@ public fun FieldDialog(
         Column(
             Modifier
                 .width(width)
+                // As on the sides, 16 above and below on a screen too short for it (B-89, D14): the body scrolls.
+                .heightIn(max = (maxHeight - (2 * MARGIN).dp).coerceAtLeast(0.dp))
                 .semantics { paneTitle = title }
                 // A tap on the dialog is the dialog's, not the scrim's.
                 .pointerInput(Unit) { detectTapGestures { } }
@@ -231,6 +239,9 @@ public fun FieldDialog(
             Box(
                 Modifier
                     .fillMaxWidth()
+                    // What the title, the line and the bar leave, scrolled where the text is taller (B-89, B-62).
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
                     .padding(start = PADDING.dp, end = PADDING.dp, top = TEXT_TOP.dp, bottom = TEXT_BOTTOM.dp)
                     .defaultMinSize(minHeight = TEXT_MIN.dp),
                 contentAlignment = Alignment.CenterStart,
