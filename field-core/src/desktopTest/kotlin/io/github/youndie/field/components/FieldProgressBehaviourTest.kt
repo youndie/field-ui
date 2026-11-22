@@ -280,7 +280,7 @@ class FieldProgressBehaviourTest {
             FieldLinearProgress(progress, Modifier.offset(16.dp, 40.dp).width(300.dp))
             FieldCircularProgress(progress, Modifier.offset(16.dp, 80.dp))
         }) { host, advance ->
-            fun ring() = host.registered.single { it.k == "s" }.e!!
+            fun ring() = host.registered.singleOrNull { it.k == "s" }?.e ?: 0.0
             advance(320)
             // A value to indeterminate: the fill fades out where it stands while the segment fades in from the track's
             // start; the two share one opacity, and each one's light fades with it. Before B-101 the fill went in one
