@@ -94,8 +94,9 @@ class OverlayLightTest {
         surface: FieldPrim,
     ): Int {
         var n = 0
-        val x0 = surface.x.toInt() + 2
-        val y0 = surface.y.toInt() + 2
+        // A block running past the screen's edge (B-99, `sheet.overhang`) is read where it is on the screen.
+        val x0 = maxOf(0, surface.x.toInt() + 2)
+        val y0 = maxOf(0, surface.y.toInt() + 2)
         val x1 = minOf(a.width, (surface.x + surface.w).toInt() - 2)
         val y1 = minOf(a.height, (surface.y + surface.h).toInt() - 2)
         for (y in y0 until y1) for (x in x0 until x1) if (a.getRGB(x, y) != b.getRGB(x, y)) n++

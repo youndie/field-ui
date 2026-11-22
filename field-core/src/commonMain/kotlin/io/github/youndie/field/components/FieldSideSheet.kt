@@ -195,16 +195,21 @@ public fun FieldModalSideSheet(
                         }
                     }.onPreviewKeyEvent { !open }
                     // The focus stays inside while it is open, Tab going round; leaving, it may go back to the opener.
-                    .modalFocusGroup(focus, open)
-                    // Its block runs `sheet.overhang` past the screen's end, its edge and corners there unseen (the
-                    // designer's 47); what it holds stands where it did.
-                    .overhangPast(ScreenEdge.End)
-                    .fieldShape(
-                        FieldShapeKind.Block,
-                        radius = FieldTokens.Shape.RADIUS.dp,
-                        alpha = if (reduced) m else 1f,
-                    ).overhangInset(ScreenEdge.End),
+                    .modalFocusGroup(focus, open),
             ) {
+                // Its block runs `sheet.overhang` past the screen's end, its edge and corners there unseen (the
+                // designer's 47): a node of its own behind what it holds, so no control stands in a node wider than
+                // its parent, which a press would take for a scroll (B-93).
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .overhangPast(ScreenEdge.End)
+                        .fieldShape(
+                            FieldShapeKind.Block,
+                            radius = FieldTokens.Shape.RADIUS.dp,
+                            alpha = if (reduced) m else 1f,
+                        ),
+                )
                 Box(Modifier.fillMaxSize().then(if (reduced) Modifier.alpha(m) else Modifier)) {
                     ModalFocusHolder(focus)
                     SheetInside(title, onDismissRequest, content)

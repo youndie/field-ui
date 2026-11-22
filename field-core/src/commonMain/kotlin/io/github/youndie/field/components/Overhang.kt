@@ -1,6 +1,5 @@
 package io.github.youndie.field.components
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -18,7 +17,8 @@ private const val FAR = 1_000_000f
 /**
  * A block that stands on the screen's [edge] runs `sheet.overhang` (4 dp) past it, so its edge line and its corners on
  * that side are never seen (the designer's answer 47, the prototype's sheet `c.H + 4`, B-99): laid out that much larger
- * towards [edge], the size it reports unchanged. The nodes after it — what it holds — take [overhangInset] back.
+ * towards [edge], the size it reports unchanged. Give it a node of its own, behind what the block holds: a control in a
+ * node wider than its parent would take that for a scroll and hold its press (`insideScroll`, B-93).
  */
 internal fun Modifier.overhangPast(edge: ScreenEdge): Modifier =
     this.then(
@@ -43,16 +43,6 @@ internal fun Modifier.overhangPast(edge: ScreenEdge): Modifier =
                 val p = m.measure(c.copy(minWidth = c.minWidth + o, maxWidth = c.maxWidth + o))
                 layout(p.width - o, p.height) { p.placeRelative(if (edge == ScreenEdge.Start) -o else 0, 0) }
             }
-        },
-    )
-
-/** The inset that gives what a block holds its place back inside an [overhangPast] towards [edge]. */
-internal fun Modifier.overhangInset(edge: ScreenEdge): Modifier =
-    this.then(
-        when (edge) {
-            ScreenEdge.Bottom -> Modifier.padding(bottom = FieldTokens.Layers.SHEET_OVERHANG.dp)
-            ScreenEdge.Start -> Modifier.padding(start = FieldTokens.Layers.SHEET_OVERHANG.dp)
-            ScreenEdge.End -> Modifier.padding(end = FieldTokens.Layers.SHEET_OVERHANG.dp)
         },
     )
 

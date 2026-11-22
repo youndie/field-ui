@@ -136,12 +136,25 @@ private fun NavigationDrawer(
         modifier
             .width(WIDTH.dp)
             .height(tall)
-            // On the screen's [edge] its block runs `sheet.overhang` past it, its edge and corners there unseen (the
-            // designer's 47); what it holds stands where it did.
-            .then(if (edge != null) Modifier.overhangPast(edge) else Modifier)
-            .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp, alpha = alpha)
-            .then(if (edge != null) Modifier.overhangInset(edge) else Modifier),
+            .then(
+                if (edge == null) {
+                    Modifier.fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp, alpha = alpha)
+                } else {
+                    Modifier
+                },
+            ),
     ) {
+        // On the screen's [edge] its block runs `sheet.overhang` past it, its edge and corners there unseen (the
+        // designer's 47): a node of its own behind the items, so no item stands in a node wider than its parent,
+        // which a press would take for a scroll (B-93).
+        if (edge != null) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .overhangPast(edge)
+                    .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp, alpha = alpha),
+            )
+        }
         // Given less room than its items need, the drawer scrolls them inside its block (B-89); with room enough it
         // is no scroll container at all, so a touch on an item presses it at once.
         Box(
@@ -314,7 +327,8 @@ private fun DrawerItem(
 
 /**
  * A modal navigation drawer (B-36): over a scrim of 50 % black, [FieldNavigationDrawer] at the start, as wide as the
- * screen less 60 within 260–300, its block running `sheet.overhang` (4) past the screen's start (B-99), sliding in from the edge over `field.morph` while [open] (designed here, research
+ * screen less 60 within 260–300, its block running `sheet.overhang` (4) past the screen's start (B-99), sliding in
+ * from the edge over `field.morph` while [open] (designed here, research
  * D14), and under reduced motion fading in and out where it stands over `reducedMotion.morph`, 150 ms. A tap on the
  * scrim and Escape call [onDismiss]; selecting an item calls [onSelect] and then [onDismiss], so the drawer slides out
  * (components.json `navigation-drawer` since 2026-11-21, B-70). The standing [FieldNavigationDrawer] stays open. The
