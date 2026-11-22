@@ -179,9 +179,16 @@ public final class io/github/youndie/field/components/FieldSliderKt {
 	public static final fun FieldSlider (FLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLkotlin/ranges/ClosedFloatingPointRange;ILkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class io/github/youndie/field/components/FieldSnackbarDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lio/github/youndie/field/components/FieldSnackbarDefaults;
+	public final fun getMessage-UwyO8pc ()J
+	public final fun getWithAction-UwyO8pc ()J
+}
+
 public final class io/github/youndie/field/components/FieldSnackbarKt {
 	public static final fun FieldSnackbar (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
-	public static final fun FieldSnackbarHost (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+	public static final fun FieldSnackbarHost-ZfZE-DE (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/time/Duration;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class io/github/youndie/field/components/FieldSplitButtonKt {
