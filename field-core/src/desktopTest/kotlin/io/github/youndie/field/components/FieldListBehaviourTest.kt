@@ -33,6 +33,7 @@ import io.github.youndie.field.host.FieldHostState
 import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.theme.FieldStrings
 import io.github.youndie.field.theme.FieldTheme
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -444,5 +445,48 @@ class FieldListBehaviourTest {
             items.remove("Bravo")
             mainClock.advanceTimeBy(48)
             onNodeWithText("Charlie").assertIsFocused()
+        }
+
+    @Test
+    fun `reduced motion switched on while the list is shown deletes and returns a released row at once`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var reduced by mutableStateOf(false)
+            var state: FieldHostState? = null
+            val items = mutableStateListOf("Alpha", "Bravo", "Charlie")
+            setContent {
+                FieldTheme(reducedMotion = reduced) {
+                    FieldHost(Modifier.size(390.dp, 400.dp)) {
+                        state = LocalFieldHost.current
+                        FieldList(items, { it }, Modifier.offset(16.dp, 20.dp).width(358.dp), onDelete = {
+                            items.remove(it)
+                        }) { BasicText(it) }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            // Switched as the sample's header does, after the rows' gestures have started (B-89 F-list-02).
+            reduced = true
+            mainClock.advanceTimeBy(32)
+            val host = assertNotNull(state)
+
+            fun drag(
+                name: String,
+                by: Float,
+            ) {
+                val node = onNodeWithText(name)
+                node.performTouchInput { down(center) }
+                mainClock.advanceTimeBy(16)
+                repeat((abs(by) / 4).toInt()) {
+                    node.performTouchInput { moveBy(Offset(if (by < 0) -4f else 4f, 0f)) }
+                    mainClock.advanceTimeBy(16)
+                }
+                node.performTouchInput { up() }
+                mainClock.advanceTimeBy(32)
+            }
+            drag("Charlie", -60f)
+            assertEquals(listOf(16.0, 16.0, 16.0), rows(host).map { it.x }, "a row let go short is back at once")
+            drag("Bravo", -160f)
+            assertEquals(listOf("Alpha", "Charlie"), items.toList(), "a row let go past 110 dp is deleted at once")
         }
 }

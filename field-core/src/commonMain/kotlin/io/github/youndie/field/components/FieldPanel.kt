@@ -174,6 +174,8 @@ internal fun SwipePanel(
     var panel by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val currentKeys by rememberUpdatedState(keys)
     val currentOnDelete by rememberUpdatedState(onDelete)
+    // Read afresh where a gesture ends: a row's gesture outlives the composition it started in (B-89 F-list-02).
+    val currentReduced by rememberUpdatedState(reduced)
     val list = keys.map { k -> states.getOrPut(k) { PanelRowState(k).also { if (composed.value) it.born = 0f } } }
     SideEffect {
         composed.value = true
@@ -181,7 +183,7 @@ internal fun SwipePanel(
     }
 
     suspend fun grow(s: PanelRowState) {
-        if (!reduced) {
+        if (!currentReduced) {
             animate(0f, 1f, animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt(), easing = LinearEasing)) { v, _ ->
                 s.born =
                     v
@@ -199,7 +201,7 @@ internal fun SwipePanel(
         s.motion =
             scope.launch {
                 val to = if (s.dx > 0) FLY_TO else -FLY_TO
-                if (!reduced) {
+                if (!currentReduced) {
                     animate(
                         s.dx,
                         to,
@@ -211,7 +213,7 @@ internal fun SwipePanel(
                 }
                 s.dx = to
                 s.gone = 0f
-                if (!reduced) {
+                if (!currentReduced) {
                     animate(
                         0f,
                         1f,
@@ -235,7 +237,7 @@ internal fun SwipePanel(
 
     fun settle(s: PanelRowState) {
         val from = s.dx
-        if (reduced || abs(from) <= 0.5f) {
+        if (currentReduced || abs(from) <= 0.5f) {
             s.dx = 0f
             return
         }
