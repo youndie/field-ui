@@ -80,6 +80,8 @@ const KNOWN = {
   'light.breath': [8000, 8004],
 };
 const problems = [];
+// 2026-11-22: `overlay.fade` is named twice, in `field` (2026-11-21) and in `motion`; the two must agree.
+if (T.motion['overlay.fade'] !== T.field['overlay.fade']) problems.push(`overlay.fade: field ${T.field['overlay.fade']}, motion ${T.motion['overlay.fade']}`);
 for (const [name, token, engine] of pairs) {
   const same = typeof token === 'number' ? Math.abs(token - engine) < 1e-9 : token === engine;
   if (KNOWN[name]) {
@@ -178,6 +180,39 @@ const kt = [
   '',
   '        /** `overlay.fade` (2026-11-21): a dialog with its scrim, and a menu under reduced motion (B-69, B-71). */',
   d('OVERLAY_FADE_MS', T.field['overlay.fade']),
+  '    }',
+  '',
+  `    /** tokens.json \`motion\` (2026-11-22), every duration in ms: «${T.motion.easing}». */`,
+  '    internal object Motion {',
+  '        /** `select.change`: a selection turns (a toggle, a checkbox, a chip, a card, a list row, a day). */',
+  d('SELECT_CHANGE_MS', T.motion['select.change']),
+  '',
+  '        /** `press.fade`: a press eases in and out; the slider\'s knob catches the finger after the slop. */',
+  d('PRESS_FADE_MS', T.motion['press.fade']),
+  '',
+  '        /** `overlay.fade`: an overlay fades in and out; the same value as [Field.OVERLAY_FADE_MS]. */',
+  d('OVERLAY_FADE_MS', T.motion['overlay.fade']),
+  '',
+  '        /** `value.change`: a value runs to its new place (a progress fill). */',
+  d('VALUE_CHANGE_MS', T.motion['value.change']),
+  '    }',
+  '',
+  '    /**',
+  '     * tokens.json `layers` (2026-11-22), in dp.',
+  '     *',
+  `     * Light: «${T.layers.light}».`,
+  '     *',
+  `     * Medium: «${T.layers.medium}».`,
+  '     */',
+  '    internal object Layers {',
+  '        /** `overlay.inset`: an overlay stands this far inside the window\'s edge. */',
+  d('OVERLAY_INSET', T.layers['overlay.inset']),
+  '',
+  '        /** `sheet.overhang`: a sheet\'s edge and corners go this far past the screen\'s edge. */',
+  d('SHEET_OVERHANG', T.layers['sheet.overhang']),
+  '',
+  '        /** `sheet.scrimStrip`: the scrim left above a full bottom sheet, at least. */',
+  d('SHEET_SCRIM_STRIP', T.layers['sheet.scrimStrip']),
   '    }',
   '',
   '    internal object Medium {',

@@ -6,6 +6,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
@@ -204,6 +205,48 @@ class FieldTokensTest {
         // 2026-11-21 (B-55): the dialog's fade with its scrim, and a menu's under reduced motion.
         assertEquals(field.d("overlay.fade"), FieldTokens.Field.OVERLAY_FADE_MS)
         assertEquals(150.0, FieldTokens.Field.OVERLAY_FADE_MS)
+    }
+
+    @Test
+    fun `the motion and layers groups are the file's, every member of them`() {
+        // 2026-11-22 (B-97): the designer's answers to the B-89 questions named the kit's durations and the
+        // overlays' distances. Every numeric member of both groups is generated; a new one fails here.
+        val motion = tokens.o("motion")
+        val generatedMotion =
+            mapOf(
+                "select.change" to FieldTokens.Motion.SELECT_CHANGE_MS,
+                "press.fade" to FieldTokens.Motion.PRESS_FADE_MS,
+                "overlay.fade" to FieldTokens.Motion.OVERLAY_FADE_MS,
+                "value.change" to FieldTokens.Motion.VALUE_CHANGE_MS,
+            )
+        assertEquals(motion.keys - "easing", generatedMotion.keys, "motion's numeric members")
+        for ((name, v) in generatedMotion) assertEquals(motion.d(name), v, "motion.$name")
+        assertEquals(
+            listOf(160.0, 70.0, 150.0, 200.0),
+            listOf("select.change", "press.fade", "overlay.fade", "value.change").map(generatedMotion::getValue),
+        )
+        // Named twice in the file, once in `field` (2026-11-21) and once in `motion`.
+        assertEquals(tokens.o("field").d("overlay.fade"), motion.d("overlay.fade"))
+        assertEquals(FieldTokens.Field.OVERLAY_FADE_MS, FieldTokens.Motion.OVERLAY_FADE_MS)
+
+        val layers = tokens.o("layers")
+        val generatedLayers =
+            mapOf(
+                "overlay.inset" to FieldTokens.Layers.OVERLAY_INSET,
+                "sheet.overhang" to FieldTokens.Layers.SHEET_OVERHANG,
+                "sheet.scrimStrip" to FieldTokens.Layers.SHEET_SCRIM_STRIP,
+            )
+        assertEquals(layers.keys - setOf("light", "medium"), generatedLayers.keys, "layers' numeric members")
+        for ((name, v) in generatedLayers) assertEquals(layers.d(name), v, "layers.$name")
+        assertEquals(listOf(8.0, 4.0, 56.0), generatedLayers.values.toList())
+
+        // All seven are provisional (meta.provisional), as overlay.fade was.
+        val provisional =
+            tokens
+                .o("meta")["provisional"]!!
+                .jsonArray
+                .map { it.jsonPrimitive.content }
+        assertTrue(provisional.containsAll(generatedMotion.keys + generatedLayers.keys), "provisional: $provisional")
     }
 
     @Test

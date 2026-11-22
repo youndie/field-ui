@@ -132,9 +132,10 @@ export const REFERENCES = [
   ...[['Off', 236], ['On', 408], ['Hover', 580], ['Focus', 752], ['Pressed', 924], ['Disabled', 1096]].flatMap(([st, x]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldSwitch_${st}_${theme}`, page: 'R4-Selection.dc.html', theme, crop: { x: x - 6, y: 396, w: 56, h: 56 }, unlit: true }))),
   // B-40: the slider on R4-Selection, a 300 dp line on a 48 dp target with 24 dp beside and 4 above and below — at
-  // rest at 0.6, hovered, focused, grabbed, disabled; the range at 0.3–0.7, at rest and with its right knob grabbed.
+  // rest at 0.6, hovered, focused, grabbed, disabled; the range at 0.3–0.7, at rest and with its right knob grabbed;
+  // B-97 (2026-11-22): four stops between the ends at 0.6, each stop a tick of 1.5 × 6.
   ...[['Rest', 232, 880], ['Hover', 576, 880], ['Focus', 920, 880], ['Grabbed', 232, 976], ['Disabled', 576, 976],
-    ['Range', 232, 1072], ['RangeGrabbed', 576, 1072]].flatMap(([st, x, y]) =>
+    ['Range', 232, 1072], ['RangeGrabbed', 576, 1072], ['Steps', 920, 1072]].flatMap(([st, x, y]) =>
     Object.keys(THEMES).map((theme) => ({ stem: `FieldSlider_${st}_${theme}`, page: 'R4-Selection.dc.html', theme, crop: { x: x - 24, y: y - 4, w: 348, h: 56 }, unlit: true }))),
   // B-44: the text field on R4-TextInputs (300 wide) — empty, focused, filled; with an error, a success, disabled; hovered.
   ...[['Empty', 232, 160, 80], ['Focus', 576, 160, 80], ['Filled', 920, 160, 80], ['Error', 232, 280, 84], ['Success', 576, 280, 84],
