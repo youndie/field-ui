@@ -1,9 +1,13 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -18,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import io.github.youndie.field.icons.FieldIcon
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.shape.FieldShapeKind
+import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.shape.fieldClickable
 import io.github.youndie.field.shape.fieldControlShape
 import io.github.youndie.field.shape.fieldShape
@@ -37,10 +42,25 @@ private const val DASH_W = 10f
 private const val DASH_H = 1.5f
 
 /**
+ * A check or a radio turns over 160 ms, smoothstep — the fill, the edge, the light and the mark together: no
+ * prototype has a checkbox, and the kit's selections turn over the chip's `tw('chip' + i, s.chip[i], 160)` (the
+ * toggle button, the card, the list row; B-89 F-checks-switch-01, research D14). At once under reduced motion.
+ */
+private const val TURN_MS = 160
+
+/** A selection's turn, 0..1, over [TURN_MS]; the target itself under reduced motion (`tw` without `keep`). */
+@Composable
+private fun rememberTurn(on: Boolean): Float {
+    val target = if (on) 1f else 0f
+    val eased by animateFloatAsState(target, tween(TURN_MS, easing = SmoothstepEasing), label = "turn")
+    return if (FieldTheme.reducedMotion) target else eased
+}
+
+/**
  * A checkbox (B-37; components.json `checkbox-radio`): a form of 20 on a 48 dp target. Empty, a 1.5 dp edge of the
  * line around the ground; checked, the accent edge and the accent fill, a light source, with the check in the text
- * colour. A press squashes the form by `field.press`, not its mark; disabled, the disabled block, the mark in
- * `color.disabled`.
+ * colour, turning over 160 ms with its mark. A press squashes the form by `field.press`, not its mark; disabled, the
+ * disabled block, the mark in `color.disabled`.
  */
 @Composable
 public fun FieldCheckbox(
@@ -70,8 +90,11 @@ public fun FieldTriStateCheckbox(
 ) {
     val colors = FieldTheme.colors
     val mark = if (enabled) colors.text else colors.disabled
+    // The check and the dash each fade with their own turn, so one gives way to the other.
+    val check = rememberTurn(state == ToggleableState.On)
+    val dash = rememberTurn(state == ToggleableState.Indeterminate)
     SelectionControl(
-        on = state != ToggleableState.Off,
+        turn = rememberTurn(state != ToggleableState.Off),
         radius = CHECK_RADIUS,
         role = Role.Checkbox,
         semantics = Modifier.semantics { toggleableState = state },
@@ -80,29 +103,25 @@ public fun FieldTriStateCheckbox(
         enabled = enabled,
         interactionSource = interactionSource,
     ) {
-        when (state) {
-            ToggleableState.On -> {
-                FieldIcon(FieldIcons.Check, null, tint = mark)
-            }
-
-            ToggleableState.Indeterminate -> {
-                Box(
-                    Modifier.size(FORM.dp).drawBehind {
-                        val w = DASH_W.dp.toPx()
-                        val h = DASH_H.dp.toPx()
-                        drawRect(mark, Offset((size.width - w) / 2, (size.height - h) / 2), Size(w, h))
-                    },
-                )
-            }
-
-            ToggleableState.Off -> {}
+        if (check > 0f) {
+            val tint = mark.copy(alpha = mark.alpha * check)
+            FieldIcon(FieldIcons.Check, null, Modifier.requiredSize(FieldTokens.Icons.GRID.dp), tint = tint)
+        }
+        if (dash > 0f) {
+            Box(
+                Modifier.requiredSize(FORM.dp).drawBehind {
+                    val w = DASH_W.dp.toPx()
+                    val h = DASH_H.dp.toPx()
+                    drawRect(mark, Offset((size.width - w) / 2, (size.height - h) / 2), Size(w, h), alpha = dash)
+                },
+            )
         }
     }
 }
 
 /**
  * A radio button (B-37): a circle of 20 on a 48 dp target, selected with the accent edge and fill and a dot of 9
- * in the accent at its middle; a press squashes the circle, not the dot.
+ * in the accent at its middle, turning over 160 ms with the dot; a press or a wave moves the circle, not the dot.
  */
 @Composable
 public fun FieldRadio(
@@ -113,8 +132,9 @@ public fun FieldRadio(
     interactionSource: MutableInteractionSource? = null,
 ) {
     val colors = FieldTheme.colors
+    val turn = rememberTurn(selected)
     SelectionControl(
-        on = selected,
+        turn = turn,
         radius = FORM / 2,
         role = Role.RadioButton,
         semantics = Modifier.semantics { this.selected = selected },
@@ -123,13 +143,18 @@ public fun FieldRadio(
         enabled = enabled,
         interactionSource = interactionSource,
     ) {
-        if (selected) {
+        // The dot fades with the turn, and leaves the composition once it has turned out. It is the radio's mark, as
+        // the check is the checkbox's: a wave moves the circle, not the dot, which at 9 dp it would pull in by half
+        // (B-89 F-checks-switch-03; the engine's `med: 0`).
+        if (turn > 0f) {
             Box(
                 Modifier
-                    .size(DOT.dp)
+                    .requiredSize(DOT.dp)
                     .fieldShape(
                         FieldShapeKind.Accent,
                         radius = (DOT / 2f).dp,
+                        alpha = turn,
+                        followsMedium = false,
                         color = if (enabled) null else colors.disabled,
                     ),
             )
@@ -140,7 +165,7 @@ public fun FieldRadio(
 /** The form of a checkbox or a radio on its 48 dp target, with its [mark] centred on it. */
 @Composable
 private fun SelectionControl(
-    on: Boolean,
+    turn: Float,
     radius: Int,
     role: Role,
     semantics: Modifier,
@@ -159,15 +184,16 @@ private fun SelectionControl(
         contentAlignment = Alignment.Center,
     ) {
         // Empty, the ground inside the line (`o`); on, the accent fill and edge of a selected block, a source of light.
+        // Its size is the form's whatever the target is given: squeezed, it stands centred, overflowing the target.
         Box(
             Modifier
-                .size(FORM.dp)
+                .requiredSize(FORM.dp)
                 .fieldControlShape(
                     state,
                     enabled = enabled,
                     kind = if (enabled) FieldShapeKind.Ground else FieldShapeKind.Block,
                     radius = radius.dp,
-                    selected = if (on) 1f else 0f,
+                    selected = turn,
                 ),
         )
         mark()
