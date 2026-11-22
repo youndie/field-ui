@@ -46,6 +46,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
@@ -171,7 +172,8 @@ private const val DIVIDER_INSET = 2
  * neighbours above and below in 22 / 28 · 300 muted. A drag turns a drum a value every 60 dp, leaving the medium's
  * wake; let go, it rolls on from the finger's speed and slows to rest on a value, never more than half way round,
  * or settles on the nearest value over `field.merge` (a mouse's let-go always does); the mouse wheel and the arrow
- * keys turn it by one, Up to the value above; the values wrap. Each turn calls [onTimeChange]. The bar's buttons —
+ * keys turn it by one, Up to the value above, and a tap on the value above or below turns it to that value; the
+ * values wrap. Each turn calls [onTimeChange]. The bar's buttons —
  * `FieldStrings.cancel`, `ok` — call [onDismiss] and [onConfirm].
  */
 @Composable
@@ -325,6 +327,8 @@ private fun Drum(
     val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
     // The pointer that pressed last was a mouse.
     var byMouse by remember { mutableStateOf(false) }
+    // Where a press that may still be a tap went down, in px; null once it moved past the slop or caught a moving drum.
+    val tapAt = remember { arrayOfNulls<Offset>(1) }
     // The wheel's scroll since its last turn; a turn with each whole notch, at most one an event.
     val wheel = remember { FloatArray(1) }
 
@@ -343,6 +347,17 @@ private fun Drum(
         turn(by)
         off += STEP * by
         settle()
+    }
+
+    // A tap on the value above or below the lines turns the drum to it (B-106, the designer's 43) as a notch of the wheel
+    // does: it rolls the step over `field.merge` and leaves one wake. The value whose place is nearest the tap: above
+    // the upper line the value above, below the lower one the value below; between them nothing. A drum at rest shows
+    // no value two places away — only one caught mid-roll does, and a press on it catches it instead (B-89 F-01).
+    fun tap(y: Float) {
+        val by = ((y - CENTRE - off - held) / STEP).roundToInt()
+        if (by == 0) return
+        step(by)
+        wake()
     }
 
     fun follow(dy: Float) {
@@ -427,8 +442,28 @@ private fun Drum(
                     while (true) {
                         // Seen before the drag below, so that a press reads the drum as it stood.
                         val e = awaitPointerEvent(PointerEventPass.Initial)
-                        if (e.type == PointerEventType.Press) {
-                            byMouse = e.changes.any { it.type == PointerType.Mouse }
+                        val first = e.changes.first()
+                        when (e.type) {
+                            PointerEventType.Press -> {
+                                byMouse = first.type == PointerType.Mouse
+                                // A press on a drum still moving catches it (the drag below): only one at rest is tapped.
+                                val one = e.changes.count { it.pressed } == 1
+                                val primary = !byMouse || e.buttons.isPrimaryPressed
+                                tapAt[0] = if (one && primary && settling == null) first.position else null
+                            }
+
+                            PointerEventType.Move -> {
+                                val at = tapAt[0]
+                                if (at != null && (first.position - at).getDistance() > viewConfiguration.touchSlop) {
+                                    tapAt[0] = null
+                                }
+                            }
+
+                            PointerEventType.Release -> {
+                                val at = tapAt[0]
+                                tapAt[0] = null
+                                if (at != null) tap(at.y / density.density)
+                            }
                         }
                         if (e.type != PointerEventType.Scroll) continue
                         val dy = e.changes.sumOf { it.scrollDelta.y.toDouble() }.toFloat()

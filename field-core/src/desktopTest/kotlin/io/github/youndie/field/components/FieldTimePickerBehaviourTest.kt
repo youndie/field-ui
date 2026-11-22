@@ -17,6 +17,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -574,4 +575,94 @@ class FieldTimePickerBehaviourTest {
             }
         }
     }
+
+    @Test
+    fun `a tap on a neighbour value turns the drum to it, a press on a moving drum only catches it (B-106)`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var hour by mutableIntStateOf(10)
+            var minute by mutableIntStateOf(30)
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(600.dp, 600.dp)) {
+                        state = LocalFieldHost.current
+                        FieldTimePicker(hour, minute, { h, m ->
+                            hour = h
+                            minute = m
+                        }, {}, {})
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val host = assertNotNull(state)
+            val d = density.density
+            val drum = onNodeWithContentDescription("Hours")
+            val top = drum.fetchSemanticsNode().boundsInRoot.top / d
+            val home = top + 80f
+            val wakes = HashSet<Pair<Double, Double>>()
+
+            fun frames(n: Int) =
+                List(n) {
+                    mainClock.advanceTimeBy(16)
+                    host.medium.live
+                        .filter { it.amp == 0.35 }
+                        .forEach { wakes += it.x to it.t0 }
+                    centreOf(hour.toString().padStart(2, '0')) - home
+                }
+
+            fun tap(
+                node: androidx.compose.ui.test.SemanticsNodeInteraction,
+                y: Float,
+            ) {
+                node.performTouchInput { down(Offset(centerX, y * d)) }
+                mainClock.advanceTimeBy(32)
+                node.performTouchInput { up() }
+            }
+            // A tap on «11», below the lower line: the drum rolls it up between the lines.
+            assertEquals(60f, centreOf("11") - home, 0.5f)
+            tap(drum, 140f)
+            assertEquals(11, hour, "a tap below the lower line turns to the value below")
+            val down = frames(20)
+            assertTrue(down.first() > 40f, "it leaves from where 11 stood: $down")
+            assertTrue((listOf(60f) + down).zipWithNext { a, b -> abs(b - a) }.max() < 10f, "with no jump: $down")
+            assertEquals(0f, down.last(), 0.5f, "and rests between the lines")
+            assertEquals(1, wakes.size, "one wake, as a notch")
+            // Above the upper line: back to 10.
+            tap(drum, 20f)
+            assertEquals(10, hour)
+            frames(20)
+            assertEquals(0f, centreOf("10") - home, 0.5f)
+            // A mouse's click on the minutes' value below.
+            onNodeWithContentDescription("Minutes").performMouseInput { click(Offset(centerX, 150f * d)) }
+            assertEquals(31, minute, "a click is a tap")
+            frames(20)
+            // Between the lines: nothing turns, nothing wakes.
+            val before = wakes.size
+            tap(drum, 80f)
+            frames(20)
+            assertEquals(10, hour, "a tap on the value itself turns nothing")
+            assertEquals(before, wakes.size)
+            // A press on «11» that moves past the slop is a drag, not a tap: up 40 dp, held, let go.
+            drum.performTouchInput {
+                down(Offset(centerX, 140f * d))
+                moveBy(Offset(0f, -20f * d))
+                moveBy(Offset(0f, -20f * d))
+                advanceEventTime(200)
+                up()
+            }
+            frames(30)
+            assertEquals(10, hour, "a drag of 22 dp settles back on 10")
+            // Mid-roll a drum shows the value two places from the one it turns to: a press there catches the drum, and
+            // let go it rests on the value nearest where it was caught.
+            tap(drum, 140f)
+            assertEquals(11, hour)
+            frames(1)
+            val twoAway = centreOf("09") - top
+            assertTrue(twoAway in 0f..40f, "09 shows at the drum's top, two places from 11: $twoAway")
+            tap(drum, 20f)
+            frames(30)
+            assertEquals(10, hour, "the press caught the drum by 10, nearest where it stood, and did not turn to 09")
+            assertEquals(0f, centreOf("10") - home, 0.5f)
+        }
 }
