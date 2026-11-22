@@ -27,11 +27,12 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class BreathRecordsTest {
     @Test
-    fun `a breath redraws neither a node beside a lit shape nor a label inside one`() =
+    fun `a breath redraws no node beside a lit shape, no label in one and nothing a source holds`() =
         runComposeUiTest {
             mainClock.autoAdvance = false
             var state: FieldHostState? = null
             var besideDraws = 0
+            var insideDraws = 0
             setContent {
                 FieldTheme {
                     FieldHost(Modifier.size(390.dp, 300.dp)) {
@@ -41,6 +42,10 @@ class BreathRecordsTest {
                         // A shape in its light, with a label inside: its light pass redraws, its text does not.
                         Box(Modifier.offset(150.dp, 100.dp).size(120.dp, 48.dp).fieldShape()) {
                             FieldLabel("Beside", FieldTheme.typography.body, Modifier.align(Alignment.Center))
+                        }
+                        // A lit card's content: a node inside the source itself.
+                        Box(Modifier.offset(16.dp, 160.dp).size(120.dp, 30.dp).fieldShape(selected = 1f)) {
+                            Box(Modifier.size(20.dp).drawBehind { insideDraws++ })
                         }
                         // A node beside both, in the host's own layer.
                         Box(Modifier.offset(16.dp, 200.dp).size(40.dp).drawBehind { besideDraws++ })
@@ -52,6 +57,7 @@ class BreathRecordsTest {
             val host = assertNotNull(state)
             val labels = FieldLabelStats.draws
             val beside = besideDraws
+            val inside = insideDraws
             val frames = host.lightFrame.longValue
             mainClock.advanceTimeBy(1000)
             waitForIdle()
@@ -61,5 +67,6 @@ class BreathRecordsTest {
             )
             assertEquals(beside, besideDraws, "the node beside redrawn during a second of breathing")
             assertEquals(labels, FieldLabelStats.draws, "the label redrawn during a second of breathing")
+            assertEquals(inside, insideDraws, "the lit shape's content redrawn during a second of breathing")
         }
 }

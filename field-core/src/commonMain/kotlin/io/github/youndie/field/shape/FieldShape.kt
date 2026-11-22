@@ -167,7 +167,7 @@ internal fun Modifier.fieldShape(
             }
             // A layer of its own (B-86): the light pass below reads the light's frame, and a breath re-records the
             // nearest layer. Without this one that was the page's, every label and control on it re-recorded at
-            // 20 Hz — 45 % of the main thread on a Pixel 6a.
+            // 20 Hz on a Pixel 6a.
             .graphicsLayer()
             .drawWithCache {
                 // Drawn where and as large as the node is laid out now, not as the last composition saw it: a shape
@@ -212,6 +212,9 @@ internal fun Modifier.fieldShape(
                     translate(shift.x.toPx(), shift.y.toPx()) { drawShapeLight(p, g, host) }
                 }
             }
+            // And what the shape holds in another (B-86): a card or a panel re-recorded on a breath references its
+            // content's recording instead of drawing every node in it again.
+            .graphicsLayer()
     }
 
 /**
