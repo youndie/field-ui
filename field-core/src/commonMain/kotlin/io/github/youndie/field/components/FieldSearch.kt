@@ -31,12 +31,15 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -57,13 +60,11 @@ import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.tokens.FieldTokens
 import kotlin.math.roundToInt
 
-/** components.json `search`: «высота 48», «значок 24, линия 2 с засечками». */
-private const val HEIGHT = 48
-
 /**
- * The page's search (R4-TextInputs, «Поиск»): the value row 28 tall 12 dp down, the icon 2 dp in and the text 34;
- * the line's top 46 dp down, the bottom of the 48; the clear button centred 14 dp from the line's end, its text
- * ending 36 dp before it.
+ * The page's search (R4-TextInputs, «Поиск»; components.json `search`: «высота 48», «значок 24, линия 2 с засечками»):
+ * the value row 28 tall 12 dp down, the icon 2 dp in and the text 34; the line's top 46 dp down, the bottom of the 48;
+ * the clear button centred 14 dp from the line's end, its text ending 36 dp before it. At font scale 1; a larger font
+ * grows the row and moves the line down (B-89, F-text-field-03).
  */
 private const val VALUE_TOP = 12
 private const val VALUE_H = 28
@@ -72,6 +73,14 @@ private const val TEXT_START = 34
 private const val TEXT_END = 36
 private const val CLEAR_CENTRE = 14
 private const val LINE = 46
+
+/** `type.body`'s line, the one the value row of 28 is drawn for. */
+private val BODY_LINE = FieldTokens.Type.Body.lineHeight
+
+private const val ICON_ID = "icon"
+private const val VALUE_ID = "value"
+private const val CLEAR_ID = "clear"
+private const val LINE_ID = "line"
 
 /** The suggestions stand 6 dp under the line (R4-TextInputs: the line ends at 824, the panel starts at 830). */
 private const val SUGGESTIONS_GAP = 6
@@ -162,7 +171,7 @@ public fun FieldSearchBar(
         onSearch,
     ) {
         if (grown > 0f) {
-            val below = with(LocalDensity.current) { (HEIGHT + SUGGESTIONS_GAP).dp.roundToPx() }
+            val below = with(LocalDensity.current) { SUGGESTIONS_GAP.dp.roundToPx() }
             Popup(
                 popupPositionProvider = remember(below) { UnderTop(below) },
                 onDismissRequest = { away = true },
@@ -188,7 +197,7 @@ private fun Modifier.growDown(share: Float): Modifier =
         layout(p.width, (p.height * share).roundToInt()) { p.place(0, 0) }
     }
 
-/** A popup at its anchor's start, [below] px under its top. */
+/** A popup at its anchor's start, [below] px under its bottom: the bar's, as tall as its text needs. */
 private class UnderTop(
     val below: Int,
 ) : PopupPositionProvider {
@@ -197,7 +206,7 @@ private class UnderTop(
         windowSize: IntSize,
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
-    ): IntOffset = IntOffset(anchorBounds.left, anchorBounds.top + below)
+    ): IntOffset = IntOffset(anchorBounds.left, anchorBounds.bottom + below)
 }
 
 /** The search bar without its suggestions: for [FieldSearchBar] and its tests; [popup] stands at it. */
@@ -240,6 +249,7 @@ internal fun SearchBar(
                 .mix(colors.accent.rgb(), fa.toDouble())
                 .color()
         }
+    val row = VALUE_H - BODY_LINE + BODY_LINE * LocalDensity.current.fontScale
     FieldSelectionColors {
         BasicTextField(
             query,
@@ -253,15 +263,14 @@ internal fun SearchBar(
             interactionSource = source,
             cursorBrush = SolidColor(colors.accent),
             decorationBox = { inner ->
-                Box(Modifier.fillMaxWidth().height(HEIGHT.dp)) {
-                    Box(Modifier.offset(x = ICON_START.dp, y = (VALUE_TOP + (VALUE_H - 24) / 2).dp)) {
-                        FieldIcon(FieldIcons.Search, null, tint = icon)
-                    }
+                Layout({
+                    Box(Modifier.layoutId(ICON_ID)) { FieldIcon(FieldIcons.Search, null, tint = icon) }
                     Box(
                         Modifier
-                            .offset(y = VALUE_TOP.dp)
+                            .layoutId(VALUE_ID)
                             .fillMaxWidth()
-                            .height(VALUE_H.dp)
+                            // The page's 28, its line of `type.body` scaled by the font.
+                            .height(row.dp)
                             .padding(start = TEXT_START.dp, end = TEXT_END.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) {
@@ -278,11 +287,39 @@ internal fun SearchBar(
                         inner()
                     }
                     if (query.isNotEmpty() && enabled) {
-                        ClearButton({ onQueryChange("") }, Modifier.align(Alignment.TopEnd))
+                        ClearButton({ onQueryChange("") }, Modifier.layoutId(CLEAR_ID))
                     }
-                    // The text field's line stands 50 down; this one 46.
-                    Box(Modifier.offset(y = (LINE - 50).dp).fillMaxWidth().height(52.dp)) { FieldUnderline(line) }
+                    // The text field's line stands 50 down in its box of 52; this one 46.
+                    Box(Modifier.layoutId(LINE_ID)) { FieldUnderline(line) }
                     popup()
+                }) { measurables, c ->
+                    val loose = Constraints(maxWidth = c.maxWidth)
+                    val valueP = measurables.first { it.layoutId == VALUE_ID }.measure(loose)
+                    val width = if (c.hasBoundedWidth) c.maxWidth else valueP.width
+                    val iconP = measurables.first { it.layoutId == ICON_ID }.measure(loose)
+                    val clearP = measurables.firstOrNull { it.layoutId == CLEAR_ID }?.measure(loose)
+                    val others =
+                        measurables
+                            .filter { it.layoutId == null }
+                            .map { it.measure(loose) }
+                    val top = VALUE_TOP.dp.roundToPx()
+                    val lineTop = top + valueP.height + (LINE - VALUE_TOP - VALUE_H).dp.roundToPx()
+                    val lineP =
+                        measurables
+                            .first { it.layoutId == LINE_ID }
+                            .measure(Constraints.fixed(width, 52.dp.roundToPx()))
+                    // The icon and the clear button stand centred on the value row.
+                    val centre = top + valueP.height / 2f
+                    layout(width, lineTop + 2.dp.roundToPx()) {
+                        iconP.place(ICON_START.dp.roundToPx(), (centre - iconP.height / 2f).roundToInt())
+                        valueP.place(0, top)
+                        clearP?.place(
+                            (width - CLEAR_CENTRE.dp.toPx() - clearP.width / 2f).roundToInt(),
+                            (centre - clearP.height / 2f).roundToInt(),
+                        )
+                        lineP.place(0, lineTop - 50.dp.roundToPx())
+                        others.forEach { it.place(0, 0) }
+                    }
                 }
             },
         )
@@ -299,7 +336,6 @@ private fun ClearButton(
     val touch = FieldTokens.Shape.TOUCH_MIN
     Box(
         modifier
-            .offset(x = (touch / 2 - CLEAR_CENTRE).dp, y = (VALUE_TOP + VALUE_H / 2 - touch / 2).dp)
             .requiredSize(touch.dp)
             .fieldClickable(state, onClick, true, Role.Button)
             .fieldControlShape(state, radius = FieldTokens.Shape.RADIUS.dp, visible = false),

@@ -2,6 +2,7 @@ package io.github.youndie.field.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
@@ -30,12 +31,16 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import io.github.youndie.field.host.FieldHost
+import io.github.youndie.field.host.FieldHostState
+import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.theme.FieldColors
 import io.github.youndie.field.theme.FieldMode
 import io.github.youndie.field.theme.FieldTheme
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -171,5 +176,99 @@ class FieldTextFieldMotionTest {
                 )
                 assertTrue(layout.single().hasVisualOverflow, "«${texts[i]}» is longer than its room")
             }
+        }
+
+    /** The tops of the lines of 2 dp registered with [host], in dp, from the top. */
+    private fun lines(host: FieldHostState): List<Double> =
+        host.registered
+            .filter { it.k == "l" && it.h == 2.0 }
+            .map { it.y }
+            .sorted()
+
+    /**
+     * F-text-field-03: the label stood in a box of 16, the value in a row of 28 and the line at a fixed 50, so at font
+     * scale 2 the label and the value were cut and the line ran through the value; the search's 48 the same. They grow
+     * with the font — the label's 32, the row's 52 — and the line stands under them; at scale 1 nothing moves.
+     */
+    @Test
+    fun `at font scale 2 the field and the search grow and their lines stand under the text`() {
+        for (scale in listOf(1f, 2f)) {
+            runSkikoComposeUiTest(Size(400f, 500f), Density(1f, scale)) {
+                mainClock.autoAdvance = false
+                var host: FieldHostState? = null
+                setContent {
+                    FieldTheme(breathe = false) {
+                        FieldHost(Modifier.size(400.dp, 500.dp)) {
+                            host = LocalFieldHost.current
+                            Column {
+                                FieldTextField("Gypsy", {}, Modifier.width(300.dp).testTag("f"), label = "Name")
+                                FieldSearchBar("Gypsy", {}, Modifier.width(300.dp).testTag("s"))
+                            }
+                        }
+                    }
+                }
+                mainClock.advanceTimeBy(100)
+                val f = onNodeWithTag("f").fetchSemanticsNode().boundsInRoot
+                val s = onNodeWithTag("s").fetchSemanticsNode().boundsInRoot
+                val (fl, sl) = lines(assertNotNull(host))
+                // The label's line and the row's line of 24 scale; the gaps (4, 2, 12, 6) and the 4 dp of the row do not.
+                assertEquals(
+                    16.0 * scale + 4 + (4 + 24 * scale) + 2,
+                    fl - f.top,
+                    0.5,
+                    "the field's line at scale $scale",
+                )
+                assertEquals(12 + (4 + 24.0 * scale) + 6, sl - s.top, 0.5, "the search's line at scale $scale")
+                assertEquals(sl + 2, s.bottom.toDouble(), 0.5, "the search ends with its line at scale $scale")
+                val layout = mutableListOf<TextLayoutResult>()
+                onNode(
+                    hasText("NAME"),
+                    useUnmergedTree = true,
+                ).performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
+                    it(layout)
+                }
+                val l = layout.single()
+                // Within a pixel: the line's 16 trims Roboto's ascent and descent by a fraction already at scale 1.
+                assertTrue(l.multiParagraph.height <= l.size.height + 1, "the label is not cut at scale $scale: $l")
+            }
+        }
+    }
+
+    /**
+     * F-text-field-04: a multiline field kept its row of 28, showing its last line and the cut descenders of the one
+     * above. The row grows with its lines, 2 dp above and below, and the line, the helper and the jolt's place go down.
+     */
+    @Test
+    fun `a multiline field grows with its lines and sends its jolt from its line`() =
+        runSkikoComposeUiTest(Size(400f, 300f), Density(1f)) {
+            mainClock.autoAdvance = false
+            var host: FieldHostState? = null
+            var status by mutableStateOf(FieldTextFieldStatus.Neutral)
+            setContent {
+                FieldTheme(breathe = false) {
+                    FieldHost(Modifier.size(400.dp, 300.dp)) {
+                        host = LocalFieldHost.current
+                        FieldTextField(
+                            "One\nTwo\nThree",
+                            {},
+                            Modifier.width(300.dp).testTag("f"),
+                            label = "Notes",
+                            helper = "Three lines",
+                            status = status,
+                            singleLine = false,
+                        )
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(100)
+            val h = assertNotNull(host)
+            // The label 16, 4, the row 2 + 3 × 24 + 2, then 2 to the line.
+            assertEquals(98.0, lines(h).single(), 0.5, "the line under three lines")
+            val helper = onNode(hasText("Three lines"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            assertEquals(104f, helper.top, 0.5f, "the helper 4 dp under the line")
+            status = FieldTextFieldStatus.Error
+            mainClock.advanceTimeBy(32)
+            val jolt = h.medium.live.first { it.lam == 20.0 }
+            assertEquals(99.0, jolt.y, 0.5, "the jolt from the line's middle")
         }
 }
