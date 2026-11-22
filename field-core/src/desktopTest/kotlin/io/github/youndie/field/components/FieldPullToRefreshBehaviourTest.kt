@@ -13,14 +13,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
@@ -261,7 +261,14 @@ class FieldPullToRefreshBehaviourTest {
                     p.performTouchInput { down(Offset(195f, 100f)) }
                 }
 
-            fun step() = if (mouse) p.performMouseInput { moveBy(Offset(0f, 4f)) } else p.performTouchInput { moveBy(Offset(0f, 4f)) }
+            fun step() =
+                if (mouse) {
+                    p.performMouseInput {
+                        moveBy(Offset(0f, 4f))
+                    }
+                } else {
+                    p.performTouchInput { moveBy(Offset(0f, 4f)) }
+                }
 
             fun lift() = if (mouse) p.performMouseInput { release() } else p.performTouchInput { up() }
             pressAt()
@@ -298,11 +305,21 @@ class FieldPullToRefreshBehaviourTest {
             for (list in listOf(false, true)) {
                 if (mouse && list) continue
                 val (grabbed, tops, after) = regrab(mouse, list)
-                val case = if (mouse) "mouse" else if (list) "finger on a list" else "finger"
+                val case =
+                    if (mouse) {
+                        "mouse"
+                    } else if (list) {
+                        "finger on a list"
+                    } else {
+                        "finger"
+                    }
                 assertTrue(grabbed > 10f, "$case: grabbed on the way back at $grabbed")
                 var last = grabbed
                 for (t in tops) {
-                    assertTrue(t >= last - 0.5f, "$case: the content went up under the held pointer, $last to $t in $tops")
+                    assertTrue(
+                        t >= last - 0.5f,
+                        "$case: the content went up under the held pointer, $last to $t in $tops",
+                    )
                     last = t
                 }
                 assertTrue(tops.last() > grabbed, "$case: the pull took it from $grabbed: $tops")
@@ -346,7 +363,9 @@ class FieldPullToRefreshBehaviourTest {
             mainClock.advanceTimeBy(48)
             refreshing = true
             val down = frames(24)
-            down.zipWithNext().forEach { (a, b) -> assertTrue(b >= a - 0.5f, "turning down to 48 it went up, $a to $b in $down") }
+            down.zipWithNext().forEach { (a, b) ->
+                assertTrue(b >= a - 0.5f, "turning down to 48 it went up, $a to $b in $down")
+            }
             assertEquals(48f, down.last(), 0.5f)
             // Held by a finger that has not pulled yet, the refresh ends and the content starts back; the pull then
             // takes it where it is.
@@ -363,7 +382,9 @@ class FieldPullToRefreshBehaviourTest {
             p.performTouchInput { up() }
             // Past the slop every step pulls down; none goes up.
             assertTrue(pulled.last() > 30f, "the pull took it on the way back: $pulled")
-            pulled.drop(4).zipWithNext().forEach { (a, b) -> assertTrue(b >= a - 0.5f, "pulled, it went up, $a to $b in $pulled") }
+            pulled.drop(4).zipWithNext().forEach { (a, b) ->
+                assertTrue(b >= a - 0.5f, "pulled, it went up, $a to $b in $pulled")
+            }
         }
 
     @Test
@@ -533,7 +554,10 @@ class FieldPullToRefreshBehaviourTest {
                     val from = a.gap + (1 - a.share) * 180.0
                     val to = b.gap + (1 - b.share) * 180.0
                     val turn = abs(((to - from + 540.0) % 360.0) - 180.0)
-                    assertTrue(turn <= 20.0, "the arc's start turned ${turn.toInt()}° in a frame at ${a.pull} to ${b.pull} dp")
+                    assertTrue(
+                        turn <= 20.0,
+                        "the arc's start turned ${turn.toInt()}° in a frame at ${a.pull} to ${b.pull} dp",
+                    )
                 }
             }
         }
@@ -566,13 +590,26 @@ class FieldPullToRefreshBehaviourTest {
                 }
                 mainClock.advanceTimeBy(16)
                 repeat(40) {
-                    if (mouse) p.performMouseInput { moveBy(Offset(0f, 4f)) } else p.performTouchInput { moveBy(Offset(0f, 4f)) }
+                    if (mouse) {
+                        p.performMouseInput {
+                            moveBy(
+                                Offset(0f, 4f),
+                            )
+                        }
+                    } else {
+                        p.performTouchInput { moveBy(Offset(0f, 4f)) }
+                    }
                     mainClock.advanceTimeBy(16)
                 }
                 if (mouse) p.performMouseInput { release() } else p.performTouchInput { up() }
                 mainClock.advanceTimeBy(800)
                 assertEquals(1, refreshed)
-                assertEquals(0f, onNodeWithTag("content").getUnclippedBoundsInRoot().top.value, 0.5f, "mouse $mouse: back")
+                assertEquals(
+                    0f,
+                    onNodeWithTag("content").getUnclippedBoundsInRoot().top.value,
+                    0.5f,
+                    "mouse $mouse: back",
+                )
             }
         }
     }
