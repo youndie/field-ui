@@ -84,6 +84,10 @@ public final class io/github/youndie/field/components/FieldChipKt {
 	public static final fun FieldSuggestionChip (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class io/github/youndie/field/components/FieldChipRowKt {
+	public static final fun FieldChipRow (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class io/github/youndie/field/components/FieldDatePickerKt {
 	public static final fun FieldDatePicker (Lio/github/youndie/field/theme/FieldDate;Lkotlin/jvm/functions/Function1;Lio/github/youndie/field/theme/FieldDate;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Lio/github/youndie/field/theme/FieldDate;Landroidx/compose/runtime/Composer;II)V
 	public static final fun FieldDateRangePicker (Lio/github/youndie/field/theme/FieldDate;Lio/github/youndie/field/theme/FieldDate;Lkotlin/jvm/functions/Function2;Lio/github/youndie/field/theme/FieldDate;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Lio/github/youndie/field/theme/FieldDate;Landroidx/compose/runtime/Composer;II)V

@@ -58,6 +58,7 @@ import io.github.youndie.field.components.FieldCardPanel
 import io.github.youndie.field.components.FieldCarousel
 import io.github.youndie.field.components.FieldCheckbox
 import io.github.youndie.field.components.FieldChip
+import io.github.youndie.field.components.FieldChipRow
 import io.github.youndie.field.components.FieldCircularProgress
 import io.github.youndie.field.components.FieldComboField
 import io.github.youndie.field.components.FieldDatePicker
@@ -491,6 +492,9 @@ internal fun ContainmentSection() {
 /** The list demo's devices, in their order. */
 private val DEVICES = arrayOf("Headphones", "Keyboard", "Speaker", "Watch")
 
+/** The input chips of the «Chips» group, which their removes take away and «Restore chips» brings back. */
+private val INPUTS = arrayOf("Keyboard", "Mouse", "Trackpad")
+
 /**
  * How long after «Restore» a row's removal is not obeyed: longer than the kit's exit, `field.split` then `field.merge`
  * (240 + 200 ms), so a row let go before the press is kept, and short enough that one let go after it is deleted.
@@ -623,8 +627,21 @@ internal fun SelectionSection() {
                 FieldChip(c, { c = !c }, "Vibration")
                 FieldFilterChip(f, { f = !f }, "Nearby")
                 FieldAssistChip("Add", FieldIcons.Add, {})
-                FieldInputChip("Keyboard", {})
                 FieldSuggestionChip("Speaker", {})
+            }
+            // Input chips the app removes: a chip fades and its place closes, the chips after it moving up (B-103).
+            val inputs = remember { mutableStateListOf(*INPUTS) }
+            Line {
+                FieldChipRow(inputs, { it }) { name -> FieldInputChip(name, { inputs.remove(name) }) }
+                FieldButton("Restore chips", {
+                    INPUTS.forEachIndexed { i, name ->
+                        if (name !in
+                            inputs
+                        ) {
+                            inputs.add(i.coerceAtMost(inputs.size), name)
+                        }
+                    }
+                }, style = FieldButtonStyle.Text)
             }
         }
         Group("Sliders") {

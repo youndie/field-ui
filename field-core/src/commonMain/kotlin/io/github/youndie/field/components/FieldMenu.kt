@@ -576,7 +576,8 @@ internal fun ComboList(
     // beneath (B-91). With no scrim, its waves go to the page under it (B-98).
     FieldOverlay(scrim = false) {
         SwipePanel(
-            keys = options.indices.toList(),
+            items = options.indices.toList(),
+            key = { it },
             rowHeight = ITEM.dp,
             modifier = modifier.then(if (width != null) Modifier.width(width) else Modifier),
             style = OPTION_PANEL,

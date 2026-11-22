@@ -29,7 +29,7 @@ import kotlin.test.assertTrue
 class FieldListTest {
     private val states = listOf("Rest", "Swipe", "Hover", "Pressed", "Selected", "Focus", "Disabled")
     private val names = listOf("Наушники", "Клавиатура", "Часы")
-    private val list = PanelStyle(disabledBlock = false, hoverTint = true, deletes = true)
+    private val list = LIST_PANEL
 
     @Composable
     private fun Cell(state: String) {
