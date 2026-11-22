@@ -215,6 +215,93 @@ class FieldPullToRefreshBehaviourTest {
             assertEquals(0f, onNodeWithTag("content").getUnclippedBoundsInRoot().top.value, 0.5f, "no easing")
         }
 
+    /** A short pull let go, then put down on again 64 ms later: the tops while held, while pulled, and after a tap. */
+    private fun regrab(
+        mouse: Boolean,
+        list: Boolean,
+    ): Triple<Float, List<Float>, Float> {
+        var out: Triple<Float, List<Float>, Float>? = null
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 600.dp)) {
+                        FieldPullToRefresh(false, {}, Modifier.fillMaxSize().testTag("p")) {
+                            if (list) {
+                                LazyColumn(
+                                    Modifier.fillMaxSize().testTag("content"),
+                                ) { items(40) { BasicText("Row $it", Modifier.height(48.dp)) } }
+                            } else {
+                                Box(Modifier.fillMaxSize().testTag("content"))
+                            }
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val p = onNodeWithTag("p")
+            if (mouse) p.performMouseInput { moveTo(Offset(195f, 100f)) }
+
+            fun top() = onNodeWithTag("content").getUnclippedBoundsInRoot().top.value
+
+            // The mouse is put down where it stands: a move to elsewhere first would take a frame of its own.
+            fun pressAt() =
+                if (mouse) {
+                    p.performMouseInput { press() }
+                } else {
+                    p.performTouchInput { down(Offset(195f, 100f)) }
+                }
+
+            fun step() = if (mouse) p.performMouseInput { moveBy(Offset(0f, 4f)) } else p.performTouchInput { moveBy(Offset(0f, 4f)) }
+
+            fun lift() = if (mouse) p.performMouseInput { release() } else p.performTouchInput { up() }
+            pressAt()
+            mainClock.advanceTimeBy(16)
+            repeat(20) {
+                step()
+                mainClock.advanceTimeBy(16)
+            }
+            lift()
+            mainClock.advanceTimeBy(64)
+            val grabbed = top()
+            pressAt()
+            val tops = mutableListOf<Float>()
+            repeat(8) {
+                mainClock.advanceTimeBy(16)
+                tops += top()
+                step()
+            }
+            lift()
+            mainClock.advanceTimeBy(64)
+            // Put down and lifted without a pull, it goes on back.
+            pressAt()
+            mainClock.advanceTimeBy(48)
+            lift()
+            mainClock.advanceTimeBy(400)
+            out = Triple(grabbed, tops, top())
+        }
+        return assertNotNull(out)
+    }
+
+    @Test
+    fun `put down on the content going back holds it, and the pull takes it from there`() {
+        for (mouse in listOf(false, true)) {
+            for (list in listOf(false, true)) {
+                if (mouse && list) continue
+                val (grabbed, tops, after) = regrab(mouse, list)
+                val case = if (mouse) "mouse" else if (list) "finger on a list" else "finger"
+                assertTrue(grabbed > 10f, "$case: grabbed on the way back at $grabbed")
+                var last = grabbed
+                for (t in tops) {
+                    assertTrue(t >= last - 0.5f, "$case: the content went up under the held pointer, $last to $t in $tops")
+                    last = t
+                }
+                assertTrue(tops.last() > grabbed, "$case: the pull took it from $grabbed: $tops")
+                assertEquals(0f, after, 0.5f, "$case: a tap while it goes back lets it go on")
+            }
+        }
+    }
+
     @Test
     fun `F5 and the screen reader's action refresh`() =
         runComposeUiTest {

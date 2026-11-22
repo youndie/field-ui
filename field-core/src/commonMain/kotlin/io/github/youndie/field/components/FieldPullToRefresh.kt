@@ -4,6 +4,8 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
@@ -34,6 +36,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
@@ -47,6 +51,7 @@ import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.tokens.FieldTokens
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -97,28 +102,34 @@ public fun FieldPullToRefresh(
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var wokeAt by remember { mutableFloatStateOf(0f) }
 
+    // The content going back or down, one at a time; a finger or a button put down on it holds it (B-89).
+    var going by remember { mutableStateOf<Job?>(null) }
+
     fun arcAt(): Offset? =
         coordinates?.let { c -> with(density) { host?.positionOf(c, Offset(c.size.width / 2f, (pull / 2).dp.toPx())) } }
 
     fun settle(to: Float) {
-        scope.launch {
-            if (reduced) {
-                pull = to
-            } else {
-                animate(
-                    pull,
-                    to,
-                    animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt(), easing = SmoothstepEasing),
-                ) { v, _ ->
-                    pull =
-                        v
+        going?.cancel()
+        going =
+            scope.launch {
+                if (reduced) {
+                    pull = to
+                } else {
+                    animate(
+                        pull,
+                        to,
+                        animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt(), easing = SmoothstepEasing),
+                    ) { v, _ ->
+                        pull =
+                            v
+                    }
                 }
             }
-        }
     }
 
     fun drag(dy: Float): Float {
         if (isRefreshing) return 0f
+        going?.cancel()
         val before = pull
         pull = (pull + dy * RESISTANCE / density.density).coerceIn(0f, MAX_PULL)
         if (abs(pull - wokeAt) > WAKE_EVERY) {
@@ -197,6 +208,19 @@ public fun FieldPullToRefresh(
                     true
                 } else {
                     false
+                }
+            }
+            // Put down on the content while it goes back, a finger or a button holds it where it stands, so the pull
+            // that follows takes it from there; let go without a pull, it goes on.
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    if (isRefreshing || going?.isActive != true) return@awaitEachGesture
+                    going?.cancel()
+                    do {
+                        val e = awaitPointerEvent(PointerEventPass.Initial)
+                    } while (e.changes.any { it.pressed })
+                    if (!dragging && !isRefreshing && pull > 0f) release()
                 }
             }.nestedScroll(connection)
             // A mouse drags what a finger scrolls: the drag the content leaves is the pull (plakat-ui B-73).
