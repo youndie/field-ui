@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -201,6 +202,7 @@ public fun FieldPullToRefresh(
         }
     // The spin: a pulse each turn while refreshing, as the indeterminate progress does; still under reduced motion.
     val phase = pulsePhase(refreshing) { arcAt() }
+    val memory = remember { FieldPullArcMemory() }
     val strings = FieldTheme.strings
     Box(
         modifier
@@ -250,9 +252,29 @@ public fun FieldPullToRefresh(
                 onDragStopped = { release() },
             ),
     ) {
-        val arc = if (refreshing) SPIN_SWEEP else (pull / THRESHOLD).coerceIn(0f, 1f)
-        PullLayout(pull, arc, (phase ?: 0f) * 360f, content)
+        // The arc keeps on across the refresh's edges (B-89, D14): let go past the threshold, the whole ring closes to
+        // 0.8 as the content comes down to 48; when the refresh ends, the arc stops where the spin left it and
+        // shrinks from 0.8 with the content, instead of turning back to the top and growing in one frame.
+        val angle = phase?.let { it * 360f } ?: memory.angle
+        val arc =
+            when {
+                refreshing -> SPIN_SWEEP + (1f - SPIN_SWEEP) * ((pull - HOLD) / (THRESHOLD - HOLD)).coerceIn(0f, 1f)
+                memory.spun -> minOf(SPIN_SWEEP, pull / THRESHOLD)
+                else -> (pull / THRESHOLD).coerceIn(0f, 1f)
+            }
+        SideEffect {
+            val back = pull <= 0.5f
+            memory.angle = if (back) 0f else angle
+            memory.spun = !back && !dragging && (refreshing || memory.spun)
+        }
+        PullLayout(pull, arc, angle, content)
     }
+}
+
+/** Where the spin left the arc and whether it came back from a refresh, kept until the content is back at its top. */
+private class FieldPullArcMemory {
+    var angle = 0f
+    var spun = false
 }
 
 /** The content [pull] dp down and the arc at [arc] from [start] degrees past the top, in the gap's middle. */

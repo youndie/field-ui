@@ -16,7 +16,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -32,6 +34,11 @@ import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.host.FieldHostState
 import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.theme.FieldTheme
+import io.github.youndie.field.tokens.FieldTokens
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -437,6 +444,98 @@ class FieldPullToRefreshBehaviourTest {
             assertEquals(0f, top(), 0.5f, "the wheel does not pull")
             assertTrue(mouseDrag() > 56f, "at its top again, the drag pulls")
             assertEquals(2, refreshed)
+        }
+
+    /** One frame of the arc read from what is drawn: the pull in dp, the accent's share of the ring, the gap's angle. */
+    private class ArcFrame(
+        val pull: Float,
+        val share: Float,
+        val gap: Double?,
+    )
+
+    @Test
+    fun `the arc keeps on across the refresh's start and end`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var refreshing by mutableStateOf(false)
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 600.dp)) {
+                        FieldPullToRefresh(refreshing, { refreshing = true }, Modifier.fillMaxSize().testTag("p")) {
+                            Box(Modifier.fillMaxSize().testTag("content"))
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val p = onNodeWithTag("p")
+            val d = density.density
+
+            fun frame(): ArcFrame {
+                val pull = onNodeWithTag("content").getUnclippedBoundsInRoot().top.value
+                val img = p.captureToImage().toPixelMap()
+                val cx = img.width / 2f
+                val cy = pull / 2f * d
+                val n = 120
+                var on = 0
+                var sx = 0.0
+                var sy = 0.0
+                for (k in 0 until n) {
+                    val a = Math.toRadians(k * 360.0 / n - 90.0)
+                    val x = (cx + 9f * d * cos(a)).toInt()
+                    val y = (cy + 9f * d * sin(a)).toInt()
+                    val c = if (y in 0 until img.height) img[x, y] else continue
+                    if (maxOf(c.red, c.green, c.blue) - minOf(c.red, c.green, c.blue) > 0.27f) {
+                        on++
+                    } else {
+                        sx += cos(a)
+                        sy += sin(a)
+                    }
+                }
+                val gap = if (on in 1 until n) (Math.toDegrees(atan2(sy, sx)) + 450.0) % 360.0 else null
+                return ArcFrame(pull, on.toFloat() / n, gap)
+            }
+
+            fun frames(count: Int) =
+                List(count) {
+                    mainClock.advanceTimeBy(16)
+                    frame()
+                }
+            p.performTouchInput { down(Offset(195f, 100f)) }
+            mainClock.advanceTimeBy(16)
+            repeat(40) {
+                p.performTouchInput { moveBy(Offset(0f, 4f)) }
+                mainClock.advanceTimeBy(16)
+            }
+            val armed = frame()
+            assertEquals(1f, armed.share, "armed, the ring is whole at ${armed.pull}")
+            p.performTouchInput { up() }
+            val start = listOf(armed) + frames(30)
+            assertTrue(refreshing)
+            assertTrue(start.last().share < 0.9f, "refreshing, the arc is 0.8 of a turn: ${start.last().share}")
+            // Half a pulse period on, the spin stands far from the top; the refresh ends there.
+            mainClock.advanceTimeBy(FieldTokens.Medium.PULSE_PERIOD_MS.toLong() / 2)
+            val before = frame()
+            refreshing = false
+            val end = listOf(before) + frames(24)
+            assertEquals(0f, end.last().pull, 0.5f)
+            // Read where the whole ring stands inside the box.
+            val pairs = start.zipWithNext() + end.zipWithNext()
+            for ((a, b) in pairs.filter { (a, b) -> minOf(a.pull, b.pull) >= 24f }) {
+                if (abs(b.pull - a.pull) < 1f) {
+                    assertTrue(
+                        abs(b.share - a.share) <= 0.04f,
+                        "the arc went from ${a.share} to ${b.share} in a frame at ${a.pull} to ${b.pull} dp",
+                    )
+                }
+                if (a.gap != null && b.gap != null) {
+                    // Where the arc starts: the gap's far end, which stays put as the arc shrinks from its tail.
+                    val from = a.gap + (1 - a.share) * 180.0
+                    val to = b.gap + (1 - b.share) * 180.0
+                    val turn = abs(((to - from + 540.0) % 360.0) - 180.0)
+                    assertTrue(turn <= 20.0, "the arc's start turned ${turn.toInt()}° in a frame at ${a.pull} to ${b.pull} dp")
+                }
+            }
         }
 
     @Test
