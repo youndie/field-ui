@@ -437,18 +437,28 @@ internal fun ContainmentSection() {
             }
         }
         Group("List, swipe a row to delete") {
-            // «Restore» brings every device back under a new generation, so a row still flying off when it is pressed
-            // is no longer listed when its late onDelete comes: the kit then calls nothing, and the restored row stays
-            // (B-89 F-list-07). Restored under the same keys, that row kept leaving and was then removed.
-            var generation by remember { mutableIntStateOf(0) }
-            val items = remember { mutableStateListOf<ListedDevice>().apply { addAll(devices(0)) } }
-            FieldList(items, { it }, Modifier.width(420.dp), onClick = {}, onDelete = { items.remove(it) }) { device ->
-                BasicText(device.name, style = FieldTheme.typography.body.copy(color = FieldTheme.colors.text))
+            // A row let go flies off and only then is onDelete called (B-26). «Restore» pressed in that time keeps
+            // every row listed, and the late onDelete of the row that was leaving is not obeyed: still listed, the kit
+            // grows it back in its place (B-89 F-list-07). Under reduced motion a row leaves at once, so nothing can
+            // be leaving when «Restore» is pressed.
+            val reduced = FieldTheme.reducedMotion
+            val items = remember { mutableStateListOf(*DEVICES) }
+            var restored by remember { mutableIntStateOf(0) }
+            var restoring by remember { mutableStateOf(false) }
+            LaunchedEffect(restored) {
+                delay(RESTORE_WINDOW_MS)
+                restoring = false
+            }
+            FieldList(items, { it }, Modifier.width(420.dp), onClick = {}, onDelete = {
+                if (!restoring) items.remove(it)
+            }) { name ->
+                BasicText(name, style = FieldTheme.typography.body.copy(color = FieldTheme.colors.text))
             }
             FieldButton("Restore", {
-                generation++
-                items.clear()
-                items.addAll(devices(generation))
+                // In place: the rows still listed keep their keys, so nothing on the page moves but what comes back.
+                DEVICES.forEachIndexed { i, name -> if (name !in items) items.add(i.coerceAtMost(items.size), name) }
+                restoring = !reduced
+                restored++
             }, style = FieldButtonStyle.Text)
         }
         Group("Carousel") {
@@ -481,14 +491,14 @@ internal fun ContainmentSection() {
     }
 }
 
-/** A row of the list demo: its device's [name] in the [generation] of «Restore» that listed it, its key in the list. */
-private data class ListedDevice(
-    val name: String,
-    val generation: Int,
-)
+/** The list demo's devices, in their order. */
+private val DEVICES = arrayOf("Headphones", "Keyboard", "Speaker", "Watch")
 
-private fun devices(generation: Int): List<ListedDevice> =
-    listOf("Headphones", "Keyboard", "Speaker", "Watch").map { ListedDevice(it, generation) }
+/**
+ * How long after «Restore» a row's removal is not obeyed: longer than the kit's exit, `field.split` then `field.merge`
+ * (240 + 200 ms), so a row let go before the press is kept, and short enough that one let go after it is deleted.
+ */
+private const val RESTORE_WINDOW_MS = 600L
 
 @Composable
 internal fun NavigationSection() {

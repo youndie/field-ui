@@ -466,14 +466,25 @@ class SampleAppTest {
             swipeAway("Speaker")
             repeat(15) { mainClock.advanceTimeBy(100) }
             assertEquals(0, listed("Speaker"), "a swiped row is deleted")
-            // Pressed while «Keyboard» is still flying off: every device comes back, «Keyboard» included, for good.
+            // Pressed while «Keyboard» is still flying off: every device comes back, «Keyboard» included, for good,
+            // and in place: below the list nothing is pulled up by more than the leaving row's closing place.
+            val three = onNodeWithText("Restore").fetchSemanticsNode().positionInRoot.y
             swipeAway("Keyboard")
             mainClock.advanceTimeBy(160)
             onNodeWithText("Restore").performMouseInput { click() }
-            repeat(20) { mainClock.advanceTimeBy(100) }
+            val restoreAt =
+                (1..20).map {
+                    mainClock.advanceTimeBy(100)
+                    onNodeWithText("Restore").fetchSemanticsNode().positionInRoot.y
+                }
+            assertTrue(restoreAt.all { it >= three - 60f }, "the page jumped from $three: $restoreAt")
             for (name in listOf("Headphones", "Keyboard", "Speaker", "Watch")) {
                 assertEquals(1, listed(name), "$name restored")
             }
+            // A row let go after the restore is deleted as ever.
+            swipeAway("Watch")
+            repeat(15) { mainClock.advanceTimeBy(100) }
+            assertEquals(0, listed("Watch"), "a row swiped after the restore is deleted")
         }
 
     @Test
