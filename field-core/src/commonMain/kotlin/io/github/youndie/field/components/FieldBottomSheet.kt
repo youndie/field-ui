@@ -61,6 +61,8 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.dismiss
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -109,8 +111,9 @@ private const val CONTENT_FROM = 0.85f
  * `boundsInRoot()` gives, of what opened it — with the FAB's morph over `field.morph`, its content showing over
  * the last 15 %; without a source it comes up from the bottom edge. A handle of 32 × 2 stands 10 dp from its top.
  * A tap on the scrim, Escape, or a drag down past a third of its height calls [onDismiss]. Under reduced motion it
- * fades in and out over 150 ms where it stands. The keyboard's focus moves into it as it opens and stays in it; as it
- * goes, [returnFocus] — the opener's — takes the focus back, and without one the focus is left to the window.
+ * fades in and out over 150 ms where it stands. The keyboard's focus moves into it as it opens and stays in it, Tab
+ * going round its rows; as it goes, [returnFocus] — the opener's — takes the focus back, and without one the focus is
+ * left to the window. A reader is offered «Dismiss», which calls [onDismiss] (the designer's answers 32 and 34, B-99).
  */
 @Composable
 public fun FieldBottomSheet(
@@ -151,18 +154,9 @@ public fun FieldBottomSheet(
     }
     if (m <= 0.004f) return
     val shown by rememberUpdatedState(visible)
-    val first = remember { FocusRequester() }
-    // In as it opens, after a frame: the holder must be attached before it can take the focus (B-89, as the dialog's).
-    // Back to the opener as it goes, not once it has gone, so no key reaches a row on its way down.
-    LaunchedEffect(visible) {
-        if (visible) {
-            withFrameMillis { }
-            first.requestFocus()
-        } else {
-            returnFocus?.requestFocus()
-        }
-    }
-    DisposableEffect(returnFocus) { onDispose { if (shown) returnFocus?.requestFocus() } }
+    // In as it opens, round its rows while open, back to the opener as it goes, not once it has gone, so no key reaches
+    // a row on its way down (B-89, B-99).
+    val focus = rememberModalFocus(visible, returnFocus)
     val flick = with(LocalDensity.current) { FLICK.dp.toPx() }
 
     // Let go: past a third, or moving down faster than a flick, it is dismissed; else it springs back (B-28, B-89).
@@ -242,9 +236,17 @@ public fun FieldBottomSheet(
                                 else -> ((m - CONTENT_FROM) / (1 - CONTENT_FROM)).coerceIn(0f, 1f)
                             },
                         ).then(if (visible) Modifier else Modifier.leaving())
-                        // The focus stays inside while it is open (B-89); leaving, it may go back to the opener.
-                        .focusProperties { onExit = { if (shown) cancelFocusChange() } }
-                        .focusGroup()
+                        // A reader's «Dismiss» does what Escape and the scrim do, while it is open (B-99, the designer's 34).
+                        .semantics {
+                            if (visible) {
+                                dismiss {
+                                    onDismiss()
+                                    true
+                                }
+                            }
+                        }
+                        // The focus stays inside while it is open, Tab going round (B-89, B-99); leaving, it may go back.
+                        .modalFocusGroup(focus, visible)
                         .pointerInput(Unit) {
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -266,8 +268,7 @@ public fun FieldBottomSheet(
                         ),
                 ) {
                     Box(Modifier.fillMaxWidth().height(CONTENT_TOP.dp)) {
-                        // The focus moves in onto this, which draws nothing, so no ring shows until a key moves it on.
-                        Box(Modifier.focusRequester(first).focusable())
+                        ModalFocusHolder(focus)
                         Box(
                             Modifier
                                 .align(Alignment.TopCenter)

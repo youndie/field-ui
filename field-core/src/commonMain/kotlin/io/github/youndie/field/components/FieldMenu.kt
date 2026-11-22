@@ -45,6 +45,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.dismiss
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -92,9 +94,9 @@ private const val OVER_ANCHOR = 4
  * A menu (B-41; components.json `menu`): a block at least 200 wide of [content] — [FieldMenuItem]s, 48 tall — that
  * opens in a popup from its anchor, the layout it is placed in: its end at the anchor's end, its top 4 dp over the
  * anchor's bottom, or above it where there is no room. The keyboard's focus moves into it; the arrow keys move along
- * its items; Escape and a press outside call [onDismissRequest], and [returnFocus] — the anchor's — takes the focus
- * back when it closes. It grows out of its anchor over `field.morph`; under reduced motion it fades in over
- * `overlay.fade` (B-71).
+ * its items; Escape, a press outside and a reader's «Dismiss» (B-99) call [onDismissRequest], and [returnFocus] — the
+ * anchor's — takes the focus back when it closes. It grows out of its anchor over `field.morph`; under reduced motion
+ * it fades in over `overlay.fade` (B-71).
  */
 @Composable
 public fun FieldMenu(
@@ -121,7 +123,7 @@ public fun FieldMenu(
         properties = PopupProperties(focusable = expanded),
     ) {
         DisposableEffect(returnFocus) { onDispose { returnFocus?.requestFocus() } }
-        PopupKeys(onDismissRequest) {
+        PopupKeys(expanded, onDismissRequest) {
             GrowFromSource(source, visible = expanded, onGone = { mounted = false }) {
                 MenuPanel(modifier, content = content)
             }
@@ -136,6 +138,7 @@ public fun FieldMenu(
  */
 @Composable
 internal fun PopupKeys(
+    open: Boolean,
     onDismissRequest: () -> Unit,
     content: @Composable () -> Unit,
 ) {
@@ -147,7 +150,18 @@ internal fun PopupKeys(
         withFrameMillis { }
         holder.requestFocus()
     }
-    Box(Modifier.menuKeys(onDismissRequest)) {
+    // A reader's «Dismiss» does what Escape does, while it is open (B-99, the designer's 34).
+    Box(
+        Modifier
+            .semantics {
+                if (open) {
+                    dismiss {
+                        onDismissRequest()
+                        true
+                    }
+                }
+            }.menuKeys(onDismissRequest),
+    ) {
         Box(
             Modifier
                 .focusRequester(holder)
@@ -369,7 +383,7 @@ public fun FieldComboField(
                 onDismissRequest = { open = false },
                 properties = PopupProperties(focusable = open),
             ) {
-                PopupKeys({ open = false }) {
+                PopupKeys(open, { open = false }) {
                     // It grows out of the field (B-71).
                     GrowFromSource(source, visible = open, onGone = { mounted = false }) {
                         ComboList(

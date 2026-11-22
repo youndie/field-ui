@@ -48,6 +48,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -312,8 +313,9 @@ private fun DrawerItem(
  * D14), and under reduced motion fading in and out where it stands over `reducedMotion.morph`, 150 ms. A tap on the
  * scrim and Escape call [onDismiss]; selecting an item calls [onSelect] and then [onDismiss], so the drawer slides out
  * (components.json `navigation-drawer` since 2026-11-21, B-70). The standing [FieldNavigationDrawer] stays open. The
- * keyboard's focus moves into it as it opens and stays; as it starts to go, [returnFocus] — the opener's — takes the
- * focus back, and without one the focus is left to the window.
+ * keyboard's focus moves into it as it opens and stays, Tab going round its items; as it starts to go, [returnFocus]
+ * — the opener's — takes the focus back, and without one the focus is left to the window. A reader is offered
+ * «Dismiss», which calls [onDismiss] (the designer's answers 32 and 34, B-99).
  */
 @Composable
 public fun FieldModalNavigationDrawer(
@@ -338,19 +340,9 @@ public fun FieldModalNavigationDrawer(
         label = "drawer",
     )
     if (m <= 0.004f) return
-    val shown by rememberUpdatedState(open)
-    val first = remember { FocusRequester() }
-    // In as it opens, after a frame: the holder must be attached before it can take the focus. Back to the opener as
-    // it goes, not once it has slid out (B-89, as the side sheet's). With the focus inside, Escape reaches the scrim.
-    LaunchedEffect(open) {
-        if (open) {
-            withFrameMillis { }
-            first.requestFocus()
-        } else {
-            returnFocus?.requestFocus()
-        }
-    }
-    DisposableEffect(returnFocus) { onDispose { if (shown) returnFocus?.requestFocus() } }
+    // In as it opens, round its items while open, back to the opener as it goes, not once it has slid out (B-89,
+    // B-99). With the focus inside, Escape reaches the scrim.
+    val focus = rememberModalFocus(open, returnFocus)
     // An overlay: its surface and what it holds take light only from the sources inside it, never from the page
     // beneath (B-91). Behind a scrim, the medium is its own while it is open: its waves stay in it (B-98).
     FieldOverlay(scrim = true) {
@@ -373,6 +365,15 @@ public fun FieldModalNavigationDrawer(
                 Modifier
                     .offset(x = if (reduced) 0.dp else -w * (1 - m))
                     .width(w)
+                    // A reader's «Dismiss» does what Escape and the scrim do, while it is open (B-99, the designer's 34).
+                    .semantics {
+                        if (open) {
+                            dismiss {
+                                onDismiss()
+                                true
+                            }
+                        }
+                    }
                     // A tap on the drawer is the drawer's, not the scrim's.
                     .pointerInput(Unit) { detectTapGestures { } }
                     // Leaving, its items answer nothing (B-89): every pointer event is taken before the items see it, and
@@ -386,12 +387,10 @@ public fun FieldModalNavigationDrawer(
                             }
                         }
                     }.onPreviewKeyEvent { !open }
-                    // The focus stays inside while it is open; leaving, it may go back to the opener.
-                    .focusProperties { onExit = { if (shown) cancelFocusChange() } }
-                    .focusGroup(),
+                    // The focus stays inside while it is open, Tab going round; leaving, it may go back to the opener.
+                    .modalFocusGroup(focus, open),
             ) {
-                // The focus moves in onto this, which draws nothing, so no ring shows until a key moves it on.
-                Box(Modifier.focusRequester(first).focusable())
+                ModalFocusHolder(focus)
                 NavigationDrawer(
                     items,
                     selected,

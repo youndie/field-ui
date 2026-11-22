@@ -52,6 +52,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -135,7 +136,8 @@ public fun FieldDialog(
  *
  * It stands at most the screen's height less 16 above and below; a body taller than what the title and the buttons
  * leave scrolls between them, and they stay on the screen (B-89). A title longer than its line ends in an ellipsis, as
- * a button's label longer than its half does.
+ * a button's label longer than its half does. A reader is offered «Dismiss», which calls [onDismissRequest]; Tab goes
+ * round its buttons (the designer's answers 34 and 32, B-99).
  */
 @Composable
 public fun FieldDialog(
@@ -160,19 +162,9 @@ public fun FieldDialog(
     if (!open && gone) return
     val colors = FieldTheme.colors
     val density = LocalDensity.current
-    val isOpen by rememberUpdatedState(open)
-    val first = remember { FocusRequester() }
-    // In as it opens, after a frame: the target must be attached before it can take the focus. Back to the opener as
-    // it starts to go, not once it has gone, so no key reaches a button on its way out (B-89, as the bottom sheet's).
-    LaunchedEffect(open) {
-        if (open) {
-            withFrameMillis { }
-            first.requestFocus()
-        } else {
-            returnFocus?.requestFocus()
-        }
-    }
-    DisposableEffect(returnFocus) { onDispose { if (isOpen) returnFocus?.requestFocus() } }
+    // In as it opens, round its buttons while open, back to the opener as it starts to go, not once it has gone, so no
+    // key reaches a button on its way out (B-89, B-99).
+    val focus = rememberModalFocus(open, returnFocus)
     // An overlay: its surface and what it holds take light only from the sources inside it, never from the page
     // beneath (B-91). Behind a scrim, the medium is its own while it is open: its waves stay in it (B-98).
     FieldOverlay(scrim = true) {
@@ -200,12 +192,18 @@ public fun FieldDialog(
                     .width(width)
                     // As on the sides, 16 above and below on a screen too short for it (B-89, D14): the body scrolls.
                     .heightIn(max = (maxHeight - (2 * MARGIN).dp).coerceAtLeast(0.dp))
-                    .semantics { paneTitle = title }
+                    // A reader's «Dismiss» does what Escape and the scrim do (B-99, the designer's 34).
+                    .semantics {
+                        paneTitle = title
+                        dismiss {
+                            onDismissRequest()
+                            true
+                        }
+                    }
                     // A tap on the dialog is the dialog's, not the scrim's.
                     .pointerInput(Unit) { detectTapGestures { } }
-                    // The focus stays inside the dialog while it is open; leaving, it may go back to the opener.
-                    .focusProperties { onExit = { if (isOpen) cancelFocusChange() } }
-                    .focusGroup()
+                    // The focus stays inside the dialog while it is open, Tab going round; leaving, it may go back.
+                    .modalFocusGroup(focus, open)
                     .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp)
                     .drawBehind {
                         val bar = size.height - BAR.dp.toPx()
@@ -221,9 +219,8 @@ public fun FieldDialog(
                         }
                     },
             ) {
+                ModalFocusHolder(focus)
                 // The title's line stands 16 from the top: centred in 40 from 8 down (R4-Containment).
-                // The focus moves into the dialog onto this, which draws nothing, so no ring shows until a key moves it on.
-                Box(Modifier.focusRequester(first).focusable())
                 Box(
                     Modifier.fillMaxWidth().height(TITLE.dp).padding(top = TITLE_TOP.dp, bottom = TITLE_BOTTOM.dp),
                     contentAlignment = Alignment.CenterStart,

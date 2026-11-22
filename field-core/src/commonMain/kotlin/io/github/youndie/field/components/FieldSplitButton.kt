@@ -86,7 +86,7 @@ public fun FieldSplitButton(
                 onDismissRequest = { open = false },
                 properties = PopupProperties(focusable = open),
             ) {
-                PopupKeys({ open = false }) {
+                PopupKeys(open, { open = false }) {
                     // It grows out of the arrow (components.json `split-button`, B-71).
                     GrowFromSource(source, visible = open, onGone = { mounted = false }) {
                         ComboList(

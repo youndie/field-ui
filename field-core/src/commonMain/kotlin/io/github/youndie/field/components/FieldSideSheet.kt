@@ -44,6 +44,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
@@ -110,9 +111,10 @@ public fun FieldSideSheet(
  * black, the sheet's block at the screen's end, as tall as the screen and 256 wide (the [modifier]'s width if it
  * sets one), with [FieldSideSheet]'s header, rule and [content]; it slides in from the end over `field.morph` while
  * [open] (designed here, research D14), and under reduced motion fades in and out where it stands over
- * `reducedMotion.morph`, 150 ms. The keyboard's focus moves into it and stays;
- * Escape, a tap on the scrim and the close button call [onDismissRequest]; as it starts to go, [returnFocus] — the
- * opener's — takes the focus back, and without one the focus is left to the window.
+ * `reducedMotion.morph`, 150 ms. The keyboard's focus moves into it and stays, Tab going round its controls;
+ * Escape, a tap on the scrim, the close button and a reader's «Dismiss» call [onDismissRequest]; as it starts to go,
+ * [returnFocus] — the opener's — takes the focus back, and without one the focus is left to the window (the designer's
+ * answers 32 and 34, B-99).
  */
 @Composable
 public fun FieldModalSideSheet(
@@ -134,19 +136,9 @@ public fun FieldModalSideSheet(
         label = "side-sheet",
     )
     if (m <= 0.004f) return
-    val shown by rememberUpdatedState(open)
-    val first = remember { FocusRequester() }
-    // In as it opens, after a frame: the holder must be attached before it can take the focus. Back to the opener as
-    // it goes, not once it has slid out, so no key reaches it on its way (B-89, as the bottom sheet's).
-    LaunchedEffect(open) {
-        if (open) {
-            withFrameMillis { }
-            first.requestFocus()
-        } else {
-            returnFocus?.requestFocus()
-        }
-    }
-    DisposableEffect(returnFocus) { onDispose { if (shown) returnFocus?.requestFocus() } }
+    // In as it opens, round its controls while open, back to the opener as it goes, not once it has slid out, so no
+    // key reaches it on its way (B-89, B-99).
+    val focus = rememberModalFocus(open, returnFocus)
     // An overlay: its surface and what it holds take light only from the sources inside it, never from the page
     // beneath (B-91). Behind a scrim, the medium is its own while it is open: its waves stay in it (B-98).
     FieldOverlay(scrim = true) {
@@ -177,7 +169,16 @@ public fun FieldModalSideSheet(
                     }.then(modifier)
                     .width(WIDTH.dp)
                     .fillMaxHeight()
-                    .semantics { paneTitle = title }
+                    // A reader's «Dismiss» does what Escape and the scrim do, while it is open (B-99, the designer's 34).
+                    .semantics {
+                        paneTitle = title
+                        if (open) {
+                            dismiss {
+                                onDismissRequest()
+                                true
+                            }
+                        }
+                    }
                     // A tap on the sheet is the sheet's, not the scrim's.
                     .pointerInput(Unit) { detectTapGestures { } }
                     // Leaving, its content answers nothing (B-89): every pointer event is taken before the rows see it,
@@ -191,9 +192,8 @@ public fun FieldModalSideSheet(
                             }
                         }
                     }.onPreviewKeyEvent { !open }
-                    // The focus stays inside while it is open; leaving, it may go back to the opener.
-                    .focusProperties { onExit = { if (shown) cancelFocusChange() } }
-                    .focusGroup()
+                    // The focus stays inside while it is open, Tab going round; leaving, it may go back to the opener.
+                    .modalFocusGroup(focus, open)
                     .fieldShape(
                         FieldShapeKind.Block,
                         radius = FieldTokens.Shape.RADIUS.dp,
@@ -201,8 +201,7 @@ public fun FieldModalSideSheet(
                     ),
             ) {
                 Box(Modifier.fillMaxSize().then(if (reduced) Modifier.alpha(m) else Modifier)) {
-                    // The focus moves in onto this, which draws nothing, so no ring shows until a key moves it on.
-                    Box(Modifier.focusRequester(first).focusable())
+                    ModalFocusHolder(focus)
                     SheetInside(title, onDismissRequest, content)
                 }
             }
