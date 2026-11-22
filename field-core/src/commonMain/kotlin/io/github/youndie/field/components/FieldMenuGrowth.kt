@@ -14,6 +14,8 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.testTag
@@ -76,6 +78,9 @@ internal class GrowSource(
  * When [visible] turns false it closes the same way back (B-82): the content fades over the first 15 %, the block
  * shrinks into the source's edge over `field.morph` — under reduced motion the content fades over `overlay.fade` —
  * and then [onGone] lets the popup go.
+ *
+ * Its items answer the pointer only while it is open and grown (B-89): a press on them while they grow in, invisible,
+ * or while they close — a double click on an option, a click where a faded row had stood — is taken before them.
  */
 @Composable
 internal fun GrowFromSource(
@@ -93,6 +98,8 @@ internal fun GrowFromSource(
         if (!visible) gone()
     }
     val growing by remember(reduced) { derivedStateOf { !reduced && m.value < 1f } }
+    val open by rememberUpdatedState(visible)
+    val shown by remember { derivedStateOf { open && m.value >= 1f } }
     Layout({
         if (growing) {
             Box(
@@ -105,7 +112,15 @@ internal fun GrowFromSource(
         Box(
             Modifier
                 .layoutId("content")
-                .drawWithContent {
+                .pointerInput(Unit) {
+                    // Before the items see it: a menu not shown takes no press.
+                    awaitPointerEventScope {
+                        while (true) {
+                            val e = awaitPointerEvent(PointerEventPass.Initial)
+                            if (!shown) e.changes.forEach { it.consume() }
+                        }
+                    }
+                }.drawWithContent {
                     val p = m.value
                     val start = source.rect
                     // Growing, the content is drawn only where the block stands; grown, or reduced, all of it.
