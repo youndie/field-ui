@@ -4,6 +4,9 @@ import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -26,6 +29,8 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -37,12 +42,19 @@ import io.github.youndie.field.host.FieldEvent
 import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.tokens.FieldTokens
+import kotlinx.coroutines.flow.Flow
 
 /** The engine's tween curve, `p²(3 − 2p)`. */
 internal val SmoothstepEasing: Easing = Easing { it * it * (3 - 2 * it) }
 
 /** The engine's press tween, `held(id)`: 70 ms. */
 internal const val PRESS_MS: Int = 70
+
+/**
+ * How long a finger inside a scrolling container rests before its press shows (B-93): Android's tap timeout,
+ * `ViewConfiguration.getTapTimeout()`, which Compose's own `clickable` waits there on Android only (D14).
+ */
+internal const val TAP_TIMEOUT_MS: Long = 100
 
 /**
  * The focus ring (tokens.json `focus.offset`, `focus.width`; the component pages): a stroke of 2 dp whose inner
@@ -92,6 +104,171 @@ internal class FieldControlState(
 ) {
     var byPointer: Boolean by mutableStateOf(false)
     var coordinates: LayoutCoordinates? by mutableStateOf(null)
+
+    /** What `clickable` writes to; it passes everything on to [source] but a finger's press, which it may hold. */
+    val gate: FieldPressGate = FieldPressGate(source)
+}
+
+/**
+ * The interaction source between `clickable` and the control's own (B-93). Everything passes at once, except a
+ * finger's press while [holding]: that waits for [show] — the tap timeout — or for its release, which shows it and
+ * lets it go together, as Compose's `clickable` does on Android. [drop] takes a press back without a click: a held
+ * one never shows, a shown one is cancelled, and `clickable`'s own release or cancel of it is not passed on.
+ */
+internal class FieldPressGate(
+    private val target: MutableInteractionSource,
+) : MutableInteractionSource {
+    override val interactions: Flow<Interaction> get() = target.interactions
+
+    /** A finger is down inside a scrolling container and the tap timeout has not passed. */
+    var holding: Boolean = false
+    private var held: PressInteraction.Press? = null
+    private var shown: PressInteraction.Press? = null
+    private var dropped: PressInteraction.Press? = null
+
+    private fun route(i: Interaction): List<Interaction> =
+        when (i) {
+            is PressInteraction.Press -> {
+                if (holding) {
+                    held = i
+                    emptyList()
+                } else {
+                    shown = i
+                    listOf(i)
+                }
+            }
+
+            is PressInteraction.Release -> {
+                end(i.press, show = true, i)
+            }
+
+            is PressInteraction.Cancel -> {
+                end(i.press, show = false, i)
+            }
+
+            else -> {
+                listOf(i)
+            }
+        }
+
+    private fun end(
+        press: PressInteraction.Press,
+        show: Boolean,
+        i: Interaction,
+    ): List<Interaction> =
+        when {
+            press === dropped -> {
+                dropped = null
+                emptyList()
+            }
+
+            press === held -> {
+                held = null
+                if (show) listOf(press, i) else emptyList()
+            }
+
+            else -> {
+                if (press === shown) shown = null
+                listOf(i)
+            }
+        }
+
+    override suspend fun emit(interaction: Interaction) {
+        for (i in route(interaction)) target.emit(i)
+    }
+
+    override fun tryEmit(interaction: Interaction): Boolean = route(interaction).all { target.tryEmit(it) }
+
+    /** The tap timeout passed with the finger still down: a held press shows, and the next one passes at once. */
+    fun show() {
+        holding = false
+        val p = held ?: return
+        held = null
+        shown = p
+        target.tryEmit(p)
+    }
+
+    /** The finger went past the slop or something above took it: the press goes without a click. */
+    fun drop() {
+        holding = false
+        held?.let {
+            dropped = it
+            held = null
+        }
+        shown?.let {
+            dropped = it
+            shown = null
+            target.tryEmit(PressInteraction.Cancel(it))
+        }
+    }
+}
+
+/**
+ * Whether these coordinates stand inside a container that can scroll: an ancestor showing less than its content
+ * along an axis, as `verticalScroll` and `horizontalScroll` do once the content overflows them. Compose asks its own
+ * gesture nodes for this (`hasWaitingParent`), which is internal to foundation; a container whose content fits
+ * cannot scroll, and its press is not held.
+ */
+internal fun LayoutCoordinates.insideScroll(): Boolean {
+    var child: LayoutCoordinates = this
+    var parent = child.parentCoordinates
+    while (parent != null) {
+        if (child.size.height > parent.size.height || child.size.width > parent.size.width) return true
+        child = parent
+        parent = child.parentCoordinates
+    }
+    return false
+}
+
+/**
+ * A finger's press on a control (B-93): inside a scrolling container it shows after [TAP_TIMEOUT_MS], or at its
+ * release; a finger that goes past the touch slop, or that a scroll or a drag takes, drops the press, and a lift
+ * after the slop is consumed before `clickable` sees it, so nothing is clicked. A mouse press passes at once and
+ * clicks where it is released, as before.
+ */
+private suspend fun PointerInputScope.fieldPressGesture(state: FieldControlState) {
+    val gate = state.gate
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        if (down.type == PointerType.Mouse) return@awaitEachGesture
+        gate.holding = state.coordinates?.takeIf { it.isAttached }?.insideScroll() == true
+        val due = down.uptimeMillis + TAP_TIMEOUT_MS
+        var now = down.uptimeMillis
+        var dropped = false
+        var taken = false
+        try {
+            while (true) {
+                val e =
+                    if (gate.holding) {
+                        withTimeoutOrNull((due - now).coerceAtLeast(0)) { awaitPointerEvent(PointerEventPass.Initial) }
+                    } else {
+                        awaitPointerEvent(PointerEventPass.Initial)
+                    }
+                if (e == null) {
+                    gate.show()
+                    continue
+                }
+                val c = e.changes.firstOrNull { it.id == down.id } ?: break
+                now = c.uptimeMillis
+                if (!c.pressed) {
+                    if (dropped && !taken && !c.isConsumed) c.consume()
+                    break
+                }
+                if (gate.holding && now >= due) gate.show()
+                awaitPointerEvent(PointerEventPass.Final)
+                if (!taken && c.isConsumed) {
+                    taken = true
+                    gate.drop()
+                }
+                if (!dropped && (c.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                    dropped = true
+                    gate.drop()
+                }
+            }
+        } finally {
+            gate.holding = false
+        }
+    }
 }
 
 @Composable
@@ -102,7 +279,8 @@ internal fun rememberFieldControlState(interactionSource: MutableInteractionSour
 
 /**
  * The clickable half of a control: the node the finger, the mouse and the keyboard act on, which may be larger
- * than the shape drawn inside it (the touch target, `touch.min`). Hovered with a mouse, it shows the hand.
+ * than the shape drawn inside it (the touch target, `touch.min`). Hovered with a mouse, it shows the hand. A finger
+ * that starts a scroll or a drag on it neither presses nor clicks it ([fieldPressGesture], B-93).
  */
 internal fun Modifier.fieldClickable(
     state: FieldControlState,
@@ -119,11 +297,12 @@ internal fun Modifier.fieldClickable(
                     if (e.type == PointerEventType.Press) state.byPointer = true
                 }
             }
-        }.onPreviewKeyEvent {
+        }.pointerInput(state) { fieldPressGesture(state) }
+        .onPreviewKeyEvent {
             state.byPointer = false
             false
         }.then(if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
-        .clickable(state.source, indication = null, enabled = enabled, role = role, onClick = onClick)
+        .clickable(state.gate, indication = null, enabled = enabled, role = role, onClick = onClick)
 
 /**
  * The drawn half of a control (research D6, D14, D18; B-14):
