@@ -306,8 +306,13 @@ class FieldCardBehaviourTest {
     /** The subtitle's colour as laid out, from the unmerged text node. */
     private fun ComposeUiTest.subtitleColour(text: String): Color {
         val out = mutableListOf<TextLayoutResult>()
-        onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(out)
-        return out.single().layoutInput.style.color
+        onNodeWithText(
+            text,
+            useUnmergedTree = true,
+        ).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(out)
+        return out
+            .single()
+            .layoutInput.style.color
     }
 
     @Test
@@ -367,7 +372,13 @@ class FieldCardBehaviourTest {
                     FieldTheme(reducedMotion = reduced) {
                         FieldHost(Modifier.size(390.dp, 400.dp)) {
                             state = LocalFieldHost.current
-                            FieldCard("Keyboard", Modifier.width(300.dp), "Connected", onClick = {}, selected = selected)
+                            FieldCard(
+                                "Keyboard",
+                                Modifier.width(300.dp),
+                                "Connected",
+                                onClick = {},
+                                selected = selected,
+                            )
                         }
                     }
                 }
@@ -439,7 +450,10 @@ class FieldCardBehaviourTest {
                     seen += fill()
                 }
                 assertTrue(selected, "the click selected it")
-                assertTrue(seen.all { it > 0.99 }, "the card stays on its fill from the press into the selection: $seen")
+                assertTrue(
+                    seen.all { it > 0.99 },
+                    "the card stays on its fill from the press into the selection: $seen",
+                )
             }
         }
     }
