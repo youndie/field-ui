@@ -78,6 +78,26 @@ class FieldProgressBehaviourTest {
     }
 
     @Test
+    fun `a running segment is a light source along its whole length`() =
+        host({ FieldLinearProgress(null, Modifier.offset(16.dp, 40.dp).width(300.dp)) }) { host, advance ->
+            // Mid-period the segment (96 dp) stands whole on the track.
+            advance(600)
+            val drawn = host.registered.filter { it.k == "a" }
+            val lit = drawn.filter { (it.e ?: 0.0) > 0.01 }
+            assertTrue(
+                drawn.isNotEmpty() && drawn.maxOf { it.w } in 95.0..97.0,
+                "the segment is drawn: ${drawn.map { it.w }}",
+            )
+            // The page's mask round the indeterminate bar lies round the whole segment (656…784 round 672…768).
+            val left = drawn.minOf { it.x }
+            val right = drawn.maxOf { it.x + it.w }
+            assertTrue(
+                lit.any { it.x <= left } && lit.any { it.x + it.w >= right } && lit.sumOf { it.w } >= 95.0,
+                "the light covers the segment: lit ${lit.map { it.x to it.w }}, drawn ${drawn.map { it.x to it.w }}",
+            )
+        }
+
+    @Test
     fun `a ring lights as a whole, at 0_6, and its light stands while the indeterminate arc turns`() =
         host({
             FieldCircularProgress(0.6f, Modifier.offset(16.dp, 40.dp))

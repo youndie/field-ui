@@ -143,7 +143,16 @@ public fun FieldLinearProgress(
             }
         val left = max(from.value, 0f).dp
         val right = min((from + width).value, lw.value).dp
-        if (right - left > 0.004.dp) {
+        if (right - left > 0.004.dp && progress == null) {
+            // The running segment is a source as a whole: the page's light mask lies round all of it, where the 60 %
+            // bar's lies round its head alone. Before B-89 it carried the fill's 8 dp head.
+            Box(
+                Modifier
+                    .offset(x = left)
+                    .size(right - left, 4.dp)
+                    .fieldShape(FieldShapeKind.Accent, radius = 1.dp, emission = 1f),
+            )
+        } else if (right - left > 0.004.dp) {
             Box(
                 Modifier
                     .offset(x = left)
