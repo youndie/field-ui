@@ -28,6 +28,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import io.github.youndie.field.engine.FieldEngineConstants
 import io.github.youndie.field.icons.FieldIcon
 import io.github.youndie.field.shape.FieldShapeKind
+import io.github.youndie.field.shape.PRESS_MS
 import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.shape.fieldClickable
 import io.github.youndie.field.shape.fieldControlShape
@@ -164,11 +166,16 @@ private fun DrawerItem(
     val hovered by state.source.collectIsHoveredAsState()
     val focused by state.source.collectIsFocusedAsState()
     val tint = hoverOverlay(FieldTheme.mode)
+    // The press block exists only while pressed: it and the word's colour follow the press's 70 ms, so the block
+    // neither pops in whole nor leaves in one frame (B-89, as F-buttons-01).
+    val pressTarget = if (pressed && enabled) 1f else 0f
+    val pressEased by animateFloatAsState(pressTarget, tween(PRESS_MS, easing = SmoothstepEasing), label = "shown")
+    val shown = if (FieldTheme.reducedMotion) pressTarget else pressEased
     val content =
         when {
             !enabled -> colors.disabled
-            selected || pressed -> colors.text
-            else -> colors.muted
+            selected -> colors.text
+            else -> lerp(colors.muted, colors.text, shown)
         }
     Box(
         modifier
@@ -205,10 +212,11 @@ private fun DrawerItem(
                 .fieldControlShape(
                     state,
                     enabled = enabled,
-                    kind = if (pressed) FieldShapeKind.Block else FieldShapeKind.Plain,
+                    kind = if (shown > 0f) FieldShapeKind.Block else FieldShapeKind.Plain,
                     radius = FieldTokens.Shape.RADIUS.dp,
-                    color = if (pressed) null else colors.surface,
-                    visible = pressed,
+                    color = if (shown > 0f) null else colors.surface,
+                    alpha = shown,
+                    visible = shown > 0f,
                     ring = false,
                 ),
         )

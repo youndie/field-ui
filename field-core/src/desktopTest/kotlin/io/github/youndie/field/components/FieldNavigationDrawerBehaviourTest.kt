@@ -37,6 +37,7 @@ import io.github.youndie.field.host.FieldHostState
 import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.theme.FieldTheme
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -178,5 +179,47 @@ class FieldNavigationDrawerBehaviourTest {
             assertTrue(layout.hasVisualOverflow, "the label is longer than its line")
             val bounds = label.fetchSemanticsNode().boundsInRoot
             assertTrue(bounds.right <= (300 - 16) * d + 0.5f, "$bounds ends 16 dp before the drawer's end")
+        }
+
+    @Test
+    fun `a pressed item's block fades in and out with its press`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 400.dp)) {
+                        state = LocalFieldHost.current
+                        FieldNavigationDrawer(items, 0, {})
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val host = assertNotNull(state)
+
+            // The press block of «Search», 4 dp in: 292 × 48 at the item's place, 44 + 52 down.
+            fun alpha() =
+                host.registered
+                    .singleOrNull { abs(it.w - 292) < 1 && abs(it.h - 48) < 1 && abs(it.y - 96) < 1 }
+                    ?.al ?: 0.0
+            assertEquals(0.0, alpha(), "at rest no block")
+            onNodeWithText("Search").performTouchInput { down(center) }
+            // B-89 F-nav-drawer-06: the block comes in over the press's 70 ms, not whole in the first frame…
+            val seen = (1..6).map {
+                mainClock.advanceTimeBy(16)
+                alpha()
+            }
+            assertTrue(seen.any { it > 0.05 && it < 0.95 }, "coming in: $seen")
+            mainClock.advanceTimeBy(100)
+            assertEquals(1.0, alpha(), 0.001)
+            onNodeWithText("Search").performTouchInput { up() }
+            // …and goes over it, not in the frame the finger lifts.
+            val going = (1..6).map {
+                mainClock.advanceTimeBy(16)
+                alpha()
+            }
+            assertTrue(going.any { it > 0.05 && it < 0.95 }, "going: $going")
+            mainClock.advanceTimeBy(100)
+            assertEquals(0.0, alpha(), 0.001)
         }
 }
