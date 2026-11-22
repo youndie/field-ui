@@ -252,8 +252,9 @@ private fun NavItem(
         label = "held",
     )
     val tint = hoverOverlay(FieldTheme.mode)
-    // Words on the accent fill are the text colour (tokens.json `color.rules.onAccentFill`, B-64).
-    val content = if (selected || pressedNow) colors.text else colors.muted
+    // Words on the accent fill are the text colour (tokens.json `color.rules.onAccentFill`, B-64), for as long as any
+    // of the fill is drawn: a press that ends without a click lets the fill fade after the press is gone (B-89).
+    val content = if (selected || pressedNow || held > 0f) colors.text else colors.muted
     Box(
         modifier
             .semantics(mergeDescendants = true) {
