@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -188,6 +189,9 @@ public fun FieldTextField(
                                 Modifier.height(LABEL_H.dp),
                                 style = style(LABEL, family, density).copy(color = colors.muted),
                                 maxLines = 1,
+                                // A long label ends in an ellipsis, not cut at a space into a finished phrase (B-89,
+                                // F-text-field-05); so does the placeholder.
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         Box(
@@ -203,8 +207,12 @@ public fun FieldTextField(
                                 // F-text-field-06: it stayed the enabled muted under a disabled line).
                                 BasicText(
                                     placeholder,
-                                    style = typography.body.copy(color = if (enabled) colors.muted else colors.disabled),
+                                    style =
+                                        typography.body.copy(
+                                            color = if (enabled) colors.muted else colors.disabled,
+                                        ),
                                     maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             inner()

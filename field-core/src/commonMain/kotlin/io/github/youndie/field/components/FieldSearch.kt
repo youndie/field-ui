@@ -36,6 +36,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -270,6 +271,8 @@ internal fun SearchBar(
                                 placeholder,
                                 style = typography.body.copy(color = if (enabled) colors.muted else colors.disabled),
                                 maxLines = 1,
+                                // A long placeholder ends in an ellipsis (B-89, F-text-field-05).
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         inner()
