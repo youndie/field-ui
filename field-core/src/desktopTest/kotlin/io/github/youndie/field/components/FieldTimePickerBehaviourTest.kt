@@ -293,4 +293,40 @@ class FieldTimePickerBehaviourTest {
             }
             assertEquals(32, minute, "a turn back starts the sum over: 0.6 down does not hold back 1.2 up")
         }
+
+    @Test
+    fun `the wheel leaves the medium's wake from the drum, the keys none (B-89)`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var minute by mutableIntStateOf(30)
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(600.dp, 600.dp)) {
+                        state = LocalFieldHost.current
+                        FieldTimePicker(10, minute, { _, m -> minute = m }, {}, {})
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val host = assertNotNull(state)
+            val drum = onNodeWithContentDescription("Minutes")
+            fun wakes() = host.medium.live.filter { it.amp == 0.35 }
+            drum.requestFocus()
+            drum.performKeyInput { pressKey(Key.DirectionDown) }
+            mainClock.advanceTimeBy(32)
+            assertEquals(31, minute)
+            assertTrue(wakes().isEmpty(), "a key is not a scroll: no wake")
+            drum.performMouseInput {
+                moveTo(center)
+                scroll(1f)
+            }
+            mainClock.advanceTimeBy(32)
+            assertEquals(32, minute)
+            val wake = wakes().singleOrNull()
+            assertNotNull(wake, "one wake for one notch")
+            val box = drum.fetchSemanticsNode().boundsInRoot
+            assertEquals(box.center.x / density.density, wake.x.toFloat(), 0.5f, "from the drum's centre")
+            assertEquals(box.top / density.density + 80f, wake.y.toFloat(), 0.5f, "between its lines")
+        }
 }

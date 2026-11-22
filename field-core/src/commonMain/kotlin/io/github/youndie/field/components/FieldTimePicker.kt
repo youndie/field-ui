@@ -268,6 +268,14 @@ private fun Drum(
 
     fun turn(by: Int) = change((current + by).mod(count))
 
+    // The medium's wake from the drum's centre: «при прокрутке след medium.wake».
+    fun wake() {
+        val c = coordinates[0] ?: return
+        with(density) {
+            host?.positionOf(c, Offset(c.size.width / 2f, CENTRE.dp.toPx()))
+        }?.let { host?.emit(FieldEvent.Wake, it.x.toDouble(), it.y.toDouble()) }
+    }
+
     fun follow(dy: Float) {
         off += dy
         // Counted here: a long move turns several values before the caller's new value comes back.
@@ -284,10 +292,7 @@ private fun Drum(
         travel += abs(dy)
         if (travel >= WAKE_EVERY) {
             travel = 0f
-            val c = coordinates[0] ?: return
-            with(density) {
-                host?.positionOf(c, Offset(c.size.width / 2f, CENTRE.dp.toPx()))
-            }?.let { host?.emit(FieldEvent.Wake, it.x.toDouble(), it.y.toDouble()) }
+            wake()
         }
     }
     val drag = rememberDraggableState { px -> follow(px / density.density) }
@@ -321,6 +326,8 @@ private fun Drum(
                             if (abs(wheel[0]) >= WHEEL_NOTCH) {
                                 wheel[0] = 0f
                                 turn(if (dy > 0f) 1 else -1)
+                                // The wheel scrolls the drum, and a scroll leaves the wake (B-89 F-time-picker-04).
+                                wake()
                             }
                             e.changes.forEach { it.consume() }
                         }
