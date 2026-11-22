@@ -1,10 +1,7 @@
 package io.github.youndie.field.sample
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -178,17 +175,35 @@ private fun Caption(text: String) {
     )
 }
 
-/** A value that runs from 0 to 1 and back, so motion shows without a click. */
+/** A demo's run: a load as an app's would be, after which it ends by itself (B-96, as the refresh's, B-78). */
+private const val DEMO_RUN_MS = 3000
+
+/** The determinate progress demo stops at the share the page draws: «Линейный, 60%» (R4-Communication). */
+private const val DEMO_SHARE = 0.6f
+
+/**
+ * A demo's value: from 0 to [to] over [DEMO_RUN_MS] each time [run] changes, and then still, so the demo ends by itself
+ * instead of looping for good (B-96). Under reduced motion it stands at [to] at once, and turning reduced motion on
+ * during a run puts it there: a demo does not keep moving.
+ */
 @Composable
-private fun looping(periodMs: Int = 2400): Float {
-    val t = rememberInfiniteTransition(label = "loop")
-    val v by t.animateFloat(
-        0f,
-        1f,
-        infiniteRepeatable(tween(periodMs, easing = LinearEasing), RepeatMode.Reverse),
-        label = "v",
-    )
-    return v
+private fun demoValue(
+    run: Int,
+    to: Float,
+): Float {
+    val reduced = FieldTheme.reducedMotion
+    val now by rememberUpdatedState(reduced)
+    val value = remember { Animatable(0f) }
+    LaunchedEffect(run) {
+        if (now) {
+            value.snapTo(to)
+        } else {
+            value.snapTo(0f)
+            value.animateTo(to, tween(DEMO_RUN_MS, easing = LinearEasing))
+        }
+    }
+    LaunchedEffect(reduced) { if (reduced) value.snapTo(to) }
+    return value.value
 }
 
 @Composable
@@ -202,11 +217,20 @@ internal fun ActionsSection() {
                 FieldButton("Text", {}, style = FieldButtonStyle.Text)
                 FieldIconButton(FieldIcons.Edit, "Edit", {})
             }
+            // A loading button is a light source, its breath a pulse through the medium: the field moves on its own. It
+            // loads as an app's would, for a run, and ends with the swell; a click loads it again (B-96).
+            var run by remember { mutableIntStateOf(0) }
+            var loading by remember { mutableStateOf(true) }
+            LaunchedEffect(run) {
+                loading = true
+                delay(DEMO_RUN_MS.toLong())
+                loading = false
+            }
+            val share = demoValue(run, 1f)
             Line {
                 FieldButton("With icon", {}, icon = FieldIcons.Add)
                 FieldButton("Disabled", {}, enabled = false)
-                // A loading button is a light source, its breath a pulse through the medium: the field moves on its own.
-                FieldButton("Loading", {}, loading = true, progress = looping())
+                FieldButton("Load", { run++ }, loading = loading, progress = if (loading) share else null)
             }
         }
         Group("Toggle buttons") {
@@ -260,13 +284,16 @@ internal fun CommunicationSection() {
             }
         }
         Group("Progress and loading") {
-            val v = looping()
+            // The determinate ones fill to the page's 60 % over a run and stop there; «Replay» runs them again (B-96).
+            var run by remember { mutableIntStateOf(0) }
+            val v = demoValue(run, DEMO_SHARE)
             FieldLinearProgress(v, Modifier.width(320.dp))
             FieldLinearProgress(null, Modifier.width(320.dp))
             Line {
                 FieldCircularProgress(v)
                 FieldCircularProgress(null)
                 FieldLoadingIndicator()
+                FieldButton("Replay", { run++ }, style = FieldButtonStyle.Text)
             }
         }
         Group("Snackbar") {

@@ -3,22 +3,28 @@ package io.github.youndie.field.sample
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import io.github.youndie.field.theme.FieldMode
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -185,6 +191,59 @@ class SampleAppTest {
                 assertTrue(words.isNotEmpty(), "${section.title} shows words")
                 val russian = words.filter { cyrillic.containsMatchIn(it) }
                 assertTrue(russian.isEmpty(), "${section.title} shows $russian")
+            }
+        }
+
+    private fun ComposeUiTest.loadingNow(): Boolean =
+        onNodeWithText("Load").fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription) == "Loading"
+
+    /** The determinate progress demo's values, the bar's and the ring's, as a reader is told them. */
+    private fun ComposeUiTest.shares(): List<Float> =
+        onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
+            .fetchSemanticsNodes()
+            .map { it.config[SemanticsProperties.ProgressBarRangeInfo] }
+            .filter { it != ProgressBarRangeInfo.Indeterminate }
+            .map { it.current }
+
+    @Test
+    fun `the loading button ends its load by itself and loads again on a click (B-96)`() =
+        runSkikoComposeUiTest(window, Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample() }
+            mainClock.advanceTimeBy(500)
+            assertTrue(loadingNow(), "loading as the page opens")
+            repeat(30) { mainClock.advanceTimeBy(100) }
+            assertTrue(!loadingNow(), "the load ended by itself")
+            onNodeWithText("Load").performMouseInput { click() }
+            mainClock.advanceTimeBy(200)
+            assertTrue(loadingNow(), "a click loads it again")
+            repeat(30) { mainClock.advanceTimeBy(100) }
+            assertTrue(!loadingNow(), "and it ends again")
+        }
+
+    @Test
+    fun `the progress demo fills to 60 percent and stops, at once under reduced motion (B-96)`() =
+        runSkikoComposeUiTest(Size(1280f, 1400f), Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample(initialSection = SampleSection.Communication) }
+            mainClock.advanceTimeBy(1500)
+            val mid = shares()
+            assertTrue(mid.size == 2 && mid.all { it in 0.1f..0.5f }, "filling: $mid")
+            repeat(20) { mainClock.advanceTimeBy(100) }
+            assertTrue(shares().all { abs(it - 0.6f) < 1e-3f }, "stopped at 60 %: ${shares()}")
+            repeat(30) { mainClock.advanceTimeBy(100) }
+            assertTrue(shares().all { abs(it - 0.6f) < 1e-3f }, "and still: ${shares()}")
+            onNodeWithText("Replay").performMouseInput { click() }
+            mainClock.advanceTimeBy(500)
+            assertTrue(shares().all { it < 0.3f }, "replayed: ${shares()}")
+            // Reduced motion on during a run: it stands at its end at once, and a replay does not move.
+            onNode(hasContentDescription("Reduced motion")).performMouseInput { click() }
+            mainClock.advanceTimeBy(100)
+            assertTrue(shares().all { abs(it - 0.6f) < 1e-3f }, "reduced, at its end: ${shares()}")
+            onNodeWithText("Replay").performMouseInput { click() }
+            for (t in 0 until 10) {
+                mainClock.advanceTimeBy(16)
+                assertTrue(shares().all { abs(it - 0.6f) < 1e-3f }, "reduced, frame $t of a replay: ${shares()}")
             }
         }
 }
