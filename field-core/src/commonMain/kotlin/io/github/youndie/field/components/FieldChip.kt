@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import io.github.youndie.field.icons.FieldIcon
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.shape.FieldShapeKind
+import io.github.youndie.field.shape.PRESS_MS
 import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.shape.fieldClickable
 import io.github.youndie.field.shape.fieldControlShape
@@ -208,10 +209,19 @@ private fun ChipImpl(
         label = "chip",
     )
     val s = if (reduced) (if (selected) 1f else 0f) else eased
+    // The press fill as the shape draws it (`held`, 70 ms): a press that ends without a click fades it out after the
+    // press is over, and the words on it stay the text colour while any of it is drawn (B-64, B-89).
+    val heldEased by animateFloatAsState(
+        if (pressed && enabled) 1f else 0f,
+        tween(PRESS_MS, easing = SmoothstepEasing),
+        label = "held",
+    )
+    val held = if (reduced) (if (pressed && enabled) 1f else 0f) else heldEased
+    val onFill = selected || pressed || held > 0f
     val text =
         when {
             !enabled -> colors.disabled
-            selected || pressed -> colors.text
+            onFill -> colors.text
             else -> labelColour ?: colors.muted
         }
     val style =
@@ -284,7 +294,7 @@ private fun ChipImpl(
                                 tint =
                                     if (!enabled) {
                                         colors.disabled
-                                    } else if (selected || pressed) {
+                                    } else if (onFill) {
                                         colors.text
                                     } else {
                                         colors.muted

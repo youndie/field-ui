@@ -6,9 +6,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.text.TextLayoutResult
+import io.github.youndie.field.theme.FieldColors
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -172,4 +179,57 @@ class FieldChipBehaviourTest {
             }
         }
     }
+
+    private fun SemanticsNodeInteraction.colour(): Color {
+        val out = mutableListOf<TextLayoutResult>()
+        fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(out)
+        return out.single().layoutInput.style.color
+    }
+
+    @Test
+    fun `a press that ends without a click keeps the word the text colour while its fill shows (B-89)`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            lateinit var colors: FieldColors
+            var clicks = 0
+            setContent {
+                FieldTheme {
+                    colors = FieldTheme.colors
+                    FieldHost(Modifier.size(390.dp, 200.dp)) {
+                        state = LocalFieldHost.current
+                        FieldChip(false, { clicks++ }, "Vibration", Modifier.testTag("c"))
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(100)
+            val host = assertNotNull(state)
+
+            fun pressed() = host.registered.single { it.h == 34.0 }.p ?: 0.0
+            val word = onNodeWithText("Vibration", useUnmergedTree = true)
+            assertEquals(colors.muted, word.colour(), "at rest")
+            onNodeWithTag("c").performMouseInput {
+                moveTo(center)
+                press()
+            }
+            mainClock.advanceTimeBy(200)
+            assertEquals(1.0, pressed(), "pressed, the fill is whole")
+            assertEquals(colors.text, word.colour(), "pressed")
+            // The mouse drags off the chip: the press ends without a click, and the fill fades over frames.
+            onNodeWithTag("c").performMouseInput { moveBy(Offset(0f, 120f)) }
+            var shown = 0
+            for (frame in 1..12) {
+                mainClock.advanceTimeBy(16)
+                val p = pressed()
+                if (p > 0.0) {
+                    shown++
+                    assertEquals(colors.text, word.colour(), "frame $frame, the press fill $p still drawn")
+                }
+            }
+            assertTrue(shown >= 2, "the fill fades over frames after the press ends: $shown")
+            onNodeWithTag("c").performMouseInput { release() }
+            mainClock.advanceTimeBy(300)
+            assertEquals(0, clicks)
+            assertEquals(colors.muted, word.colour(), "the fill gone, the word muted again")
+        }
 }
