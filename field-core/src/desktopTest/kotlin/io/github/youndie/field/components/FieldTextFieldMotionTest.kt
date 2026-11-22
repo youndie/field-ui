@@ -489,4 +489,29 @@ class FieldTextFieldMotionTest {
             mainClock.advanceTimeBy(600)
             assertEquals(1, saying("Kettle"), "open again")
         }
+
+    /**
+     * A pick closes the panel with the rows it showed: the query it sets changed the suggestions in the frame the panel
+     * started to close, and «Kettle» picked from «K» closed as a panel of one row, the other two gone in that frame.
+     */
+    @Test
+    fun `a pick closes the panel with the rows it showed`() =
+        runSkikoComposeUiTest(Size(400f, 400f), Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent {
+                FieldTheme(
+                    breathe = false,
+                    reducedMotion = true,
+                ) { Box(Modifier.size(400.dp, 400.dp)) { SampleSearch() } }
+            }
+            mainClock.advanceTimeBy(100)
+            onNodeWithTag("s").performTouchInput { click(Offset(100f, 24f)) }
+            onNodeWithTag("s").performTextInput("K")
+            mainClock.advanceTimeBy(500)
+            onNode(hasText("Kettle") and !hasSetTextAction(), useUnmergedTree = true).performTouchInput { click() }
+            mainClock.advanceTimeBy(48)
+            assertEquals(1, saying("Keyboard Bluetooth"), "the rows fade out as they stood")
+            mainClock.advanceTimeBy(500)
+            assertEquals(0, saying("Keyboard Bluetooth"), "closed")
+        }
 }

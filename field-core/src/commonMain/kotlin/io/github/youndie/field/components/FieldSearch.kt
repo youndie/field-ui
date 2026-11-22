@@ -127,9 +127,11 @@ public fun FieldSearchBar(
     // with no match, the clear button — it closes as it opened, rather than vanish with its rows (B-89, F-text-field-09).
     var mounted by remember { mutableStateOf(false) }
     LaunchedEffect(open) { if (open) mounted = true }
+    // So does a pick: the query it sets changes the suggestions in the frame the panel starts to close, and the panel
+    // closed with the picked word's matches in place of the rows it showed.
     val kept = remember { KeptSuggestions() }
-    if (suggestions.isNotEmpty()) kept.list = suggestions
-    val shown = suggestions.ifEmpty { kept.list }
+    if (open) kept.list = suggestions
+    val shown = if (open) suggestions else kept.list
     // It grows out of the line as the combo field's list does (B-71, B-77): a block from the line's edge over
     // `field.morph`, the rows fading in over its last 15 %; under reduced motion it fades (B-89, F-text-field-10).
     val line =
