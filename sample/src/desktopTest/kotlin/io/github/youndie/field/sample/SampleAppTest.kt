@@ -1,25 +1,47 @@
 package io.github.youndie.field.sample
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.theme.FieldMode
+import io.github.youndie.field.theme.FieldTheme
+import kotlin.math.abs
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** B-47: the sample walks every section in both themes with the clock held, and shows no Cyrillic (research D13). */
@@ -187,4 +209,319 @@ class SampleAppTest {
                 assertTrue(russian.isEmpty(), "${section.title} shows $russian")
             }
         }
+
+    private fun ComposeUiTest.loadingNow(): Boolean =
+        onNodeWithText("Load").fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription) == "Loading"
+
+    /** The determinate progress demo's values, the bar's and the ring's, as a reader is told them. */
+    private fun ComposeUiTest.shares(): List<Float> =
+        onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
+            .fetchSemanticsNodes()
+            .map { it.config[SemanticsProperties.ProgressBarRangeInfo] }
+            .filter { it != ProgressBarRangeInfo.Indeterminate }
+            .map { it.current }
+
+    @Test
+    fun `the loading button ends its load by itself and loads again on a click (B-96)`() =
+        runSkikoComposeUiTest(window, Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample() }
+            mainClock.advanceTimeBy(500)
+            assertTrue(loadingNow(), "loading as the page opens")
+            repeat(30) { mainClock.advanceTimeBy(100) }
+            assertTrue(!loadingNow(), "the load ended by itself")
+            onNodeWithText("Load").performMouseInput { click() }
+            mainClock.advanceTimeBy(200)
+            assertTrue(loadingNow(), "a click loads it again")
+            repeat(30) { mainClock.advanceTimeBy(100) }
+            assertTrue(!loadingNow(), "and it ends again")
+        }
+
+    @Test
+    fun `the progress demo fills to 60 percent and stops, at once under reduced motion (B-96)`() =
+        runSkikoComposeUiTest(Size(1280f, 1400f), Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample(initialSection = SampleSection.Communication) }
+            mainClock.advanceTimeBy(1500)
+            val mid = shares()
+            assertTrue(mid.size == 2 && mid.all { it in 0.1f..0.5f }, "filling: $mid")
+            repeat(20) { mainClock.advanceTimeBy(100) }
+            assertTrue(shares().all { abs(it - 0.6f) < 1e-3f }, "stopped at 60 %: ${shares()}")
+            repeat(30) { mainClock.advanceTimeBy(100) }
+            assertTrue(shares().all { abs(it - 0.6f) < 1e-3f }, "and still: ${shares()}")
+            onNodeWithText("Replay").performMouseInput { click() }
+            mainClock.advanceTimeBy(500)
+            assertTrue(shares().all { it < 0.3f }, "replayed: ${shares()}")
+            // Reduced motion on during a run: it stands at its end at once, and a replay does not move.
+            onNode(hasContentDescription("Reduced motion")).performMouseInput { click() }
+            mainClock.advanceTimeBy(100)
+            assertTrue(shares().all { abs(it - 0.6f) < 1e-3f }, "reduced, at its end: ${shares()}")
+            onNodeWithText("Replay").performMouseInput { click() }
+            for (t in 0 until 10) {
+                mainClock.advanceTimeBy(16)
+                assertTrue(shares().all { abs(it - 0.6f) < 1e-3f }, "reduced, frame $t of a replay: ${shares()}")
+            }
+        }
+
+    @Test
+    fun `the snackbar rises at the window's bottom edge and goes by itself (B-96)`() =
+        runSkikoComposeUiTest(window, Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample(initialSection = SampleSection.Communication) }
+            mainClock.advanceTimeBy(500)
+            onNodeWithText("Show a snackbar").performMouseInput { click() }
+            repeat(5) { mainClock.advanceTimeBy(100) }
+            val shown = onNodeWithText("Settings restored", useUnmergedTree = true).fetchSemanticsNode()
+            val block = shown.parent?.boundsInRoot ?: shown.boundsInRoot
+            // The kit's 16 dp from the screen's bottom edge, centred: the window's, not a box's mid-page.
+            assertTrue(abs(block.bottom - (window.height - 16f)) <= 4f, "its bottom at ${block.bottom}")
+            assertTrue(abs(block.center.x - window.width / 2) <= 2f, "centred: $block")
+            repeat(30) { mainClock.advanceTimeBy(100) }
+            assertTrue(
+                onAllNodes(hasText("Settings restored"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(),
+                "still shown at 3.5 s",
+            )
+            repeat(10) { mainClock.advanceTimeBy(100) }
+            assertTrue(
+                onAllNodes(hasText("Settings restored"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty(),
+                "gone by itself after 4 s",
+            )
+        }
+
+    /** Opened with the mouse, closed with Escape: the opener holds the keyboard's focus again (B-89 F-bottom-sheet-11). */
+    private fun ComposeUiTest.closesBackTo(
+        opener: SemanticsNodeInteraction,
+        what: String,
+    ) {
+        opener.performMouseInput { click() }
+        repeat(5) { mainClock.advanceTimeBy(100) }
+        opener.assertIsNotFocused()
+        onNodeWithTag("sample-root").performKeyInput { pressKey(Key.Escape) }
+        repeat(6) { mainClock.advanceTimeBy(100) }
+        assertTrue(opener.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Focused) == true, "$what: back")
+    }
+
+    @Test
+    fun `every overlay gives the focus back to its opener (B-96)`() {
+        runSkikoComposeUiTest(Size(1280f, 1800f), Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample(initialSection = SampleSection.Containment) }
+            mainClock.advanceTimeBy(500)
+            for (name in listOf("Dialog", "Bottom sheet", "Side sheet")) closesBackTo(onNodeWithText(name), name)
+        }
+        runSkikoComposeUiTest(Size(1280f, 1800f), Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample(initialSection = SampleSection.Navigation) }
+            mainClock.advanceTimeBy(500)
+            closesBackTo(onNode(hasContentDescription("Menu")), "the bar's menu")
+            closesBackTo(onNodeWithText("Modal drawer"), "Modal drawer")
+        }
+    }
+
+    @Test
+    fun `the dialog fades out as it fades in (B-96)`() =
+        runSkikoComposeUiTest(Size(1280f, 1800f), Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample(initialSection = SampleSection.Containment) }
+            mainClock.advanceTimeBy(500)
+
+            // The ground right of the page's groups, which only the scrim darkens.
+            fun ground(): Float =
+                onNodeWithTag(
+                    "sample-root",
+                ).captureToImage().toPixelMap()[1200, 1700].let { it.red + it.green + it.blue }
+            val bare = ground()
+            onNodeWithText("Dialog").performMouseInput { click() }
+            repeat(5) { mainClock.advanceTimeBy(100) }
+            val dimmed = ground()
+            assertTrue(dimmed < bare * 0.8f, "the scrim: $bare → $dimmed")
+            onNodeWithText("Cancel").performMouseInput { click() }
+            val frames =
+                (1..20).map {
+                    mainClock.advanceTimeBy(16)
+                    ground()
+                }
+            val values = listOf(dimmed) + frames
+            val steps = values.zipWithNext { a, b -> b - a }
+            assertTrue(steps.all { it <= (bare - dimmed) / 3 }, "no cut: ${values.map { "%.3f".format(it) }}")
+            assertTrue(abs(values.last() - bare) < 0.03f, "the ground at the end: ${values.last()} of $bare")
+            assertTrue(onAllNodes(hasText("Cancel")).fetchSemanticsNodes().isEmpty(), "it has left")
+        }
+
+    private fun ComposeUiTest.state(of: SemanticsNodeInteraction): ToggleableState? =
+        of.fetchSemanticsNode().config.getOrNull(SemanticsProperties.ToggleableState)
+
+    @Test
+    fun `a tap on a label turns its control (B-96)`() {
+        runSkikoComposeUiTest(window, Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample() }
+            mainClock.advanceTimeBy(300)
+            val breathing = onNode(hasContentDescription("Breathing"))
+            val reduced = onNode(hasContentDescription("Reduced motion"))
+            assertEquals(ToggleableState.On, state(breathing))
+            onNodeWithText("Breathing").performMouseInput { click() }
+            mainClock.advanceTimeBy(300)
+            assertEquals(ToggleableState.Off, state(breathing), "a click on «Breathing»")
+            assertEquals(ToggleableState.Off, state(reduced))
+            onNodeWithText("Reduced motion").performTouchInput { click() }
+            mainClock.advanceTimeBy(300)
+            assertEquals(ToggleableState.On, state(reduced), "a tap on «Reduced motion»")
+        }
+        runSkikoComposeUiTest(Size(1280f, 1800f), Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample(initialSection = SampleSection.Containment) }
+            mainClock.advanceTimeBy(300)
+            onNodeWithText("Side sheet").performMouseInput { click() }
+            repeat(5) { mainClock.advanceTimeBy(100) }
+            val near = onNode(hasContentDescription("Only nearby"))
+            assertEquals(ToggleableState.On, state(near))
+            onNodeWithText("Only nearby").performMouseInput { click() }
+            mainClock.advanceTimeBy(300)
+            assertEquals(ToggleableState.Off, state(near), "a click on «Only nearby»")
+        }
+    }
+
+    @Test
+    fun `a long label leaves the header's switch its width (B-96)`() =
+        runSkikoComposeUiTest(Size(300f, 100f), Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(300.dp, 100.dp)) {
+                        Toggle("Reduce the motion of every component in the kit", false, {}, Modifier.testTag("row"))
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(100)
+            val row = onNodeWithTag("row").fetchSemanticsNode().boundsInRoot
+            val switch = onNode(hasContentDescription("Reduce the motion of every component in the kit"))
+            val b = switch.fetchSemanticsNode().boundsInRoot
+            assertTrue(b.width >= 40f && b.right <= row.right + 0.5f && b.right <= 300f, "the switch at $b in $row")
+        }
+
+    @Test
+    fun `the bell carries the compact badge on its corner (B-96)`() =
+        runSkikoComposeUiTest(window, Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample(initialSection = SampleSection.Communication) }
+            mainClock.advanceTimeBy(300)
+            val bell = onNode(hasContentDescription("Notifications")).fetchSemanticsNode().boundsInRoot
+            val badge = onNode(hasContentDescription("3")).fetchSemanticsNode().boundsInRoot
+            // The page's bell: a 24 dp icon, the badge 16 tall, its end 10 past the bell's and its top 6 above it.
+            assertEquals(24f, bell.width, 0.5f, "the bell itself: $bell")
+            assertEquals(16f, badge.height, 0.5f, "the compact badge: $badge")
+            assertEquals(bell.right + 10f, badge.right, 0.5f, "its end: $badge by $bell")
+            assertEquals(bell.top - 6f, badge.top, 0.5f, "its top: $badge by $bell")
+        }
+
+    @Test
+    fun `the password field shows no typed letter (B-96)`() =
+        runSkikoComposeUiTest(window, Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample(initialSection = SampleSection.TextInputs) }
+            mainClock.advanceTimeBy(300)
+            val password = onAllNodes(hasSetTextAction())[1]
+            password.performMouseInput { click() }
+            mainClock.advanceTimeBy(200)
+            password.performTextInput("hunter22")
+            mainClock.advanceTimeBy(300)
+            // What is drawn is the transformed text: the layout the field lays out, not the value it holds.
+            val layouts = mutableListOf<TextLayoutResult>()
+            password
+                .fetchSemanticsNode()
+                .config
+                .getOrNull(
+                    SemanticsActions.GetTextLayoutResult,
+                )?.action
+                ?.invoke(layouts)
+            val drawn =
+                layouts
+                    .single()
+                    .layoutInput.text.text
+            assertEquals(8, drawn.length, "drawn: $drawn")
+            assertTrue(drawn.none { it.isLetterOrDigit() }, "drawn in clear: $drawn")
+        }
+
+    /** The list demo's rows by name: the card above it shows «Keyboard» too, so the list's are the last. */
+    private fun ComposeUiTest.listed(name: String): Int = onAllNodes(hasText(name)).fetchSemanticsNodes().size - 1
+
+    private fun ComposeUiTest.swipeAway(name: String) {
+        onAllNodes(hasText(name)).fetchSemanticsNodes().size.let { n ->
+            onAllNodes(hasText(name))[n - 1].performTouchInput {
+                down(center)
+                repeat(10) { moveBy(Offset(20f, 0f)) }
+                up()
+            }
+        }
+    }
+
+    @Test
+    fun `restore during a row's exit keeps that row (B-96)`() =
+        runSkikoComposeUiTest(Size(1280f, 1800f), Density(1f)) {
+            mainClock.autoAdvance = false
+            setContent { FieldUiSample(initialSection = SampleSection.Containment) }
+            mainClock.advanceTimeBy(300)
+            // The control: let go, the row leaves and the app removes it.
+            swipeAway("Speaker")
+            repeat(15) { mainClock.advanceTimeBy(100) }
+            assertEquals(0, listed("Speaker"), "a swiped row is deleted")
+            // Pressed while «Keyboard» is still flying off: every device comes back, «Keyboard» included, for good,
+            // and in place: below the list nothing is pulled up by more than the leaving row's closing place.
+            val three = onNodeWithText("Restore").fetchSemanticsNode().positionInRoot.y
+            swipeAway("Keyboard")
+            mainClock.advanceTimeBy(160)
+            onNodeWithText("Restore").performMouseInput { click() }
+            val restoreAt =
+                (1..20).map {
+                    mainClock.advanceTimeBy(100)
+                    onNodeWithText("Restore").fetchSemanticsNode().positionInRoot.y
+                }
+            assertTrue(restoreAt.all { it >= three - 60f }, "the page jumped from $three: $restoreAt")
+            for (name in listOf("Headphones", "Keyboard", "Speaker", "Watch")) {
+                assertEquals(1, listed(name), "$name restored")
+            }
+            // A row let go after the restore is deleted as ever.
+            swipeAway("Watch")
+            repeat(15) { mainClock.advanceTimeBy(100) }
+            assertEquals(0, listed("Watch"), "a row swiped after the restore is deleted")
+        }
+
+    @Test
+    fun `after a real scroll the first tap on «Bottom sheet» opens it (B-96)`() {
+        val scrolls: List<Pair<String, ComposeUiTest.() -> Unit>> =
+            listOf(
+                "the mouse wheel" to {
+                    repeat(25) {
+                        onNodeWithTag("sample-root").performMouseInput {
+                            moveTo(Offset(640f, 600f))
+                            scroll(3f)
+                        }
+                    }
+                },
+                "a finger" to {
+                    onNodeWithTag("sample-root").performTouchInput {
+                        down(Offset(900f, 800f))
+                        repeat(20) { moveBy(Offset(0f, -35f)) }
+                        advanceEventTime(300)
+                        up()
+                    }
+                },
+            )
+        for ((way, scroll) in scrolls) {
+            runSkikoComposeUiTest(window, Density(1f)) {
+                mainClock.autoAdvance = false
+                setContent { FieldUiSample(initialSection = SampleSection.Containment) }
+                mainClock.advanceTimeBy(500)
+                scroll()
+                // Once the page has come to rest: a tap before then lands where the button is not yet.
+                repeat(10) { mainClock.advanceTimeBy(100) }
+                val b = onNodeWithText("Bottom sheet").fetchSemanticsNode().boundsInRoot
+                assertTrue(b.bottom <= window.height, "$way brought it in: $b")
+                onNodeWithText("Bottom sheet").performTouchInput { click() }
+                repeat(8) { mainClock.advanceTimeBy(100) }
+                onNodeWithText("Connect").assertIsDisplayed()
+            }
+        }
+    }
 }

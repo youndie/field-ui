@@ -1,10 +1,7 @@
 package io.github.youndie.field.sample
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -38,10 +36,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.components.FieldAssistChip
 import io.github.youndie.field.components.FieldBadge
@@ -107,6 +109,7 @@ import io.github.youndie.field.components.FieldTooltipBox
 import io.github.youndie.field.components.FieldTopAppBar
 import io.github.youndie.field.components.FieldTriStateCheckbox
 import io.github.youndie.field.components.FieldVerticalScrollbar
+import io.github.youndie.field.icons.FieldIcon
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.sample.screens.DesktopFormScreen
 import io.github.youndie.field.sample.screens.DesktopListScreen
@@ -114,12 +117,16 @@ import io.github.youndie.field.sample.screens.DesktopSettingsScreen
 import io.github.youndie.field.sample.screens.FormScreen
 import io.github.youndie.field.sample.screens.ListScreen
 import io.github.youndie.field.sample.screens.SettingsScreen
+import io.github.youndie.field.sample.screens.usesControl
 import io.github.youndie.field.theme.FieldDate
 import io.github.youndie.field.theme.FieldTheme
 import kotlinx.coroutines.delay
 
 /** The demo refresh's length: an app's load (B-78). */
 private const val REFRESH_DEMO_MS = 2000L
+
+/** How long the demo snackbar stays: a short message's 4 s (designed here, D14; the kit leaves it to the app, B-23). */
+private const val SNACKBAR_DEMO_MS = 4000L
 
 /** A section's page: its groups in a scrolled column, and its overlays over it. */
 @Composable
@@ -178,17 +185,35 @@ private fun Caption(text: String) {
     )
 }
 
-/** A value that runs from 0 to 1 and back, so motion shows without a click. */
+/** A demo's run: a load as an app's would be, after which it ends by itself (B-96, as the refresh's, B-78). */
+private const val DEMO_RUN_MS = 3000
+
+/** The determinate progress demo stops at the share the page draws: the linear one at 60 % (R4-Communication). */
+private const val DEMO_SHARE = 0.6f
+
+/**
+ * A demo's value: from 0 to [to] over [DEMO_RUN_MS] each time [run] changes, and then still, so the demo ends by itself
+ * instead of looping for good (B-96). Under reduced motion it stands at [to] at once, and turning reduced motion on
+ * during a run puts it there: a demo does not keep moving.
+ */
 @Composable
-private fun looping(periodMs: Int = 2400): Float {
-    val t = rememberInfiniteTransition(label = "loop")
-    val v by t.animateFloat(
-        0f,
-        1f,
-        infiniteRepeatable(tween(periodMs, easing = LinearEasing), RepeatMode.Reverse),
-        label = "v",
-    )
-    return v
+private fun demoValue(
+    run: Int,
+    to: Float,
+): Float {
+    val reduced = FieldTheme.reducedMotion
+    val now by rememberUpdatedState(reduced)
+    val value = remember { Animatable(0f) }
+    LaunchedEffect(run) {
+        if (now) {
+            value.snapTo(to)
+        } else {
+            value.snapTo(0f)
+            value.animateTo(to, tween(DEMO_RUN_MS, easing = LinearEasing))
+        }
+    }
+    LaunchedEffect(reduced) { if (reduced) value.snapTo(to) }
+    return value.value
 }
 
 @Composable
@@ -202,11 +227,20 @@ internal fun ActionsSection() {
                 FieldButton("Text", {}, style = FieldButtonStyle.Text)
                 FieldIconButton(FieldIcons.Edit, "Edit", {})
             }
+            // A loading button is a light source, its breath a pulse through the medium: the field moves on its own. It
+            // loads as an app's would, for a run, and ends with the swell; a click loads it again (B-96).
+            var run by remember { mutableIntStateOf(0) }
+            var loading by remember { mutableStateOf(true) }
+            LaunchedEffect(run) {
+                loading = true
+                delay(DEMO_RUN_MS.toLong())
+                loading = false
+            }
+            val share = demoValue(run, 1f)
             Line {
                 FieldButton("With icon", {}, icon = FieldIcons.Add)
                 FieldButton("Disabled", {}, enabled = false)
-                // A loading button is a light source, its breath a pulse through the medium: the field moves on its own.
-                FieldButton("Loading", {}, loading = true, progress = looping())
+                FieldButton("Load", { run++ }, loading = loading, progress = if (loading) share else null)
             }
         }
         Group("Toggle buttons") {
@@ -251,43 +285,50 @@ internal fun ActionsSection() {
 
 @Composable
 internal fun CommunicationSection() {
-    Page {
+    var message by remember { mutableStateOf<String?>(null) }
+    // As an app's would, the snackbar goes by itself after a while; «Close» or the button take it away before (B-96).
+    LaunchedEffect(message) {
+        if (message != null) {
+            delay(SNACKBAR_DEMO_MS)
+            message = null
+        }
+    }
+    // The host fills the window, as an app gives it the screen: it rises from the window's bottom edge, not from a box
+    // in the middle of the page over the next group's header (B-89 F-snackbar-05).
+    Page(overlays = {
+        FieldSnackbarHost(message, actionLabel = "Close", onAction = { message = null })
+    }) {
         Group("Badges") {
             Line {
                 FieldBadge("12")
                 FieldBadge(null)
-                FieldBadgedBox({ FieldBadge("3") }) { FieldIconButton(FieldIcons.Notifications, "Notifications", {}) }
+                // The compact badge on the bell itself, as the page draws it on an icon (R4-Communication): set on an
+                // icon button, whose box is its 48 dp target, it floated 12 dp off the bell (B-89 F-badge-03).
+                FieldBadgedBox(
+                    { FieldBadge("3", compact = true) },
+                ) { FieldIcon(FieldIcons.Notifications, "Notifications") }
             }
         }
         Group("Progress and loading") {
-            val v = looping()
+            // The determinate ones fill to the page's 60 % over a run and stop there; «Replay» runs them again (B-96).
+            var run by remember { mutableIntStateOf(0) }
+            val v = demoValue(run, DEMO_SHARE)
             FieldLinearProgress(v, Modifier.width(320.dp))
             FieldLinearProgress(null, Modifier.width(320.dp))
             Line {
                 FieldCircularProgress(v)
                 FieldCircularProgress(null)
                 FieldLoadingIndicator()
+                FieldButton("Replay", { run++ }, style = FieldButtonStyle.Text)
             }
         }
         Group("Snackbar") {
-            var message by remember { mutableStateOf<String?>(null) }
             FieldSnackbar("Network saved", actionLabel = "Undo", onAction = {})
-            FieldButton("Show a snackbar", {
-                message =
-                    if (message ==
-                        null
-                    ) {
-                        "Settings restored"
-                    } else {
-                        null
-                    }
-            }, style = FieldButtonStyle.Tonal)
-            Box(Modifier.height(64.dp).width(480.dp)) {
-                FieldSnackbarHost(message, actionLabel = "Close", onAction = {
-                    message =
-                        null
-                })
-            }
+            FieldButton(
+                "Show a snackbar",
+                { message = if (message == null) "Settings restored" else null },
+                style = FieldButtonStyle.Tonal,
+            )
         }
         Group("Tooltips") {
             Line {
@@ -338,23 +379,35 @@ internal fun ContainmentSection() {
     var dialog by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf(false) }
     var side by remember { mutableStateOf(false) }
+    // Each overlay gives the keyboard's focus back to the button that opened it as it goes (B-89 F-bottom-sheet-11).
+    val dialogOpener = remember { FocusRequester() }
+    val sheetOpener = remember { FocusRequester() }
+    val sideOpener = remember { FocusRequester() }
     Page(overlays = {
-        if (dialog) {
-            FieldDialog("Forget the device?", "Forget", {
-                dialog = false
-            }, { dialog = false }, text = "The keyboard will stop connecting by itself.", dismissLabel = "Cancel")
-        }
-        FieldBottomSheet(sheet, { sheet = false }) {
+        // Composed always and given `open`, so it fades out as it fades in (B-89 F-dialog-07).
+        FieldDialog(
+            dialog,
+            "Forget the device?",
+            "Forget",
+            { dialog = false },
+            { dialog = false },
+            text = "The keyboard will stop connecting by itself.",
+            dismissLabel = "Cancel",
+            returnFocus = dialogOpener,
+        )
+        FieldBottomSheet(sheet, { sheet = false }, returnFocus = sheetOpener) {
             FieldSheetItem("Connect", { sheet = false })
             FieldSheetItem("Rename", { sheet = false })
             FieldSheetItem("Forget", { sheet = false })
         }
-        FieldModalSideSheet(side, { side = false }, "Filters") {
+        FieldModalSideSheet(side, { side = false }, "Filters", returnFocus = sideOpener) {
             var near by remember { mutableStateOf(true) }
             Row(Modifier.height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                 FieldCheckbox(near, { near = it }, Modifier.semantics { contentDescription = "Only nearby" })
+                // A tap on the label checks the box, as on the screens' rows (B-89 F-checks-switch-04).
                 BasicText(
                     "Only nearby",
+                    Modifier.usesControl { near = !near },
                     style =
                         FieldTheme.typography.label.copy(
                             color = FieldTheme.colors.text,
@@ -384,13 +437,28 @@ internal fun ContainmentSection() {
             }
         }
         Group("List, swipe a row to delete") {
-            val items = remember { mutableStateListOf("Headphones", "Keyboard", "Speaker", "Watch") }
-            FieldList(items, { it }, Modifier.width(420.dp), onClick = {}, onDelete = { items.remove(it) }) { name ->
+            // A row let go flies off and only then is onDelete called (B-26). «Restore» pressed in that time keeps
+            // every row listed, and the late onDelete of the row that was leaving is not obeyed: still listed, the kit
+            // grows it back in its place (B-89 F-list-07). Under reduced motion a row leaves at once, so nothing can
+            // be leaving when «Restore» is pressed.
+            val reduced = FieldTheme.reducedMotion
+            val items = remember { mutableStateListOf(*DEVICES) }
+            var restored by remember { mutableIntStateOf(0) }
+            var restoring by remember { mutableStateOf(false) }
+            LaunchedEffect(restored) {
+                delay(RESTORE_WINDOW_MS)
+                restoring = false
+            }
+            FieldList(items, { it }, Modifier.width(420.dp), onClick = {}, onDelete = {
+                if (!restoring) items.remove(it)
+            }) { name ->
                 BasicText(name, style = FieldTheme.typography.body.copy(color = FieldTheme.colors.text))
             }
             FieldButton("Restore", {
-                items.clear()
-                items.addAll(listOf("Headphones", "Keyboard", "Speaker", "Watch"))
+                // In place: the rows still listed keep their keys, so nothing on the page moves but what comes back.
+                DEVICES.forEachIndexed { i, name -> if (name !in items) items.add(i.coerceAtMost(items.size), name) }
+                restoring = !reduced
+                restored++
             }, style = FieldButtonStyle.Text)
         }
         Group("Carousel") {
@@ -410,13 +478,27 @@ internal fun ContainmentSection() {
         }
         Group("Overlays") {
             Line {
-                FieldButton("Dialog", { dialog = true }, style = FieldButtonStyle.Tonal)
-                FieldButton("Bottom sheet", { sheet = true }, style = FieldButtonStyle.Tonal)
-                FieldButton("Side sheet", { side = true }, style = FieldButtonStyle.Tonal)
+                FieldButton("Dialog", { dialog = true }, Modifier.focusRequester(dialogOpener), FieldButtonStyle.Tonal)
+                FieldButton(
+                    "Bottom sheet",
+                    { sheet = true },
+                    Modifier.focusRequester(sheetOpener),
+                    FieldButtonStyle.Tonal,
+                )
+                FieldButton("Side sheet", { side = true }, Modifier.focusRequester(sideOpener), FieldButtonStyle.Tonal)
             }
         }
     }
 }
+
+/** The list demo's devices, in their order. */
+private val DEVICES = arrayOf("Headphones", "Keyboard", "Speaker", "Watch")
+
+/**
+ * How long after «Restore» a row's removal is not obeyed: longer than the kit's exit, `field.split` then `field.merge`
+ * (240 + 200 ms), so a row let go before the press is kept, and short enough that one let go after it is deleted.
+ */
+private const val RESTORE_WINDOW_MS = 600L
 
 @Composable
 internal fun NavigationSection() {
@@ -430,14 +512,32 @@ internal fun NavigationSection() {
     var bar by remember { mutableIntStateOf(0) }
     var rail by remember { mutableIntStateOf(1) }
     var nav by remember { mutableIntStateOf(0) }
+    // The drawer opens from the bar's menu button or from «Modal drawer», and gives the focus back to the one that
+    // opened it (B-89 F-bottom-sheet-11).
+    val menuOpener = remember { FocusRequester() }
+    val buttonOpener = remember { FocusRequester() }
+    var opener by remember { mutableStateOf(menuOpener) }
     Page(overlays = {
-        FieldModalNavigationDrawer(drawer, { drawer = false }, items, nav, { nav = it }, title = "Sections")
+        FieldModalNavigationDrawer(
+            drawer,
+            { drawer = false },
+            items,
+            nav,
+            { nav = it },
+            title = "Sections",
+            returnFocus = opener,
+        )
     }) {
         Group("Top app bar") {
             FieldTopAppBar(
                 "Devices",
                 Modifier.width(390.dp),
-                navigationIcon = { FieldIconButton(FieldIcons.Menu, "Menu", { drawer = true }) },
+                navigationIcon = {
+                    FieldIconButton(FieldIcons.Menu, "Menu", {
+                        opener = menuOpener
+                        drawer = true
+                    }, Modifier.focusRequester(menuOpener))
+                },
                 actions = { FieldIconButton(FieldIcons.Search, "Search", {}) },
             )
         }
@@ -447,7 +547,10 @@ internal fun NavigationSection() {
                 FieldNavigationRail(items, rail, { rail = it })
                 FieldNavigationDrawer(items, nav, { nav = it }, title = "Sections")
             }
-            FieldButton("Modal drawer", { drawer = true }, style = FieldButtonStyle.Tonal)
+            FieldButton("Modal drawer", {
+                opener = buttonOpener
+                drawer = true
+            }, Modifier.focusRequester(buttonOpener), FieldButtonStyle.Tonal)
         }
         Group("Bottom app bar and toolbars") {
             FieldBottomAppBar(
@@ -596,6 +699,9 @@ internal fun TextInputsSection() {
                 Modifier.width(320.dp),
                 label = "Password",
                 placeholder = "At least 8 characters",
+                // Masked, as the phone's form masks its password (B-89 F-text-field-15).
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                visualTransformation = PasswordVisualTransformation(),
             )
             FieldTextField(
                 "192.168.",
