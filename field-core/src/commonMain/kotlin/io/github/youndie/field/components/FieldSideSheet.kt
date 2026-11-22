@@ -24,6 +24,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -103,8 +104,8 @@ public fun FieldSideSheet(
  * black, the sheet's block at the screen's end, as tall as the screen and 256 wide (the [modifier]'s width if it
  * sets one), with [FieldSideSheet]'s header, rule and [content]; it slides in from the end over `field.morph` while
  * [open] (designed here, research D14; at once under reduced motion). The keyboard's focus moves into it and stays;
- * Escape, a tap on the scrim and the close button call [onDismissRequest]; when it goes, [returnFocus] takes the
- * focus back.
+ * Escape, a tap on the scrim and the close button call [onDismissRequest]; as it starts to go, [returnFocus] — the
+ * opener's — takes the focus back, and without one the focus is left to the window.
  */
 @Composable
 public fun FieldModalSideSheet(
@@ -123,14 +124,19 @@ public fun FieldModalSideSheet(
     )
     val m = if (reduced) (if (open) 1f else 0f) else eased
     if (m <= 0.004f) return
+    val shown by rememberUpdatedState(open)
     val first = remember { FocusRequester() }
+    // In as it opens, after a frame: the holder must be attached before it can take the focus. Back to the opener as
+    // it goes, not once it has slid out, so no key reaches it on its way (B-89, as the bottom sheet's).
     LaunchedEffect(open) {
-        if (!open) return@LaunchedEffect
-        // After a frame: the holder must be attached before it can take the focus.
-        withFrameMillis { }
-        first.requestFocus()
+        if (open) {
+            withFrameMillis { }
+            first.requestFocus()
+        } else {
+            returnFocus?.requestFocus()
+        }
     }
-    DisposableEffect(returnFocus) { onDispose { returnFocus?.requestFocus() } }
+    DisposableEffect(returnFocus) { onDispose { if (shown) returnFocus?.requestFocus() } }
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
@@ -161,7 +167,8 @@ public fun FieldModalSideSheet(
                 .semantics { paneTitle = title }
                 // A tap on the sheet is the sheet's, not the scrim's.
                 .pointerInput(Unit) { detectTapGestures { } }
-                .focusProperties { onExit = { cancelFocusChange() } }
+                // The focus stays inside while it is open; leaving, it may go back to the opener.
+                .focusProperties { onExit = { if (shown) cancelFocusChange() } }
                 .focusGroup()
                 .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp),
         ) {

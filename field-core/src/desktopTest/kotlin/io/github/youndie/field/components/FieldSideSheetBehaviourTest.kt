@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import io.github.youndie.field.theme.FieldTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** B-29: the side sheets' geometry, the close button, and the modal one's scrim, Escape, focus and slide. */
 @OptIn(ExperimentalTestApi::class)
@@ -157,5 +158,36 @@ class FieldSideSheetBehaviourTest {
             waitForIdle()
             onNodeWithText("Apply").assertDoesNotExist()
             onNodeWithTag("opener").assertIsFocused()
+        }
+
+    @Test
+    fun `the focus goes back to the opener as the sheet starts to leave, not once it has gone`() =
+        runComposeUiTest {
+            var open by mutableStateOf(false)
+            setContent {
+                FieldTheme {
+                    val opener = remember { FocusRequester() }
+                    Box(Modifier.size(800.dp, 400.dp)) {
+                        FieldButton("Open", { open = true }, Modifier.focusRequester(opener).testTag("opener"))
+                        FieldModalSideSheet(open, { open = false }, "Filters", Modifier.testTag("sheet"), opener) {
+                            FieldButton("Apply", {}, Modifier.testTag("apply"))
+                        }
+                    }
+                }
+            }
+            onNodeWithTag("opener").performClick()
+            waitForIdle()
+            onRoot().performKeyInput { pressKey(Key.Tab) }
+            onRoot().performKeyInput { pressKey(Key.Tab) }
+            onNodeWithTag("apply").assertIsFocused()
+            mainClock.autoAdvance = false
+            onRoot().performKeyInput { pressKey(Key.Escape) }
+            // B-89 F-side-sheet-02: 64 ms into the 280 ms slide the sheet is still on the screen, and the focus is back.
+            mainClock.advanceTimeBy(64)
+            val d = density.density
+            val sheet = onNodeWithTag("sheet").fetchSemanticsNode().boundsInWindow
+            assertTrue(sheet.left < 800 * d - 100 * d, "$sheet still on the screen")
+            onNodeWithTag("opener").assertIsFocused()
+            onNodeWithTag("apply").assertIsNotFocused()
         }
 }
