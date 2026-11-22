@@ -1,6 +1,7 @@
 package io.github.youndie.field.components
 
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -10,6 +11,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -26,7 +28,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** B-23: the snackbar comes up over field.merge with one swell; its action acts and presses it by half. */
+/**
+ * B-23: the snackbar comes up over field.merge with one swell; its action acts and presses it by half. B-89: as it
+ * looks and moves.
+ */
 @OptIn(ExperimentalTestApi::class)
 class FieldSnackbarBehaviourTest {
     /** The snackbar's block: the widest shape 48 tall (the action's own is invisible, inside it). */
@@ -121,5 +126,37 @@ class FieldSnackbarBehaviourTest {
             onNodeWithText("Undo").performClick()
             mainClock.advanceTimeBy(150)
             assertEquals(2, undone)
+        }
+
+    @Test
+    fun `a long message ends before the action, and a long action takes at most half the snackbar`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var message by mutableStateOf("A message far too long for one line of a snackbar, which must end somewhere")
+            var action by mutableStateOf("Undo")
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 200.dp)) {
+                        FieldSnackbar(message, Modifier.width(358.dp), actionLabel = action, onAction = {})
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+
+            fun text(t: String) = onNodeWithText(t, useUnmergedTree = true).getBoundsInRoot()
+            // Before B-89 the message ran under the action to 16 dp from the end: «…of a snackbarUndo».
+            assertTrue(
+                text(message).right <= text(action).left - 16.dp + 0.5.dp,
+                "the message ${text(message)} ends 16 dp before the action ${text(action)}",
+            )
+            action = "Restore every device and every setting there is"
+            message = "Short"
+            mainClock.advanceTimeBy(32)
+            val button = onNodeWithText(action).getBoundsInRoot()
+            assertTrue(button.right - button.left <= 179.dp + 0.5.dp, "the action at most half of 358: $button")
+            assertTrue(
+                text(message).right <= text(action).left - 16.dp + 0.5.dp,
+                "the message stands: ${text(message)}",
+            )
         }
 }
