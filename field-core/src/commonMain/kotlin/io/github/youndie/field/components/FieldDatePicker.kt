@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -295,19 +296,23 @@ private fun DatePickerImpl(
         for (day in 1..FieldDate.daysIn(shown.year, shown.month)) {
             val date = FieldDate(shown.year, shown.month, day)
             val slot = lead + day - 1
-            DayCell(
-                date,
-                isSelected(date),
-                // Inside a range's band today is not framed: the band is the page's.
-                date == today && band(date) == null,
-                enabled(date),
-                band(date),
-                { onPick(date) },
-                { days -> move(date, days) },
-                Modifier
-                    .offset((GRID_LEFT + (slot % 7) * CELL_W).dp, (GRID_TOP + (slot / 7) * CELL_H).dp)
-                    .focusRequester(requesters[day - 1]),
-            )
+            // A day's focus, press and hover are that date's: composed by place, the cell that held the focus stood
+            // ringed on the same number of the next month for two frames before the keys' day took it (B-89).
+            key(date) {
+                DayCell(
+                    date,
+                    isSelected(date),
+                    // Inside a range's band today is not framed: the band is the page's.
+                    date == today && band(date) == null,
+                    enabled(date),
+                    band(date),
+                    { onPick(date) },
+                    { days -> move(date, days) },
+                    Modifier
+                        .offset((GRID_LEFT + (slot % 7) * CELL_W).dp, (GRID_TOP + (slot / 7) * CELL_H).dp)
+                        .focusRequester(requesters[day - 1]),
+                )
+            }
         }
         Row(Modifier.offset(y = BAR_TOP.dp).fillMaxWidth().height(BAR.dp)) {
             DialogButton(
