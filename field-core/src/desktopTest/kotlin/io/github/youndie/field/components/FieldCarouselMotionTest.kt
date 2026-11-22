@@ -6,11 +6,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.ScrollWheel
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.host.FieldHostState
@@ -243,6 +246,55 @@ class FieldCarouselMotionTest {
             assertEquals(3f, carouselStepTarget(1.6f, 1.5f, 2f), "a notch while a glide heads to 2")
             assertEquals(4f, carouselStepTarget(3.4f, 1f, 1f), "a long spin")
             assertEquals(2f, carouselStepTarget(1.6f, 1.6f, 1.6f), "no move: the nearest")
+        }
+
+    /** The label of the focused item. */
+    private fun ComposeUiTest.focused(): String =
+        onNode(isFocused()).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+
+    @Test
+    fun `Tab and Shift+Tab reach the items past either edge of the row`() =
+        runComposeUiTest {
+            carousel(onClick = {})
+
+            fun key(back: Boolean = false) {
+                onNodeWithTag(
+                    "c",
+                ).performKeyInput { if (back) withKeyDown(Key.ShiftLeft) { pressKey(Key.Tab) } else pressKey(Key.Tab) }
+                mainClock.advanceTimeBy(400)
+            }
+            repeat(3) { key() }
+            assertEquals("Item 2", focused())
+            assertEquals("Item 2", atStart())
+            // Items 0 and 1 have gone past the start; Shift+Tab goes back to each, and each comes back to the start.
+            key(back = true)
+            assertEquals("Item 1", focused(), "Shift+Tab from the item at the start")
+            assertEquals("Item 1", atStart())
+            key(back = true)
+            assertEquals("Item 0", focused())
+            assertEquals("Item 0", atStart())
+        }
+
+    @Test
+    fun `Tab pressed faster than the row moves reaches the item past its end`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(300.dp, 160.dp)) {
+                        FieldCarousel(6, Modifier.width(300.dp).testTag("c"), label = { "Item $it" }, onClick = {})
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(64)
+            // At rest the row of 300 shows items 0 and 1; item 2 stands past its end.
+            repeat(3) {
+                onNodeWithTag("c").performKeyInput { pressKey(Key.Tab) }
+                mainClock.advanceTimeBy(16)
+            }
+            assertEquals("Item 2", focused())
+            mainClock.advanceTimeBy(600)
+            assertEquals("Item 2", atStart())
         }
 
     @Test

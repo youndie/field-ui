@@ -331,15 +331,24 @@ public fun FieldCarousel(
                 flingBehavior = snapFling,
             ),
     ) {
+        val inRow = { i: Int ->
+            carouselStart(i - position).let {
+                it <= maxWidth.value &&
+                    it + carouselWidth(i - position) >= 0f
+            }
+        }
+        val first = (0 until count).firstOrNull(inRow) ?: 0
+        val end = (0 until count).lastOrNull(inRow) ?: -1
         for (i in 0 until count) {
             val t = i - position
-            val w = carouselWidth(t)
-            val x = carouselStart(t)
-            if (x > maxWidth.value || x + w < 0f) continue
+            val shown = i in first..end
+            // Buttons keep the one item past each edge, unseen, so Tab and Shift+Tab reach it (B-89 F-carousel-01).
+            if (!shown && (onClick == null || (i != first - 1 && i != end + 1))) continue
             CarouselItem(
                 i,
-                w,
-                x,
+                carouselWidth(t),
+                carouselStart(t),
+                shown,
                 label(i),
                 onClick,
                 onFocused = { settle(i.toFloat()) },
@@ -354,6 +363,7 @@ private fun CarouselItem(
     index: Int,
     width: Float,
     x: Float,
+    shown: Boolean,
     label: String?,
     onClick: ((Int) -> Unit)?,
     onFocused: () -> Unit,
@@ -376,19 +386,21 @@ private fun CarouselItem(
                 } else {
                     Modifier
                 },
-            ).fieldControlShape(state, radius = FieldTokens.Shape.RADIUS.dp)
+            ).then(if (shown) Modifier.fieldControlShape(state, radius = FieldTokens.Shape.RADIUS.dp) else Modifier)
             .clipToBounds(),
     ) {
+        // Past the row's edge an item is a place for the focus only: no block, no content, no label.
+        if (!shown) return@Box
         Box(Modifier.fillMaxSize()) { content(index) }
         if (label != null) {
-            val shown = ((width - LABEL_GONE) / (LABEL_FULL - LABEL_GONE)).coerceIn(0f, 1f)
-            if (shown > 0f) {
+            val fade = ((width - LABEL_GONE) / (LABEL_FULL - LABEL_GONE)).coerceIn(0f, 1f)
+            if (fade > 0f) {
                 Box(
                     Modifier
                         .align(Alignment.BottomStart)
                         .padding(start = LABEL_INSET.dp, end = LABEL_INSET.dp, bottom = LABEL_INSET.dp)
                         .height(LABEL_HEIGHT.dp)
-                        .alpha(shown),
+                        .alpha(fade),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     BasicText(
