@@ -1,7 +1,7 @@
 ---
 id: B-89
 title: "A look-and-motion pass, one agent per component, on the desktop JVM"
-status: wip
+status: done
 priority: P1
 size: L
 stage: stage-5-owner
@@ -34,29 +34,38 @@ You are one of the agents of B-89, on one component group of field-ui, a Compose
 
 | # | Group (slug) | components.json ids | Status |
 |---|---|---|---|
-| 1 | buttons | button, button-group, toggle-button | |
-| 2 | menus | menu, split-button (and the combo field) | |
-| 3 | fab | fab, extended-fab, fab-menu | |
-| 4 | badge | badge | |
-| 5 | progress | progress, loading-indicator | |
-| 6 | pull-to-refresh | pull-to-refresh | |
-| 7 | snackbar | snackbar | |
-| 8 | card | card | |
-| 9 | list | list-item (the list, swipe-to-delete) | |
-| 10 | carousel | carousel | |
-| 11 | bottom-sheet | bottom-sheet | |
-| 12 | side-sheet | side-sheet | |
-| 13 | dialog | dialog | |
-| 14 | tooltip | tooltip | |
-| 15 | divider-scrollbar | divider, scrollbar | |
-| 16 | app-bars | top-app-bar, bottom-app-bar, toolbar | |
-| 17 | nav-bar-rail | navigation-bar, navigation-rail | |
-| 18 | nav-drawer | navigation-drawer | |
-| 19 | tabs | tabs (segmented) | |
-| 20 | checks-switch | checkbox-radio, switch | |
-| 21 | chip | chip | |
-| 22 | slider | slider (and the range slider) | |
-| 23 | date-picker | date-picker | |
-| 24 | time-picker | time-picker | |
-| 25 | text-field | text-field, search | |
-| 26 | screens | the sample's six screens, as composed | |
+| 1 | buttons | button, button-group, toggle-button | done |
+| 2 | menus | menu, split-button (and the combo field) | done |
+| 3 | fab | fab, extended-fab, fab-menu | done |
+| 4 | badge | badge | done |
+| 5 | progress | progress, loading-indicator | done |
+| 6 | pull-to-refresh | pull-to-refresh | done |
+| 7 | snackbar | snackbar | done |
+| 8 | card | card | done |
+| 9 | list | list-item (the list, swipe-to-delete) | done |
+| 10 | carousel | carousel | done |
+| 11 | bottom-sheet | bottom-sheet | done |
+| 12 | side-sheet | side-sheet | done |
+| 13 | dialog | dialog | done |
+| 14 | tooltip | tooltip | done |
+| 15 | divider-scrollbar | divider, scrollbar | done |
+| 16 | app-bars | top-app-bar, bottom-app-bar, toolbar | done |
+| 17 | nav-bar-rail | navigation-bar, navigation-rail | done |
+| 18 | nav-drawer | navigation-drawer | done |
+| 19 | tabs | tabs (segmented) | done |
+| 20 | checks-switch | checkbox-radio, switch | done |
+| 21 | chip | chip | done |
+| 22 | slider | slider (and the range slider) | done |
+| 23 | date-picker | date-picker | done |
+| 24 | time-picker | time-picker | done |
+| 25 | text-field | text-field, search | done |
+| 26 | screens | the sample's six screens, as composed | done |
+
+## Result (2026-11-22)
+
+All 26 groups looked at frame by frame and merged on green, one integration gate per branch (`./gradlew check` and `make check` on the merged tree; one wasm browser test rerun after a Karma timeout under load). Reports in `logs/b-89/<slug>.md`, each with its findings, commits, mutants and after-frames.
+
+- About 120 local findings fixed in the components' own files, each with a kept test and a killed mutant (four mutants survived and are explained in their reports: equivalent, or a finding withdrawn).
+- Public API: `returnFocus` on the bottom sheet and the modal drawer, a `FieldDialog(open = …)` overload; ABI dumps updated with them.
+- What the agents reported out of their files became items: [B-90](B-90-light-redraw-on-switch.md), [B-91](B-91-overlay-surfaces-take-no-light-from-beneath.md), [B-92](B-92-invisible-shapes-draw-nothing.md), [B-93](B-93-scroll-does-not-press.md), [B-94](B-94-label-ellipsis-inside-its-box.md), [B-95](B-95-fab-sheet-handle-centred.md), [B-96](B-96-sample-after-b89.md); the looks and decisions the design does not settle went to [B-58](B-58-owner-review-round.md) 29–52.
+- Not verified: Android, iOS and the browser (common code only, compiled), real touch and trackpads, screen readers, right to left.
