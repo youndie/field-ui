@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -63,7 +66,8 @@ private const val TURN_MS = 160
 
 /**
  * A chip (B-38; components.json `chip`, the medium prototype's `chip`): a block 34 tall, as wide as its [label]
- * 12 dp in either side (or as the [modifier] makes it, the label centred), the label in 14 / 20 — muted at 400, and
+ * 12 dp in either side — the label at the wider of its two weights, so the selection never moves its end (B-89) — (or
+ * as the [modifier] makes it, the label centred), the label in 14 / 20 — muted at 400, and
  * in the text colour at 500 when [selected], the block then the accent edge and fill, a source, turning over 160 ms.
  * A press squashes it; its touch target is 48.
  */
@@ -76,7 +80,7 @@ public fun FieldChip(
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
 ) {
-    ChipImpl(selected, onClick, label, modifier, enabled, interactionSource, centred = true)
+    ChipImpl(selected, onClick, label, modifier, enabled, interactionSource, centred = true, selectable = true)
 }
 
 /**
@@ -103,6 +107,7 @@ public fun FieldFilterChip(
         centred = false,
         leading = FieldIcons.Check,
         leadingWithSelection = true,
+        selectable = true,
     )
 }
 
@@ -214,6 +219,7 @@ private fun ChipImpl(
     clickable: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
     leadingWithSelection: Boolean = false,
+    selectable: Boolean = false,
 ) {
     val colors = FieldTheme.colors
     val reduced = FieldTheme.reducedMotion
@@ -253,6 +259,21 @@ private fun ChipImpl(
                     FontWeight.Normal
                 },
         )
+    // A chip that turns selected sets its word at 500 in the frame of the click (the page's `sty`); its width is the
+    // word's at the wider of its two weights, so a selection never moves its end, nor the chips after it (B-89, D14).
+    val base = FieldTheme.typography.label
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val reserve =
+        if (!selectable) {
+            0
+        } else {
+            remember(label, base, density, measurer) {
+                listOf(FontWeight.Normal, FontWeight.Medium).maxOf {
+                    measurer.measure(label, base.copy(fontWeight = it), maxLines = 1, density = density).size.width
+                }
+            }
+        }
     TouchTarget(
         modifier
             .semantics { this.selected = selected }
@@ -270,10 +291,11 @@ private fun ChipImpl(
                 // As wide as the chip less its padding, so the label centres at Chrome's fractional x (research D19).
                 Layout({ FieldLabel(label, style) }) { m, c ->
                     val pad = (2 * PADDING).dp.roundToPx()
+                    val room = if (c.hasBoundedWidth) (c.maxWidth - pad).coerceAtLeast(0) else Constraints.Infinity
                     val p =
                         m.single().measure(
                             Constraints(
-                                minWidth = (c.minWidth - pad).coerceAtLeast(0),
+                                minWidth = maxOf((c.minWidth - pad).coerceAtLeast(0), reserve).coerceAtMost(room),
                                 // An unbounded width stays unbounded: less the padding it is no width at all (B-59).
                                 maxWidth =
                                     if (c.hasBoundedWidth) {
@@ -319,7 +341,7 @@ private fun ChipImpl(
                     } else {
                         Spacer(Modifier.width(PADDING.dp))
                     }
-                    ChipLabel(label, style, (if (trailing != null) REMOVE else PADDING).dp)
+                    ChipLabel(label, style, (if (trailing != null) REMOVE else PADDING).dp, reserve)
                 }
                 // The remove stands at the chip's end, whatever its width.
                 if (trailing != null) Box(Modifier.align(Alignment.CenterEnd)) { trailing() }
@@ -331,19 +353,23 @@ private fun ChipImpl(
 /**
  * The label of a chip laid out from its start, with [end] kept after it: the end is set aside before the label is
  * measured, so a chip narrower than its words ends the label in an ellipsis instead of drawing it under the remove
- * (B-62). Unbounded, the label takes its own width and the end follows, as a spacer after it did.
+ * (B-62). Unbounded, the label takes its own width and the end follows, as a spacer after it did; its box is at least
+ * [width] wide, a selectable chip's word at its wider weight (B-89).
  */
 @Composable
 private fun ChipLabel(
     label: String,
     style: TextStyle,
     end: Dp,
+    width: Int,
 ) {
     Layout({ BasicText(label, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis) }) { m, c ->
-        val reserve = end.roundToPx()
-        val max = if (c.hasBoundedWidth) (c.maxWidth - reserve).coerceAtLeast(0) else Constraints.Infinity
+        val room = end.roundToPx()
+        val max = if (c.hasBoundedWidth) (c.maxWidth - room).coerceAtLeast(0) else Constraints.Infinity
         val p = m.single().measure(Constraints(maxWidth = max, maxHeight = c.maxHeight))
-        layout(p.width + reserve, p.height) { p.place(0, 0) }
+        // The label's box is at least [width] (its word at the wider weight), within the room it has.
+        val w = maxOf(p.width, width).coerceAtMost(max)
+        layout(w + room, p.height) { p.place(0, 0) }
     }
 }
 

@@ -363,4 +363,50 @@ class FieldChipBehaviourTest {
             assertEquals(0, beside.sumOf { ring(label, it..it) }, "ring pixels beside the label")
             assertTrue(ring(remove, (top + 1)..(top + 5)) > 20, "the ring's top stroke inside the chip")
         }
+
+    @Test
+    fun `a chip with no width keeps its end as its word turns 500, a filter chip moves by its check alone (B-89)`() {
+        for (d in listOf(1f, 2f)) {
+            runSkikoComposeUiTest(Size(400f * d, 200f * d), Density(d)) {
+                mainClock.autoAdvance = false
+                var on by mutableStateOf(false)
+                setContent {
+                    FieldTheme {
+                        androidx.compose.foundation.layout.Box(Modifier.size(400.dp, 100.dp)) {
+                            androidx.compose.foundation.layout.Column {
+                                Row {
+                                    FieldChip(on, { on = !on }, "Vibration", Modifier.testTag("chip"))
+                                    FieldSuggestionChip("Speaker", {}, Modifier.testTag("next"))
+                                }
+                                FieldFilterChip(on, { on = !on }, "Vibration", Modifier.testTag("filter"))
+                            }
+                        }
+                    }
+                }
+                mainClock.advanceTimeBy(100)
+
+                fun at() =
+                    onNodeWithTag("chip").fetchSemanticsNode().boundsInRoot.width to
+                        onNodeWithTag("next").fetchSemanticsNode().boundsInRoot.left
+
+                fun filter() = onNodeWithTag("filter").fetchSemanticsNode().boundsInRoot.width / d
+                val off = at()
+                val filterOff = filter()
+                val seen = mutableListOf(off)
+                on = true
+                repeat(16) {
+                    mainClock.advanceTimeBy(16)
+                    seen += at()
+                }
+                // A filter chip widens by the check's place alone: 12 dp of padding become 8 + 24 + 6.
+                assertEquals(26f, filter() - filterOff, 0.5f / d, "density $d: the filter chip $filterOff → ${filter()}")
+                on = false
+                repeat(16) {
+                    mainClock.advanceTimeBy(16)
+                    seen += at()
+                }
+                assertTrue(seen.all { it == off }, "density $d: the chip's width and the next chip's place: $seen")
+            }
+        }
+    }
 }
