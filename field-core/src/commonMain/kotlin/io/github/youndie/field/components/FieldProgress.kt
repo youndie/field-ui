@@ -35,7 +35,6 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sin
 
 /*
  * The progress indicators and the loading indicator (components.json `progress`, `loading-indicator`), as the
@@ -52,6 +51,12 @@ private const val SEGMENT = 0.32f
 private const val RING = 32
 private const val RING_TRACK = 2f
 private const val RING_ARC = 4f
+
+/**
+ * The ring's light: a source the ring's size, centred on it, at 0.6 — the prototype's `add('s', R - 20, g.progY - 7,
+ * 18, 18, 9, { e: 0.6 })` round its ring of radius 9; the page's light mask lies round the whole ring.
+ */
+private const val RING_LIGHT = 0.6f
 
 /** One period of the medium's pulse, s: an indeterminate indicator's and the loading indicator's beat. */
 private val PERIOD_S = FieldTokens.Medium.PULSE_PERIOD_MS / 1000
@@ -158,7 +163,7 @@ public fun FieldLinearProgress(
 
 /**
  * A circular progress indicator (B-22): a ring of 32 drawn in a 2 dp line, an arc of the accent 4 dp wide from the
- * top clockwise to [progress], its head a light source. `null` is indeterminate: a third of the ring turns once
+ * top clockwise to [progress], the ring a light source at 0.6. `null` is indeterminate: a third of the ring turns once
  * every 1.2 s with a `medium.pulse` each turn (designed here); still under reduced motion.
  */
 @Composable
@@ -196,16 +201,13 @@ public fun FieldCircularProgress(
                 )
             }
         }
-        // The arc's head lights its neighbours: a source that draws nothing, 8 dp across, where the arc ends.
-        val a = (-90f + start + 360f * sweep) * PI.toFloat() / 180f
-        val cx = RING / 2 + RING / 2 * cos(a) - HEAD / 2
-        val cy = RING / 2 + RING / 2 * sin(a) - HEAD / 2
+        // The ring lights its neighbours: a source that draws nothing, the ring's size, standing while the arc turns.
+        // Before B-89 it was 8 dp at the arc's end at 1, lighting one point of the ring, and orbiting it.
         if (sweep > 0.004f) {
             Box(
                 Modifier
-                    .offset(cx.dp, cy.dp)
-                    .size(HEAD.dp)
-                    .fieldShape(FieldShapeKind.Source, radius = (HEAD / 2).dp, emission = 1f),
+                    .matchParentSize()
+                    .fieldShape(FieldShapeKind.Source, radius = (RING / 2).dp, emission = RING_LIGHT),
             )
         }
     }

@@ -76,4 +76,26 @@ class FieldProgressBehaviourTest {
             assertTrue(halos.zipWithNext().all { (a, b) -> kotlin.math.abs(a - b) <= 2.0 }, "no jump: $halos")
         }
     }
+
+    @Test
+    fun `a ring lights as a whole, at 0_6, and its light stands while the indeterminate arc turns`() =
+        host({
+            FieldCircularProgress(0.6f, Modifier.offset(16.dp, 40.dp))
+            FieldCircularProgress(null, Modifier.offset(80.dp, 40.dp))
+        }) { host, advance ->
+            fun sources() = host.registered.filter { it.k == "s" }.sortedBy { it.x }
+            val first = sources().map { listOf(it.x, it.y, it.w, it.h, it.r, Math.round(it.e!! * 100) / 100.0) }
+            // The engine's `add('s', …, 18, 18, 9, { e: 0.6 })` round its ring: here the ring's 32, on the ring.
+            assertTrue(
+                first == listOf(listOf(16.0, 40.0, 32.0, 32.0, 16.0, 0.6), listOf(80.0, 40.0, 32.0, 32.0, 16.0, 0.6)),
+                "each ring one source, its own box: $first",
+            )
+            advance(400)
+            assertTrue(
+                sources().map {
+                    listOf(it.x, it.y, it.w, it.h, it.r, Math.round(it.e!! * 100) / 100.0)
+                } == first,
+                "the light stands",
+            )
+        }
 }
