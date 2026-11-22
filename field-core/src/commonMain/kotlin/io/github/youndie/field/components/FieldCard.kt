@@ -93,10 +93,11 @@ private const val CARD_MIN_HEIGHT = 88
 private const val CARD_PADDING = 16
 
 /**
- * A selection turns over 160 ms, smoothstep: the prototype's `tw('chip', …, 160)`, which the kit's chip and toggle
- * button take for the same block turned selected (D14; the page draws the selected card still).
+ * A selection turns over `motion.select.change` (160 ms), smoothstep: the prototype's `tw('chip', …, 160)`, which the
+ * kit's chip and toggle button take for the same block turned selected (D14; the page draws the selected card still;
+ * the token since 2026-11-22, B-97).
  */
-private const val TURN_MS = 160
+private const val TURN_MS = FieldTokens.Motion.SELECT_CHANGE_MS.toInt()
 
 /** The words turn to the text colour once the fill under them is half the accent fill (`cmp-ui-component` §4). */
 private const val ON_FILL_FROM = 0.5f

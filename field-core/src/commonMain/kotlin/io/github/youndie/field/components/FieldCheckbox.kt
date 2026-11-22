@@ -44,9 +44,10 @@ private const val DASH_H = 1.5f
 /**
  * A check or a radio turns over 160 ms, smoothstep — the fill, the edge, the light and the mark together: no
  * prototype has a checkbox, and the kit's selections turn over the chip's `tw('chip' + i, s.chip[i], 160)` (the
- * toggle button, the card, the list row; B-89 F-checks-switch-01, research D14). At once under reduced motion.
+ * toggle button, the card, the list row; B-89 F-checks-switch-01, research D14), `motion.select.change` since
+ * 2026-11-22 (B-97). At once under reduced motion.
  */
-private const val TURN_MS = 160
+private const val TURN_MS = FieldTokens.Motion.SELECT_CHANGE_MS.toInt()
 
 /** A selection's turn, 0..1, over [TURN_MS]; the target itself under reduced motion (`tw` without `keep`). */
 @Composable

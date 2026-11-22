@@ -405,7 +405,8 @@ class FieldSliderBehaviourTest {
                 down(Offset(150f, 24f))
                 repeat(10) { moveBy(Offset(6f, 0f)) }
             }
-            mainClock.advanceTimeBy(16)
+            // The knob catches the finger over `press.fade` after the slop (B-97), then stands under it.
+            mainClock.advanceTimeBy(112)
             assertEquals(0.3f, v, 0.005f, "a drag right moves toward the start")
             assertEquals(310.0, centre(), 1.0, "the knob under the finger")
             assertTrue(
@@ -484,6 +485,118 @@ class FieldSliderBehaviourTest {
                             .maxBy { it.t0 }
                     assertEquals(0.6f..0.6f, r)
                     assertEquals(220.0, last.x, 1.0, "the release at the other knob")
+                }
+            }
+        }
+    }
+
+    /** One frame of a drag: the value, the knob's centre and the finger's in the host, the clock in ms. */
+    private data class Frame(
+        val value: Float,
+        val knob: Double,
+        val finger: Double,
+        val ms: Long,
+    )
+
+    /** Every frame of a drag from 60 dp of a slider at 0.2, 4 dp a move. */
+    private fun catchUp(reduced: Boolean): List<Frame> {
+        val frames = mutableListOf<Frame>()
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var v by mutableFloatStateOf(0.2f)
+            setContent {
+                FieldTheme(reducedMotion = reduced) {
+                    FieldHost(Modifier.size(400.dp, 100.dp)) {
+                        state = LocalFieldHost.current
+                        FieldSlider(v, { v = it }, Modifier.offset(40.dp, 20.dp).width(300.dp).testTag("s"))
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(100)
+            val host = assertNotNull(state)
+            val s = onNodeWithTag("s")
+            var finger = 60f
+            s.performTouchInput { down(Offset(finger, 24f)) }
+            mainClock.advanceTimeBy(16)
+            repeat(30) {
+                finger += 4f
+                s.performTouchInput { moveBy(Offset(4f, 0f)) }
+                mainClock.advanceTimeBy(16)
+                frames += Frame(v, knob(host).let { it.x + it.w / 2 }, 40.0 + finger, mainClock.currentTime)
+            }
+            s.performTouchInput { up() }
+        }
+        return frames
+    }
+
+    @Test
+    fun `past the slop the knob catches the finger over press fade, then stays under it (B-97)`() {
+        val frames = catchUp(reduced = false)
+        // The value follows the finger from the slop on (B-66); before it, the knob stands at 0.2, 100 in the host.
+        val slop = frames.indexOfFirst { it.value != 0.2f }
+        assertTrue(slop > 0, "the slop is crossed after a few frames: $frames")
+        val after = frames.drop(slop)
+        val lag = after.map { it.finger - it.knob }
+        println("slider catch-up: ${after.map { "${it.ms - after[0].ms} ms: lag ${it.finger - it.knob}" }}")
+        // Half a dp of play while the knob grows from 14 to 18 and its node is centred on whole dp.
+        for (f in frames.take(slop)) assertEquals(100.0, f.knob, 0.51, "before the slop: $f")
+        // The frame that crosses the slop still draws the knob where it stood: it does not jump the slop's 18 dp.
+        assertEquals(100.0, after[0].knob, 0.51, "the slop's frame: ${after[0]}")
+        assertTrue(lag[0] > 18.0, "the finger is the slop ahead then: $lag")
+        // The next frame it has set off and is still behind, less than half the way.
+        assertTrue(after[1].knob > after[0].knob + 0.5, "it sets off: $after")
+        assertTrue(lag[1] > lag[0] / 2, "still well behind a frame on: $lag")
+        // It closes in only ever forward, never past the finger, ...
+        assertTrue(after.zipWithNext().all { (p, q) -> q.knob >= p.knob - 1e-6 }, "only forward: $after")
+        assertTrue(lag.all { it >= -1e-6 }, "the knob never passes the finger: $lag")
+        // ... reaches it over press.fade, 70 ms from the frame after the slop, and stays under it from then on.
+        val caught = lag.indexOfFirst { abs(it) < 0.51 }
+        assertTrue(caught > 0, "caught: $lag")
+        val took = after[caught].ms - after[0].ms
+        val frame = after[1].ms - after[0].ms
+        assertTrue(took in 70..70 + 2 * frame, "caught after $took ms, frames of $frame ms: $lag")
+        assertTrue(abs(lag[caught - 1]) >= 0.51, "not before: $lag")
+        assertTrue(lag.drop(caught).all { abs(it) < 0.51 }, "then under it: $lag")
+    }
+
+    @Test
+    fun `under reduced motion the knob is under the finger at the slop`() {
+        val frames = catchUp(reduced = true)
+        val slop = frames.indexOfFirst { it.value != 0.2f }
+        assertTrue(slop > 0, "$frames")
+        for (f in frames.drop(slop)) assertEquals(f.finger, f.knob, 0.51, "at once: $f")
+    }
+
+    @Test
+    fun `a stepped slider marks its stops with ticks, none under 12 dp apart (B-97)`() {
+        for ((steps, apart) in listOf(4 to 60.0, 24 to 12.0, 25 to 300.0 / 26, 0 to 0.0)) {
+            runComposeUiTest {
+                var state: FieldHostState? = null
+                setContent {
+                    FieldTheme {
+                        FieldHost(Modifier.size(400.dp, 100.dp)) {
+                            state = LocalFieldHost.current
+                            FieldSlider(0.6f, {}, Modifier.offset(40.dp, 20.dp).width(300.dp), steps = steps)
+                        }
+                    }
+                }
+                waitForIdle()
+                val ticks = assertNotNull(state).registered.filter { it.w == 1.5 && it.h == 6.0 }.sortedBy { it.x }
+                if (apart < 12.0) {
+                    assertEquals(0, ticks.size, "$steps steps, ${"%.2f".format(apart)} dp apart: no ticks")
+                    return@runComposeUiTest
+                }
+                assertEquals(steps + 2, ticks.size, "$steps steps: a tick at each stop and at both ends")
+                for ((n, t) in ticks.withIndex()) {
+                    val at = 40.0 + n * apart
+                    assertEquals(at, t.x + t.w / 2, 0.01, "$steps steps: tick $n's centre")
+                    assertEquals(20.0 + 24.0, t.y + t.h / 2, 0.01, "$steps steps: on the line")
+                    assertEquals(0.5, t.r, 1e-9, "$steps steps: its radius")
+                    // In the accent up to the knob at 0.6, in the line's colour beyond it.
+                    val lit = n.toDouble() / (steps + 1) <= 0.6 + 1e-6
+                    assertEquals(if (lit) "a" else "l", t.k, "$steps steps: tick $n's kind")
+                    assertEquals(null, t.e, "a tick is no light source")
                 }
             }
         }

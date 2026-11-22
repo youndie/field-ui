@@ -34,8 +34,11 @@ private const val TRACK_W = 44
 private const val TRACK_H = 22
 private const val KNOB = 22
 
-/** components.json `switch`: «блок едет 160 мс» (the prototype's `tw('sw' + i, …, 160)`). */
-private const val TRAVEL_MS = 160
+/**
+ * components.json `switch`: «блок едет 160 мс» (the prototype's `tw('sw' + i, …, 160)`): a selection's change,
+ * `motion.select.change` since 2026-11-22 (B-97).
+ */
+private const val TRAVEL_MS = FieldTokens.Motion.SELECT_CHANGE_MS.toInt()
 
 /**
  * A switch (B-39; components.json `switch`, the medium prototype's `sw`): a track of 44 × 22 — a block of the

@@ -61,8 +61,8 @@ private const val REMOVE = 36
 private const val ICON = 24
 private const val ICON_FROM = 0.6f
 
-/** The prototype's chip turns selected over 160 ms (`tw('chip' + i, s.chip[i], 160)`). */
-private const val TURN_MS = 160
+/** The prototype's chip turns selected over 160 ms (`tw('chip' + i, s.chip[i], 160)`): `motion.select.change`. */
+private const val TURN_MS = FieldTokens.Motion.SELECT_CHANGE_MS.toInt()
 
 /**
  * A chip (B-38; components.json `chip`, the medium prototype's `chip`): a block 34 tall, as wide as its [label]

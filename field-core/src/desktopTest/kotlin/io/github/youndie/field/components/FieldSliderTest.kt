@@ -28,13 +28,16 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-/** B-40: the slider and the range in every state the Selection page draws, reached for real, in both themes. */
+/**
+ * B-40: the slider and the range in every state the Selection page draws, reached for real, in both themes; since
+ * 2026-11-22 (B-97) the stepped slider with its ticks too.
+ */
 @OptIn(ExperimentalTestApi::class)
 class FieldSliderTest {
     @Test
     fun `every state matches the Selection page in both themes`() {
         val results =
-            listOf("Rest", "Hover", "Focus", "Grabbed", "Disabled", "Range", "RangeGrabbed").flatMap { state ->
+            listOf("Rest", "Hover", "Focus", "Grabbed", "Disabled", "Range", "RangeGrabbed", "Steps").flatMap { state ->
                 listOf(FieldMode.Dark, FieldMode.Light).map { mode ->
                     DesignParity.compareActing("FieldSlider_${state}_$mode", {
                         when (state) {
@@ -53,7 +56,9 @@ class FieldSliderTest {
                                     FieldRangeSlider(v, { v = it }, m)
                                 } else {
                                     var v by remember { mutableFloatStateOf(0.6f) }
-                                    FieldSlider(v, { v = it }, m, enabled = state != "Disabled")
+                                    // Steps (B-97): four stops between the ends, a tick at each, 60 dp apart.
+                                    val steps = if (state == "Steps") 4 else 0
+                                    FieldSlider(v, { v = it }, m, enabled = state != "Disabled", steps = steps)
                                 }
                             }
                         }
@@ -106,6 +111,9 @@ class FieldSliderTest {
                 "FieldSlider_Range_Light" to 12,
                 "FieldSlider_RangeGrabbed_Dark" to 38,
                 "FieldSlider_RangeGrabbed_Light" to 43,
+                // 2026-11-22 (B-97): the stepped slider, its ticks pixel for pixel; the knob's rim as at rest.
+                "FieldSlider_Steps_Dark" to 6,
+                "FieldSlider_Steps_Light" to 6,
             )
     }
 }

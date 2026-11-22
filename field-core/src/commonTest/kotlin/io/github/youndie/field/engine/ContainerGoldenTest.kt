@@ -123,6 +123,22 @@ class ContainerGoldenTest {
     }
 
     @Test
+    fun `the sheet's handle stands at the sheet's centre whatever its width`() {
+        for (reduced in listOf(false, true)) {
+            for (width in listOf(390.0, 600.0, 320.0)) {
+                for (m in listOf(0.8, 1.0)) {
+                    val handle = fabMorph(m, width - 72, 520.0, 344.0, width, 600.0, 0.0, paints, reduced).last()
+                    assertEquals("l", handle.k)
+                    val what = "$width wide, m $m${if (reduced) " reduced" else ""}: the handle's centre"
+                    same(what, width / 2, handle.x + handle.w / 2)
+                }
+            }
+        }
+        // The prototype's own constant, on its own 390-wide screen.
+        same("at 390", 179.0, fabMorph(1.0, 318.0, 520.0, 344.0, 390.0, 600.0, 0.0, paints, false).last().x)
+    }
+
+    @Test
     fun `the fill turns from accent to surface over the last 40 percent`() {
         val at = { m: Double -> fabMorph(m, 318.0, 520.0, 344.0, 390.0, 600.0, 0.0, paints, false).first().col!! }
         assertEquals(paints.accentDim, at(0.5), "accent fill before the tail")

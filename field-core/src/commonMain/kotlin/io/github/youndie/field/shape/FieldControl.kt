@@ -47,8 +47,8 @@ import kotlinx.coroutines.flow.Flow
 /** The engine's tween curve, `p²(3 − 2p)`. */
 internal val SmoothstepEasing: Easing = Easing { it * it * (3 - 2 * it) }
 
-/** The engine's press tween, `held(id)`: 70 ms. */
-internal const val PRESS_MS: Int = 70
+/** The engine's press tween, `held(id)`: tokens.json `motion.press.fade` since 2026-11-22 (B-97), 70 ms. */
+internal const val PRESS_MS: Int = FieldTokens.Motion.PRESS_FADE_MS.toInt()
 
 /**
  * How long a finger inside a scrolling container rests before its press shows (B-93): Android's tap timeout,

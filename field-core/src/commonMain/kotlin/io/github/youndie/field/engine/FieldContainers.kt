@@ -28,6 +28,16 @@ internal const val SPLIT_TRAVEL: Double = 36.0
 /** A dragged row lights fully after this many dp of travel. */
 internal const val SELECT_TRAVEL: Double = 24.0
 
+/** The FAB sheet's handle: 32 × 2 dp, 10 dp below the sheet's top (the FAB prototype's `l` primitive). */
+internal const val FAB_HANDLE_WIDTH: Double = 32.0
+
+/**
+ * Where the FAB sheet's handle starts in a sheet [width] wide: at its centre less half the handle (B-95). The
+ * prototype writes `179`, its 390-wide screen's centre less 16; at 390 this is that 179, for other widths derived
+ * from it (D3: the constant kept, the width taken).
+ */
+internal fun fabHandleX(width: Double): Double = width / 2 - FAB_HANDLE_WIDTH / 2
+
 /**
  * The neck's width where a panel of [panelWidth] has opened by [gap]: `width = panelWidth · (1 − gap / card.gap /
  * breakAt)^power` (tokens.json `field.neck.rule`), zero past the break.
@@ -204,7 +214,8 @@ internal class Paints(
  * reaches the bottom of a screen [width] × [height], at morph progress [m] (the smoothstep tween of
  * `field.morph`): its size and radius move linearly in [m], its fill from the accent through the accent fill to
  * the surface over the last 40 %, its edge from the accent to the line, and the sheet's handle fades in with
- * the fill. Under reduced motion the shape does not travel: the button and the sheet cross-fade.
+ * the fill, at the sheet's centre ([fabHandleX]). Under reduced motion the shape does not travel: the button and
+ * the sheet cross-fade.
  */
 internal fun fabMorph(
     m: Double,
@@ -221,7 +232,7 @@ internal fun fabMorph(
         return listOf(
             FieldPrim("a", fx, fy, 56.0, 56.0, 28.0, z = 1, p = pressed, e = 1 - m, al = 1 - m),
             FieldPrim("n", 0.0, sheetY, width, height + 4 - sheetY, 2.0, z = 1, al = m),
-            FieldPrim("l", 179.0, sheetY + 10, 32.0, 2.0, 1.0, z = 1, al = m),
+            FieldPrim("l", fabHandleX(width), sheetY + 10, FAB_HANDLE_WIDTH, 2.0, 1.0, z = 1, al = m),
         )
     }
     val tail = if (m <= 0.6) 0.0 else (m - 0.6) / 0.4
@@ -245,7 +256,7 @@ internal fun fabMorph(
             col = paints.accent.mix(paints.accentDim, min(1.0, m / 0.35)).mix(paints.fill, tail),
             ecol = paints.accent.mix(paints.edge, tail),
         ),
-        FieldPrim("l", 179.0, y + 10, 32.0, 2.0, 1.0, z = 1, al = tail),
+        FieldPrim("l", fabHandleX(width), y + 10, FAB_HANDLE_WIDTH, 2.0, 1.0, z = 1, al = tail),
     )
 }
 
