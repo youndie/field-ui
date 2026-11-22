@@ -139,3 +139,66 @@ while pressed, as a pressed chip's own icon) would be D14; it changes the kit's 
   a chip of 140 ends 3.5 dp past its box and starts 5.5 dp in (`zoom/d2-long-centred.png`), more than the 2 px
   measured for the tabs (F-tabs-06, `type/FieldLabel.kt`); the invisible remove's plate taking the medium's
   brightness while pressed (`input-remove-tap.png` +80…+128); the waves under a press; hover on shapeless controls.
+
+## Fixed
+
+Each in `FieldChip.kt`, with a kept test in `FieldChipBehaviourTest`, and a mutant killed after the commit (the one
+line changed, the aimed test run, its `<failure>` read in the JUnit XML, the file checked out again):
+
+| Finding | Commit | Kept test | Mutant | Killed by |
+|---|---|---|---|---|
+| F-chip-01 | `f2f9167` | a press that ends without a click keeps the word the text colour while its fill shows | `onFill = selected \|\| pressed` (the fill not read) | «frame 1, the press fill 1.0 still drawn: expected text (0.925…) but was muted (0.620…)» |
+| F-chip-02 | `a3d6ea9` | unselected, the word stays the text colour while the selection's fill fades | `onFill` without `s > 0` | «frame 1, the selection's fill 1.0 still drawn: expected text but was muted» |
+| F-chip-05 | `10f88b6` | a filter chip's end only moves one way as its check comes and goes, at whole pixels | the place summed from three pieces rounded each | «narrowing, never wider (64 ms): [… 74, 74, 74, 73, 72, 73, 71 …]» |
+| F-chip-03 | `dbb56e2` | the remove's focus ring stands inside the chip around the remove | the shape's own ring again (`ring = false` dropped) | «ring pixels above the chip: expected 0 but was 72» |
+| F-chip-03 | `dbb56e2` | (same) | the new ring outside the remove's box (`inset = null`) | «ring pixels above the chip: expected 0 but was 68» |
+| F-chip-04 | `943f056` | a chip with no width keeps its end as its word turns 500, a filter chip moves by its check alone | no reserve in the centred chip | «density 1.0: the chip's width and the next chip's place: [(80, 80), (81, 81) …]» |
+| F-chip-04 | `943f056` | (same) | no reserve in a filter chip's label box | «density 1.0: the filter chip 80.0 → 107.0, expected 26 ± 0.5, actual 27» |
+| F-chip-04 | `943f056` | (same) | the reserve measured at 400 only | «density 1.0: the filter chip 80.0 → 107.0 … actual 27» |
+
+- F-01, F-02: the word and a leading icon are `color.text` while the chip is selected or pressed, or while any of the
+  press fill (`held`, the shape's 70 ms smoothstep, instant under reduced motion) or the selection's fill (`s`) is
+  drawn; the weight still turns at once, as the prototype's `sty`. The tabs' and the navigation bar's rule (B-64).
+- F-03: D14, the number: the remove's ring is `fieldFocusRing`'s inset form on the remove's 36 × 34 box, the stroke
+  centred `focus.offset` (3 dp) in, the corner `shape.radius`; it shows for the keyboard's focus only, as the shape's
+  own ring did; the 48 dp target and its semantics are unchanged.
+- F-04: D14: `FieldChip` and `FieldFilterChip` are as wide as their word at the wider of 400 and 500 (a
+  `TextMeasurer` measuring both); the centred label is centred in that room, a filter chip's label box is at least
+  that wide; a bounded width wins. Assist, input and suggestion chips never turn 500 and are unchanged. The ten
+  `FieldChip_*` parity cells, at fixed widths, pass as they were.
+- F-05: the leading place is one `Layout`, `12 + 26f` dp rounded once, the icon's clipping box `24f` wide at the
+  icon's start.
+- No public API changed, so no `updateKotlinAbi`.
+
+### After
+
+The same throwaway tests, re-run on `943f056`, to `/private/tmp/b89-chip/after/`:
+
+- F-01: `after/lab-dark-d1/chip-cancel-mouse.png` — «Vibration» stays the text colour on the fading fill (+176…+256)
+  and turns muted once it is gone (+272); `sample-dark-d1/chip-cancel-mouse.png` the same.
+- F-02: `after/lab-light-d1/filter-unselect.png` — «Nearby» and its check stay the text colour while the fill fades
+  (+64…+224), the weight 400 from the click, muted at +240; `lab-dark-d1/filter-unselect.png`,
+  `sample-*/chip-unselect.png`, `filter-by-app-off.png` the same.
+- F-03: `after/zoom/d2-remove-ring.png`, `after/zoom/sample-d2-keys-17.png` — the ring a small square inside the
+  chip around the close icon, clear of «Keyboard», nothing above, below or past the chip.
+- F-04: `after/lab-*/log.txt` «chip-select» — «Vibration» 81 dp in every frame, selected or not, at densities 1 and 2;
+  the scroll row's chips after a selected one move only with its check.
+- F-05: `after/lab-*/log.txt` «filter-by-app-flip» — widths 69, 70, 72, 75, 74, 74, 73, 73, 72, 71, 70, 70, 69: one
+  way out and one way back.
+- Everything else as before: the check's arrival and leaving, the press, the double toggle, the keyboard, disabled,
+  long labels, the scroll row and the flow, reduced motion, both themes, density 2.
+
+## Not verified
+
+- Android, iOS and the browser: not run; see the gate for what compiles.
+- A real touchscreen and trackpad: only the test's touch and mouse injection.
+- Right to left: no frame taken.
+
+## Gate
+
+On `943f056` with the scratch tests deleted: `LOCAL=1 ./gradlew :field-core:desktopTest :sample:desktopTest
+:field-core:ktlintCheck :sample:ktlintCheck --continue` (with `:field-core:compileKotlinWasmJs`,
+`compileKotlinIosSimulatorArm64` and `compileAndroidMain`) — 363 tests in `field-core` and `sample`, none failed or
+errored (read from the JUnit XML); the three other targets compile; ktlint found import order and wrapping in
+`FieldChip.kt` and its test, formatted by `ktlintFormat` in `3803395`, after which both ktlint checks are clean and
+`FieldChipTest` and `FieldChipBehaviourTest` pass again on the head.
