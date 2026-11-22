@@ -185,7 +185,7 @@ private fun Caption(text: String) {
 /** A demo's run: a load as an app's would be, after which it ends by itself (B-96, as the refresh's, B-78). */
 private const val DEMO_RUN_MS = 3000
 
-/** The determinate progress demo stops at the share the page draws: «Линейный, 60%» (R4-Communication). */
+/** The determinate progress demo stops at the share the page draws: the linear one at 60 % (R4-Communication). */
 private const val DEMO_SHARE = 0.6f
 
 /**
@@ -299,7 +299,7 @@ internal fun CommunicationSection() {
             Line {
                 FieldBadge("12")
                 FieldBadge(null)
-                // The compact badge on the bell itself, as the page draws it «На иконке» (R4-Communication): set on an
+                // The compact badge on the bell itself, as the page draws it on an icon (R4-Communication): set on an
                 // icon button, whose box is its 48 dp target, it floated 12 dp off the bell (B-89 F-badge-03).
                 FieldBadgedBox(
                     { FieldBadge("3", compact = true) },
