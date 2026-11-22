@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -37,12 +38,14 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldEvent
 import io.github.youndie.field.host.LocalFieldHost
@@ -79,7 +82,9 @@ private const val PAGE_STEP = 0.1f
  * The value changes on release, where the press lifts, or once a drag passes the horizontal slop, from then on —
  * never on the press itself, so a scroll begun on the slider leaves it where it was (components.json `slider` since
  * 2026-11-21, B-66); the medium wakes every 14 dp the knob travels. The keyboard moves it by 1 % (or a step), Page
- * Up and Down by 10 %, Home and End to the ends.
+ * Up and Down by 10 %, Home and End to the ends; right to left the start is at the right, for the pointer and the
+ * arrow keys as for the drawing. The knob keeps its size on a slider narrower than its target and overflows it, as
+ * its halo overflows the line's ends.
  *
  * @param steps the number of stops between the ends; 0 is continuous
  */
@@ -108,7 +113,8 @@ public fun FieldSlider(
 
 /**
  * A range slider (B-40): two knobs on one line, the accent between them; a press grabs the nearer knob, and the
- * knobs do not pass each other. Each knob is focused and moved by the keyboard on its own.
+ * knobs do not pass each other. Where they met, the press takes the knob on its side, or the one its drag goes toward
+ * (B-89). Each knob is focused and moved by the keyboard on its own.
  */
 @Composable
 public fun FieldRangeSlider(
@@ -172,13 +178,14 @@ private fun SliderImpl(
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val sources = remember(fractions.size) { List(fractions.size) { MutableInteractionSource() } }
     val target = touchMin()
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
             .height(target)
             .onPlaced { coordinates = it }
             .then(if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
-            .pointerInput(enabled, steps, host) {
+            .pointerInput(enabled, steps, host, rtl) {
                 if (!enabled) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -186,24 +193,61 @@ private fun SliderImpl(
                     val w = size.width.toFloat()
                     val cy = size.height / 2f
 
-                    fun knobAt(k: Int) = Offset(current[k] * w, cy)
+                    // Distances from the start, which right to left is at the right as the drawing has it (B-89).
+                    fun along(x: Float) = if (rtl) w - x else x
+
+                    // Where the grabbed knob was sent last: the values reach `current` only at the next composition,
+                    // after the release (B-89). A range's knob stops at the other, which this gesture does not move.
+                    var landed = Float.NaN
+
+                    fun send(
+                        k: Int,
+                        f: Float,
+                    ) {
+                        change(k, f)
+                        landed =
+                            when {
+                                current.size < 2 -> f
+                                k == 0 -> f.coerceAtMost(current[1])
+                                else -> f.coerceAtLeast(current[0])
+                            }
+                    }
+
+                    fun knobAt(k: Int) = Offset(along((if (landed.isNaN()) current[k] else landed) * w), cy)
 
                     fun inHost(p: Offset) = coordinates?.let { c -> host?.positionOf(c, p) }
                     // The press grabs the nearer knob and sends the tap where it lands, but moves no value: that
                     // waits for the release or the horizontal slop (B-66; the prototype's `onDown` moved it at once).
-                    val k = current.indices.minBy { abs(current[it] * w - down.position.x) }
+                    val pressed = along(down.position.x)
+                    var k = current.indices.minBy { abs(current[it] * w - pressed) }
+                    // Knobs that met stand as one: the press takes the one on its side, or, pressed right on them,
+                    // the one its drag goes toward; the other could not pass and would not move (B-89).
+                    val met = current.size == 2 && current[1] - current[0] <= 0f
+                    val at = current[0] * w
+                    var sided = !met || pressed != at
+                    if (met) k = if (pressed > at) 1 else 0
                     grabbed = k
-                    var woke = down.position.x
-                    inHost(Offset(woke, cy))?.let { host?.emit(FieldEvent.Tap, it.x.toDouble(), it.y.toDouble()) }
+                    var woke = pressed
+                    inHost(Offset(down.position.x, cy))?.let {
+                        host?.emit(FieldEvent.Tap, it.x.toDouble(), it.y.toDouble())
+                    }
 
                     fun follow(c: PointerInputChange) {
                         c.consume()
-                        val f = snap(c.position.x / w, steps)
-                        change(k, f)
+                        val to = along(c.position.x)
+                        if (!sided && to != at) {
+                            sided = true
+                            k = if (to > at) 1 else 0
+                            grabbed = k
+                        }
+                        val f = snap(to / w, steps)
+                        send(k, f)
                         val x = f * w
                         if (abs(x - woke) / density > WAKE_EVERY) {
                             woke = x
-                            inHost(Offset(x, cy))?.let { host?.emit(FieldEvent.Wake, it.x.toDouble(), it.y.toDouble()) }
+                            inHost(Offset(along(x), cy))?.let {
+                                host?.emit(FieldEvent.Wake, it.x.toDouble(), it.y.toDouble())
+                            }
                         }
                     }
                     val slop = awaitHorizontalTouchSlopOrCancellation(down.id) { c, _ -> follow(c) }
@@ -215,7 +259,7 @@ private fun SliderImpl(
                         val up = currentEvent.changes.firstOrNull { it.id == down.id }
                         if (up != null && up.changedToUpIgnoreConsumed() && !up.isConsumed) {
                             up.consume()
-                            change(k, snap(up.position.x / w, steps))
+                            send(k, snap(along(up.position.x) / w, steps))
                         }
                     }
                     inHost(knobAt(k))?.let { host?.emit(FieldEvent.Release, it.x.toDouble(), it.y.toDouble()) }
@@ -265,6 +309,8 @@ private fun SliderImpl(
             Box(
                 Modifier
                     .offset(x = w * f - target / 2)
+                    // The target overflows a slider narrower than itself rather than squeezing the knob (B-89).
+                    .wrapContentWidth(Alignment.Start, unbounded = true)
                     .size(target)
                     .semantics {
                         progressBarRangeInfo = ProgressBarRangeInfo(valueRange.start + f * span, valueRange, steps)
@@ -278,12 +324,23 @@ private fun SliderImpl(
                         byPointer = false
                         val to =
                             when (e.key) {
-                                Key.DirectionRight, Key.DirectionUp -> f + step
-                                Key.DirectionLeft, Key.DirectionDown -> f - step
+                                Key.DirectionUp -> f + step
+
+                                Key.DirectionDown -> f - step
+
+                                // Right to left the end is at the left (B-89), as Material's slider has it.
+                                Key.DirectionRight -> if (rtl) f - step else f + step
+
+                                Key.DirectionLeft -> if (rtl) f + step else f - step
+
                                 Key.PageUp -> f + PAGE_STEP
+
                                 Key.PageDown -> f - PAGE_STEP
+
                                 Key.MoveHome -> 0f
+
                                 Key.MoveEnd -> 1f
+
                                 else -> return@onKeyEvent false
                             }
                         change(i, snap(to, steps))

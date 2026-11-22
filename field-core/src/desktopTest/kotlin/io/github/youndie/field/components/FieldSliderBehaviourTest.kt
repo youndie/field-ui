@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -15,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
@@ -31,6 +33,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.engine.FieldPrim
 import io.github.youndie.field.host.FieldHost
@@ -292,6 +295,199 @@ class FieldSliderBehaviourTest {
             assertEquals(0.3f, v.start, 1e-4f, "the left knob stops at the right one")
             assertEquals(0.3f, v.endInclusive, 1e-4f)
         }
+
+    @Test
+    fun `knobs that met are parted to either side, by a drag and by a tap (B-89)`() =
+        runComposeUiTest {
+            var v by mutableStateOf(0.3f..0.3f)
+            setContent { FieldTheme { FieldRangeSlider(v, { v = it }, Modifier.width(300.dp).testTag("r")) } }
+            // Pressed exactly where they met: the drag's side decides.
+            onNodeWithTag("r").performTouchInput {
+                down(Offset(90f, 24f))
+                repeat(10) { moveBy(Offset(9f, 0f)) }
+                up()
+            }
+            assertEquals(0.3f, v.start, 1e-4f, "a drag right moves the upper knob")
+            assertEquals(0.6f, v.endInclusive, 0.005f)
+            v = 0.3f..0.3f
+            waitForIdle()
+            onNodeWithTag("r").performTouchInput {
+                down(Offset(90f, 24f))
+                repeat(10) { moveBy(Offset(-6f, 0f)) }
+                up()
+            }
+            assertEquals(0.1f, v.start, 0.005f, "a drag left moves the lower knob")
+            assertEquals(0.3f, v.endInclusive, 1e-4f)
+            // A tap beside them: the knob on its side.
+            v = 0.3f..0.3f
+            waitForIdle()
+            onNodeWithTag("r").performTouchInput { click(Offset(105f, 24f)) }
+            assertEquals(0.3f, v.start, 1e-4f, "a tap to the right: $v")
+            assertEquals(0.35f, v.endInclusive, 1e-4f, "a tap to the right: $v")
+            v = 0.3f..0.3f
+            waitForIdle()
+            onNodeWithTag("r").performTouchInput { click(Offset(75f, 24f)) }
+            assertEquals(0.25f, v.start, 1e-4f, "a tap to the left: $v")
+            assertEquals(0.3f, v.endInclusive, 1e-4f, "a tap to the left: $v")
+            // Met at an end, they still open.
+            v = 0f..0f
+            waitForIdle()
+            onNodeWithTag("r").performTouchInput {
+                down(Offset(1f, 24f))
+                repeat(10) { moveBy(Offset(9f, 0f)) }
+                up()
+            }
+            assertEquals(0f, v.start, 1e-4f, "from 0..0 the upper knob")
+            assertTrue(v.endInclusive > 0.25f, "opened from 0..0: $v")
+            v = 1f..1f
+            waitForIdle()
+            onNodeWithTag("r").performTouchInput {
+                down(Offset(299f, 24f))
+                repeat(10) { moveBy(Offset(-9f, 0f)) }
+                up()
+            }
+            assertEquals(1f, v.endInclusive, 1e-4f, "from 1..1 the lower knob")
+            assertTrue(v.start < 0.75f, "opened from 1..1: $v")
+        }
+
+    @Test
+    fun `narrower than its target, the knob keeps its size and its place (B-89)`() {
+        for (width in listOf(300, 40, 8, 0)) {
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                var state: FieldHostState? = null
+                setContent {
+                    FieldTheme {
+                        FieldHost(Modifier.size(400.dp, 100.dp)) {
+                            state = LocalFieldHost.current
+                            Box(Modifier.offset(100.dp, 20.dp)) { FieldSlider(0.25f, {}, Modifier.width(width.dp)) }
+                        }
+                    }
+                }
+                mainClock.advanceTimeBy(100)
+                val host = assertNotNull(state)
+                val k = knob(host)
+                val halo = host.registered.single { it.k == "h" }
+                val at = 100 + width * 0.25
+                assertEquals(14.0, k.w, 1e-6, "width $width: the knob's width")
+                assertEquals(14.0, k.h, 1e-6, "width $width: the knob's height")
+                assertEquals(at, k.x + k.w / 2, 0.5, "width $width: the knob's centre")
+                assertEquals(30.0, halo.w, 1e-6, "width $width: the halo's width")
+                assertEquals(at, halo.x + halo.w / 2, 0.5, "width $width: the halo's centre")
+            }
+        }
+    }
+
+    @Test
+    fun `right to left, the knob follows the finger and the arrows (B-89)`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var v by mutableFloatStateOf(0.5f)
+            setContent {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    FieldTheme {
+                        FieldHost(Modifier.size(400.dp, 100.dp)) {
+                            state = LocalFieldHost.current
+                            // Right to left the slider stands at the right: 100 to 400, its start at 400.
+                            Column { FieldSlider(v, { v = it }, Modifier.width(300.dp).testTag("s")) }
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(100)
+            val host = assertNotNull(state)
+
+            fun centre() = knob(host).let { it.x + it.w / 2 }
+            assertEquals(250.0, centre(), 0.5, "0.5 at the centre")
+            val s = onNodeWithTag("s")
+            s.performTouchInput {
+                down(Offset(150f, 24f))
+                repeat(10) { moveBy(Offset(6f, 0f)) }
+            }
+            mainClock.advanceTimeBy(16)
+            assertEquals(0.3f, v, 0.005f, "a drag right moves toward the start")
+            assertEquals(310.0, centre(), 1.0, "the knob under the finger")
+            assertTrue(
+                host.medium.live
+                    .filter { it.amp == 0.35 }
+                    .all { it.x > 255 },
+                "the wake behind the knob: ${host.medium.live.filter { it.amp == 0.35 }.map { it.x }}",
+            )
+            s.performTouchInput { up() }
+            mainClock.advanceTimeBy(300)
+            s.performTouchInput {
+                down(Offset(30f, 24f))
+                up()
+            }
+            mainClock.advanceTimeBy(16)
+            assertEquals(0.9f, v, 0.005f, "a tap near the left end")
+            assertEquals(130.0, centre(), 1.0, "the knob where the tap was")
+            assertTrue(
+                host.medium.live.any { it.sign == -1.0 && abs(it.x - 130) < 1 },
+                "the release at the knob: ${host.medium.live.filter { it.sign == -1.0 }.map { it.x }}",
+            )
+            val k = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))[0]
+            k.requestFocus()
+            k.performKeyInput { pressKey(Key.DirectionRight) }
+            assertEquals(0.89f, v, 1e-4f, "the right arrow moves toward the start, to the right")
+            k.performKeyInput { pressKey(Key.DirectionLeft) }
+            k.performKeyInput { pressKey(Key.DirectionLeft) }
+            assertEquals(0.91f, v, 1e-4f, "the left arrow toward the end")
+            k.performKeyInput { pressKey(Key.DirectionUp) }
+            assertEquals(0.92f, v, 1e-4f, "up still raises the value")
+        }
+
+    @Test
+    fun `a tap's release starts where the knob lands, not where it was (B-89)`() {
+        for (range in listOf(false, true)) {
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                var state: FieldHostState? = null
+                var v by mutableFloatStateOf(0.6f)
+                var r by mutableStateOf(0.5f..0.6f)
+                setContent {
+                    FieldTheme {
+                        FieldHost(Modifier.size(400.dp, 100.dp)) {
+                            state = LocalFieldHost.current
+                            val m = Modifier.offset(40.dp, 20.dp).width(300.dp).testTag("s")
+                            if (range) FieldRangeSlider(r, { r = it }, m) else FieldSlider(v, { v = it }, m)
+                        }
+                    }
+                }
+                mainClock.advanceTimeBy(100)
+                val host = assertNotNull(state)
+                // A press held a while and lifted at 60 of 300, all in one frame's input.
+                onNodeWithTag("s").performTouchInput {
+                    down(Offset(60f, 24f))
+                    advanceEventTime(96)
+                    up()
+                }
+                mainClock.advanceTimeBy(16)
+                val releases =
+                    host.medium.live
+                        .filter { it.sign == -1.0 }
+                        .map { it.x }
+                assertEquals(1, releases.size, "range $range: $releases")
+                assertEquals(100.0, releases.single(), 1.0, "range $range: the release at the knob's new place")
+                if (range) {
+                    // The lower knob dragged past the upper one stops at it, and its release starts there.
+                    onNodeWithTag("s").performTouchInput {
+                        down(Offset(60f, 24f))
+                        repeat(5) { moveBy(Offset(50f, 0f)) }
+                        up()
+                    }
+                    mainClock.advanceTimeBy(16)
+                    val last =
+                        host.medium.live
+                            .filter { it.sign == -1.0 }
+                            .maxBy { it.t0 }
+                    assertEquals(0.6f..0.6f, r)
+                    assertEquals(220.0, last.x, 1.0, "the release at the other knob")
+                }
+            }
+        }
+    }
 
     @Test
     fun `a disabled slider is not moved and lights nothing`() =
