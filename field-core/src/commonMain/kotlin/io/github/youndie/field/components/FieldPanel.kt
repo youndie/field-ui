@@ -331,6 +331,7 @@ internal fun SwipePanel(
         hovered = { looks[it].hovered },
         ringed = { looks[it].ringed },
         onRowPlaced = { i, c -> list[i].control.coordinates = c },
+        rowKey = { list[it].key },
         rowModifier = { i ->
             val s = list[i]
             val on = enabled(i)
@@ -472,6 +473,7 @@ internal fun PanelLayout(
     hovered: (Int) -> Boolean = { false },
     ringed: (Int) -> Boolean = { false },
     onRowPlaced: (Int, LayoutCoordinates) -> Unit = { _, _ -> },
+    rowKey: (Int) -> Any = { it },
     rowModifier: @Composable (index: Int) -> Modifier = { Modifier },
     row: @Composable BoxScope.(index: Int) -> Unit,
 ) {
@@ -527,7 +529,9 @@ internal fun PanelLayout(
             val standing = rows[i].selected || rows[i].pressed > 0
             // The content fades in over the last 30 % of a row's growth (the prototype's labels: `(vis − 0.7) / 0.3`).
             val shown = ((p.h / rh - 0.7) / 0.3).coerceIn(0.0, 1.0).toFloat()
-            key(i) {
+            // A row's composition follows its item, not its place: a row above leaving the list must not start the
+            // rows under it over, a drag, a focus and their content with them (B-89 F-list-01).
+            key(rowKey(i)) {
                 if (standing) {
                     Box(
                         Modifier

@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -397,5 +398,51 @@ class FieldListBehaviourTest {
             }
             waitForIdle()
             assertEquals(listOf(48.0, 48.0), assertNotNull(state).registered.filter { it.k == "n" }.map { it.h })
+        }
+
+    @Test
+    fun `a row held while a row above it leaves keeps its drag and its focus`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            val items = mutableStateListOf("Alpha", "Bravo", "Charlie")
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 400.dp)) {
+                        state = LocalFieldHost.current
+                        FieldList(items, { it }, Modifier.offset(16.dp, 20.dp).width(358.dp), onClick = {}, onDelete = {
+                            items.remove(it)
+                        }) { BasicText(it) }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val host = assertNotNull(state)
+            // Charlie dragged 60 dp left and held; the app removes Alpha above it meanwhile (B-89 F-list-01).
+            val charlie = onNodeWithText("Charlie")
+            charlie.performTouchInput { down(center) }
+            mainClock.advanceTimeBy(16)
+            repeat(15) {
+                charlie.performTouchInput { moveBy(Offset(-4f, 0f)) }
+                mainClock.advanceTimeBy(16)
+            }
+            val held = rows(host).last().x
+            assertTrue(held < 16 - 30, "dragged: $held")
+            items.remove("Alpha")
+            mainClock.advanceTimeBy(48)
+            // Still the finger's: a further move moves it, the lifting lets it grow back.
+            charlie.performTouchInput { moveBy(Offset(-12f, 0f)) }
+            mainClock.advanceTimeBy(32)
+            assertEquals(held - 12, rows(host).last().x, 0.5, "it follows the finger after the removal")
+            charlie.performTouchInput { up() }
+            mainClock.advanceTimeBy(600)
+            assertEquals(listOf(16.0, 16.0), rows(host).map { it.x }, "back in the panel")
+            // A focused row keeps its focus when a row above it leaves.
+            onNodeWithText("Charlie").requestFocus()
+            mainClock.advanceTimeBy(32)
+            onNodeWithText("Charlie").assertIsFocused()
+            items.remove("Bravo")
+            mainClock.advanceTimeBy(48)
+            onNodeWithText("Charlie").assertIsFocused()
         }
 }
