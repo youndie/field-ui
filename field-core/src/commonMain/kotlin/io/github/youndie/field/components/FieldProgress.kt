@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldEvent
 import io.github.youndie.field.host.LocalFieldHost
+import io.github.youndie.field.host.LocalFieldLayer
 import io.github.youndie.field.shape.FieldShapeKind
 import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.shape.fieldShape
@@ -194,6 +195,8 @@ internal fun pulsePhase(
     at: () -> Offset?,
 ): Float? {
     val host = LocalFieldHost.current
+    // The layer the indicator stands in (B-98): under a scrim only the overlay's own pulses enter the medium.
+    val layer = LocalFieldLayer.current
     val moving = running && !FieldTheme.reducedMotion
     // Phase 0 from the composition that starts the motion: left null until the effect's first frames, the indicator
     // stood two frames in its still pose and then jumped to its first (B-89 F-progress-01).
@@ -209,7 +212,7 @@ internal fun pulsePhase(
                 phase = ((el / PERIOD_S) % 1.0).toFloat()
                 if (el >= next) {
                     next += PERIOD_S
-                    at()?.let { host?.emit(FieldEvent.Pulse, it.x.toDouble(), it.y.toDouble()) }
+                    at()?.let { host?.emit(FieldEvent.Pulse, it.x.toDouble(), it.y.toDouble(), layer) }
                 }
             }
         }

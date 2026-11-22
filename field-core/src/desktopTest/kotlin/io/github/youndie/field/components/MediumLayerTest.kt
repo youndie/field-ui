@@ -396,4 +396,31 @@ class MediumLayerTest {
         const val HOLD = 20
         const val FRAME_MS = 32L
     }
+
+    @Test
+    fun `a loader inside a scrimmed sheet pulses into the sheet's medium`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var host: FieldHostState? = null
+            setContent {
+                FieldTheme(breathe = false) {
+                    FieldHost(Modifier.size(390.dp, 600.dp)) {
+                        host = LocalFieldHost.current
+                        Box(Modifier.fillMaxSize()) {
+                            page()
+                            FieldBottomSheet(visible = true, onDismiss = {}) { FieldLoadingIndicator() }
+                        }
+                    }
+                }
+            }
+            val h = assertNotNull(host)
+            var pulses = 0
+            repeat(160) {
+                mainClock.advanceTimeBy(FRAME_MS)
+                waitForIdle()
+                pulses = maxOf(pulses, h.medium.live.size)
+            }
+            // A pulse every 1.2 s from the loader; sent as the page's, the scrim kept every one out (B-98).
+            assertTrue(pulses > 0, "the loader's pulses reached the sheet's medium: $pulses")
+        }
 }
