@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -19,14 +22,19 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.engine.FieldPrim
 import io.github.youndie.field.host.FieldHost
@@ -234,5 +242,54 @@ class FieldSegmentedBehaviourTest {
             empty = listOf("G")
             mainClock.advanceTimeBy(16)
             assertEquals(3, bars().size, "an empty list given an item marks it")
+        }
+
+    @Test
+    fun `the arrows move the keyboard's focus along the row, wrapping, and select nothing (B-89)`() =
+        runComposeUiTest {
+            var seg by mutableIntStateOf(0)
+            var rtl by mutableIntStateOf(0)
+            setContent {
+                FieldTheme {
+                    Column {
+                        FieldSegmented(listOf("Day", "Week", "Month"), seg, { seg = it }, Modifier.width(320.dp))
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                            FieldTabs(listOf("All", "Nearby"), rtl, { rtl = it }, Modifier.width(320.dp))
+                        }
+                    }
+                }
+            }
+            val tabs = onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+            onRoot().performKeyInput { pressKey(Key.Tab) }
+            tabs[0].assertIsFocused()
+
+            fun key(k: Key) = onRoot().performKeyInput { pressKey(k) }
+            key(Key.DirectionRight)
+            tabs[1].assertIsFocused()
+            // The ring is drawn on the item the arrow moved to: it differs from the same item unfocused.
+            val ringed = tabs[1].captureToImage().toPixelMap()
+            key(Key.DirectionRight)
+            tabs[2].assertIsFocused()
+            val plain = tabs[1].captureToImage().toPixelMap()
+            var differ = 0
+            for (x in 0 until plain.width) for (y in 0 until plain.height) if (plain[x, y] != ringed[x, y]) differ++
+            assertTrue(differ > 100, "the ring on the item focused by an arrow: $differ px")
+            key(Key.DirectionRight)
+            tabs[0].assertIsFocused()
+            key(Key.DirectionLeft)
+            tabs[2].assertIsFocused()
+            assertEquals(0, seg, "an arrow selects nothing")
+            key(Key.Enter)
+            assertEquals(2, seg)
+            // Right to left the row is mirrored: Left goes on to the next item, and Up and Down move nothing.
+            key(Key.Tab)
+            tabs[3].assertIsFocused()
+            key(Key.DirectionLeft)
+            tabs[4].assertIsFocused()
+            key(Key.DirectionDown)
+            tabs[4].assertIsFocused()
+            key(Key.DirectionRight)
+            tabs[3].assertIsFocused()
+            assertEquals(0, rtl)
         }
 }

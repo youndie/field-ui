@@ -23,12 +23,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.shape.FieldShapeKind
 import io.github.youndie.field.shape.PRESS_MS
@@ -63,7 +72,8 @@ private const val RING_H = 46
 /**
  * A segmented control (B-17): [items] side by side, [selected] marked by the bar on the line. The bar travels to a
  * new item over 280 ms (instantly under reduced motion) and lights its neighbours. Labels in `type.tab`, capitals.
- * A [selected] that is not one of the [items] draws no bar.
+ * Left and Right move the keyboard's focus to the neighbouring item (mirrored right to left), wrapping; Enter and
+ * Space select. A [selected] that is not one of the [items] draws no bar.
  */
 @Composable
 public fun FieldSegmented(
@@ -75,6 +85,8 @@ public fun FieldSegmented(
 ) {
     val colors = FieldTheme.colors
     val pos = segmentPosition(selected, items.size)
+    val focus = remember(items.size) { List(items.size) { FocusRequester() } }
+    val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
     BoxWithConstraints(modifier.height(HEIGHT.dp)) {
         val pw = maxWidth
         val n = items.size.coerceAtLeast(1)
@@ -89,7 +101,19 @@ public fun FieldSegmented(
                 .fieldShape(FieldShapeKind.Accent, radius = 1.dp, color = if (enabled) null else colors.disabled),
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
-            items.forEachIndexed { i, label -> SegmentItem(label, i == selected, enabled, sw) { onSelect(i) } }
+            items.forEachIndexed { i, label ->
+                SegmentItem(
+                    label,
+                    i == selected,
+                    enabled,
+                    sw,
+                    focus = focus[i],
+                    // The row's start is its left only left to right, as the items' places are mirrored.
+                    next = if (ltr) Key.DirectionRight else Key.DirectionLeft,
+                    previous = if (ltr) Key.DirectionLeft else Key.DirectionRight,
+                    onStep = { step -> focus[(i + step).mod(items.size)].requestFocus() },
+                ) { onSelect(i) }
+            }
         }
         // Dividers over the pressed cells, as the prototype's scene orders them. Drawn here rather than placed: they
         // stand at half a pixel (`X + sw + 0.5`), which a placed box would round away, and the medium and the light
@@ -180,6 +204,10 @@ private fun SegmentItem(
     selected: Boolean,
     enabled: Boolean,
     width: Dp,
+    focus: FocusRequester,
+    next: Key,
+    previous: Key,
+    onStep: (Int) -> Unit,
     onClick: () -> Unit,
 ) {
     val colors = FieldTheme.colors
@@ -196,7 +224,20 @@ private fun SegmentItem(
             .width(width)
             .height(HEIGHT.dp)
             .semantics { this.selected = selected }
-            .fieldClickable(state, onClick, enabled, Role.Tab),
+            .focusRequester(focus)
+            // The arrows along the row move the focus to the neighbouring item, wrapping; they select nothing, which
+            // Enter and Space do (B-89, D14; the navigation bar's rule).
+            .onKeyEvent { e ->
+                val step =
+                    when {
+                        e.type != KeyEventType.KeyDown -> 0
+                        e.key == next -> 1
+                        e.key == previous -> -1
+                        else -> 0
+                    }
+                if (step != 0) onStep(step)
+                step != 0
+            }.fieldClickable(state, onClick, enabled, Role.Tab),
     ) {
         // The pressed cell: the accent fill, flat, 1 dp in from the item's left, the item's width, 44 tall.
         Box(
