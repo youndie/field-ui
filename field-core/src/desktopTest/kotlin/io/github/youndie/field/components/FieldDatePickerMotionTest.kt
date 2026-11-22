@@ -2,14 +2,21 @@ package io.github.youndie.field.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -191,6 +198,97 @@ class FieldDatePickerMotionTest {
             assertEquals(1.0, alphas[9], "held, the block is whole")
             assertEquals(0.0, alphas.last(), "cancelled, it is gone")
             for (f in frames) if ((f.al ?: 1.0) > 0.0) assertEquals("n", f.k, "what shows is the pressed block")
+        }
+
+    /**
+     * F-date-picker-01: a click moved the selection in one frame — the old day's accent, fill and light gone and the new
+     * day's whole. Both turn over the kit's 160 ms, the old day's block fading with its turn.
+     */
+    @Test
+    fun `a day's selection turns over 160 ms, leaving one day and arriving on the other`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var picked by mutableStateOf<FieldDate?>(FieldDate(2026, 11, 24))
+            setContent {
+                FieldTheme(breathe = false) {
+                    FieldHost(Modifier.size(400.dp, 480.dp)) {
+                        state = LocalFieldHost.current
+                        FieldDatePicker(picked, { picked = it }, FieldDate(2026, 11, 19), {}, {}, Modifier.testTag("picker"))
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(500)
+            val host = assertNotNull(state)
+            assertEquals(1.0, dayPrim(host, 24).s)
+            onNode(hasText("26") and hasAnyAncestor(hasTestTag("picker"))).performTouchInput { click(center) }
+            val frames =
+                List(16) {
+                    mainClock.advanceTimeBy(16)
+                    dayPrim(host, 24) to dayPrim(host, 26)
+                }
+            assertEquals(FieldDate(2026, 11, 26), picked)
+            val leaving = listOf(1.0) + frames.map { it.first.s ?: 0.0 }
+            val arriving = listOf(0.0) + frames.map { it.second.s ?: 0.0 }
+            for ((name, turn) in listOf("the 24th leaving" to leaving, "the 26th arriving" to arriving)) {
+                val steps = turn.zipWithNext { a, b -> abs(b - a) }
+                assertTrue(steps.max() <= 0.4, "$name: the selection steps by ${steps.max()} in a frame: $turn")
+            }
+            assertEquals(0.0, leaving.last(), "the 24th is left")
+            assertEquals(1.0, arriving.last(), "the 26th is selected")
+            for ((old, _) in frames) {
+                if ((old.s ?: 0.0) > 0.0) assertEquals(old.s, old.al, "the 24th's block fades with its turn")
+            }
+        }
+
+    /**
+     * F-date-picker-01: a range's band left with its ends in one frame. It fades over the same 160 ms: the colour
+     * between the 20th's number and its cell's edge — the band, or the ground — never steps across in a frame.
+     */
+    @Test
+    fun `a range's band fades over the turn`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var start by mutableStateOf<FieldDate?>(FieldDate(2026, 11, 17))
+            var end by mutableStateOf<FieldDate?>(FieldDate(2026, 11, 24))
+            setContent {
+                FieldTheme(breathe = false) {
+                    Box(Modifier.size(400.dp, 480.dp)) {
+                        FieldDateRangePicker(start, end, { a, b ->
+                            start = a
+                            end = b
+                        }, FieldDate(2026, 11, 19), {}, {}, Modifier.testTag("picker"))
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(500)
+            val d = density.density
+            val picker = onNodeWithTag("picker")
+            val origin = picker.fetchSemanticsNode().boundsInRoot
+            val cell = onNode(hasText("20") and hasAnyAncestor(hasTestTag("picker"))).fetchSemanticsNode().boundsInRoot
+            // 2 dp in from the cell's start, at its middle: the band's, clear of the number and the block.
+            val x = (cell.left - origin.left + 2 * d).toInt()
+            val y = (cell.center.y - origin.top).toInt()
+
+            fun colour(): Int = picker.captureToImage().toPixelMap()[x, y].toArgb()
+
+            fun distance(
+                a: Int,
+                b: Int,
+            ): Int = listOf(0, 8, 16).maxOf { abs((a shr it and 255) - (b shr it and 255)) }
+            val band = colour()
+            onNode(hasText("10") and hasAnyAncestor(hasTestTag("picker"))).performTouchInput { click(center) }
+            val frames =
+                List(16) {
+                    mainClock.advanceTimeBy(16)
+                    colour()
+                }
+            assertEquals(FieldDate(2026, 11, 10) to null, start to end)
+            val ground = frames.last()
+            val across = distance(band, ground)
+            assertTrue(across > 20, "the band and the ground differ: $across")
+            val steps = (listOf(band) + frames).zipWithNext { a, b -> distance(a, b) }
+            assertTrue(steps.max() <= across * 0.6, "the band steps by ${steps.max()} of $across in a frame: $steps")
         }
 
     private companion object {

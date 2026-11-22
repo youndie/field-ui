@@ -57,6 +57,7 @@ import io.github.youndie.field.tokens.FieldTokens
 import io.github.youndie.field.tokens.FieldTypeRole
 import io.github.youndie.field.type.FieldLabel
 import kotlin.math.abs
+import kotlin.math.max
 
 /** components.json `date-picker`: «ширина 328, день 32 × 32 в ячейке 42 × 38», «шапка 80 с линией акцента, панель кнопок 44». */
 private const val WIDTH = 328
@@ -365,7 +366,14 @@ private fun DayCell(
     // A day with no block at rest shows its pressed block over the press's 70 ms, coming and going with it (B-89, as
     // the text button's, F-buttons-01): it stood whole on the press's first frame and left on a cancel's first.
     val shown = rememberPressShown(pressed && enabled)
-    val standing = selected || today
+    // A selection turns over 160 ms, its block, accent and light with it, and so does a range's band (B-89, D14: the
+    // chip's `tw('chip' + i, s.chip[i], 160)`); the number's weight switches at once, as the page's `sty`.
+    val turn = rememberTurn(selected)
+    val held = max(turn, shown)
+    val bandTurn = rememberTurn(band != null)
+    val kept = remember { KeptBand() }
+    if (band != null) kept.band = band
+    val drawnBand = band ?: kept.band
     val inset = ((CELL_W - DAY) / 2).dp
     val top = ((CELL_H - DAY) / 2).dp
     Box(
@@ -375,10 +383,10 @@ private fun DayCell(
             .drawBehind {
                 // The range's band: the accent's fill across the cell, from the block's start at the range's start
                 // and to its end at the range's end.
-                if (band == null) return@drawBehind
-                val l = if (band == Band.Start) inset.toPx() else 0f
-                val r = if (band == Band.End) size.width - inset.toPx() else size.width
-                drawRect(colors.accentFill, Offset(l, top.toPx()), Size(r - l, DAY.dp.toPx()))
+                if (drawnBand == null || bandTurn == 0f) return@drawBehind
+                val l = if (drawnBand == Band.Start) inset.toPx() else 0f
+                val r = if (drawnBand == Band.End) size.width - inset.toPx() else size.width
+                drawRect(colors.accentFill, Offset(l, top.toPx()), Size(r - l, DAY.dp.toPx()), alpha = bandTurn)
             }.onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 val days =
@@ -400,11 +408,11 @@ private fun DayCell(
                 .fieldControlShape(
                     state,
                     enabled = enabled,
-                    kind = if (standing || shown > 0f) FieldShapeKind.Block else FieldShapeKind.Plain,
+                    kind = if (today || held > 0f) FieldShapeKind.Block else FieldShapeKind.Plain,
                     radius = FieldTokens.Shape.RADIUS.dp,
-                    selected = if (selected) 1f else 0f,
-                    alpha = if (standing) 1f else shown,
-                    visible = standing || shown > 0f,
+                    selected = turn,
+                    alpha = if (today) 1f else held,
+                    visible = today || held > 0f,
                     ring = false,
                 ).drawBehind { if (enabled && hovered && !pressed && !selected) drawRect(tint) }
                 .fieldFocusRing(
@@ -425,6 +433,22 @@ private fun DayCell(
             )
         }
     }
+}
+
+/** A day's selection turns over 160 ms on the smoothstep (B-89, D14: the chip's, the toggle button's, the checks'). */
+private const val TURN_MS = 160
+
+/** A selection's turn, 0..1, over [TURN_MS]; the target itself under reduced motion (`tw` without `keep`). */
+@Composable
+private fun rememberTurn(on: Boolean): Float {
+    val target = if (on) 1f else 0f
+    val eased by animateFloatAsState(target, tween(TURN_MS, easing = SmoothstepEasing), label = "turn")
+    return if (FieldTheme.reducedMotion) target else eased
+}
+
+/** The band a day last stood on, kept to draw while it fades once the range leaves the day. */
+private class KeptBand {
+    var band: Band? = null
 }
 
 /**
