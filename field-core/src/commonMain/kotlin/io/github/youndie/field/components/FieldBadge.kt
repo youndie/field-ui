@@ -37,7 +37,8 @@ private const val OVER_TOP = 6
 
 /**
  * A badge (B-21; components.json `badge`): static, filled with the accent. With a [text] — a number — a capsule 20
- * tall and at least 20 wide, the text in 12 / 16 · 700 in the ground's colour 6 dp in; without one, a dot of 10.
+ * tall and at least 20 wide, the text in 12 / 16 · 700 in the ground's colour 6 dp in; without one, a dot of 10. A
+ * blank [text] is no number: it is the dot, not an empty capsule.
  * [compact] is the badge an icon carries: 16 tall in 11 / 16, as the page draws it on the bell.
  */
 @Composable
@@ -47,7 +48,8 @@ public fun FieldBadge(
     compact: Boolean = false,
 ) {
     val colors = FieldTheme.colors
-    if (text == null) {
+    // A blank text drew a 20 dp disc with nothing in it, twice the dot, saying nothing (B-89 F-badge-02).
+    if (text.isNullOrBlank()) {
         Box(modifier.size(DOT.dp).fieldShape(FieldShapeKind.Accent, radius = (DOT / 2).dp))
         return
     }

@@ -98,6 +98,26 @@ class FieldBadgeBehaviourTest {
             }
         }
 
+    /** B-89 F-badge-02: a blank number is the dot, 10 across, not a 20 dp disc with nothing in it. */
+    @Test
+    fun `a blank number is the dot`() =
+        runComposeUiTest {
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(200.dp, 100.dp)) {
+                        Row {
+                            FieldBadge("", Modifier.testTag("empty"))
+                            FieldBadge(" ", Modifier.testTag("blank"))
+                        }
+                    }
+                }
+            }
+            for (tag in listOf("empty", "blank")) {
+                onNodeWithTag(tag).assertWidthIsEqualTo(10.dp)
+                onNodeWithTag(tag).assertHeightIsEqualTo(10.dp)
+            }
+        }
+
     private fun assertNear(
         expected: Dp,
         actual: Dp,
