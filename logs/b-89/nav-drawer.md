@@ -122,18 +122,17 @@ label's colour cuts from the text colour to muted in the same frame. The same on
   frame behind is the known `host/` one and is not raised again.
 - Local: `FieldNavigationDrawer.kt` (`DrawerItem`).
 
-### F-nav-drawer-07 — on a screen narrower than 260 the modal drawer runs past the screen's end (local)
+### F-nav-drawer-07 — withdrawn: the modal drawer on a screen narrower than 260 (not a defect)
 
-The width is the screen less 60 within 260–300; on a screen of 240 the drawer is 260 and its end, its edge and the
-header's rule run off the screen (`lab/modal-narrow/open-last.png`). The design is silent below its 320 phone (D14);
-the side sheet takes the window's width there (`side-sheet.md`, «narrow»).
-
-- Local: `FieldNavigationDrawer.kt`.
+Raised as «the drawer is 260 on a screen of 240 and runs off it» from `lab/modal-narrow/open-last.png`, where its end
+stands on the screen's edge. It was a misread frame: the drawer's `width` modifier already holds it to the screen, its
+block is 240 wide there (`before/lab/modal-narrow/log.txt`: `240.0x212.0`), and the cap added for it (`1a226ee`)
+changed nothing — the frames before and after are the same bytes, and its mutant survived. Reverted in `d2bf69b`.
 
 ### F-nav-drawer-08 (from F-nav-bar-rail-06) — Up and Down do not move the focus between the drawer's items (local)
 
 The items are a `Role.Tab` group, but only Tab moves between them: Up and Down on a focused item do nothing (no key
-handling in `DrawerItem`; the kept test below failed before the fix). The navigation bar and rail now move the
+handling in `DrawerItem`; the kept test failed on it before the fix: «Focused = 'false' … Text = '[Search]'»). The navigation bar and rail now move the
 keyboard's focus by their arrows, wrapping, selecting nothing (`873c421`).
 
 - D14, as the rail's: Up and Down move the focus to the neighbouring enabled item, wrapping; Enter and Space select.
@@ -162,3 +161,73 @@ scroll starting on a clickable presses it».
 - Tab not wrapping in the modal and Shift+Tab landing on its focus holder, once the focus moves in (F-nav-drawer-01):
   the kit-wide decision.
 - The sample passes no `returnFocus` to its overlays (the drawer will take one after F-nav-drawer-01).
+
+## Fixed
+
+Each in `FieldNavigationDrawer.kt`, with a kept test in `FieldNavigationDrawerBehaviourTest` and a mutant killed after
+the commit (the one line changed, the aimed test run, its `<failure>` read in the JUnit XML, the file checked out
+again; `/private/tmp/b89-nav-drawer/mutants/batch{1,2,3}.txt`):
+
+| Finding | Commit | Kept test | Mutant | Killed by |
+|---|---|---|---|---|
+| F-nav-drawer-08 | `1e45551` | Up and Down move the focus between enabled items, wrapping, and select nothing | the step does not skip a disabled item | «Focused = 'false' … '[Help]'» |
+| F-nav-drawer-05 | `5e9c703` | a label too long for the drawer ends in an ellipsis 16 dp before its end | no `TextOverflow.Ellipsis` | «expected: <Ellipsis> but was: <Clip>» |
+| F-nav-drawer-06 | `73f744c` | a pressed item's block fades in and out with its press | the block's alpha the press's target, not its ease | «coming in: [0.0, 0.0, 1.0, 1.0, …]» |
+| F-nav-drawer-04 | `30a34c3` | items taller than the drawer's room scroll inside it, by a finger and by the focus | the scroll never enabled | «'Section 16' is not displayed» |
+| F-nav-drawer-01 | `dbebf80` | the modal takes the focus, keeps it, lets Escape close it, and gives it back to the opener as it goes | no `requestFocus` of the holder on opening | «Focused = 'false'» expected of the opener, and «a leaving modal's items…» (the item never focused) |
+| F-nav-drawer-01 | `dbebf80` | (same) | no `returnFocus` as `open` turns false | «Focused = 'true'» expected of the opener at +64 |
+| F-nav-drawer-02 | `03592d8` | a leaving modal's items answer no tap and no key | the leaving pointer filter consumes nothing | «a tap on a leaving item: expected 0 but was 1» |
+| F-nav-drawer-02 | `03592d8` | (same) | the leaving key filter returns `false` | «Enter on a leaving item: expected 0 but was 1» |
+| F-nav-drawer-03 | `bafc48e` | under reduced motion the modal fades in and out where it stands over 150 ms | a tween of 0 ms under reduced motion | «coming in: [null, (0.0, 1.0), (0.0, 1.0), …]» |
+| F-nav-drawer-03 | `bafc48e` | (same) | the slide kept under reduced motion | «where it stands: [null, null, (-290.0, 0.03), …]» |
+| F-nav-drawer-07 | `1a226ee`, reverted `d2bf69b` | — | the cap removed | **survived**: the finding was withdrawn |
+
+**The public API changed** in `dbebf80`: `FieldModalNavigationDrawer` takes an optional trailing
+`returnFocus: FocusRequester? = null`, as `FieldModalSideSheet` does; `:field-core:updateKotlinAbi` updated the three
+dumps in the same commit (source-compatible, the JVM and klib signatures change, marked `!` with a
+`BREAKING CHANGE` footer). The sample does not pass one yet (the known «the sample passes no returnFocus»). The
+drawer's twelve goldens (`FieldNavigationDrawerTest`) pass unchanged after every commit.
+
+### After
+
+The same two scratch tests, re-run on `bafc48e`, to `/private/tmp/b89-nav-drawer/after/`:
+
+- F-nav-drawer-01: `after/sample-*/log.txt` — opened by «Menu», the focus is in the drawer (the holder), five Tabs
+  walk its three items and stay on the last (`tabbed-last.png`: the ring on «Settings», nothing under the scrim
+  focused), and Escape closes it in all three passes («drawer still open after Escape: false»; before `true`).
+  `after/lab/modal-dark-d1/log.txt`: Tab and Shift+Tab stay inside (before they reached «Behind» and the opener).
+- F-nav-drawer-02: `after/lab/modal-dark-d1/log.txt` `leaving-tap`, `leaving-key`: `picked=0` and the bar standing
+  through the exit (before `picked=1` and the bar travelling).
+- F-nav-drawer-03: `after/lab/modal-dark-d1/rm-open.png`, `rm-close.png` — the drawer and its scrim fade over
+  +48…+176 where the drawer stands, its block's alpha 0 → 1 and back (`log.txt`), before one frame;
+  `after/sample-*/rm-open.png`, `rm-close.png` the same in the sample.
+- F-nav-drawer-04: `after/lab/modal-many/swipe-last.png` — a finger's swipe scrolls to «Section 16», and twelve Tabs
+  bring «Section 12» into view at 228…276 (before 616…664, past the screen).
+- F-nav-drawer-05: `after/lab/standard-long/select-long-last.png`, `after/lab/modal-long/select-long-last.png` —
+  «Notifications from every device yo…», the ellipsis 16 dp before the drawer's end.
+- F-nav-drawer-06: `after/lab/standard-dark-d1/press.png`, `select-2.png` — the block comes in over the press and,
+  lifted, eases out over +16…+96 with the label's colour, where before it was gone at +16.
+- F-nav-drawer-08: no frame shows a key; the kept test is the proof.
+- Everything else as before: the slide, the scrim, a pick sliding out with the bar travelling, the reopen mid-exit,
+  the standing drawer's bar, the hover tint, both themes, density 2 (`after/lab/modal-dark-d2/`,
+  `after/sample-dark-d2-mouse/`). F-nav-drawer-09 unchanged (`after/lab/modal-dark-d1/drag.png`).
+- Scrolled, the accent bar's primitive moves with its item outside the drawer's block (`after/lab/modal-many/log.txt`
+  `swipe`: the bar at y −340): the host draws it unclipped, the known «FieldHost not clipping a component's block to
+  its bounds»; in the modal it is off the screen's top.
+
+## Not verified
+
+- The browser, iOS and Android: not run; the changes are common code with no platform part.
+- A real touchscreen, trackpad or mouse wheel: only the test's injection (the wheel moved nothing in the scratch
+  lab's «wheel» step before or after, as the side sheet's lab found, since it sent the wheel without moving onto the
+  drawer first; the kept test scrolls by a finger).
+- A screen reader: only the semantics tree (focus, `Role.Tab`, `selected`). The modal drawer has no pane title or
+  Dismiss action, as no overlay of the kit has.
+- Right to left: the drawer's Up and Down are not mirrored, and the drawer was not composed under RTL in this pass.
+
+## Gate
+
+On `d2bf69b` with the scratch tests deleted: `LOCAL=1 ./gradlew :field-core:desktopTest :sample:desktopTest
+:field-core:ktlintCheck :sample:ktlintCheck --continue` exited 0 — 347 tests in the JUnit XML, none failed or errored;
+both ktlint checks clean. `:field-core:updateKotlinAbi` was run for `dbebf80` (the new `returnFocus`) and again after
+`bafc48e` (no change).
