@@ -108,7 +108,7 @@ fun ListScreen(
     }
 }
 
-/** Closed devices as one panel of rows of 56: the name in `type.body`, the status muted at the end. */
+/** Closed devices as one panel of rows of 56: the name in `type.body`, the status at the end, muted off the fill. */
 @Composable
 internal fun DevicePanel(
     devices: List<Device>,
@@ -122,9 +122,13 @@ internal fun DevicePanel(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicText(devices[i].name, style = FieldTheme.typography.body.copy(color = colors.text))
+            // Muted at rest; the text colour while the row is pressed or dragged onto the accent fill (B-64).
             EndText(
                 devices[i].status,
-                FieldTheme.typography.label.copy(color = colors.muted, fontWeight = FontWeight.Normal),
+                FieldTheme.typography.label.copy(
+                    color = if (FieldTheme.onAccentFill) colors.text else colors.muted,
+                    fontWeight = FontWeight.Normal,
+                ),
             )
         }
     }

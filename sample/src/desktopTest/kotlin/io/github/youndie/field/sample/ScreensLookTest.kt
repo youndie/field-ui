@@ -118,6 +118,31 @@ class ScreensLookTest {
         }
     }
 
+    /**
+     * F-screens-02: a closed device held down stands on the accent fill, where its status is the text colour as its
+     * name is (B-64); at rest the status is muted.
+     */
+    @Test
+    fun `a held device's status is the text colour on the accent fill`() {
+        screen(390, 844, content = { ListScreen() }) {
+            val name = bounds("TV")
+            val status =
+                onAllNodesWithText("Not connected", useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .map { it.boundsInRoot }
+                    .single { abs(it.center.y - name.center.y) < 4f }
+            val rest = ink(pixels(), status)
+            assertEquals(0, rest, "at rest the status is muted, with no ink as light as the text's")
+            onNodeWithTag("root").performTouchInput { down(name.center) }
+            mainClock.advanceTimeBy(200)
+            val held = ink(pixels(), status)
+            val word = ink(pixels(), name)
+            onNodeWithTag("root").performTouchInput { up() }
+            assertTrue(word > 20, "the name is the text colour on the fill ($word px)")
+            assertTrue(held > 60, "the status on the fill has $held px of the text colour's ink")
+        }
+    }
+
     private fun SkikoComposeUiTest.state(description: String) =
         onNodeWithContentDescription(description).fetchSemanticsNode().config.let {
             it.getOrNull(SemanticsProperties.ToggleableState) ?: ToggleableState(
