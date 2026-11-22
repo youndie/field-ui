@@ -11,6 +11,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -158,5 +161,34 @@ class FieldSnackbarBehaviourTest {
                 text(message).right <= text(action).left - 16.dp + 0.5.dp,
                 "the message stands: ${text(message)}",
             )
+        }
+
+    @Test
+    fun `leaving, the action takes no press, no click and no focus`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var message by mutableStateOf<String?>("Device forgotten")
+            var undone = 0
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 600.dp)) {
+                        state = LocalFieldHost.current
+                        FieldSnackbarHost(message, actionLabel = "Undo", onAction = { undone++ })
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(400)
+            onNodeWithText("Undo").assertIsEnabled()
+            message = null
+            mainClock.advanceTimeBy(48)
+            // Mid-way down, still drawn: before B-89 its Undo still undid and pressed the block.
+            onNodeWithText("Undo").assertIsDisplayed().assertIsNotEnabled()
+            onNodeWithText("Undo").performTouchInput { down(center) }
+            mainClock.advanceTimeBy(48)
+            assertEquals(0.0, bar(assertNotNull(state))?.p ?: 0.0, 1e-6, "not pressed")
+            onNodeWithText("Undo").performTouchInput { up() }
+            mainClock.advanceTimeBy(16)
+            assertEquals(0, undone)
         }
 }

@@ -73,6 +73,18 @@ public fun FieldSnackbar(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
+    SnackbarBlock(message, modifier, actionLabel, onAction, acting = true)
+}
+
+/** The snackbar; [acting] `false` (while it leaves) draws the action but takes no press, focus or key on it. */
+@Composable
+private fun SnackbarBlock(
+    message: String,
+    modifier: Modifier,
+    actionLabel: String?,
+    onAction: (() -> Unit)?,
+    acting: Boolean,
+) {
     val colors = FieldTheme.colors
     val typography = FieldTheme.typography
     val reduced = FieldTheme.reducedMotion
@@ -98,9 +110,9 @@ public fun FieldSnackbar(
             if (actionLabel != null && onAction != null) {
                 Box(
                     Modifier
-                        .fieldClickable(action, onAction, true, Role.Button)
+                        .fieldClickable(action, onAction, acting, Role.Button)
                         // Its taps and releases, and the keyboard's ring round the action; the block shows the press.
-                        .fieldControlShape(action, radius = FieldTokens.Shape.RADIUS.dp, visible = false)
+                        .fieldControlShape(action, acting, radius = FieldTokens.Shape.RADIUS.dp, visible = false)
                         .padding(horizontal = PADDING.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -148,7 +160,8 @@ public fun FieldSnackbar(
  * Where a snackbar comes and goes (B-23): fill the screen with it. While [message] is not `null` the snackbar
  * stands 16 dp from the bottom, the screen's width less 32 and at most 480, centred; it comes up from 8 dp under the
  * edge over `field.merge` with one `medium.swell` from the edge's middle, and goes back down the same way (the swipe
- * prototype's snackbar; at once and without the swell under reduced motion). How long it stays is the app's.
+ * prototype's snackbar; at once and without the swell under reduced motion). Leaving, its action is drawn but takes
+ * no press, click or focus. How long it stays is the app's.
  */
 @Composable
 public fun FieldSnackbarHost(
@@ -179,7 +192,8 @@ public fun FieldSnackbarHost(
         val text = shown
         if (text != null && up > 0.004f) {
             val travel = MARGIN + HEIGHT + BELOW
-            FieldSnackbar(
+            // Leaving, its action no longer acts (B-89).
+            SnackbarBlock(
                 text,
                 Modifier
                     .align(Alignment.BottomCenter)
@@ -188,6 +202,7 @@ public fun FieldSnackbarHost(
                     .widthIn(max = MAX_WIDTH.dp),
                 actionLabel,
                 onAction,
+                acting = message != null,
             )
         }
     }
