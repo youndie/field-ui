@@ -60,7 +60,7 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (10)
+## Open (8)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -69,13 +69,11 @@ picker's day cell is the one exception to the touch target.
 | [B-92](docs/backlog/B-92-invisible-shapes-draw-nothing.md) `[ ]` | A shape at alpha 0 draws neither the medium's brightness nor the light | P1 | S | - |
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
 | [B-88](docs/backlog/B-88-breath-tick-off-the-main-thread.md) `[ ]` | Breathing over a quarter of the frame on a phone: the tick off the main thread, or the threshold | P2 | M | B-86 |
-| [B-93](docs/backlog/B-93-scroll-does-not-press.md) `[ ]` | A scroll that starts on a control does not press it | P2 | S | - |
-| [B-94](docs/backlog/B-94-label-ellipsis-inside-its-box.md) `[ ]` | An ellipsized label stays inside its box | P2 | S | - |
 | [B-96](docs/backlog/B-96-sample-after-b89.md) `[ ]` | The sample after B-89: stoppable demos, focus returned, the new overloads | P2 | S | - |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 | [B-95](docs/backlog/B-95-fab-sheet-handle-centred.md) `[ ]` | The FAB sheet's handle at the sheet's centre, whatever its width | P3 | S | - |
 
-## Closed (86)
+## Closed (88)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -175,6 +173,8 @@ picker's day cell is the one exception to the touch target.
 - [B-89](docs/backlog/B-89-look-and-motion-pass.md) `[x]` - A look-and-motion pass, one agent per component, on the desktop JVM
 - [B-90](docs/backlog/B-90-light-redraw-on-switch.md) `[x]` - The light redraws when a source switches off or on at once
 - [B-91](docs/backlog/B-91-overlay-surfaces-take-no-light-from-beneath.md) `[x]` - An overlay's surfaces take no light from the page beneath it
+- [B-93](docs/backlog/B-93-scroll-does-not-press.md) `[x]` - A scroll that starts on a control does not press it
+- [B-94](docs/backlog/B-94-label-ellipsis-inside-its-box.md) `[x]` - An ellipsized label stays inside its box
 
 **Built only when the owner asks**
 
