@@ -157,25 +157,28 @@ class FieldTopAppBarBehaviourTest {
                 }
             }
             mainClock.advanceTimeBy(500)
-            val b = onNodeWithContentDescription("Search").fetchSemanticsNode().boundsInRoot
             val rest = onNodeWithTag("screen").captureToImage().toPixelMap()
+            for (name in listOf("Menu", "Search")) {
+                val button = onNodeWithContentDescription(name)
+                val b = button.fetchSemanticsNode().boundsInRoot
 
-            /** Pixels of the column [x] over the button's middle 30 dp that differ from rest. */
-            fun changed(x: Int): Int {
-                val now = onNodeWithTag("screen").captureToImage().toPixelMap()
-                return (b.center.y.toInt() - 15..b.center.y.toInt() + 15).count { now[x, it] != rest[x, it] }
+                /** Pixels of the column [x] over the button's middle 30 dp that differ from rest. */
+                fun changed(x: Int): Int {
+                    val now = onNodeWithTag("screen").captureToImage().toPixelMap()
+                    return (b.center.y.toInt() - 15..b.center.y.toInt() + 15).count { now[x, it] != rest[x, it] }
+                }
+                button.performMouseInput { moveTo(center) }
+                mainClock.advanceTimeBy(200)
+                val inside = b.left.toInt() + 12
+                assertTrue(changed(inside) >= 20, "$name under a mouse is tinted: ${changed(inside)} px of 31 changed")
+                button.performMouseInput { moveTo(Offset(-100f, -100f)) }
+                mainClock.advanceTimeBy(200)
+                button.requestFocus()
+                mainClock.advanceTimeBy(200)
+                val edge = b.left.toInt() + 2
+                val outside = b.left.toInt() - 2
+                assertTrue(changed(edge) >= 20, "$name's ring on the shape's edge: ${changed(edge)} px of 31 changed")
+                assertEquals(0, changed(outside), "nothing drawn outside $name's target")
             }
-            onNodeWithContentDescription("Search").performMouseInput { moveTo(center) }
-            mainClock.advanceTimeBy(200)
-            val inside = b.left.toInt() + 12
-            assertTrue(changed(inside) >= 20, "a mouse over the button tints it: ${changed(inside)} px of 31 changed")
-            onNodeWithContentDescription("Search").performMouseInput { moveTo(Offset(-100f, -100f)) }
-            mainClock.advanceTimeBy(200)
-            onNodeWithContentDescription("Search").requestFocus()
-            mainClock.advanceTimeBy(200)
-            val edge = b.left.toInt() + 2
-            val outside = b.left.toInt() - 2
-            assertTrue(changed(edge) >= 20, "the ring on the shape's edge: ${changed(edge)} px of 31 changed")
-            assertEquals(0, changed(outside), "nothing drawn outside the button's target")
         }
 }
