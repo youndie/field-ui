@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -32,6 +34,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -57,9 +60,18 @@ import io.github.youndie.field.theme.style
 import io.github.youndie.field.tokens.FieldTokens
 import io.github.youndie.field.tokens.FieldTypeRole
 import io.github.youndie.field.type.FieldLabel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.roundToInt
+
+private fun lerp(
+    a: Double,
+    b: Double,
+    t: Float,
+): Double = a + (b - a) * t
 
 /** components.json `time-picker`: «ширина 328, барабан 80», «две линии акцента 2 dp вокруг значения». */
 private const val WIDTH = 328
@@ -93,6 +105,20 @@ private const val COLON_W = 20
 private const val BAR_TOP = 244
 private const val BAR = 44
 
+/**
+ * A label's look follows its distance from the centre (B-89 F-time-picker-02, decided here): the value's 40 / 48 in
+ * `text` up to a quarter step away — past the page's 14 dp mid-scroll, which draws the value as at rest — a neighbour's
+ * 22 / 28 in `muted` from three quarters, smoothstep between, so the two meet halfway at the half step.
+ */
+private const val VALUE_UNTIL = STEP / 4f
+private const val NEIGHBOUR_FROM = STEP * 3 / 4f
+
+/** How much of the value's look a label [away] dp from the centre has: 1 within a quarter step, 0 past three. */
+internal fun timePickerValueShare(away: Float): Float {
+    val t = ((abs(away) - VALUE_UNTIL) / (NEIGHBOUR_FROM - VALUE_UNTIL)).coerceIn(0f, 1f)
+    return 1f - SmoothstepEasing.transform(t)
+}
+
 /** The bar's buttons reach 2 dp over and under its 44, to a target of 48 (B-48). */
 private const val TARGET_OVERFLOW = 2
 
@@ -101,6 +127,12 @@ private const val RING_OUT = 6
 
 /** A drag leaves the medium's wake every 14 dp of travel, as the panels' (`medium.wake`). */
 private const val WAKE_EVERY = 14
+
+/**
+ * The wheel's scroll that turns a drum by one: a mouse's notch. A trackpad sends a gesture as many small deltas, which
+ * are summed (B-89 F-time-picker-05).
+ */
+private const val WHEEL_NOTCH = 1f
 
 /** The bar's dividers, as the dialog's (B-30). */
 private const val DIVIDER_INSET = 2
@@ -195,7 +227,8 @@ private fun Drum(
     val colors = FieldTheme.colors
     val density = LocalDensity.current
     val family = FieldTheme.typography.body.fontFamily!!
-    val reduced = FieldTheme.reducedMotion
+    // Read through a state: the wheel's handler outlives a composition and must see a switch made meanwhile.
+    val reduced by rememberUpdatedState(FieldTheme.reducedMotion)
     val host = LocalFieldHost.current
     val scope = rememberCoroutineScope()
     val source = remember { MutableInteractionSource() }
@@ -205,9 +238,79 @@ private fun Drum(
     // The drum's travel off its rest, in dp: past half a step it turns to the next value and comes back by a step.
     var off by remember { mutableFloatStateOf(0f) }
     var travel by remember { mutableFloatStateOf(0f) }
-    val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    // The settle under way, kept so that a press, the wheel or a key stops it before moving the drum: launched and
+    // forgotten, it overwrote a new drag's offset every frame until it ended (B-89 F-time-picker-01).
+    var settling by remember { mutableStateOf<Job?>(null) }
 
-    fun turn(by: Int) = change((current + by).mod(count))
+    fun stop() {
+        settling?.cancel()
+        settling = null
+    }
+
+    // The value the drum turned to, until it comes to rest: it draws around it meanwhile. Drawn around the value the
+    // app passes back, it jumped a step for every frame an app took the turn late, and see-sawed under an app that
+    // refuses it (B-89 F-time-picker-06).
+    var own by remember { mutableStateOf<Int?>(null) }
+
+    fun turn(by: Int) {
+        val next = ((own ?: current) + by).mod(count)
+        own = next
+        change(next)
+    }
+
+    // At rest, the app's value: if it has not taken the drum's turn, the drum rolls to it from where it stands — true
+    // when there is that roll to make.
+    fun rest(): Boolean {
+        val turned = own ?: return false
+        own = null
+        val apart = (turned - current).mod(count).let { if (it > count / 2) it - count else it }
+        if (apart == 0 || reduced) return false
+        off -= STEP * apart
+        return true
+    }
+
+    fun settle() {
+        stop()
+        if (reduced) {
+            off = 0f
+            rest()
+            return
+        }
+        settling =
+            scope.launch {
+                do {
+                    animate(
+                        off,
+                        0f,
+                        animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt(), easing = SmoothstepEasing),
+                    ) { v, _ ->
+                        off = v
+                    }
+                } while (rest())
+                settling = null
+            }
+    }
+
+    val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    // The wheel's scroll since its last turn; a turn with each whole notch, at most one an event.
+    val wheel = remember { FloatArray(1) }
+
+    // The medium's wake from the drum's centre: «при прокрутке след medium.wake».
+    fun wake() {
+        val c = coordinates[0] ?: return
+        with(density) {
+            host?.positionOf(c, Offset(c.size.width / 2f, CENTRE.dp.toPx()))
+        }?.let { host?.emit(FieldEvent.Wake, it.x.toDouble(), it.y.toDouble()) }
+    }
+
+    // A notch or a key turns the drum by one, and it rolls the step from where it stood over the drag's settle; at
+    // once under reduced motion. It cut to the new value in one frame (B-89 F-time-picker-03).
+    fun step(by: Int) {
+        stop()
+        turn(by)
+        off += STEP * by
+        settle()
+    }
 
     fun follow(dy: Float) {
         off += dy
@@ -225,10 +328,7 @@ private fun Drum(
         travel += abs(dy)
         if (travel >= WAKE_EVERY) {
             travel = 0f
-            val c = coordinates[0] ?: return
-            with(density) {
-                host?.positionOf(c, Offset(c.size.width / 2f, CENTRE.dp.toPx()))
-            }?.let { host?.emit(FieldEvent.Wake, it.x.toDouble(), it.y.toDouble()) }
+            wake()
         }
     }
     val drag = rememberDraggableState { px -> follow(px / density.density) }
@@ -243,8 +343,8 @@ private fun Drum(
             }.onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (e.key) {
-                    Key.DirectionUp -> turn(-1)
-                    Key.DirectionDown -> turn(1)
+                    Key.DirectionUp -> step(-1)
+                    Key.DirectionDown -> step(1)
                     else -> return@onPreviewKeyEvent false
                 }
                 true
@@ -254,9 +354,17 @@ private fun Drum(
                     while (true) {
                         val e = awaitPointerEvent()
                         if (e.type != PointerEventType.Scroll) continue
-                        val dy = e.changes.sumOf { it.scrollDelta.y.toDouble() }
-                        if (dy != 0.0) {
-                            turn(if (dy > 0) 1 else -1)
+                        val dy = e.changes.sumOf { it.scrollDelta.y.toDouble() }.toFloat()
+                        if (dy != 0f) {
+                            // A change of direction starts the sum over.
+                            if (wheel[0] * dy < 0f) wheel[0] = 0f
+                            wheel[0] += dy
+                            if (abs(wheel[0]) >= WHEEL_NOTCH) {
+                                wheel[0] = 0f
+                                step(if (dy > 0f) 1 else -1)
+                                // The wheel scrolls the drum, and a scroll leaves the wake (B-89 F-time-picker-04).
+                                wake()
+                            }
                             e.changes.forEach { it.consume() }
                         }
                     }
@@ -264,21 +372,12 @@ private fun Drum(
             }.draggable(
                 drag,
                 Orientation.Vertical,
+                // A press on a drum still settling catches it where it stands, as a scrolling list is caught.
+                startDragImmediately = settling != null,
+                onDragStarted = { stop() },
                 onDragStopped = {
                     travel = 0f
-                    if (reduced) {
-                        off = 0f
-                    } else {
-                        scope.launch {
-                            animate(
-                                off,
-                                0f,
-                                animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt(), easing = SmoothstepEasing),
-                            ) { v, _ ->
-                                off = v
-                            }
-                        }
-                    }
+                    settle()
                 },
             ).drawWithContent {
                 drawContent()
@@ -302,22 +401,35 @@ private fun Drum(
             },
     ) {
         Box(Modifier.size(DRUM_W.dp, DRUM_H.dp).clipToBounds()) {
-            for (k in -2..2) {
-                val v = (value + k).mod(count)
-                val big = k == 0
-                // Every value centred on its place: the page's boxes of 56 and 40 centre their text alike.
-                val boxH = VALUE_H
-                val centre = CENTRE + STEP * k + shown
-                Box(
-                    Modifier.offset(y = (centre - boxH / 2f).dp).size(DRUM_W.dp, boxH.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    FieldLabel(
-                        v.toString().padStart(2, '0'),
-                        style(if (big) VALUE_ROLE else NEIGHBOUR_ROLE, family, density)
-                            .copy(color = if (big) colors.text else colors.muted),
-                        Modifier.width(DRUM_W.dp),
-                    )
+            // The labels the drum shows, however far a roll has it from its rest: a few quick notches put it steps off.
+            val drawn = own ?: value
+            val first = ceil((-CENTRE - VALUE_H / 2f - shown) / STEP).toInt()
+            val last = floor((DRUM_H - CENTRE + VALUE_H / 2f - shown) / STEP).toInt()
+            for (k in first..last) {
+                key(k) {
+                    val v = (drawn + k).mod(count)
+                    // Every value centred on its place: the page's boxes of 56 and 40 centre their text alike.
+                    val boxH = VALUE_H
+                    val away = STEP * k + shown
+                    val share = timePickerValueShare(away)
+                    val role =
+                        FieldTypeRole(
+                            size = lerp(NEIGHBOUR_ROLE.size, VALUE_ROLE.size, share),
+                            lineHeight = lerp(NEIGHBOUR_ROLE.lineHeight, VALUE_ROLE.lineHeight, share),
+                            weight = VALUE_ROLE.weight,
+                            caps = false,
+                            tracking = 0.0,
+                        )
+                    Box(
+                        Modifier.offset(y = (CENTRE + away - boxH / 2f).dp).size(DRUM_W.dp, boxH.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        FieldLabel(
+                            v.toString().padStart(2, '0'),
+                            style(role, family, density).copy(color = lerp(colors.muted, colors.text, share)),
+                            Modifier.width(DRUM_W.dp),
+                        )
+                    }
                 }
             }
         }

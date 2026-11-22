@@ -1,7 +1,9 @@
 package io.github.youndie.field.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -9,10 +11,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -23,11 +30,14 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.host.FieldHostState
 import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.theme.FieldTheme
+import kotlinx.coroutines.delay
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -158,5 +168,294 @@ class FieldTimePickerBehaviourTest {
             val box = drum.fetchSemanticsNode().boundsInWindow
             val value = onNodeWithText("07").fetchSemanticsNode().boundsInWindow
             assertEquals(box.top + 80 * density.density, value.center.y, 0.5f, "settled between the lines")
+        }
+
+    /** The font size a label of the drums is laid out at, in sp. */
+    private fun ComposeUiTest.sizeOf(text: String): Float {
+        val node = onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
+        val out = mutableListOf<TextLayoutResult>()
+        node.config[SemanticsActions.GetTextLayoutResult].action!!(out)
+        return out[0]
+            .layoutInput.style.fontSize.value
+    }
+
+    @Test
+    fun `across the half step the value hands its size to its neighbour without a jump (B-89)`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var hour by mutableIntStateOf(10)
+            setContent {
+                FieldTheme {
+                    Box(Modifier.size(600.dp, 600.dp)) {
+                        FieldTimePicker(hour, 30, { h, _ -> hour = h }, {}, {})
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val drum = onNodeWithContentDescription("Hours")
+            assertEquals(40f, sizeOf("10"), 0.01f)
+            assertEquals(22f, sizeOf("11"), 0.01f)
+            val d = density.density
+            drum.performTouchInput { down(center) }
+            var last = sizeOf("10") to sizeOf("11")
+            var largest = 0f
+            // Up 2 dp a frame for 80 dp: past the slop and through the half step, where the value turns.
+            repeat(40) {
+                drum.performTouchInput { moveBy(Offset(0f, -2f * d)) }
+                mainClock.advanceTimeBy(16)
+                val now = sizeOf("10") to sizeOf("11")
+                largest = maxOf(largest, abs(now.first - last.first), abs(now.second - last.second))
+                last = now
+            }
+            drum.performTouchInput { up() }
+            assertEquals(11, hour, "the drag passed the half step")
+            assertTrue(largest < 3f, "the largest change of a label's size in a frame of 2 dp: $largest sp")
+            mainClock.advanceTimeBy(400)
+            assertEquals(40f, sizeOf("11"), 0.01f, "at rest the value is 40 again")
+            assertEquals(22f, sizeOf("10"), 0.01f, "and its neighbour 22")
+        }
+
+    /** The centre of a drum's label, in dp from the root's top: unclipped, as the drum clips its labels. */
+    private fun ComposeUiTest.centreOf(text: String): Float {
+        val node = onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
+        return (node.positionInRoot.y + node.size.height / 2f) / density.density
+    }
+
+    @Test
+    fun `a press on a settling drum catches it, and a drag moves it from there (B-89)`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var hour by mutableIntStateOf(10)
+            setContent {
+                FieldTheme {
+                    Box(Modifier.size(600.dp, 600.dp)) {
+                        FieldTimePicker(hour, 30, { h, _ -> hour = h }, {}, {})
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val d = density.density
+            val drum = onNodeWithContentDescription("Hours")
+            val rest = centreOf("10")
+            // Down 40 dp less the slop's 18: 22 dp off, short of the half step, and let go.
+            drum.performTouchInput {
+                down(center)
+                moveBy(Offset(0f, 20f * d))
+                moveBy(Offset(0f, 20f * d))
+                up()
+            }
+            mainClock.advanceTimeBy(48)
+            val settling = centreOf("10") - rest
+            assertTrue(settling in 4f..21f, "48 ms into the settle, still off its rest: $settling dp")
+            drum.performTouchInput { down(center) }
+            mainClock.advanceTimeBy(16)
+            val caught = centreOf("10")
+            mainClock.advanceTimeBy(300)
+            assertEquals(caught, centreOf("10"), 0.5f, "held by the finger, the drum stays where it was caught")
+            repeat(5) {
+                drum.performTouchInput { moveBy(Offset(0f, -2f * d)) }
+                mainClock.advanceTimeBy(16)
+            }
+            assertEquals(caught - 10f, centreOf("10"), 1f, "and follows the finger from there, 10 dp up")
+            drum.performTouchInput { up() }
+            mainClock.advanceTimeBy(400)
+            assertEquals(rest, centreOf("10"), 0.5f, "let go, it settles on its value")
+            assertEquals(10, hour)
+        }
+
+    @Test
+    fun `a trackpad's small scrolls turn a drum once a notch's worth is summed (B-89)`() =
+        runComposeUiTest {
+            var minute by mutableIntStateOf(30)
+            setContent {
+                FieldTheme {
+                    Box(Modifier.size(600.dp, 600.dp)) {
+                        FieldTimePicker(10, minute, { _, m -> minute = m }, {}, {})
+                    }
+                }
+            }
+            val drum = onNodeWithContentDescription("Minutes")
+            repeat(12) {
+                drum.performMouseInput {
+                    moveTo(center)
+                    scroll(0.1f)
+                }
+            }
+            assertEquals(31, minute, "twelve scrolls of 0.1 are one notch and a little")
+            drum.performMouseInput {
+                moveTo(center)
+                scroll(1f)
+            }
+            assertEquals(32, minute, "a mouse's notch turns one value")
+            drum.performMouseInput {
+                moveTo(center)
+                scroll(3f)
+            }
+            assertEquals(33, minute, "and a large one no more than one")
+            for (delta in listOf(0.6f, -0.6f, -0.6f)) {
+                drum.performMouseInput {
+                    moveTo(center)
+                    scroll(delta)
+                }
+            }
+            assertEquals(32, minute, "a turn back starts the sum over: 0.6 down does not hold back 1.2 up")
+        }
+
+    @Test
+    fun `the wheel leaves the medium's wake from the drum, the keys none (B-89)`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var minute by mutableIntStateOf(30)
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(600.dp, 600.dp)) {
+                        state = LocalFieldHost.current
+                        FieldTimePicker(10, minute, { _, m -> minute = m }, {}, {})
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val host = assertNotNull(state)
+            val drum = onNodeWithContentDescription("Minutes")
+
+            fun wakes() = host.medium.live.filter { it.amp == 0.35 }
+            drum.requestFocus()
+            drum.performKeyInput { pressKey(Key.DirectionDown) }
+            mainClock.advanceTimeBy(32)
+            assertEquals(31, minute)
+            assertTrue(wakes().isEmpty(), "a key is not a scroll: no wake")
+            drum.performMouseInput {
+                moveTo(center)
+                scroll(1f)
+            }
+            mainClock.advanceTimeBy(32)
+            assertEquals(32, minute)
+            val wake = wakes().singleOrNull()
+            assertNotNull(wake, "one wake for one notch")
+            val box = drum.fetchSemanticsNode().boundsInRoot
+            assertEquals(box.center.x / density.density, wake.x.toFloat(), 0.5f, "from the drum's centre")
+            assertEquals(box.top / density.density + 80f, wake.y.toFloat(), 0.5f, "between its lines")
+        }
+
+    /** Where [text]'s centre stands every frame for [frames] frames after [act], in dp from [from]. */
+    private fun ComposeUiTest.path(
+        text: String,
+        from: Float,
+        frames: Int,
+        act: () -> Unit,
+    ): List<Float> {
+        act()
+        return List(frames) {
+            mainClock.advanceTimeBy(16)
+            centreOf(text) - from
+        }
+    }
+
+    @Test
+    fun `a notch of the wheel and a key roll the drum a step, at once under reduced motion (B-89)`() {
+        for (reduced in listOf(false, true)) {
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                var minute by mutableIntStateOf(30)
+                setContent {
+                    FieldTheme(reducedMotion = reduced) {
+                        Box(Modifier.size(600.dp, 600.dp)) {
+                            FieldTimePicker(10, minute, { _, m -> minute = m }, {}, {})
+                        }
+                    }
+                }
+                mainClock.advanceTimeBy(32)
+                val drum = onNodeWithContentDescription("Minutes")
+                val centre = centreOf("30")
+                assertEquals(60f, centreOf("31") - centre, 0.5f)
+                val down =
+                    path("31", centre, 20) {
+                        drum.performMouseInput {
+                            moveTo(center)
+                            scroll(1f)
+                        }
+                    }
+                assertEquals(31, minute)
+                drum.requestFocus()
+                val up = path("30", centre, 20) { drum.performKeyInput { pressKey(Key.DirectionUp) } }
+                assertEquals(30, minute)
+                for ((name, p) in listOf("the wheel's 31" to down, "the key's 30" to up)) {
+                    val from = if (name.startsWith("the wheel")) 60f else -60f
+                    assertEquals(0f, p.last(), 0.5f, "$name ends between the lines (reduced $reduced)")
+                    if (reduced) {
+                        assertEquals(0f, p.first(), 0.5f, "$name: under reduced motion the value is there at once")
+                    } else {
+                        val steps = (listOf(from) + p).zipWithNext { a, b -> abs(b - a) }
+                        assertTrue(abs(p.first()) > 40f, "$name leaves from its place: ${p.first()} dp")
+                        assertTrue(steps.max() < 10f, "$name rolls with no step over 10 dp a frame: $p")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `an app that takes a turn a frame late or refuses it does not move the drum a step (B-89)`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var late by mutableIntStateOf(10)
+            var wanted by mutableIntStateOf(10)
+            setContent {
+                FieldTheme {
+                    Column {
+                        // A view model's flow: the change comes back 20 ms, a frame, later.
+                        FieldTimePicker(late, 30, { h, _ -> wanted = h }, {}, {}, Modifier.testTag("late"))
+                        LaunchedEffect(wanted) {
+                            delay(20)
+                            late = wanted
+                        }
+                        // A clamp: the change never comes back.
+                        FieldTimePicker(5, 40, { _, _ -> }, {}, {}, Modifier.testTag("refusing"))
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(32)
+            val d = density.density
+            for ((tag, next) in listOf("late" to "11", "refusing" to "06")) {
+                val drum = onNode(hasContentDescription("Hours") and hasAnyAncestor(hasTestTag(tag)))
+                val start = centreOf(next)
+                drum.performTouchInput { down(center) }
+                val path =
+                    List(40) {
+                        drum.performTouchInput { moveBy(Offset(0f, -2f * d)) }
+                        mainClock.advanceTimeBy(16)
+                        centreOf(next) - start
+                    }
+                drum.performTouchInput { up() }
+                val steps = (listOf(0f) + path).zipWithNext { a, b -> abs(b - a) }
+                assertTrue(steps.max() < 4f, "$tag: $next follows the finger with no jump, 2 dp a frame: $path")
+                assertEquals(-62f, path.last(), 1f, "$tag: $next went up with the finger, 80 dp less the slop")
+            }
+            assertEquals(11, late, "the late app took the turn")
+            val refusing = onNode(hasContentDescription("Hours") and hasAnyAncestor(hasTestTag("refusing")))
+            val home = refusing.fetchSemanticsNode().boundsInRoot.top / d + 80f
+            // Let go, the refusing app's drum rolls back to its 05 from where 05 stood, 62 dp up, not by a cut.
+            val back =
+                List(40) {
+                    mainClock.advanceTimeBy(16)
+                    centreOf("05") - home
+                }
+            val backSteps = (listOf(-62f) + back).zipWithNext { a, b -> abs(b - a) }
+            assertTrue(backSteps.max() < 10f, "the refusing drum rolls back with no step over 10 dp a frame: $back")
+            mainClock.advanceTimeBy(1_000)
+            val lateDrum = onNode(hasContentDescription("Hours") and hasAnyAncestor(hasTestTag("late")))
+            assertEquals(
+                lateDrum.fetchSemanticsNode().boundsInRoot.top / d + 80f,
+                centreOf("11"),
+                0.5f,
+                "the late app's drum rests on 11",
+            )
+            assertEquals(
+                home,
+                centreOf("05"),
+                0.5f,
+                "the refusing app's drum rolls back to its 05",
+            )
         }
 }
