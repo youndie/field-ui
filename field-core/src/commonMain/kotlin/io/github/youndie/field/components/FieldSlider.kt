@@ -108,7 +108,8 @@ public fun FieldSlider(
 
 /**
  * A range slider (B-40): two knobs on one line, the accent between them; a press grabs the nearer knob, and the
- * knobs do not pass each other. Each knob is focused and moved by the keyboard on its own.
+ * knobs do not pass each other. Where they met, the press takes the knob on its side, or the one its drag goes toward
+ * (B-89). Each knob is focused and moved by the keyboard on its own.
  */
 @Composable
 public fun FieldRangeSlider(
@@ -191,13 +192,24 @@ private fun SliderImpl(
                     fun inHost(p: Offset) = coordinates?.let { c -> host?.positionOf(c, p) }
                     // The press grabs the nearer knob and sends the tap where it lands, but moves no value: that
                     // waits for the release or the horizontal slop (B-66; the prototype's `onDown` moved it at once).
-                    val k = current.indices.minBy { abs(current[it] * w - down.position.x) }
+                    var k = current.indices.minBy { abs(current[it] * w - down.position.x) }
+                    // Knobs that met stand as one: the press takes the one on its side, or, pressed right on them,
+                    // the one its drag goes toward; the other could not pass and would not move (B-89).
+                    val met = current.size == 2 && current[1] - current[0] <= 0f
+                    val at = current[0] * w
+                    var sided = !met || down.position.x != at
+                    if (met) k = if (down.position.x > at) 1 else 0
                     grabbed = k
                     var woke = down.position.x
                     inHost(Offset(woke, cy))?.let { host?.emit(FieldEvent.Tap, it.x.toDouble(), it.y.toDouble()) }
 
                     fun follow(c: PointerInputChange) {
                         c.consume()
+                        if (!sided && c.position.x != at) {
+                            sided = true
+                            k = if (c.position.x > at) 1 else 0
+                            grabbed = k
+                        }
                         val f = snap(c.position.x / w, steps)
                         change(k, f)
                         val x = f * w

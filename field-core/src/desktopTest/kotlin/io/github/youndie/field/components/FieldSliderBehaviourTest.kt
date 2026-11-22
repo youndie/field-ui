@@ -294,6 +294,60 @@ class FieldSliderBehaviourTest {
         }
 
     @Test
+    fun `knobs that met are parted to either side, by a drag and by a tap (B-89)`() =
+        runComposeUiTest {
+            var v by mutableStateOf(0.3f..0.3f)
+            setContent { FieldTheme { FieldRangeSlider(v, { v = it }, Modifier.width(300.dp).testTag("r")) } }
+            // Pressed exactly where they met: the drag's side decides.
+            onNodeWithTag("r").performTouchInput {
+                down(Offset(90f, 24f))
+                repeat(10) { moveBy(Offset(9f, 0f)) }
+                up()
+            }
+            assertEquals(0.3f, v.start, 1e-4f, "a drag right moves the upper knob")
+            assertEquals(0.6f, v.endInclusive, 0.005f)
+            v = 0.3f..0.3f
+            waitForIdle()
+            onNodeWithTag("r").performTouchInput {
+                down(Offset(90f, 24f))
+                repeat(10) { moveBy(Offset(-6f, 0f)) }
+                up()
+            }
+            assertEquals(0.1f, v.start, 0.005f, "a drag left moves the lower knob")
+            assertEquals(0.3f, v.endInclusive, 1e-4f)
+            // A tap beside them: the knob on its side.
+            v = 0.3f..0.3f
+            waitForIdle()
+            onNodeWithTag("r").performTouchInput { click(Offset(105f, 24f)) }
+            assertEquals(0.3f, v.start, 1e-4f, "a tap to the right: $v")
+            assertEquals(0.35f, v.endInclusive, 1e-4f, "a tap to the right: $v")
+            v = 0.3f..0.3f
+            waitForIdle()
+            onNodeWithTag("r").performTouchInput { click(Offset(75f, 24f)) }
+            assertEquals(0.25f, v.start, 1e-4f, "a tap to the left: $v")
+            assertEquals(0.3f, v.endInclusive, 1e-4f, "a tap to the left: $v")
+            // Met at an end, they still open.
+            v = 0f..0f
+            waitForIdle()
+            onNodeWithTag("r").performTouchInput {
+                down(Offset(1f, 24f))
+                repeat(10) { moveBy(Offset(9f, 0f)) }
+                up()
+            }
+            assertEquals(0f, v.start, 1e-4f, "from 0..0 the upper knob")
+            assertTrue(v.endInclusive > 0.25f, "opened from 0..0: $v")
+            v = 1f..1f
+            waitForIdle()
+            onNodeWithTag("r").performTouchInput {
+                down(Offset(299f, 24f))
+                repeat(10) { moveBy(Offset(-9f, 0f)) }
+                up()
+            }
+            assertEquals(1f, v.endInclusive, 1e-4f, "from 1..1 the lower knob")
+            assertTrue(v.start < 0.75f, "opened from 1..1: $v")
+        }
+
+    @Test
     fun `a disabled slider is not moved and lights nothing`() =
         runComposeUiTest {
             var state: FieldHostState? = null
