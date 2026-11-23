@@ -44,6 +44,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.components.FieldAssistChip
 import io.github.youndie.field.components.FieldBadge
@@ -76,6 +77,7 @@ import io.github.youndie.field.components.FieldIconToggleButton
 import io.github.youndie.field.components.FieldInputChip
 import io.github.youndie.field.components.FieldLinearProgress
 import io.github.youndie.field.components.FieldList
+import io.github.youndie.field.components.FieldListAction
 import io.github.youndie.field.components.FieldLoadingIndicator
 import io.github.youndie.field.components.FieldMenu
 import io.github.youndie.field.components.FieldMenuItem
@@ -450,6 +452,58 @@ internal fun ContainmentSection() {
                 restored++
             }, style = FieldButtonStyle.Text)
         }
+        Group("List, swipe a row open on its actions") {
+            // A chat list, as a messenger's: a row swiped towards the start stays open on «Mute» and «Delete»; a tap
+            // on one runs it and closes the row, Delete flies it off and removes the chat (B-117).
+            val chats = remember { mutableStateListOf(*CHATS) }
+            val muted = remember { mutableStateListOf<String>() }
+            FieldList(
+                chats,
+                { it.first },
+                Modifier.width(420.dp),
+                onClick = {},
+                onDelete = { chats.remove(it) },
+                actions = { chat ->
+                    val off = chat.first in muted
+                    listOf(
+                        FieldListAction(FieldIcons.Notifications, if (off) "Unmute" else "Mute") {
+                            if (off) muted.remove(chat.first) else muted.add(chat.first)
+                        },
+                    )
+                },
+            ) { (name, last) ->
+                val colors = FieldTheme.colors
+                Column {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        BasicText(name, style = FieldTheme.typography.body.copy(color = colors.text))
+                        if (name in muted) {
+                            BasicText(
+                                "Muted",
+                                style =
+                                    FieldTheme.typography.label.copy(
+                                        color = colors.text,
+                                        fontWeight = FontWeight.Normal,
+                                    ),
+                            )
+                        }
+                    }
+                    // Muted at rest; the text colour on the accent fill of a row held open (B-64).
+                    BasicText(
+                        last,
+                        style =
+                            FieldTheme.typography.label.copy(
+                                color = if (FieldTheme.onAccentFill) colors.text else colors.muted,
+                                fontWeight = FontWeight.Normal,
+                            ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            FieldButton("Restore chats", {
+                CHATS.forEachIndexed { i, chat -> if (chat !in chats) chats.add(i.coerceAtMost(chats.size), chat) }
+            }, style = FieldButtonStyle.Text)
+        }
         Group("Carousel") {
             FieldCarousel(6, Modifier.width(720.dp), label = { "Item ${it + 1}" })
         }
@@ -482,6 +536,15 @@ internal fun ContainmentSection() {
 
 /** The list demo's devices, in their order. */
 private val DEVICES = arrayOf("Headphones", "Keyboard", "Speaker", "Watch")
+
+/** The chats of the «swipe a row open» list: a name and the last message. */
+private val CHATS =
+    arrayOf(
+        "Anna" to "See you at seven by the station",
+        "Design review" to "Mark: the new list looks right to me",
+        "Grandma" to "Did you eat today?",
+        "Leo" to "Sent a photo",
+    )
 
 /** The input chips of the «Chips» group, which their removes take away and «Restore chips» brings back. */
 private val INPUTS = arrayOf("Keyboard", "Mouse", "Trackpad")
