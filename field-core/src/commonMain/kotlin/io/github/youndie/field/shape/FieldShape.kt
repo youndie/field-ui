@@ -272,6 +272,9 @@ internal class StillGeometry {
 internal object FieldShapeStats {
     var bodyRecords: Long = 0
     var stillReuses: Long = 0
+
+    /** Tests: every shape a light pass drew, as the pass saw it, while not `null` (B-111). */
+    var lightPasses: MutableList<FieldPrim>? = null
 }
 
 /** The fill and edge colours of a block kind, as the engine's `layer` mixes them. */
@@ -461,6 +464,7 @@ internal fun DrawScope.drawShapeLight(
     layer: FieldLayer? = null,
 ) {
     host ?: return
+    FieldShapeStats.lightPasses?.add(p)
     // The medium's brightness only where the layer reads the medium: not on the page under a scrim (B-98).
     val wave = host.waveImage(layer)
     val light = host.lightImage(layer)
