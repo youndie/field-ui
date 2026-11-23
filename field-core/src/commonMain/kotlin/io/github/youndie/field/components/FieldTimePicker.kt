@@ -1,6 +1,9 @@
 package io.github.youndie.field.components
 
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.calculateTargetValue
+import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.Orientation
@@ -37,10 +40,16 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
@@ -62,6 +71,7 @@ import io.github.youndie.field.tokens.FieldTokens
 import io.github.youndie.field.tokens.FieldTypeRole
 import io.github.youndie.field.type.FieldLabel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -135,6 +145,66 @@ private const val WAKE_EVERY = 14
  */
 private const val WHEEL_NOTCH = 1f
 
+/**
+ * How far a let-go drum rolls on (B-106, the designer's 31; decided here, D14): as far as Compose's exponential decay
+ * at its default friction carries the finger's speed — a reach of the speed over 4.2 a second, 238 dp (four values)
+ * for 1000 dp/s — to the value nearest that place, and never more than half the drum round: further would come
+ * nearer the other way.
+ */
+private val FLING = exponentialDecay<Float>()
+
+/**
+ * How many steps a drum of [count] values let go [off] dp off its rest at [velocity] dp/s, down positive, rolls
+ * before it rests: the place the decay carries it to, rounded to a value, at most half the drum's values each way.
+ * Positive turns it down, to the values above.
+ */
+internal fun timePickerFlingSteps(
+    off: Float,
+    velocity: Float,
+    count: Int,
+): Int {
+    val reach = FLING.calculateTargetValue(0f, velocity)
+    return ((off + reach) / STEP).roundToInt().coerceIn(-count / 2, count / 2)
+}
+
+/**
+ * Digits typed on a focused drum (B-106, the designer's 43; decided here, D14): a digit sets its value at once, and a
+ * second typed within this long of it makes a two-digit value with it, if there is one — 1 then 4 is 14 — else it
+ * stands alone: 2 then 5 on the hours is 5. A third digit starts over. A second is a typist's pause between keys.
+ */
+private const val TYPING_MS = 1_000L
+
+/** The keys a digit is typed with, the row's and the keypad's, 0 to 9. */
+private val DIGIT_KEYS =
+    listOf(Key.Zero, Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine)
+private val KEYPAD_KEYS =
+    listOf(
+        Key.NumPad0,
+        Key.NumPad1,
+        Key.NumPad2,
+        Key.NumPad3,
+        Key.NumPad4,
+        Key.NumPad5,
+        Key.NumPad6,
+        Key.NumPad7,
+        Key.NumPad8,
+        Key.NumPad9,
+    )
+
+/**
+ * What a [digit] typed on a drum of [count] values sets, after the digit [open] typed just before it, if any: the
+ * two-digit value they make when the drum has it, else the digit alone. The second is the digit left open for the
+ * next one: none after a two-digit value.
+ */
+internal fun timePickerTyped(
+    open: Int?,
+    digit: Int,
+    count: Int,
+): Pair<Int, Int?> {
+    if (open != null && open * 10 + digit < count) return open * 10 + digit to null
+    return digit to digit
+}
+
 /** The bar's dividers, as the dialog's (B-30). */
 private const val DIVIDER_INSET = 2
 
@@ -142,8 +212,10 @@ private const val DIVIDER_INSET = 2
  * A time picker (B-43; components.json `time-picker`): the block, 328 wide, its title `FieldStrings.selectTime`, and
  * two drums — the [hour] 0–23 and the [minute] 0–59 — between two accent lines, the value in 40 / 48 · 300 and its
  * neighbours above and below in 22 / 28 · 300 muted. A drag turns a drum a value every 60 dp, leaving the medium's
- * wake, and lets it settle on the nearest value over `field.merge`; the mouse wheel and the arrow keys turn it by
- * one, Up to the value above; the values wrap. Each turn calls [onTimeChange]. The bar's buttons —
+ * wake; let go, it rolls on from the finger's speed and slows to rest on a value, never more than half way round,
+ * or settles on the nearest value over `field.merge` (a mouse's let-go always does); the mouse wheel and the arrow
+ * keys turn it by one, Up to the value above, and a tap on the value above or below turns it to that value; digits
+ * typed on a focused drum set its value, two within a second making a two-digit one; the values wrap. Each turn calls [onTimeChange]. The bar's buttons —
  * `FieldStrings.cancel`, `ok` — call [onDismiss] and [onConfirm].
  */
 @Composable
@@ -294,7 +366,37 @@ private fun Drum(
             }
     }
 
+    // The digit typed last, open for a second to make a two-digit value with it, and the wait that closes it.
+    var typed by remember { mutableStateOf<Int?>(null) }
+    var typing by remember { mutableStateOf<Job?>(null) }
+
+    // A typed value stands at once, as a value the app sets: typing is not a scroll, and a roll over as many as 30
+    // values in one settle is a blur of digits. No wake. Drawn around it until the app takes it, as a turn is.
+    fun type(digit: Int) {
+        val (next, open) = timePickerTyped(typed, digit, count)
+        typing?.cancel()
+        typed = open
+        typing =
+            if (open == null) {
+                null
+            } else {
+                scope.launch {
+                    delay(TYPING_MS)
+                    typed = null
+                }
+            }
+        stop()
+        off = 0f
+        own = next
+        change(next)
+        settle()
+    }
+
     val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    // The pointer that pressed last was a mouse.
+    var byMouse by remember { mutableStateOf(false) }
+    // Where a press that may still be a tap went down, in px; null once it moved past the slop or caught a moving drum.
+    val tapAt = remember { arrayOfNulls<Offset>(1) }
     // The wheel's scroll since its last turn; a turn with each whole notch, at most one an event.
     val wheel = remember { FloatArray(1) }
 
@@ -310,9 +412,22 @@ private fun Drum(
     // once under reduced motion. It cut to the new value in one frame (B-89 F-time-picker-03).
     fun step(by: Int) {
         stop()
+        // A turn by other means closes the digits being typed.
+        typed = null
         turn(by)
         off += STEP * by
         settle()
+    }
+
+    // A tap on the value above or below the lines turns the drum to it (B-106, the designer's 43) as a notch of the wheel
+    // does: it rolls the step over `field.merge` and leaves one wake. The value whose place is nearest the tap: above
+    // the upper line the value above, below the lower one the value below; between them nothing. A drum at rest shows
+    // no value two places away — only one caught mid-roll does, and a press on it catches it instead (B-89 F-01).
+    fun tap(y: Float) {
+        val by = ((y - CENTRE - off - held) / STEP).roundToInt()
+        if (by == 0) return
+        step(by)
+        wake()
     }
 
     fun follow(dy: Float) {
@@ -334,6 +449,46 @@ private fun Drum(
             wake()
         }
     }
+
+    // A let-go drum rolls on from the finger's [velocity], dp/s, to the value its decay reaches, and comes to rest on it
+    // along the carousel's glide (B-89 F-carousel-02): it leaves at the finger's speed and slows to a stop on the
+    // value, with no overshoot, taking 1.5 times the distance at that speed, within one to three `field.merge`. The
+    // roll is the drag carried on: it turns the values as it passes them and leaves the wake every 14 dp (B-106).
+    // With no speed it is the settle on the nearest value over `field.merge`, as before. At once under reduced motion.
+    fun release(velocity: Float) {
+        stop()
+        val distance = timePickerFlingSteps(off, velocity, count) * STEP - off
+        if (reduced) {
+            follow(distance)
+            off = 0f
+            travel = 0f
+            rest()
+            return
+        }
+        settling =
+            scope.launch {
+                val ms = carouselGlideMs(0f, distance, velocity)
+                var done = 0f
+                animate(0f, 1f, animationSpec = tween(ms, easing = LinearEasing)) { s, _ ->
+                    val at = carouselGlide(0f, distance, velocity, ms, s)
+                    follow(at - done)
+                    done = at
+                }
+                off = 0f
+                travel = 0f
+                while (rest()) {
+                    animate(
+                        off,
+                        0f,
+                        animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt(), easing = SmoothstepEasing),
+                    ) { v, _ ->
+                        off = v
+                    }
+                }
+                settling = null
+            }
+    }
+
     val drag = rememberDraggableState { px -> follow(px / density.density) }
     val shown = off + held
     Box(
@@ -346,16 +501,52 @@ private fun Drum(
             }.onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (e.key) {
-                    Key.DirectionUp -> step(-1)
-                    Key.DirectionDown -> step(1)
-                    else -> return@onPreviewKeyEvent false
+                    Key.DirectionUp -> {
+                        step(-1)
+                    }
+
+                    Key.DirectionDown -> {
+                        step(1)
+                    }
+
+                    else -> {
+                        // A digit with a modifier is a shortcut, not a value.
+                        if (e.isCtrlPressed || e.isMetaPressed || e.isAltPressed) return@onPreviewKeyEvent false
+                        val digit = DIGIT_KEYS.indexOf(e.key).takeIf { it >= 0 } ?: KEYPAD_KEYS.indexOf(e.key)
+                        if (digit < 0) return@onPreviewKeyEvent false
+                        type(digit)
+                    }
                 }
                 true
             }.focusable(interactionSource = source)
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
-                        val e = awaitPointerEvent()
+                        // Seen before the drag below, so that a press reads the drum as it stood.
+                        val e = awaitPointerEvent(PointerEventPass.Initial)
+                        val first = e.changes.first()
+                        when (e.type) {
+                            PointerEventType.Press -> {
+                                byMouse = first.type == PointerType.Mouse
+                                // A press on a drum still moving catches it (the drag below): only one at rest is tapped.
+                                val one = e.changes.count { it.pressed } == 1
+                                val primary = !byMouse || e.buttons.isPrimaryPressed
+                                tapAt[0] = if (one && primary && settling == null) first.position else null
+                            }
+
+                            PointerEventType.Move -> {
+                                val at = tapAt[0]
+                                if (at != null && (first.position - at).getDistance() > viewConfiguration.touchSlop) {
+                                    tapAt[0] = null
+                                }
+                            }
+
+                            PointerEventType.Release -> {
+                                val at = tapAt[0]
+                                tapAt[0] = null
+                                if (at != null) tap(at.y / density.density)
+                            }
+                        }
                         if (e.type != PointerEventType.Scroll) continue
                         val dy = e.changes.sumOf { it.scrollDelta.y.toDouble() }.toFloat()
                         if (dy != 0f) {
@@ -377,11 +568,12 @@ private fun Drum(
                 Orientation.Vertical,
                 // A press on a drum still settling catches it where it stands, as a scrolling list is caught.
                 startDragImmediately = settling != null,
-                onDragStarted = { stop() },
-                onDragStopped = {
-                    travel = 0f
-                    settle()
+                onDragStarted = {
+                    stop()
+                    typed = null
                 },
+                // A mouse's let-go settles on the nearest value, as the carousel's (B-61): a fling is a finger's.
+                onDragStopped = { velocity -> release(if (byMouse) 0f else velocity / density.density) },
             ).drawWithContent {
                 drawContent()
                 // The keyboard's ring, 6 dp round the drum; a drag does not focus it.
