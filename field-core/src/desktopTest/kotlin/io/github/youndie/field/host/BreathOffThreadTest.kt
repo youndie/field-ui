@@ -68,19 +68,20 @@ class BreathOffThreadTest {
 
     @Test
     fun `a breath filled elsewhere is the breath filled in the frame`() {
-        var inFrame: Pair<Double, FloatArray>? = null
+        var inFrame: Pair<Double, ByteArray>? = null
+        var first: ByteArray? = null
         scene(worker = null) { s ->
+            first = s.host.light.alpha.copyOf()
             s.advance(600)
-            inFrame = s.host.ct to
-                s.host.light.level
-                    .copyOf()
+            inFrame = s.host.ct to s.host.light.alpha.copyOf()
         }
         scene(worker = Dispatchers.Unconfined) { s ->
             s.advance(600)
-            val (ct, level) = assertNotNull(inFrame)
+            val (ct, alpha) = assertNotNull(inFrame)
             assertTrue(ct > 0.3, "the light breathed ($ct s)")
+            assertFalse(alpha.contentEquals(first), "the cloud mask moved with the breath")
             assertEquals(ct, s.host.ct, "the same breath")
-            assertContentEquals(level, s.host.light.level, "the same light, cell for cell")
+            assertContentEquals(alpha, s.host.light.alpha, "the same light through the same mask, cell for cell")
             assertNotNull(s.host.images?.light, "its images shown")
         }
     }
@@ -123,7 +124,7 @@ class BreathOffThreadTest {
     }
 
     @Test
-    fun `a source switched off while its breath fills elsewhere is not lit by that breath`() {
+    fun `a source switched off and drawn while its breath fills elsewhere is not lit by that breath`() {
         var off: (() -> Unit)? = null
         var switched = false
         val worker =
@@ -141,7 +142,11 @@ class BreathOffThreadTest {
                 }
             }
         scene(worker) { s ->
-            off = { s.handle.update(FieldPrim("n", 100.0, 100.0, 120.0, 56.0, 2.0, s = 0.0)) }
+            // Switched off and drawn at once, in a frame that ran meanwhile: the main thread has refilled the light.
+            off = {
+                s.handle.update(FieldPrim("n", 100.0, 100.0, 120.0, 56.0, 2.0, s = 0.0))
+                assertNull(s.host.images)
+            }
             s.advance(60)
             assertTrue(switched, "a breath was filled elsewhere")
             assertFalse(s.host.light.lit, "the light is out")
