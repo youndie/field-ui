@@ -19,6 +19,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.draw.color
 import io.github.youndie.field.draw.rgb
+import io.github.youndie.field.shape.FieldControlState
 import io.github.youndie.field.shape.FieldShapeKind
 import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.shape.fieldClickable
@@ -54,17 +55,7 @@ public fun FieldSwitch(
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
 ) {
-    val colors = FieldTheme.colors
-    val reduced = FieldTheme.reducedMotion
     val state = rememberFieldControlState(interactionSource)
-    val focused by state.source.collectIsFocusedAsState()
-    val eased by animateFloatAsState(
-        if (checked) 1f else 0f,
-        tween(TRAVEL_MS, easing = SmoothstepEasing),
-        label = "switch",
-    )
-    // Under reduced motion the engine's tween is instant (`tw` without `keep`).
-    val on = if (reduced) (if (checked) 1f else 0f) else eased
     Box(
         modifier
             .size(FieldTokens.Shape.TOUCH_MIN.dp)
@@ -78,39 +69,63 @@ public fun FieldSwitch(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        // The track keeps its size whatever the target is given: squeezed, it stands centred, overflowing the target.
+        SwitchTrack(checked, enabled, state, ring = true)
+    }
+}
+
+/**
+ * The switch's drawing, the track with its block, pressed, lit and waving from [state]: inside [FieldSwitch]'s target,
+ * or inside a [FieldSwitchRow] whose row is the press target. [ring] `false` leaves the keyboard's ring to the row.
+ */
+@Composable
+internal fun SwitchTrack(
+    checked: Boolean,
+    enabled: Boolean,
+    state: FieldControlState,
+    ring: Boolean,
+) {
+    val colors = FieldTheme.colors
+    val reduced = FieldTheme.reducedMotion
+    val focused by state.source.collectIsFocusedAsState()
+    val eased by animateFloatAsState(
+        if (checked) 1f else 0f,
+        tween(TRAVEL_MS, easing = SmoothstepEasing),
+        label = "switch",
+    )
+    // Under reduced motion the engine's tween is instant (`tw` without `keep`).
+    val on = if (reduced) (if (checked) 1f else 0f) else eased
+    // The track keeps its size whatever the target is given: squeezed, it stands centred, overflowing the target.
+    Box(
+        Modifier
+            .requiredSize(TRACK_W.dp, TRACK_H.dp)
+            .fieldFocusRing(ring && focused && enabled && !state.byPointer, FieldTokens.Shape.RADIUS.dp, colors.focus)
+            .fieldShape(
+                if (enabled) FieldShapeKind.Block else FieldShapeKind.Disabled,
+                radius = FieldTokens.Shape.RADIUS.dp,
+            ),
+    ) {
+        // The block: the prototype's `add('a', tx0 + 22 · on, …, { col: mix(edge, accent, on), e: on, p: held })`.
         Box(
             Modifier
-                .requiredSize(TRACK_W.dp, TRACK_H.dp)
-                .fieldFocusRing(focused && enabled && !state.byPointer, FieldTokens.Shape.RADIUS.dp, colors.focus)
-                .fieldShape(
-                    if (enabled) FieldShapeKind.Block else FieldShapeKind.Disabled,
+                .offset(x = ((TRACK_W - KNOB) * on).dp)
+                .size(KNOB.dp)
+                .fieldControlShape(
+                    state,
+                    enabled = enabled,
+                    kind = FieldShapeKind.Accent,
                     radius = FieldTokens.Shape.RADIUS.dp,
+                    emission = on,
+                    color =
+                        if (enabled) {
+                            colors.line
+                                .rgb()
+                                .mix(colors.accent.rgb(), on.toDouble())
+                                .color()
+                        } else {
+                            colors.disabled
+                        },
+                    ring = false,
                 ),
-        ) {
-            // The block: the prototype's `add('a', tx0 + 22 · on, …, { col: mix(edge, accent, on), e: on, p: held })`.
-            Box(
-                Modifier
-                    .offset(x = ((TRACK_W - KNOB) * on).dp)
-                    .size(KNOB.dp)
-                    .fieldControlShape(
-                        state,
-                        enabled = enabled,
-                        kind = FieldShapeKind.Accent,
-                        radius = FieldTokens.Shape.RADIUS.dp,
-                        emission = on,
-                        color =
-                            if (enabled) {
-                                colors.line
-                                    .rgb()
-                                    .mix(colors.accent.rgb(), on.toDouble())
-                                    .color()
-                            } else {
-                                colors.disabled
-                            },
-                        ring = false,
-                    ),
-            )
-        }
+        )
     }
 }
