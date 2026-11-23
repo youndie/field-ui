@@ -19,7 +19,9 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -34,10 +36,16 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.draw.color
 import io.github.youndie.field.draw.rgb
@@ -50,6 +58,7 @@ import io.github.youndie.field.shape.fieldControlShape
 import io.github.youndie.field.shape.rememberFieldControlState
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.tokens.FieldTokens
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** components.json `extended-fab`: «высота 56», radius 28, «отступ 16, значок 24, зазор 8». */
@@ -161,10 +170,16 @@ public class FieldFabMenuItem(
 
 /**
  * A FAB that opens a menu of actions (B-20; components.json `fab-menu`). Closed, the FAB with its [icon]. Open, the
- * FAB the selected block — the accent edge and fill, a light source — with the close icon, and the [items] above it
- * as capsules of 48, 56 apart, right-aligned with it, each the line round the surface with its icon and its label in
- * `type.label`, all as wide as the widest (168 at least). They fade in and out over `field.morph` (designed here,
- * research D14; at once under reduced motion). An action closes the menu; Escape closes it from the keyboard.
+ * FAB the selected block — the accent edge and fill, a light source — with the close icon, and the [items] beside it
+ * as capsules of 48, 56 apart, each the line round the surface with its icon and its label in `type.label`, all as
+ * wide as the widest (168 at least). They fade in and out over `field.morph` (designed here, research D14; at once
+ * under reduced motion). An action closes the menu; Escape closes it from the keyboard.
+ *
+ * The menu is the FAB's 56 dp, open or closed: the FAB does not move when it opens, and the actions open past the
+ * menu's bounds towards the free space (the designer's 39, B-107) — above the FAB, or below it where it stands nearer
+ * the top of the layout it is placed in, and from its end towards its start, or from its start where it stands nearer
+ * the start. The first layout up that places the FAB off its centre decides each axis; centred all the way up, they
+ * open above, from the end, as the Actions page draws them. Whatever holds the menu must not clip that room.
  */
 @Composable
 public fun FieldFabMenu(
@@ -186,98 +201,166 @@ public fun FieldFabMenu(
     // A key that closes the menu from an action hands focus back to the FAB (B-89 F-fab-03): the actions stop
     // answering as the exit starts, and the focus they held went nowhere. A pointer's close leaves it be.
     val fabFocus = remember { FocusRequester() }
-    Column(
-        modifier.onKeyEvent { e ->
-            if (expanded && e.type == KeyEventType.KeyDown && e.key == Key.Escape) {
-                fabFocus.requestFocus()
-                onExpandedChange(false)
-                true
-            } else {
-                false
+    val opening = remember { FabOpening() }
+    Layout(
+        modifier =
+            modifier
+                .onGloballyPositioned { opening.find(it) }
+                .onKeyEvent { e ->
+                    if (expanded && e.type == KeyEventType.KeyDown && e.key == Key.Escape) {
+                        fabFocus.requestFocus()
+                        onExpandedChange(false)
+                        true
+                    } else {
+                        false
+                    }
+                },
+        measurePolicy = { measurables, c ->
+            val fabP = measurables.last().measure(Constraints())
+            val actionsP =
+                if (measurables.size > 1) measurables.first().measure(Constraints(maxWidth = c.maxWidth)) else null
+            val w = c.constrainWidth(fabP.width)
+            val h = c.constrainHeight(fabP.height)
+            layout(w, h) {
+                opening.host = coordinates
+                val at = Alignment.BottomEnd.align(IntSize(fabP.width, fabP.height), IntSize(w, h), layoutDirection)
+                fabP.place(at)
+                if (actionsP != null) {
+                    val ltr = layoutDirection == LayoutDirection.Ltr
+                    // Undecided, from the end towards the start.
+                    val leftward = opening.horizontal < 0 || (opening.horizontal == 0 && ltr)
+                    val gap = (ITEM_STEP - ITEM_HEIGHT).dp.roundToPx()
+                    val x = if (leftward) at.x + fabP.width - actionsP.width else at.x
+                    val y = if (opening.vertical > 0) at.y + fabP.height + gap else at.y - gap - actionsP.height
+                    actionsP.place(x, y)
+                }
             }
         },
-        horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy((ITEM_STEP - ITEM_HEIGHT).dp),
-    ) {
-        if (shown > 0.004f) {
-            Column(
-                // Every item as wide as the widest: the column takes its widest item's width and each fills it.
-                Modifier.alpha(shown).width(IntrinsicSize.Max),
-                verticalArrangement = Arrangement.spacedBy((ITEM_STEP - ITEM_HEIGHT).dp),
-            ) {
-                items.forEach { item ->
-                    MenuItem(item, enabled = expanded) { byKey ->
-                        if (byKey) fabFocus.requestFocus()
-                        item.onClick()
-                        onExpandedChange(false)
+        content = {
+            if (shown > 0.004f) {
+                Column(
+                    // Every item as wide as the widest: the column takes its widest item's width and each fills it.
+                    Modifier.alpha(shown).width(IntrinsicSize.Max),
+                    verticalArrangement = Arrangement.spacedBy((ITEM_STEP - ITEM_HEIGHT).dp),
+                ) {
+                    items.forEach { item ->
+                        MenuItem(item, enabled = expanded, host = { opening.host }) { byKey ->
+                            if (byKey) fabFocus.requestFocus()
+                            item.onClick()
+                            onExpandedChange(false)
+                        }
                     }
                 }
             }
-        }
-        // The FAB turns with its actions (B-89 F-fab-01): from the accent circle to the selected block — its fill from
-        // the accent to `accent.fill`, its edge the accent throughout — and from its icon to the close icon, over the
-        // same eased value, the icons turning by an eighth as they cross (the plus lies on the close icon half-way).
-        // Closed and still, it is the accent shape the FAB is.
-        val turning = shown > 0f
-        Box(
-            Modifier
-                .size(EXT_HEIGHT.dp)
-                .focusRequester(fabFocus)
-                .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
-                .fieldClickable(fab, { onExpandedChange(!expanded) }, true, Role.Button)
-                .fieldControlShape(
-                    fab,
-                    kind = if (turning) FieldShapeKind.Block else FieldShapeKind.Accent,
-                    radius = (EXT_HEIGHT / 2).dp,
-                    selected = shown,
-                    emission = 1f,
-                    color =
-                        if (turning) {
-                            colors.accent
-                                .rgb()
-                                .mix(
-                                    colors.accentFill.rgb(),
-                                    shown.toDouble(),
-                                ).color()
-                        } else {
-                            null
+            // The FAB turns with its actions (B-89 F-fab-01): from the accent circle to the selected block — its fill from
+            // the accent to `accent.fill`, its edge the accent throughout — and from its icon to the close icon, over the
+            // same eased value, the icons turning by an eighth as they cross (the plus lies on the close icon half-way).
+            // Closed and still, it is the accent shape the FAB is.
+            val turning = shown > 0f
+            Box(
+                Modifier
+                    .size(EXT_HEIGHT.dp)
+                    .focusRequester(fabFocus)
+                    .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
+                    .fieldClickable(fab, { onExpandedChange(!expanded) }, true, Role.Button)
+                    .fieldControlShape(
+                        fab,
+                        kind = if (turning) FieldShapeKind.Block else FieldShapeKind.Accent,
+                        radius = (EXT_HEIGHT / 2).dp,
+                        selected = shown,
+                        emission = 1f,
+                        color =
+                            if (turning) {
+                                colors.accent
+                                    .rgb()
+                                    .mix(
+                                        colors.accentFill.rgb(),
+                                        shown.toDouble(),
+                                    ).color()
+                            } else {
+                                null
+                            },
+                        edgeColor = if (turning) colors.accent else null,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (shown < 1f) {
+                    Box(
+                        Modifier.graphicsLayer {
+                            alpha = 1f - shown
+                            rotationZ = ICON_TURN * shown
                         },
-                    edgeColor = if (turning) colors.accent else null,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (shown < 1f) {
-                Box(
-                    Modifier.graphicsLayer {
-                        alpha = 1f - shown
-                        rotationZ = ICON_TURN * shown
-                    },
-                ) {
-                    FieldIcon(icon, if (expanded) null else contentDescription, tint = colors.ground)
+                    ) {
+                        FieldIcon(icon, if (expanded) null else contentDescription, tint = colors.ground)
+                    }
+                }
+                if (turning) {
+                    Box(
+                        Modifier.graphicsLayer {
+                            alpha = shown
+                            rotationZ = ICON_TURN * (shown - 1f)
+                        },
+                    ) {
+                        FieldIcon(
+                            FieldIcons.Close,
+                            if (expanded) FieldTheme.strings.close else null,
+                            tint = colors.text,
+                        )
+                    }
                 }
             }
-            if (turning) {
-                Box(
-                    Modifier.graphicsLayer {
-                        alpha = shown
-                        rotationZ = ICON_TURN * (shown - 1f)
-                    },
-                ) {
-                    FieldIcon(FieldIcons.Close, if (expanded) FieldTheme.strings.close else null, tint = colors.text)
-                }
-            }
+        },
+    )
+}
+
+/**
+ * Which way a [FieldFabMenu]'s actions open (the designer's 39, B-107), found where the menu is placed: on each axis,
+ * the side of the first layout up the tree that places the menu off its centre with the more room. 0 is undecided:
+ * above, and from the end.
+ */
+private class FabOpening {
+    /** −1 the actions open to the left of the FAB's right edge, 1 to the right of its left edge. */
+    var horizontal by mutableIntStateOf(0)
+
+    /** −1 above the FAB, 1 below it. */
+    var vertical by mutableIntStateOf(0)
+
+    /** The menu's own node, past which its actions stand. */
+    var host: LayoutCoordinates? = null
+
+    fun find(menu: LayoutCoordinates) {
+        var h = 0
+        var v = 0
+        var parent = menu.parentLayoutCoordinates
+        while (parent != null && (h == 0 || v == 0)) {
+            val b = parent.localBoundingBoxOf(menu, clipBounds = false)
+            val left = b.left
+            val right = parent.size.width - b.right
+            val above = b.top
+            val below = parent.size.height - b.bottom
+            if (h == 0 && abs(left - right) > CENTRED) h = if (left >= right) -1 else 1
+            if (v == 0 && abs(above - below) > CENTRED) v = if (above >= below) -1 else 1
+            parent = parent.parentLayoutCoordinates
         }
+        horizontal = h
+        vertical = v
     }
 }
+
+/** A menu placed within a pixel of a layout's centre is centred in it. */
+private const val CENTRED = 1f
 
 @Composable
 private fun MenuItem(
     item: FieldFabMenuItem,
     enabled: Boolean,
+    host: () -> LayoutCoordinates?,
     onClick: (byKey: Boolean) -> Unit,
 ) {
     val colors = FieldTheme.colors
     val state = rememberFieldControlState()
+    // Past the menu's bounds on purpose: a finger's press here is not held as if in a scroll.
+    state.overhangHost = host()
     Row(
         Modifier
             .height(ITEM_HEIGHT.dp)

@@ -98,6 +98,8 @@ and every answer changes what the kit draws: an overflow «More» menu of the ac
 row of actions that scrolls sideways under its own edge, or the limit written in the KDoc for the app to keep. The
 owner's call; until then a target out of reach is the app's to avoid. Not fixed here.
 
+**Fixed by [B-107](../../docs/backlog/B-107-hover-fab-and-bar-overflow.md)** (the designer's 40 (a)): actions given as a list of `FieldBarAction` that do not fit go into an overflow menu.
+
 ## Fixes
 
 Both in `field-core/src/commonMain/kotlin/io/github/youndie/field/components/FieldTopAppBar.kt`, held in

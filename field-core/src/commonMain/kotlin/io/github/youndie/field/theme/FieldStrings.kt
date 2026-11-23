@@ -20,6 +20,7 @@ import androidx.compose.runtime.Immutable
  * @property selectTime the time picker's title
  * @property hours the time picker's hours drum, for a screen reader
  * @property minutes the time picker's minutes drum, for a screen reader
+ * @property moreOptions the overflow button of a bar or a toolbar, which opens the actions that do not fit (B-107)
  */
 @Immutable
 public class FieldStrings(
@@ -37,6 +38,7 @@ public class FieldStrings(
     public val selectTime: String = "Select time",
     public val hours: String = "Hours",
     public val minutes: String = "Minutes",
+    public val moreOptions: String = "More options",
 )
 
 /**

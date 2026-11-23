@@ -80,6 +80,8 @@ actions' room while closed (the closed menu becomes 168 × 168 instead of 56 × 
 the menu's bounds (where Compose gives them no pointer input); both change what a consumer lays out, so it is put to
 the owner rather than decided here. Until then, the KDoc could say to place it by its bottom end.
 
+**Fixed by [B-107](../../docs/backlog/B-107-hover-fab-and-bar-overflow.md)** (the designer's 39): the menu is the FAB's 56 dp and its actions open past it towards the free space.
+
 ### F-fab-05 — the sheet's handle stands at x 179 whatever the sheet's width (reported: `engine/`)
 
 `fabMorph` (`engine/FieldContainers.kt`) places the handle at `179` — the centre of the prototype's 390-wide screen

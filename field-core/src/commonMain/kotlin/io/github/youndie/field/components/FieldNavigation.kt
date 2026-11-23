@@ -55,6 +55,7 @@ import io.github.youndie.field.shape.fieldClickable
 import io.github.youndie.field.shape.fieldControlShape
 import io.github.youndie.field.shape.fieldShape
 import io.github.youndie.field.shape.rememberFieldControlState
+import io.github.youndie.field.shape.rememberHoverShown
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.theme.hoverOverlay
 import io.github.youndie.field.theme.style
@@ -323,6 +324,8 @@ private fun NavItem(
         label = "held",
     )
     val tint = hoverOverlay(FieldTheme.mode)
+    // A mouse's tint comes and goes over `press.fade` and gives way to the press's fill (the designer's 27, B-107).
+    val hover = rememberHoverShown(hovered)
     // Words on the accent fill are the text colour (tokens.json `color.rules.onAccentFill`, B-64), for as long as any
     // of the fill is drawn: a press that ends without a click lets the fill fade after the press is gone (B-89).
     val content = if (selected || pressedNow || held > 0f) colors.text else colors.muted
@@ -350,7 +353,7 @@ private fun NavItem(
             .drawBehind {
                 val (o, s) = cell(size)
                 if (held > 0f) drawRect(colors.accentFill, o, s, alpha = held)
-                if (hovered && !pressedNow) drawRect(tint, o, s)
+                if (hover > 0f) drawRect(tint, o, s, alpha = hover * (1f - held))
             }.drawWithContent {
                 drawContent()
                 if (focused && !state.byPointer) {

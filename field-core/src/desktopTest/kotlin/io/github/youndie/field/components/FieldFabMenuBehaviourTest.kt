@@ -1,11 +1,13 @@
 package io.github.youndie.field.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
@@ -28,6 +30,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
@@ -322,5 +325,99 @@ class FieldFabMenuBehaviourTest {
             waitForIdle()
             assertEquals(false, open)
             onNodeWithContentDescription("Actions").assertIsNotFocused()
+        }
+
+    /**
+     * B-107, the designer's 39 (B-89 F-fab-04): the menu's FAB stands where it stood closed, wherever the menu is
+     * placed, and its actions open towards the room round it — below a FAB nearer the top, from the start edge of one
+     * nearer the start.
+     */
+    @Test
+    fun `the FAB stands still when the menu opens, and its actions open towards the free space`() {
+        val corners =
+            listOf(
+                Alignment.TopStart to Pair(false, false),
+                Alignment.TopEnd to Pair(false, true),
+                Alignment.BottomStart to Pair(true, false),
+                Alignment.BottomEnd to Pair(true, true),
+            )
+        for ((corner, way) in corners) {
+            val (above, fromEnd) = way
+            runComposeUiTest {
+                var open by mutableStateOf(false)
+                setContent {
+                    FieldTheme {
+                        FieldHost(Modifier.size(420.dp, 360.dp)) {
+                            Box(Modifier.size(420.dp, 360.dp).padding(16.dp)) {
+                                FieldFabMenu(
+                                    open,
+                                    { open = it },
+                                    listOf(
+                                        FieldFabMenuItem("Note", FieldIcons.Edit) {},
+                                        FieldFabMenuItem("Search", FieldIcons.Search) {},
+                                    ),
+                                    Modifier.align(corner),
+                                    contentDescription = "Actions",
+                                )
+                            }
+                        }
+                    }
+                }
+                val closed = onNodeWithContentDescription("Actions").fetchSemanticsNode().boundsInRoot
+                open = true
+                waitForIdle()
+                val fab = onNodeWithContentDescription("Close").fetchSemanticsNode().boundsInRoot
+                assertEquals(closed, fab, "$corner: the FAB does not move when the menu opens")
+                val first = onNodeWithText("Note").fetchSemanticsNode().boundsInRoot
+                val last = onNodeWithText("Search").fetchSemanticsNode().boundsInRoot
+                assertTrue(first.top < last.top, "$corner: the actions keep their order down the page")
+                if (above) {
+                    assertEquals(fab.top - 8f, last.bottom, "$corner: the actions stand 8 dp above the FAB")
+                } else {
+                    assertEquals(fab.bottom + 8f, first.top, "$corner: the actions stand 8 dp below the FAB")
+                }
+                if (fromEnd) {
+                    assertEquals(fab.right, first.right, "$corner: the actions end at the FAB's end")
+                } else {
+                    assertEquals(fab.left, first.left, "$corner: the actions start at the FAB's start")
+                }
+            }
+        }
+    }
+
+    /**
+     * B-107: the actions stand past the menu's bounds and still take a pointer, and a finger's press on one shows at
+     * once, not after the tap timeout a press inside a scroll waits (B-93): the menu is not a scroll.
+     */
+    @Test
+    fun `an action past the menu's bounds takes a finger, its press shown at once`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            var noted = 0
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(420.dp, 360.dp)) {
+                        state = LocalFieldHost.current
+                        Box(Modifier.size(420.dp, 360.dp).padding(16.dp)) {
+                            FieldFabMenu(
+                                true,
+                                {},
+                                listOf(FieldFabMenuItem("Note", FieldIcons.Edit) { noted++ }),
+                                Modifier.align(Alignment.BottomEnd),
+                            )
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(500)
+            val host = assertNotNull(state)
+            onNodeWithText("Note").performTouchInput { down(center) }
+            mainClock.advanceTimeBy(48)
+            val capsule = host.registered.single { it.h == 48.0 }
+            assertTrue((capsule.p ?: 0.0) > 0.0, "48 ms after the finger, the press shows: p = ${capsule.p}")
+            onNodeWithText("Note").performTouchInput { up() }
+            mainClock.advanceTimeBy(100)
+            assertEquals(1, noted, "the action took the finger's tap")
         }
 }

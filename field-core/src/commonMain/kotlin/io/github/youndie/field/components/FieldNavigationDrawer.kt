@@ -65,6 +65,7 @@ import io.github.youndie.field.shape.fieldControlShape
 import io.github.youndie.field.shape.fieldFocusRing
 import io.github.youndie.field.shape.fieldShape
 import io.github.youndie.field.shape.rememberFieldControlState
+import io.github.youndie.field.shape.rememberHoverShown
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.theme.hoverOverlay
 import io.github.youndie.field.tokens.FieldTokens
@@ -241,6 +242,8 @@ private fun DrawerItem(
     val pressTarget = if (pressed && enabled) 1f else 0f
     val pressEased by animateFloatAsState(pressTarget, tween(PRESS_MS, easing = SmoothstepEasing), label = "shown")
     val shown = if (FieldTheme.reducedMotion) pressTarget else pressEased
+    // A mouse's tint comes and goes over `press.fade` and gives way to the press block (the designer's 27, B-107).
+    val hover = rememberHoverShown(enabled && hovered)
     val content =
         when {
             !enabled -> colors.disabled
@@ -254,13 +257,13 @@ private fun DrawerItem(
             .semantics(mergeDescendants = true) { this.selected = selected }
             .drawBehind {
                 // Hovered: the page's 6 % over the item inside the drawer's edges.
-                if (enabled && hovered && !pressed) {
+                if (hover > 0f) {
                     val ew =
                         FieldEngineConstants.EDGE_WIDTH
                             .toFloat()
                             .dp
                             .toPx()
-                    drawRect(tint, Offset(ew, 0f), Size(size.width - 2 * ew, size.height))
+                    drawRect(tint, Offset(ew, 0f), Size(size.width - 2 * ew, size.height), alpha = hover * (1f - shown))
                 }
             }.focusRequester(focus)
             .onKeyEvent { e ->

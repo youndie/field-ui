@@ -52,6 +52,18 @@ internal val SmoothstepEasing: Easing = Easing { it * it * (3 - 2 * it) }
 internal const val PRESS_MS: Int = FieldTokens.Motion.PRESS_FADE_MS.toInt()
 
 /**
+ * How much of a mouse's hover a control shows, 0..1: it comes and goes over `press.fade` (70 ms, smoothstep), as a
+ * shapeless control's press block does (the designer's 27, B-107); the target itself under reduced motion. What the
+ * hover shows — the surface, a tint — stays each control's own; this is only how much of it is drawn.
+ */
+@Composable
+internal fun rememberHoverShown(hovered: Boolean): Float {
+    val target = if (hovered) 1f else 0f
+    val eased by animateFloatAsState(target, tween(PRESS_MS, easing = SmoothstepEasing), label = "hover")
+    return if (FieldTheme.reducedMotion) target else eased
+}
+
+/**
  * How long a finger inside a scrolling container rests before its press shows (B-93): Android's tap timeout,
  * `ViewConfiguration.getTapTimeout()`, which Compose's own `clickable` waits there on Android only (D14).
  */
@@ -105,6 +117,9 @@ internal class FieldControlState(
 ) {
     var byPointer: Boolean by mutableStateOf(false)
     var coordinates: LayoutCoordinates? by mutableStateOf(null)
+
+    /** A node this control stands past on purpose, which a press does not take for a scroll ([insideScroll]). */
+    var overhangHost: LayoutCoordinates? = null
 
     /** What `clickable` writes to; it passes everything on to [source] but a finger's press, which it may hold. */
     val gate: FieldPressGate = FieldPressGate(source)
@@ -208,13 +223,15 @@ internal class FieldPressGate(
  * Whether these coordinates stand inside a container that can scroll: an ancestor showing less than its content
  * along an axis, as `verticalScroll` and `horizontalScroll` do once the content overflows them. Compose asks its own
  * gesture nodes for this (`hasWaitingParent`), which is internal to foundation; a container whose content fits
- * cannot scroll, and its press is not held.
+ * cannot scroll, and its press is not held. [overhangHost] is a node that places its content past its own bounds on
+ * purpose (the FAB menu's actions, B-107): its content is not compared with it.
  */
-internal fun LayoutCoordinates.insideScroll(): Boolean {
+internal fun LayoutCoordinates.insideScroll(overhangHost: LayoutCoordinates? = null): Boolean {
     var child: LayoutCoordinates = this
     var parent = child.parentCoordinates
     while (parent != null) {
-        if (child.size.height > parent.size.height || child.size.width > parent.size.width) return true
+        val past = child.size.height > parent.size.height || child.size.width > parent.size.width
+        if (past && parent !== overhangHost) return true
         child = parent
         parent = child.parentCoordinates
     }
@@ -232,7 +249,7 @@ private suspend fun PointerInputScope.fieldPressGesture(state: FieldControlState
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         if (down.type == PointerType.Mouse) return@awaitEachGesture
-        gate.holding = state.coordinates?.takeIf { it.isAttached }?.insideScroll() == true
+        gate.holding = state.coordinates?.takeIf { it.isAttached }?.insideScroll(state.overhangHost) == true
         val due = down.uptimeMillis + TAP_TIMEOUT_MS
         var now = down.uptimeMillis
         var dropped = false

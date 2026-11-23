@@ -53,7 +53,7 @@ class FieldListTest {
                 Modifier.offset(if (state == "Swipe") 72.dp else 8.dp, 8.dp).width(300.dp),
                 list,
                 rowEnabled = { !(state == "Disabled" && it == 1) },
-                hovered = { state == "Hover" && it == 1 },
+                hovered = { if (state == "Hover" && it == 1) 1f else 0f },
                 ringed = { state == "Focus" && it == 1 },
             ) { i ->
                 val off = state == "Disabled" && i == 1
