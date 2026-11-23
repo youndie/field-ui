@@ -160,6 +160,21 @@ class SampleAppTest {
         }
 
     @Test
+    fun `at a phone's width the open section's tab is in view (B-112)`() {
+        for (section in SampleSection.entries) {
+            runSkikoComposeUiTest(Size(412f, 915f), Density(1f)) {
+                mainClock.autoAdvance = false
+                setContent { FieldUiSample(initialSection = section) }
+                repeat(8) { mainClock.advanceTimeBy(100) }
+                // Its place, not `boundsInRoot`, which clips a tab past the edge to nothing.
+                val n = onNodeWithText(section.title, ignoreCase = true).fetchSemanticsNode()
+                val span = n.positionInRoot.x..(n.positionInRoot.x + n.size.width)
+                assertTrue(span.start >= 0f && span.endInclusive <= 412f, "${section.title} opened at $span")
+            }
+        }
+    }
+
+    @Test
     fun `the pull to refresh demo ends its refresh by itself (B-78)`() =
         runSkikoComposeUiTest(Size(1280f, 3000f), Density(1f)) {
             mainClock.autoAdvance = false

@@ -1,5 +1,6 @@
 package io.github.youndie.field.sample
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -18,18 +19,22 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.components.FieldSegmented
 import io.github.youndie.field.components.FieldSwitchRow
@@ -38,6 +43,7 @@ import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.theme.FieldAccent
 import io.github.youndie.field.theme.FieldMode
 import io.github.youndie.field.theme.FieldTheme
+import kotlinx.coroutines.flow.first
 
 /** The kit's sections, as the design's component pages group the components, and the round-2 screens. */
 enum class SampleSection(
@@ -79,6 +85,7 @@ fun FieldUiSample(
                         BoxWithConstraints(Modifier.fillMaxWidth()) {
                             // A phone's width (B-62): the switches on lines of their own, the sections scrolled sideways.
                             val compact = maxWidth < COMPACT_BELOW
+                            val rowWidth = maxWidth
                             Column {
                                 Header(
                                     compact,
@@ -94,18 +101,24 @@ fun FieldUiSample(
                                 }
                                 val titles = SampleSection.entries.map { it.title }
                                 if (compact) {
+                                    val tabs = rememberScrollState()
+                                    // The open section's tab whole in view (B-112): opened at a section past the third,
+                                    // the row showed the first three and nothing said which was open.
+                                    TabInView(tabs, section, rowWidth)
                                     Box(
                                         Modifier
                                             .fillMaxWidth()
-                                            .horizontalScroll(
-                                                rememberScrollState(),
-                                            ).testTag("section-tabs"),
+                                            .horizontalScroll(tabs)
+                                            .testTag("section-tabs"),
                                     ) {
                                         FieldTabs(
                                             titles,
                                             section,
                                             { section = it },
-                                            Modifier.padding(horizontal = 16.dp).width(COMPACT_TAB * titles.size),
+                                            Modifier
+                                                .padding(
+                                                    horizontal = COMPACT_ROW_PAD,
+                                                ).width(COMPACT_TAB * titles.size),
                                         )
                                     }
                                 } else {
@@ -144,6 +157,51 @@ internal class OverlaySlot {
 }
 
 internal val LocalOverlaySlot = staticCompositionLocalOf<OverlaySlot?> { null }
+
+/**
+ * Scrolls the compact row of section tabs, [width] wide, until the tab of [section] stands whole in it with
+ * [COMPACT_ROW_PAD] to spare: at once when the sample opens, eased when the section changes, and not at all when the tab
+ * is already in view, so a row the user swiped stays where it was left.
+ */
+@Composable
+private fun TabInView(
+    tabs: ScrollState,
+    section: Int,
+    width: Dp,
+) {
+    val density = LocalDensity.current
+    var first by remember { mutableStateOf(true) }
+    LaunchedEffect(section, width) {
+        // The row's travel is known once it is laid out; before, `maxValue` is `Int.MAX_VALUE`.
+        snapshotFlow { tabs.maxValue }.first { it != Int.MAX_VALUE }
+        val (start, end, view) =
+            with(density) {
+                Triple(
+                    (COMPACT_ROW_PAD + COMPACT_TAB * section).toPx(),
+                    (COMPACT_ROW_PAD + COMPACT_TAB * (section + 1)).toPx(),
+                    width.toPx(),
+                )
+            }
+        val pad = with(density) { COMPACT_ROW_PAD.toPx() }
+        val target =
+            when {
+                start < tabs.value -> start - pad
+                end > tabs.value + view -> end - view + pad
+                else -> null
+            }?.toInt()?.coerceIn(0, tabs.maxValue)
+        if (target != null) {
+            if (first) {
+                tabs.scrollTo(target)
+            } else {
+                tabs.animateScrollTo(target)
+            }
+        }
+        first = false
+    }
+}
+
+/** The compact row's padding on each side, as its tabs are laid out. */
+private val COMPACT_ROW_PAD = 16.dp
 
 /** Below this width the header takes three lines and the sections scroll sideways (B-62). */
 private val COMPACT_BELOW = 840.dp
