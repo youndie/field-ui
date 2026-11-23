@@ -1,7 +1,7 @@
 ---
 id: B-57
 title: "Device pass: Android, iOS and a phone's browser — frame cost, insets, real widths, gestures"
-status: open
+status: done
 priority: P1
 size: M
 stage: stage-5-owner
@@ -117,3 +117,51 @@ Second run, `logs/b-57/2026-11-23-ios-sim-2/report.md`: iPhone 17 Pro simulator,
 - By the simulator's own touch, one run each, read for frame rate only: a drag across the slider held 60 frames a second at 2.81 ms p95 (`…-touch-wake`), a scroll of the kit's page 60 at 4.95 (`…-touch-scroll`), no vsync missed.
 - Every section in both themes at 402 × 874 pt: `logs/b-57/2026-11-23-ios-sim-shots/`. The insets hold (the title clears the island and the clock); the same off-screen section tab as in the browser.
 - Scrolling the kit's page by finger showed a defect on every platform: a lit switch and radio scrolled under the sample's header still light it, glowing through the header (`logs/b-57/2026-11-23-ios-sim-scrolled.png`; the browser shows the same, `…-browser-scrolled.png`): [B-110](B-110-scrolled-out-sources-still-light.md).
+
+## Protocol of the phone's browser (written 2026-11-23, after one pilot, before the counted run)
+
+- **Stand.** The Pixel 6a's own Chrome (158), driven from this Mac by `scripts/browser-bench.mjs --android`: the page loads the production wasm sample from the Mac through `adb reverse`, DevTools reaches Chrome through `adb forward`, the tab is opened in front by an intent (a tab DevTools creates stays behind and gets no frames). Nothing emulated: the phone's viewport, pixel ratio, touch and CPU, its governor as a user's (no fixed performance mode); the screen kept on while plugged in for the run and restored after; thermal status read before and after.
+- **Scenes** as the Mac's browser, 5 rounds × 10 s: `Blank`, `Breathe`, `Tap`, `Wake`, `Control`, `KitIdle`, `KitScroll`, and `PlainScroll` as the scroll's floor. The scene now paints its ground.
+- **Reading** as the Mac's browser: a frame's animation-frame callbacks plus the touch handlers before it; missed vsyncs at 60 Hz.
+- **Thresholds**, the phone's: p95 under 4 ms breathing (`Breathe`, `KitIdle`), under 8 ms under a wave or a scroll (`Tap`, `Wake`, `KitScroll`); missed vsyncs under 1 % in `Tap`, `Wake`, `KitScroll`.
+- **The control.** `Control` against `Tap`, 0.9–1.2 times the wait's measured p50. The wait is the synchronous request through `adb reverse`, about 14 ms on the phone (the pilot: +13.72 ms for 13.83, ×0.99); `Control`'s own frames then overrun the vsync, which says nothing of the kit.
+
+## Result: the phone's browser (2026-11-23)
+
+`logs/b-57/2026-11-23-pixel6a-chrome/report.md`: Chrome 158 on the Pixel 6a (Mali-G78), 5 rounds × 10 s, thermal status 0 before and after, ms per frame (animation-frame callbacks and the touch handlers before them).
+
+| Scene | frames/s | work p50 | work p95 | missed vsyncs | Verdict |
+|---|---|---|---|---|---|
+| Blank | 0 | — | — | — | the page sleeps |
+| Breathe | 15.0 | 7.00 | **9.69** | — | **red** (< 4) |
+| Tap | 60.2 | 8.33 | **10.47** | 0 | **red** (< 8), no vsync missed |
+| Wake | 60.2 | 9.91 | **10.83** | 0 | **red** (< 8), no vsync missed |
+| KitIdle | 14.5 | 11.22 | **16.04** | — | **red** (< 4) |
+| KitScroll | 26.6 | 21.56 | **28.51** | **55.8 %** | **red** |
+| PlainScroll | 60.1 | 1.85 | 2.33 | 0 | the scroll's floor |
+
+- The control: `Control` − `Tap` = +14.15 ms at p50 for a wait of 13.22 ms (×1.07).
+- A tap and a drag keep every vsync, at 10–11 ms of the page's work. The kit's page scrolled by a finger draws 27 frames a second at 21.6 ms each, 5.6 ms of it the touch handlers; plain text scrolled by the same finger holds 60 at 1.9 ms. A breath costs 7.0 ms here against 2.55 in the app on the same phone after B-86. All of it is [B-111](B-111-browser-frame-cost.md)'s.
+
+## Result: the Pixel 6a on the shared scenes (2026-11-23)
+
+`logs/b-57/2026-11-23-pixel6a-shared/report.md`: the app's bench after its scenes moved into the sample (and the scene painted its ground), the third run's conditions — release build, clocks fixed, HWUI's hints on — 5 rounds × 10 s, thermal status at most 1.
+
+| Scene | main p50 | main p95 | render p95 | missed vsyncs | Verdict | after B-86 (11-22) |
+|---|---|---|---|---|---|---|
+| Breathe | 2.54 | **5.06** | 5.25 | — | **red** (< 4) | 2.55 / 5.82 |
+| Tap | 4.42 | 5.94 | 4.18 | 0 | green | 4.51 / 5.98 |
+| Wake | 5.29 | 6.43 | 4.36 | 0 | green | 5.38 / 6.64 |
+| Swell | 3.92 | 4.50 | 5.11 | 0 | green | 4.03 / 4.67 |
+| KitIdle | 5.16 | **7.17** | 6.96 | — | **red** (< 4) | 5.15 / 7.07 |
+| KitScroll | 7.67 | **9.13** | 3.80 | 0 | **red** (< 8) | 6.56 / 8.06 |
+
+- The control reads +3.49 ms for 5.000 with the hints on, as +3.40 did on 11-22; amendment 3 stands (its validity was read with the hints off). The port of the scenes moved nothing but the kit's scroll.
+- The scroll's extra millisecond is not B-110's, which asks every placed shape for its clipped bounds: an A/B on the phone, interleaved B A B A, 3 rounds each (`logs/b-57/2026-11-23-pixel6a-ab-b110/`), read `KitScroll` at 7.96 / 8.13 ms (p50) with it and 7.97 / 8.00 without. It is the Selection page's growth since 11-22 (B-97…B-108's rows and chips) — one more page of the breath's and the scroll's cost the owner deferred with [B-88](B-88-breath-tick-off-the-main-thread.md).
+
+## Result: the sample on the Pixel by finger (2026-11-23)
+
+- **Every section in both themes**: `logs/b-57/2026-11-23-pixel6a-shots/`. Nothing cut or misplaced; the open section's tab in view ([B-112](B-112-sample-section-tab-in-view.md)). The light theme showed white status icons on its light ground: the Android host now sets the system bars' icons by the theme the sample reports (`FieldUiSample(onModeChange = …)`, a sample test hears it, its mutant fails).
+- **Pull to refresh** ([B-24](B-24-pull-to-refresh.md)): a finger held and released through `adb shell input motionevent`. Travels of 103, 107 and 114 dp spring back without a refresh; 122 and 137 dp refresh («Refreshing… done in 2 s»; held at 122 the ring stands closed, `…-pull-held-122dp.png`). The threshold of 56 dp of pull at half the travel is 112 dp of travel past the touch slop, about 120 dp of the finger: as built. (`input swipe`'s own gesture read an outer page's scroll into two of its tries; the held finger did not.)
+- **The carousel** ([B-27](B-27-carousel.md)): at rest the items stand 199 and 119 dp wide on the 412 dp screen, the 80 peeking at the edge — the designer's 200 / 120 / 80 / 56, unverified on a device until now, fit a phone's width. Dragged, the items shrink and grow through the keylines under the finger (`…-carousel-held.png`); let go, the row settles on the nearest item (`…-settled.png`). Flung, it ran to the last item and settled it at the start alone, with the rest of the track empty (`…-flung.png`): [B-113](B-113-carousel-end-of-row.md).
+- **iOS** stays at the simulator (the owner's word, 2026-11-23): no iPhone was attached, and its numbers are the Mac's.

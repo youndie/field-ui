@@ -67,8 +67,11 @@ enum class SampleSection(
 fun FieldUiSample(
     initialSection: SampleSection = SampleSection.Actions,
     initialMode: FieldMode = FieldMode.Dark,
+    onModeChange: (FieldMode) -> Unit = {},
 ) {
     var mode by remember { mutableStateOf(initialMode) }
+    // The host hears the theme, first and on each change: a phone's system bars take its light or dark icons (B-57).
+    LaunchedEffect(mode) { onModeChange(mode) }
     var accent by remember { mutableStateOf(FieldAccent.Cyan) }
     var reduced by remember { mutableStateOf(false) }
     var breathe by remember { mutableStateOf(true) }
