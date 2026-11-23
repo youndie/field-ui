@@ -21,6 +21,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.CoroutineContext
 import kotlin.math.min
 
 /**
@@ -101,8 +103,12 @@ internal class FieldPrimHandle internal constructor(
  * source in it has its own (B-91).
  */
 private class LightLayer(
-    val light: FieldLight,
+    light: FieldLight,
 ) {
+    /** The buffer the images on screen were drawn from; a breath filled off the main thread swaps it (B-88). */
+    var light: FieldLight = light
+        private set
+
     var images: LightImages? = null
 
     /**
@@ -110,7 +116,12 @@ private class LightLayer(
      * old, not one: every draw that reads the images reads the light's frame and has been recorded again since, and
      * the render thread has drawn the frame that held them.
      */
-    private var spare: LightImages? = null
+    var spare: LightImages? = null
+        private set
+
+    /** The second buffer and the images a breath off the main thread drew from it, until [swap] shows them (B-88). */
+    private var back: FieldLight? = null
+    private var backImages: LightImages? = null
 
     /**
      * Fills the light from [sources] and draws its images, with the wave's image while [waving]. [reuse] writes into
@@ -129,7 +140,48 @@ private class LightLayer(
         spare = images
         images = next
     }
+
+    /**
+     * Fills the second buffer and draws its images into [target], off the main thread (B-88). It touches nothing the
+     * main thread reads meanwhile: [target] is the spare taken on the main thread when the breath was stamped, two
+     * fills old, and a refill there in the meantime makes fresh images and lets that spare go.
+     */
+    fun fillBack(
+        sources: List<LightPrim>,
+        ct: Double,
+        medium: FieldMedium,
+        paints: FieldPaints,
+        target: LightImages?,
+    ) {
+        val b = back ?: FieldLight(light.width, light.height).also { back = it }
+        b.fill(sources, ct, medium)
+        backImages = if (b.lit) LightImages.of(b, paints, false, target) else null
+    }
+
+    /** Shows what [fillBack] drew, on the main thread: the buffers change places and the images rotate as a tick's. */
+    fun swap() {
+        val filled = back ?: return
+        back = light
+        light = filled
+        spare = images
+        images = backImages
+        backImages = null
+    }
+
+    /** Lets go of what [fillBack] drew: the sources changed while it ran, and the main thread has filled afresh. */
+    fun dropBack() {
+        backImages = null
+    }
 }
+
+/** One light's fill as the main thread planned it (B-88): what it emits from and over which medium. */
+private class LightFill(
+    val layer: LightLayer,
+    val sources: List<LightPrim>,
+    val medium: FieldMedium,
+    val waving: Boolean,
+    val target: LightImages?,
+)
 
 /**
  * The state of a [FieldHost]: the port's medium and light over the host's bounds, the primitives registered on
@@ -310,6 +362,7 @@ internal class FieldHostState {
         height = heightDp
         medium = FieldMedium(widthDp, heightDp)
         page = LightLayer(FieldLight(widthDp, heightDp))
+        generation++
         overlays.clear()
         // The new medium holds nothing, as the old one is dropped: every contour is drawn still again.
         nextWaveFrame()
@@ -407,8 +460,15 @@ internal class FieldHostState {
     /** Marks the light for a refill before its next draw, and invalidates every draw that reads it. */
     private fun relight() {
         stale = true
+        generation++
         nextLightFrame()
     }
+
+    /**
+     * Changes whenever the main thread refills the light or replaces its buffers: a breath filled off the main thread
+     * from an older plan is let go rather than shown over a fresher fill (B-88).
+     */
+    private var generation = 0L
 
     /**
      * Advances [lightFrame] from a plain counter: a put runs inside placement, and reading the state there would
@@ -436,12 +496,19 @@ internal class FieldHostState {
      * scrimmed overlay's, which has a light for that even with no source in it.
      */
     private fun fillLights(reuse: Boolean) {
+        for (f in plan()) f.layer.fill(f.sources, ct, f.medium, paints, f.waving, reuse)
+    }
+
+    /** Every light to fill and from what, on the main thread: the overlays' lights kept to the layers with a source. */
+    private fun plan(): List<LightFill> {
         val owner = mediumLayer
         val waving = medium.waving
-        page.fill(lightPrims(), ct, if (owner == null) medium else stillMedium, paints, waving && owner == null, reuse)
+        val fills = ArrayList<LightFill>(1 + overlays.size)
+        val pageMedium = if (owner == null) medium else stillMedium
+        fills += LightFill(page, lightPrims(), pageMedium, waving && owner == null, page.spare)
         if (layerOf.isEmpty() && owner == null) {
             overlays.clear()
-            return
+            return fills
         }
         val sources = LinkedHashMap<FieldLayer, MutableList<LightPrim>>()
         if (owner != null && waving) sources[owner] = ArrayList()
@@ -452,12 +519,10 @@ internal class FieldHostState {
         overlays.keys.retainAll(sources.keys)
         for ((layer, list) in sources) {
             val reads = layer.mediumLayer === owner
-            overlays
-                .getOrPut(
-                    layer,
-                ) { LightLayer(FieldLight(width, height)) }
-                .fill(list, ct, if (reads) medium else stillMedium, paints, waving && layer === owner, reuse)
+            val light = overlays.getOrPut(layer) { LightLayer(FieldLight(width, height)) }
+            fills += LightFill(light, list, if (reads) medium else stillMedium, waving && layer === owner, light.spare)
         }
+        return fills
     }
 
     val registered: Collection<FieldPrim> get() = prims.values
@@ -538,7 +603,8 @@ internal class FieldHostState {
                     wake.receive()
                     timer.cancel()
                 }
-                withFrameMillis { tick(it) }
+                val worker = breathWorker
+                if (worker != null && breathOnly()) breathOff(worker) else withFrameMillis { tick(it) }
             } else {
                 // Asleep. The next frame after a wake-up starts the breathing clock afresh, as the engine's does.
                 lastMs = -1
@@ -548,8 +614,51 @@ internal class FieldHostState {
         }
     }
 
+    /**
+     * Where a breath's fill runs (B-88): `null` on the main thread, in the frame, as every other tick; otherwise on this
+     * context, the main thread taking the finished images for the next frame. A breath alone moves only the light, and
+     * its fill and images are most of a breathing frame's work on a phone.
+     */
+    internal var breathWorker: CoroutineContext? = platformBreathWorker()
+
+    /** Nothing but the light moves: no impulse waits and none lives, so the medium is still and the fill reads none. */
+    private fun breathOnly(): Boolean = pending.isEmpty() && medium.live.isEmpty() && !medium.waving
+
+    /**
+     * One breath with its fill on [worker] (B-88): stamped in the frame as [tick] stamps one, filled into each light's
+     * second buffer off the main thread, and shown by the next frame, the light one frame behind its sources. A
+     * source that changed meanwhile has been refilled on the main thread, and the breath is let go.
+     */
+    internal suspend fun breathOff(worker: CoroutineContext) {
+        val fills =
+            withFrameMillis {
+                stamp(it)
+                stale = false
+                plan()
+            }
+        val planned = generation
+        val c = ct
+        val p = paints
+        withContext(worker) { for (f in fills) f.layer.fillBack(f.sources, c, f.medium, p, f.target) }
+        if (planned != generation) {
+            for (f in fills) f.layer.dropBack()
+            return
+        }
+        for (f in fills) f.layer.swap()
+        if (page.light.lit) nextLightFrame()
+    }
+
     /** One frame of the engine's `frame(t)`: impulses stamped, the dead pruned, the medium and the light filled. */
     internal fun tick(frameMs: Long) {
+        val wasWaving = stamp(frameMs)
+        stale = false
+        fillLights(reuse = true)
+        if (medium.waving || wasWaving) nextWaveFrame()
+        if (page.light.lit || medium.waving) nextLightFrame()
+    }
+
+    /** A tick's time and the medium's: impulses fired, the dead pruned, the breath advanced; whether it waved before. */
+    private fun stamp(frameMs: Long): Boolean {
         ticks++
         val t = frameMs.toDouble()
         val dt = if (lastMs >= 0) min(0.05, (frameMs - lastMs) / 1000.0) else 0.016
@@ -561,10 +670,7 @@ internal class FieldHostState {
         val wasWaving = medium.waving
         medium.fill(t)
         if (breathing()) ct += dt
-        stale = false
-        fillLights(reuse = true)
-        if (medium.waving || wasWaving) nextWaveFrame()
-        if (page.light.lit || medium.waving) nextLightFrame()
+        return wasWaving
     }
 
     private fun fire(

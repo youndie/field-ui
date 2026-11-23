@@ -1,7 +1,7 @@
 ---
 id: B-88
 title: "Breathing over a quarter of the frame on a phone: the tick off the main thread, or the threshold"
-status: open
+status: wip
 priority: P2
 size: M
 stage: stage-6-later
