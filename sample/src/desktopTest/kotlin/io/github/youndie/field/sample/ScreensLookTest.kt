@@ -21,8 +21,8 @@ import androidx.compose.ui.test.SkikoComposeUiTest
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
@@ -143,8 +143,9 @@ class ScreensLookTest {
         }
     }
 
-    private fun SkikoComposeUiTest.state(description: String) =
-        onNodeWithContentDescription(description).fetchSemanticsNode().config.let {
+    /** The control a label names: the kit's row, one node with the label's text (B-108). */
+    private fun SkikoComposeUiTest.state(label: String) =
+        onNodeWithText(label).fetchSemanticsNode().config.let {
             it.getOrNull(SemanticsProperties.ToggleableState) ?: ToggleableState(
                 it.getOrNull(SemanticsProperties.Selected) == true,
             )
@@ -174,9 +175,10 @@ class ScreensLookTest {
                 tapLabel("Bluetooth", desktop)
                 assertEquals(ToggleableState.Off, state("Bluetooth"), "desktop $desktop: Bluetooth's label")
                 // Past the word, up to the switch: the row's label takes its width.
-                val row = bounds("Airplane mode")
-                val sw = onNodeWithContentDescription("Airplane mode").fetchSemanticsNode().boundsInRoot
-                val past = Offset((row.right + sw.left) / 2 - 30f, row.center.y)
+                val word = bounds("Airplane mode")
+                // The switch's box of 52 ends the row; its target of 48 is centred in it.
+                val switchLeft = onNodeWithText("Airplane mode").fetchSemanticsNode().boundsInRoot.right - 50f
+                val past = Offset((word.right + switchLeft) / 2 - 30f, word.center.y)
                 onNodeWithTag("root").performTouchInput { click(past) }
                 mainClock.advanceTimeBy(300)
                 assertEquals(ToggleableState.On, state("Airplane mode"), "desktop $desktop: the row past the word")
@@ -197,9 +199,22 @@ class ScreensLookTest {
     fun `a long label leaves the switch in its row`() {
         val long = "Share the connection with every device in the house"
         screen(390, 844, content = { SettingsScreen(words = SettingsWords(bluetooth = long)) }) {
-            val sw = onNodeWithContentDescription(long).fetchSemanticsNode().boundsInRoot
-            assertTrue(sw.width >= 40f, "the switch is ${sw.width} wide")
-            assertTrue(sw.right <= 390f - 16f + 1f, "the switch ends at ${sw.right}, past the row")
+            // The switch has no node of its own (the row is the control, B-108): its track is read from the pixels,
+            // the 44 dp track of the switch that is on — its block the accent — in the box of 52 that ends the row.
+            val row = onNodeWithText(long).fetchSemanticsNode().boundsInRoot
+            val word = bounds(long)
+            assertTrue(row.right <= 390f - 16f + 1f, "the row ends at ${row.right}, past the column")
+            assertTrue(word.right <= row.right - 52f - 16f + 1f, "the label ends at ${word.right}, over the switch")
+            val track = Rect(row.right - 48f, row.center.y - 11f, row.right - 4f, row.center.y + 11f)
+            val px = pixels()
+            var accent = 0
+            for (y in track.top.toInt() until track.bottom.toInt()) {
+                for (x in track.left.toInt() until track.right.toInt()) {
+                    val c = px[x, y]
+                    if (c.blue > 0.6f && c.red < 0.4f) accent++
+                }
+            }
+            assertTrue(accent > 200, "the switch's block, on, in its box: $accent accent pixels")
             assertEquals(ToggleableState.On, state(long))
         }
     }

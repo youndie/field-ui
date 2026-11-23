@@ -57,6 +57,7 @@ import io.github.youndie.field.components.FieldCard
 import io.github.youndie.field.components.FieldCardPanel
 import io.github.youndie.field.components.FieldCarousel
 import io.github.youndie.field.components.FieldCheckbox
+import io.github.youndie.field.components.FieldCheckboxRow
 import io.github.youndie.field.components.FieldChip
 import io.github.youndie.field.components.FieldChipRow
 import io.github.youndie.field.components.FieldCircularProgress
@@ -87,6 +88,7 @@ import io.github.youndie.field.components.FieldNavigationRail
 import io.github.youndie.field.components.FieldPlainTooltip
 import io.github.youndie.field.components.FieldPullToRefresh
 import io.github.youndie.field.components.FieldRadio
+import io.github.youndie.field.components.FieldRadioRow
 import io.github.youndie.field.components.FieldRangeSlider
 import io.github.youndie.field.components.FieldRichTooltip
 import io.github.youndie.field.components.FieldSearchBar
@@ -100,6 +102,7 @@ import io.github.youndie.field.components.FieldSnackbarHost
 import io.github.youndie.field.components.FieldSplitButton
 import io.github.youndie.field.components.FieldSuggestionChip
 import io.github.youndie.field.components.FieldSwitch
+import io.github.youndie.field.components.FieldSwitchRow
 import io.github.youndie.field.components.FieldTabs
 import io.github.youndie.field.components.FieldTextField
 import io.github.youndie.field.components.FieldTextFieldStatus
@@ -118,7 +121,6 @@ import io.github.youndie.field.sample.screens.DesktopSettingsScreen
 import io.github.youndie.field.sample.screens.FormScreen
 import io.github.youndie.field.sample.screens.ListScreen
 import io.github.youndie.field.sample.screens.SettingsScreen
-import io.github.youndie.field.sample.screens.usesControl
 import io.github.youndie.field.theme.FieldDate
 import io.github.youndie.field.theme.FieldTheme
 import kotlinx.coroutines.delay
@@ -400,19 +402,8 @@ internal fun ContainmentSection() {
         }
         FieldModalSideSheet(side, { side = false }, "Filters", returnFocus = sideOpener) {
             var near by remember { mutableStateOf(true) }
-            Row(Modifier.height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-                FieldCheckbox(near, { near = it }, Modifier.semantics { contentDescription = "Only nearby" })
-                // A tap on the label checks the box, as on the screens' rows (B-89 F-checks-switch-04).
-                BasicText(
-                    "Only nearby",
-                    Modifier.usesControl { near = !near },
-                    style =
-                        FieldTheme.typography.label.copy(
-                            color = FieldTheme.colors.text,
-                            fontWeight = FontWeight.Normal,
-                        ),
-                )
-            }
+            // The kit's row: a press anywhere in it checks the box (B-108).
+            FieldCheckboxRow("Only nearby", near, { near = it }, Modifier.fillMaxWidth())
         }
     }) {
         Group("Cards") {
@@ -507,8 +498,9 @@ internal fun NavigationSection() {
     val items =
         listOf(
             FieldNavItem("Home", FieldIcons.Home),
-            FieldNavItem("Search", FieldIcons.Search),
-            FieldNavItem("Settings", FieldIcons.Tune),
+            // An item can carry a badge: a number, or the dot for a blank text (B-108).
+            FieldNavItem("Search", FieldIcons.Search, badge = "3"),
+            FieldNavItem("Settings", FieldIcons.Tune, badge = ""),
         )
     var bar by remember { mutableIntStateOf(0) }
     var rail by remember { mutableIntStateOf(1) }
@@ -618,6 +610,20 @@ internal fun SelectionSection() {
             Line {
                 FieldSwitch(s, { s = it }, Modifier.semantics { contentDescription = "Wi-Fi" })
                 FieldSwitch(false, null, Modifier.semantics { contentDescription = "Airplane mode" }, enabled = false)
+            }
+        }
+        Group("Settings rows, pressed as a whole") {
+            var sw by remember { mutableStateOf(true) }
+            var check by remember { mutableStateOf(false) }
+            var band by remember { mutableIntStateOf(0) }
+            Column(Modifier.width(360.dp)) {
+                FieldSwitchRow("Bluetooth", sw, { sw = it }, Modifier.fillMaxWidth().height(56.dp))
+                FieldSwitchRow("Airplane mode", false, {}, Modifier.fillMaxWidth().height(56.dp), enabled = false)
+                FieldCheckboxRow("Connect automatically", check, { check = it }, Modifier.fillMaxWidth())
+                Row {
+                    FieldRadioRow("2.4 GHz", band == 0, { band = 0 }, Modifier.width(140.dp))
+                    FieldRadioRow("5 GHz", band == 1, { band = 1 }, Modifier.width(140.dp))
+                }
             }
         }
         Group("Chips") {

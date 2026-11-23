@@ -90,8 +90,22 @@ class SampleAppTest {
             mainClock.advanceTimeBy(100)
             // Every control of the header stands inside the window, the switches at their 44.
             for (name in listOf("Reduced motion", "Breathing")) {
-                val b = onNode(hasContentDescription(name)).fetchSemanticsNode().boundsInRoot
-                assertTrue(b.left >= 0f && b.right <= 390f && b.width >= 40f, "$name at $b")
+                // The kit's row (B-108): the switch's box of 52 at its end, the label whole before it.
+                val b = onNodeWithText(name).fetchSemanticsNode().boundsInRoot
+                assertTrue(b.left >= 0f && b.right <= 390f && b.width >= 52f, "$name at $b")
+                val word = onNodeWithText(name, useUnmergedTree = true).fetchSemanticsNode()
+                assertTrue(
+                    word.boundsInRoot.right <= b.right - 52f - 16f + 0.5f,
+                    "$name's label at ${word.boundsInRoot}",
+                )
+                val layouts = mutableListOf<TextLayoutResult>()
+                word.config
+                    .getOrNull(SemanticsActions.GetTextLayoutResult)
+                    ?.action
+                    ?.invoke(layouts)
+                // Its one line is not ended in an ellipsis (`hasVisualOverflow` reads the paragraph laid at the row's whole
+                // remaining width, which a one-line text with an ellipsis always is).
+                assertTrue(layouts.isNotEmpty() && layouts.none { it.isLineEllipsized(0) }, "$name cut to an ellipsis")
             }
             for (word in listOf("Dark", "Light", "Cyan", "Amber", "Violet")) {
                 val b = onNodeWithText(word, ignoreCase = true).fetchSemanticsNode().boundsInRoot
@@ -253,7 +267,7 @@ class SampleAppTest {
             mainClock.advanceTimeBy(500)
             assertTrue(shares().all { it < 0.3f }, "replayed: ${shares()}")
             // Reduced motion on during a run: it stands at its end at once, and a replay does not move.
-            onNode(hasContentDescription("Reduced motion")).performMouseInput { click() }
+            onNodeWithText("Reduced motion").performMouseInput { click() }
             mainClock.advanceTimeBy(100)
             assertTrue(shares().all { abs(it - 0.6f) < 1e-3f }, "reduced, at its end: ${shares()}")
             onNodeWithText("Replay").performMouseInput { click() }
@@ -360,14 +374,15 @@ class SampleAppTest {
             mainClock.autoAdvance = false
             setContent { FieldUiSample() }
             mainClock.advanceTimeBy(300)
-            val breathing = onNode(hasContentDescription("Breathing"))
-            val reduced = onNode(hasContentDescription("Reduced motion"))
+            // The kit's row is the switch, named by its label (B-108); the clicks land on the label's own words.
+            val breathing = onNodeWithText("Breathing")
+            val reduced = onNodeWithText("Reduced motion")
             assertEquals(ToggleableState.On, state(breathing))
-            onNodeWithText("Breathing").performMouseInput { click() }
+            onNodeWithText("Breathing", useUnmergedTree = true).performMouseInput { click() }
             mainClock.advanceTimeBy(300)
             assertEquals(ToggleableState.Off, state(breathing), "a click on «Breathing»")
             assertEquals(ToggleableState.Off, state(reduced))
-            onNodeWithText("Reduced motion").performTouchInput { click() }
+            onNodeWithText("Reduced motion", useUnmergedTree = true).performTouchInput { click() }
             mainClock.advanceTimeBy(300)
             assertEquals(ToggleableState.On, state(reduced), "a tap on «Reduced motion»")
         }
@@ -377,9 +392,9 @@ class SampleAppTest {
             mainClock.advanceTimeBy(300)
             onNodeWithText("Side sheet").performMouseInput { click() }
             repeat(5) { mainClock.advanceTimeBy(100) }
-            val near = onNode(hasContentDescription("Only nearby"))
+            val near = onNodeWithText("Only nearby")
             assertEquals(ToggleableState.On, state(near))
-            onNodeWithText("Only nearby").performMouseInput { click() }
+            onNodeWithText("Only nearby", useUnmergedTree = true).performMouseInput { click() }
             mainClock.advanceTimeBy(300)
             assertEquals(ToggleableState.Off, state(near), "a click on «Only nearby»")
         }
@@ -397,10 +412,18 @@ class SampleAppTest {
                 }
             }
             mainClock.advanceTimeBy(100)
+            // The switch has no node of its own (the row is the control, B-108): the label leaves the switch's box of
+            // 52 and its gap of 16 at the row's end, and the row stays in the window.
             val row = onNodeWithTag("row").fetchSemanticsNode().boundsInRoot
-            val switch = onNode(hasContentDescription("Reduce the motion of every component in the kit"))
-            val b = switch.fetchSemanticsNode().boundsInRoot
-            assertTrue(b.width >= 40f && b.right <= row.right + 0.5f && b.right <= 300f, "the switch at $b in $row")
+            val word =
+                onNodeWithText("Reduce the motion of every component in the kit", useUnmergedTree = true)
+                    .fetchSemanticsNode()
+                    .boundsInRoot
+            assertTrue(row.right <= 300f && row.width >= 52f, "the row at $row")
+            assertTrue(
+                word.right <= row.right - 52f - 16f + 0.5f,
+                "the label at $word leaves the switch its box in $row",
+            )
         }
 
     @Test

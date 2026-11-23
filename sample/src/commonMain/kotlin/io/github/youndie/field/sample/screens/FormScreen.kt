@@ -29,8 +29,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.components.FieldButton
 import io.github.youndie.field.components.FieldButtonStyle
-import io.github.youndie.field.components.FieldCheckbox
-import io.github.youndie.field.components.FieldRadio
+import io.github.youndie.field.components.FieldCheckboxRow
+import io.github.youndie.field.components.FieldRadioRow
 import io.github.youndie.field.components.FieldSectionHeader
 import io.github.youndie.field.components.FieldTextField
 import io.github.youndie.field.components.FieldTextFieldStatus
@@ -105,29 +105,16 @@ fun FormScreen(
             helper = words.optional,
         )
         FieldTextField(words.portValue, {}, Modifier.offset(y = 372.dp), label = words.port, enabled = false)
-        // The page's option: its box 24 dp at the start, the label 14 after it (38 in); the checkbox's target of 48 round it.
-        Row(Modifier.offset(y = 456.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.offset(x = (-12).dp)) {
-                FieldCheckbox(
-                    auto,
-                    { auto = it },
-                    Modifier.semantics {
-                        contentDescription =
-                            words.autoConnect
-                    },
-                )
-            }
-            // The label toggles the option, over the row's whole 48 (B-89 F-screens-03).
-            Box(
-                Modifier.offset(x = (-10).dp).fillMaxHeight().usesControl { auto = !auto },
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                BasicText(words.autoConnect, style = FieldTheme.typography.body.copy(color = colors.text))
-            }
-        }
+        // The page's option, 358 wide: its box 24 dp at the start, the label 38 in; the whole row checks it (B-108).
+        FieldCheckboxRow(
+            words.autoConnect,
+            auto,
+            { auto = it },
+            Modifier.offset(y = 456.dp).fillMaxWidth().height(48.dp),
+        )
         FieldSectionHeader(words.band, Modifier.offset(y = 528.dp))
         words.bands.forEachIndexed { i, label ->
-            Choice(label, band == i, { band = i }, Modifier.offset(x = (150 * i).dp, y = 560.dp))
+            FieldRadioRow(label, band == i, { band = i }, Modifier.offset(x = (150 * i).dp, y = 560.dp).then(CHOICE))
         }
         Box(Modifier.offset(y = 704.dp).height(44.dp)) {
             Row(Modifier.wrapContentHeight(unbounded = true), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -138,36 +125,5 @@ fun FormScreen(
     }
 }
 
-/** A choice of the page's: the radio centred 12 dp in, its label 36 in; a tap on the label selects it. */
-@Composable
-internal fun Choice(
-    label: String,
-    selected: Boolean,
-    onSelect: () -> Unit,
-    modifier: Modifier,
-    width: Dp = 140.dp,
-) {
-    Row(modifier.width(width).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.offset(x = (-12).dp)) {
-            FieldRadio(
-                selected,
-                onSelect,
-                Modifier.semantics {
-                    contentDescription =
-                        label
-                },
-            )
-        }
-        // The label selects the choice, over the rest of its 140 and the row's 48 (B-89 F-screens-03).
-        Box(
-            Modifier
-                .offset(x = (-12).dp)
-                .weight(1f)
-                .fillMaxHeight()
-                .usesControl(onSelect),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            BasicText(label, style = FieldTheme.typography.body.copy(color = FieldTheme.colors.text))
-        }
-    }
-}
+/** A choice of the page's, 140 × 48: the radio centred 12 dp in, its label 36 in; the whole of it selects it (B-108). */
+internal val CHOICE = Modifier.width(140.dp).height(48.dp)
