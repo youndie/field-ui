@@ -38,7 +38,7 @@ class SampleRevealListTest {
     @Test
     fun `a chat swiped open is muted by its action and deleted by Delete`() =
         // Tall enough to show the group unscrolled: a scroll to it with the clock held never ends.
-        runSkikoComposeUiTest(Size(412f, 2400f), Density(1f)) {
+        runSkikoComposeUiTest(Size(412f, 3200f), Density(1f)) {
             mainClock.autoAdvance = false
             setContent { FieldUiSample(initialSection = SampleSection.Containment) }
             mainClock.advanceTimeBy(500)

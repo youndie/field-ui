@@ -452,6 +452,33 @@ internal fun ContainmentSection() {
                 restored++
             }, style = FieldButtonStyle.Text)
         }
+        Group("Carousel") {
+            FieldCarousel(6, Modifier.width(720.dp), label = { "Item ${it + 1}" })
+        }
+        Group("Divider and section header") {
+            FieldDivider()
+            Caption("A divider of 1 dp; the section headers above are the kit's.")
+        }
+        Group("Side sheet") {
+            Box(Modifier.size(720.dp, 260.dp)) {
+                FieldSideSheet("Filters", Modifier.align(Alignment.TopEnd), onClose = {}) {
+                    // The sheet's rows carry their own inset, as its title's 16.
+                    Box(Modifier.padding(horizontal = 16.dp)) { Caption("Beside the content") }
+                }
+            }
+        }
+        Group("Overlays") {
+            Line {
+                FieldButton("Dialog", { dialog = true }, Modifier.focusRequester(dialogOpener), FieldButtonStyle.Tonal)
+                FieldButton(
+                    "Bottom sheet",
+                    { sheet = true },
+                    Modifier.focusRequester(sheetOpener),
+                    FieldButtonStyle.Tonal,
+                )
+                FieldButton("Side sheet", { side = true }, Modifier.focusRequester(sideOpener), FieldButtonStyle.Tonal)
+            }
+        }
         Group("List, swipe a row open on its actions") {
             // A chat list, as a messenger's: a row swiped towards the start stays open on «Mute» and «Delete»; a tap
             // on one runs it and closes the row, Delete flies it off and removes the chat (B-117).
@@ -503,33 +530,6 @@ internal fun ContainmentSection() {
             FieldButton("Restore chats", {
                 CHATS.forEachIndexed { i, chat -> if (chat !in chats) chats.add(i.coerceAtMost(chats.size), chat) }
             }, style = FieldButtonStyle.Text)
-        }
-        Group("Carousel") {
-            FieldCarousel(6, Modifier.width(720.dp), label = { "Item ${it + 1}" })
-        }
-        Group("Divider and section header") {
-            FieldDivider()
-            Caption("A divider of 1 dp; the section headers above are the kit's.")
-        }
-        Group("Side sheet") {
-            Box(Modifier.size(720.dp, 260.dp)) {
-                FieldSideSheet("Filters", Modifier.align(Alignment.TopEnd), onClose = {}) {
-                    // The sheet's rows carry their own inset, as its title's 16.
-                    Box(Modifier.padding(horizontal = 16.dp)) { Caption("Beside the content") }
-                }
-            }
-        }
-        Group("Overlays") {
-            Line {
-                FieldButton("Dialog", { dialog = true }, Modifier.focusRequester(dialogOpener), FieldButtonStyle.Tonal)
-                FieldButton(
-                    "Bottom sheet",
-                    { sheet = true },
-                    Modifier.focusRequester(sheetOpener),
-                    FieldButtonStyle.Tonal,
-                )
-                FieldButton("Side sheet", { side = true }, Modifier.focusRequester(sideOpener), FieldButtonStyle.Tonal)
-            }
         }
     }
 }
