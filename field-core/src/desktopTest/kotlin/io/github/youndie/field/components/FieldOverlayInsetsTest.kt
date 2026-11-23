@@ -2,9 +2,11 @@ package io.github.youndie.field.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.InternalComposeUiApi
@@ -60,13 +62,13 @@ class FieldOverlayInsetsTest {
         }
 
     /**
-     * [overlay] open on a screen of [w] × [h] with the phone's insets, laid inside [around]; the widest block the
-     * host registered.
+     * [overlay] open on a screen of [w] × [h] with the phone's insets, laid inside the app's padding by the same
+     * insets when [consumed]; the widest block the host registered.
      */
     private fun ComposeUiTest.open(
         w: Int,
         h: Int,
-        around: Modifier = Modifier,
+        consumed: Boolean = false,
         overlay: @Composable () -> Unit,
     ): FieldPrim {
         var state: FieldHostState? = null
@@ -75,7 +77,13 @@ class FieldOverlayInsetsTest {
                 FieldTheme(breathe = false) {
                     FieldHost(Modifier.size(w.dp, h.dp).background(FieldTheme.colors.ground).testTag("screen")) {
                         state = LocalFieldHost.current
-                        Box(Modifier.fillMaxSize().then(around)) { overlay() }
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .then(
+                                    if (consumed) Modifier.windowInsetsPadding(WindowInsets.safeDrawing) else Modifier,
+                                ),
+                        ) { overlay() }
                     }
                 }
             }
@@ -122,10 +130,15 @@ class FieldOverlayInsetsTest {
             assertEquals(400f - BOTTOM, bounds("row11").bottom, 0.5f, "the last row ends above the navigation bar")
         }
 
+    /**
+     * The app pads the screen by the same insets and puts the sheet inside. `windowInsetsPadding(safeDrawing)`, not
+     * `safeDrawingPadding()`: on skiko the latter reads the insets through a node of its own from the scene's root,
+     * which this test cannot set, so here it would pad by nothing and prove nothing.
+     */
     @Test
     fun `the modal side sheet takes no inset the app consumed around it`() =
         runComposeUiTest {
-            open(800, 400, Modifier.safeDrawingPadding()) {
+            open(800, 400, consumed = true) {
                 FieldModalSideSheet(true, {}, "Filters") { FieldButton("Row", {}, Modifier.testTag("row")) }
             }
             val close = onNodeWithContentDescription("Close").fetchSemanticsNode().boundsInRoot
