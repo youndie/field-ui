@@ -93,6 +93,7 @@ class ComputedValuesTest {
             },
             "TimePicker out of range" to { FieldTimePicker(31, -5, { _, _ -> }, {}, {}) },
             "TimePicker Int.MAX" to { FieldTimePicker(Int.MAX_VALUE, Int.MIN_VALUE, { _, _ -> }, {}, {}) },
+            "TimePicker 12-hour out of range" to { FieldTimePicker(-1, 75, { _, _ -> }, {}, {}, twelveHour = true) },
         )
 
     @Test

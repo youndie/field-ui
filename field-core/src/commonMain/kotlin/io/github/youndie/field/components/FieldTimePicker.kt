@@ -46,6 +46,7 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.utf16CodePoint
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
@@ -115,6 +116,38 @@ private const val COLON_TOP = 108
 private const val COLON_W = 20
 private const val BAR_TOP = 244
 private const val BAR = 44
+
+/**
+ * The 12-hour picker's three drums (B-109, decided here, D14; the design draws only the 24-hour one): the hours, the
+ * minutes and the half of the day at the two-drum picker's pitch of 108 — a drum and the colon's 28 — so a group of 296,
+ * centred in the block's 328 and 16 in on either side, the title's own inset; the colon keeps its 84 from the hours.
+ */
+private const val PITCH = MINUTES_X - HOURS_X
+private const val HOURS_X_12 = PADDING
+private const val COLON_X_12 = HOURS_X_12 + COLON_X - HOURS_X
+private const val MINUTES_X_12 = HOURS_X_12 + PITCH
+private const val PERIOD_X = MINUTES_X_12 + PITCH
+
+/** A drum's values, two digits each: the 24-hour hours and the minutes. */
+private val TWO_DIGITS: (Int) -> String = { it.toString().padStart(2, '0') }
+
+/**
+ * The 12-hour hours as a clock face says them (B-109, D14): 12, 1 … 11, with no leading zero; place 0 is 12, the hour
+ * of noon and of midnight.
+ */
+internal fun timePickerHour12(index: Int): Int = if (index == 0) 12 else index
+
+/** The place on the 12-hour hours drum of the typed [number], 1 to 12; none for any other. */
+internal fun timePickerHour12Index(number: Int): Int? = if (number in 1..12) number % 12 else null
+
+/**
+ * The hour 0–23 a 12-hour picker shows at [index] 0–11 of its hours drum, in the morning or, [pm], from noon: 12 AM is
+ * 0, 12 PM is 12, 11 PM is 23.
+ */
+internal fun timePickerHour24(
+    index: Int,
+    pm: Boolean,
+): Int = index.mod(12) + if (pm) 12 else 0
 
 /**
  * A label's look follows its distance from the centre (B-89 F-time-picker-02, decided here): the value's 40 / 48 in
@@ -192,17 +225,18 @@ private val KEYPAD_KEYS =
     )
 
 /**
- * What a [digit] typed on a drum of [count] values sets, after the digit [open] typed just before it, if any: the
- * two-digit value they make when the drum has it, else the digit alone. The second is the digit left open for the
- * next one: none after a two-digit value.
+ * What a [digit] typed on a drum sets, after the digit [open] typed just before it, if any, where [placeOf] says which
+ * place a number names on the drum, or none: the two-digit number they make when the drum has it, else the digit alone,
+ * else nothing — a 0 on the 12-hour hours, which waits for the 9 of 09 (B-109). The second is the digit left open for
+ * the next one: none after a two-digit value.
  */
 internal fun timePickerTyped(
     open: Int?,
     digit: Int,
-    count: Int,
-): Pair<Int, Int?> {
-    if (open != null && open * 10 + digit < count) return open * 10 + digit to null
-    return digit to digit
+    placeOf: (Int) -> Int?,
+): Pair<Int?, Int?> {
+    if (open != null) placeOf(open * 10 + digit)?.let { return it to null }
+    return placeOf(digit) to digit
 }
 
 /** The bar's dividers, as the dialog's (B-30). */
@@ -217,6 +251,13 @@ private const val DIVIDER_INSET = 2
  * keys turn it by one, Up to the value above, and a tap on the value above or below turns it to that value; digits
  * typed on a focused drum set its value, two within a second making a two-digit one; the values wrap. Each turn calls [onTimeChange]. The bar's buttons —
  * `FieldStrings.cancel`, `ok` — call [onDismiss] and [onConfirm].
+ *
+ * [twelveHour] shows the 12-hour clock (B-109): an hours drum of 12, 1 … 11, the minutes, and a third drum of the half
+ * of the day, `FieldStrings.am` over `pm`, which does not wrap — a drag, the wheel, the arrow keys and a tap on the
+ * other word turn it as the other drums turn, and a typed letter that begins one of the two words sets it. The three
+ * drums stand at the two-drum picker's pitch, 16 dp in from either side. The value is the same 0–23 [hour] either way:
+ * turning the hours keeps the half of the day (11 AM turns to 12 AM, as on a clock's hours drum, not to noon), and
+ * turning the half of the day keeps the hour on the clock and the minute.
  */
 @Composable
 public fun FieldTimePicker(
@@ -226,8 +267,9 @@ public fun FieldTimePicker(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    twelveHour: Boolean = false,
 ) {
-    TimePickerImpl(hour, minute, onTimeChange, onConfirm, onDismiss, modifier)
+    TimePickerImpl(hour, minute, onTimeChange, onConfirm, onDismiss, modifier, twelveHour = twelveHour)
 }
 
 /** [FieldTimePicker], with the hours drum held [hourOffset] dp off its rest: for the page's «scrolling» state. */
@@ -240,6 +282,7 @@ internal fun TimePickerImpl(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     hourOffset: Float = 0f,
+    twelveHour: Boolean = false,
 ) {
     val colors = FieldTheme.colors
     val strings = FieldTheme.strings
@@ -266,10 +309,39 @@ internal fun TimePickerImpl(
             style = style(TITLE_ROLE, family, density).copy(color = colors.muted),
             maxLines = 1,
         )
-        Drum(h, 24, strings.hours, { onTimeChange(it, m) }, Modifier.offset(HOURS_X.dp, DRUM_TOP.dp), hourOffset)
-        Drum(m, 60, strings.minutes, { onTimeChange(h, it) }, Modifier.offset(MINUTES_X.dp, DRUM_TOP.dp))
+        if (twelveHour) {
+            val pm = h >= 12
+            Drum(
+                h % 12,
+                12,
+                strings.hours,
+                { onTimeChange(timePickerHour24(it, pm), m) },
+                Modifier.offset(HOURS_X_12.dp, DRUM_TOP.dp),
+                hourOffset,
+                label = { timePickerHour12(it).toString() },
+                placeOf = ::timePickerHour12Index,
+            )
+            Drum(m, 60, strings.minutes, { onTimeChange(h, it) }, Modifier.offset(MINUTES_X_12.dp, DRUM_TOP.dp))
+            val words = listOf(strings.am, strings.pm)
+            Drum(
+                if (pm) 1 else 0,
+                2,
+                strings.dayPeriod,
+                { onTimeChange(timePickerHour24(h, it == 1), m) },
+                Modifier.offset(PERIOD_X.dp, DRUM_TOP.dp),
+                wraps = false,
+                label = { words[it] },
+                placeOf = null,
+                letterOf = { c -> timePickerPeriodTyped(c, words) },
+            )
+        } else {
+            Drum(h, 24, strings.hours, { onTimeChange(it, m) }, Modifier.offset(HOURS_X.dp, DRUM_TOP.dp), hourOffset)
+            Drum(m, 60, strings.minutes, { onTimeChange(h, it) }, Modifier.offset(MINUTES_X.dp, DRUM_TOP.dp))
+        }
         Box(
-            Modifier.offset(COLON_X.dp, COLON_TOP.dp).size(COLON_W.dp, VALUE_H.dp),
+            Modifier
+                .offset((if (twelveHour) COLON_X_12 else COLON_X).dp, COLON_TOP.dp)
+                .size(COLON_W.dp, VALUE_H.dp),
             contentAlignment = Alignment.Center,
         ) {
             FieldLabel(":", style(COLON_ROLE, family, density).copy(color = colors.text), Modifier.width(COLON_W.dp))
@@ -287,7 +359,55 @@ internal fun TimePickerImpl(
     }
 }
 
-/** One drum of [count] values, [value] between its lines, held [held] dp off its rest by the caller. */
+/**
+ * The half of the day a letter [typed] on the 12-hour picker's third drum names: the place of the one of [words] it
+ * begins, case aside; none when it begins neither, or both (B-109).
+ */
+internal fun timePickerPeriodTyped(
+    typed: Char,
+    words: List<String>,
+): Int? {
+    val hits = words.indices.filter { words[it].firstOrNull()?.equals(typed, ignoreCase = true) == true }
+    return hits.singleOrNull()
+}
+
+/** The letter keys A to Z, for the 12-hour picker's words where a key event carries no character. */
+private val LETTER_KEYS =
+    listOf(
+        Key.A,
+        Key.B,
+        Key.C,
+        Key.D,
+        Key.E,
+        Key.F,
+        Key.G,
+        Key.H,
+        Key.I,
+        Key.J,
+        Key.K,
+        Key.L,
+        Key.M,
+        Key.N,
+        Key.O,
+        Key.P,
+        Key.Q,
+        Key.R,
+        Key.S,
+        Key.T,
+        Key.U,
+        Key.V,
+        Key.W,
+        Key.X,
+        Key.Y,
+        Key.Z,
+    )
+
+/**
+ * One drum of [count] values, [value] between its lines, held [held] dp off its rest by the caller, each value drawn as
+ * [label] says. One that [wraps] goes round; one that does not stops at its first and last value: a drag does not take
+ * it past them, a fling rolls at most to them, a key or a notch past them does nothing (B-109). A digit typed names the
+ * place [placeOf] gives its number, if the drum takes digits; a letter, the place [letterOf] gives it.
+ */
 @Composable
 private fun Drum(
     value: Int,
@@ -296,6 +416,10 @@ private fun Drum(
     onChange: (Int) -> Unit,
     modifier: Modifier,
     held: Float = 0f,
+    wraps: Boolean = true,
+    label: (Int) -> String = TWO_DIGITS,
+    placeOf: ((Int) -> Int?)? = { n -> n.takeIf { it < count } },
+    letterOf: (Char) -> Int? = { null },
 ) {
     val colors = FieldTheme.colors
     val density = LocalDensity.current
@@ -327,6 +451,13 @@ private fun Drum(
     // refuses it (B-89 F-time-picker-06).
     var own by remember { mutableStateOf<Int?>(null) }
 
+    // How far a turn by [by] can go from the value drawn: all of it on a drum that wraps, else up to its ends.
+    fun reach(by: Int): Int {
+        if (wraps) return by
+        val at = own ?: current
+        return (at + by).coerceIn(0, count - 1) - at
+    }
+
     fun turn(by: Int) {
         val next = ((own ?: current) + by).mod(count)
         own = next
@@ -338,7 +469,20 @@ private fun Drum(
     fun rest(): Boolean {
         val turned = own ?: return false
         own = null
-        val apart = (turned - current).mod(count).let { if (it > count / 2) it - count else it }
+        val apart =
+            if (wraps) {
+                (turned - current).mod(count).let {
+                    if (it >
+                        count / 2
+                    ) {
+                        it - count
+                    } else {
+                        it
+                    }
+                }
+            } else {
+                turned - current
+            }
         if (apart == 0 || reduced) return false
         off -= STEP * apart
         return true
@@ -372,8 +516,19 @@ private fun Drum(
 
     // A typed value stands at once, as a value the app sets: typing is not a scroll, and a roll over as many as 30
     // values in one settle is a blur of digits. No wake. Drawn around it until the app takes it, as a turn is.
-    fun type(digit: Int) {
-        val (next, open) = timePickerTyped(typed, digit, count)
+    fun set(next: Int) {
+        stop()
+        off = 0f
+        own = next
+        change(next)
+        settle()
+    }
+
+    fun type(
+        digit: Int,
+        places: (Int) -> Int?,
+    ) {
+        val (next, open) = timePickerTyped(typed, digit, places)
         typing?.cancel()
         typed = open
         typing =
@@ -385,11 +540,7 @@ private fun Drum(
                     typed = null
                 }
             }
-        stop()
-        off = 0f
-        own = next
-        change(next)
-        settle()
+        if (next != null) set(next)
     }
 
     val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
@@ -410,10 +561,13 @@ private fun Drum(
 
     // A notch or a key turns the drum by one, and it rolls the step from where it stood over the drag's settle; at
     // once under reduced motion. It cut to the new value in one frame (B-89 F-time-picker-03).
-    fun step(by: Int) {
-        stop()
+    fun step(wanted: Int) {
         // A turn by other means closes the digits being typed.
         typed = null
+        // Past a drum's end a key or a notch does nothing; a roll under way rolls on.
+        val by = reach(wanted)
+        if (by == 0) return
+        stop()
         turn(by)
         off += STEP * by
         settle()
@@ -425,13 +579,20 @@ private fun Drum(
     // no value two places away — only one caught mid-roll does, and a press on it catches it instead (B-89 F-01).
     fun tap(y: Float) {
         val by = ((y - CENTRE - off - held) / STEP).roundToInt()
-        if (by == 0) return
+        // Past an end of a drum that does not wrap there is no value to tap.
+        if (by == 0 || reach(by) != by) return
         step(by)
         wake()
     }
 
     fun follow(dy: Float) {
         off += dy
+        // A drum that does not wrap stops at its ends: its first value comes no lower than the centre, its last no
+        // higher.
+        if (!wraps) {
+            val at = own ?: current
+            off = off.coerceIn(((at - (count - 1)) * STEP).toFloat(), (at * STEP).toFloat())
+        }
         // Counted here: a long move turns several values before the caller's new value comes back.
         var by = 0
         while (off > STEP / 2f) {
@@ -457,7 +618,9 @@ private fun Drum(
     // With no speed it is the settle on the nearest value over `field.merge`, as before. At once under reduced motion.
     fun release(velocity: Float) {
         stop()
-        val distance = timePickerFlingSteps(off, velocity, count) * STEP - off
+        // Positive steps turn to the values above: at most to the first value, or the last, of a drum that does not wrap.
+        val steps = timePickerFlingSteps(off, velocity, count).let { if (wraps) it else -reach(-it) }
+        val distance = steps * STEP - off
         if (reduced) {
             follow(distance)
             off = 0f
@@ -497,7 +660,7 @@ private fun Drum(
             .onPlaced { coordinates[0] = it }
             .semantics {
                 contentDescription = name
-                stateDescription = value.toString().padStart(2, '0')
+                stateDescription = label(value.mod(count))
             }.onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (e.key) {
@@ -510,11 +673,21 @@ private fun Drum(
                     }
 
                     else -> {
-                        // A digit with a modifier is a shortcut, not a value.
+                        // A digit or a letter with a modifier is a shortcut, not a value.
                         if (e.isCtrlPressed || e.isMetaPressed || e.isAltPressed) return@onPreviewKeyEvent false
                         val digit = DIGIT_KEYS.indexOf(e.key).takeIf { it >= 0 } ?: KEYPAD_KEYS.indexOf(e.key)
-                        if (digit < 0) return@onPreviewKeyEvent false
-                        type(digit)
+                        val places = placeOf
+                        if (digit >= 0 && places != null) {
+                            type(digit, places)
+                            return@onPreviewKeyEvent true
+                        }
+                        // The character the key types, or with none in the event, the Latin letter of its key.
+                        val char =
+                            e.utf16CodePoint.takeIf { it > 0 }?.toChar()
+                                ?: LETTER_KEYS.indexOf(e.key).takeIf { it >= 0 }?.let { 'a' + it }
+                        val place = char?.let(letterOf) ?: return@onPreviewKeyEvent false
+                        typed = null
+                        if (place != (own ?: current)) set(place)
                     }
                 }
                 true
@@ -601,6 +774,8 @@ private fun Drum(
             val first = ceil((-CENTRE - VALUE_H / 2f - shown) / STEP).toInt()
             val last = floor((DRUM_H - CENTRE + VALUE_H / 2f - shown) / STEP).toInt()
             for (k in first..last) {
+                // A drum that does not wrap shows nothing past its ends.
+                if (!wraps && drawn + k !in 0 until count) continue
                 key(k) {
                     val v = (drawn + k).mod(count)
                     // Every value centred on its place: the page's boxes of 56 and 40 centre their text alike.
@@ -620,7 +795,7 @@ private fun Drum(
                         contentAlignment = Alignment.Center,
                     ) {
                         FieldLabel(
-                            v.toString().padStart(2, '0'),
+                            label(v),
                             style(role, family, density).copy(color = lerp(colors.muted, colors.text, share)),
                             Modifier.width(DRUM_W.dp),
                         )
