@@ -71,9 +71,13 @@ class BreathOffThreadTest {
         var inFrame: Pair<Double, ByteArray>? = null
         var first: ByteArray? = null
         scene(worker = null) { s ->
-            first = s.host.light.alpha.copyOf()
+            first =
+                s.host.light.alpha
+                    .copyOf()
             s.advance(600)
-            inFrame = s.host.ct to s.host.light.alpha.copyOf()
+            inFrame = s.host.ct to
+                s.host.light.alpha
+                    .copyOf()
         }
         scene(worker = Dispatchers.Unconfined) { s ->
             s.advance(600)
