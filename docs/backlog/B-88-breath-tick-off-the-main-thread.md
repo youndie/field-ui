@@ -1,7 +1,7 @@
 ---
 id: B-88
 title: "Breathing over a quarter of the frame on a phone: the tick off the main thread, or the threshold"
-status: wip
+status: done
 priority: P2
 size: M
 stage: stage-6-later
@@ -40,3 +40,19 @@ Held by `BreathOffThreadTest`: the breath filled elsewhere is the in-frame breat
 - **Scenes.** `Breathe`, `KitIdle`, `Tap`, `Control`, 3 rounds × 10 s per arm, B-57's bench (`scripts/device-bench.sh run`).
 - **Readings and verdict.** `FrameMetrics` main thread (animation + layout + draw) per frame. AC: B's `Breathe` main p95 under 4 ms. `KitIdle`'s p95 and `Tap`'s (nothing should move: a tap's ticks stay in the frame) reported beside it. The control as B-57's: `Control` − `Tap` at p50, read with amendment 3 (+3.4–3.5 expected with hints on); it validates the recorder, not the arms.
 - **The light's lag** is one frame by construction (stamped in frame N, shown in N+1); it is not measured on the phone.
+
+### Result on the Pixel 6a (2026-11-23)
+
+`logs/b-88/2026-11-23-pixel6a-ab/{B1,A1,B2,A2}/report.md`, run in that order, 3 rounds × 10 s a scene, clocks fixed. Main thread p50 / p95, ms:
+
+| Scene | B1 | A1 | B2 | A2 |
+|---|---|---|---|---|
+| Breathe | 1.77 / **3.63** | 3.05 / 4.65 | 1.63 / **3.73** | 3.08 / 4.61 |
+| KitIdle | 2.85 / 5.12 | 4.55 / 7.01 | 2.90 / 4.85 | 4.59 / 7.03 |
+| Tap | 5.16 / 6.97 | 5.15 / 6.99 | 5.15 / 6.93 | 5.07 / 6.80 |
+
+- **AC: green.** A breath's main-thread p95 is 3.63 and 3.73 ms against 4, from 4.65 and 4.61 in the frame; its animation phase fell from 2.1 to 0.26 ms at p50.
+- **The kit's page at rest stays over 4 ms**: 4.85–5.12 at p95 from 7.0. What is left is its draw, 2.5 ms at p50: the light passes of every shape on the page redrawn on a breath.
+- **What it costs.** The breath's draw rose from 0.84 to 1.24–1.36 ms at p50 and the render thread's p95 from 5.8–5.9 to 7.3–7.9 ms (its threshold is 8): the images now arrive at a frame of their own, outside the tick, and the frame that shows them uploads them. A tap is unchanged, as it should be: its ticks stay in the frame.
+- **The control** read +3.78–3.94 ms for 5.000 ms with the hints on, as amendment 3 of B-57 expects (+3.4–3.5 there); it validates the recorder, not the arms.
+- The light's lag, one frame by construction, was not measured on the phone. iOS takes the same path and was not measured.
