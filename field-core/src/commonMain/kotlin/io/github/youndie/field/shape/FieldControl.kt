@@ -119,7 +119,7 @@ internal class FieldControlState(
     var coordinates: LayoutCoordinates? by mutableStateOf(null)
 
     /** A node this control stands past on purpose, which a press does not take for a scroll ([insideScroll]). */
-    var overhangHost: LayoutCoordinates? = null
+    var overhangHost: () -> LayoutCoordinates? = { null }
 
     /** What `clickable` writes to; it passes everything on to [source] but a finger's press, which it may hold. */
     val gate: FieldPressGate = FieldPressGate(source)
@@ -249,7 +249,7 @@ private suspend fun PointerInputScope.fieldPressGesture(state: FieldControlState
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         if (down.type == PointerType.Mouse) return@awaitEachGesture
-        gate.holding = state.coordinates?.takeIf { it.isAttached }?.insideScroll(state.overhangHost) == true
+        gate.holding = state.coordinates?.takeIf { it.isAttached }?.insideScroll(state.overhangHost()) == true
         val due = down.uptimeMillis + TAP_TIMEOUT_MS
         var now = down.uptimeMillis
         var dropped = false
