@@ -25,4 +25,4 @@ The light theme lays **0.2** of the light on its ground (`LIGHT_THEME_GROUND_LIG
 - `GroundGlowTest`: beside a selected block, the ground's colour at each light cell read back as a share of the light — dark 0.342, light 0.201 (105 cells each). Mutant: the light theme at 0.34 — «the light theme lays 0.2 of the light on its ground».
 - `FadingShapeTest` «a half-faded plain shape takes half the light» measured the light theme at density 2: there a lit plain fill (0.16 of the light over the surface) and the lit ground under it (now 0.2 over the ground) differ by less than the 6 levels the test reads, and it found no samples. The fade is the same multiplication in either theme, so density 2 is now held in the dark theme (0.537 of the whole, 5555 samples); the threshold is unchanged.
 - The goldens did not move: none of the kit's light-theme goldens draws a lit source over bare ground.
-- Queued for the owner's look: the strength, in [B-58](B-58-owner-review-round.md)'s next round.
+- For the owner's next look: the strength (one constant).
