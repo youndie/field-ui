@@ -60,7 +60,7 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (8)
+## Open (7)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -70,10 +70,9 @@ picker's day cell is the one exception to the touch target.
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
 | [B-88](docs/backlog/B-88-breath-tick-off-the-main-thread.md) `[ ]` | Breathing over a quarter of the frame on a phone: the tick off the main thread, or the threshold | P2 | M | B-86 |
 | [B-109](docs/backlog/B-109-after-mvp.md) `[ ]` | After the MVP: a device opening by split and morph; the time picker's 12-hour format | P3 | M | - |
-| [B-112](docs/backlog/B-112-sample-section-tab-in-view.md) `[ ]` | The sample opened at a section whose tab is past the screen's edge | P3 | S | - |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (104)
+## Closed (105)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -156,6 +155,7 @@ picker's day cell is the one exception to the touch target.
 - [B-107](docs/backlog/B-107-hover-fab-and-bar-overflow.md) `[x]` - Hover eases over `press.fade`; the FAB menu's button stands still; app bars put what does not fit in an overflow menu
 - [B-108](docs/backlog/B-108-nav-badge-and-settings-row.md) `[x]` - A badge on a navigation item; a settings row pressable as a whole
 - [B-110](docs/backlog/B-110-scrolled-out-sources-still-light.md) `[x]` - A light source scrolled out of its viewport still lights the page
+- [B-112](docs/backlog/B-112-sample-section-tab-in-view.md) `[x]` - The sample opened at a section whose tab is past the screen's edge
 - [B-64](docs/backlog/B-64-text-on-accent-fill.md) `[x]` - Text on an accent fill is set in color.text
 - [B-65](docs/backlog/B-65-top-bar-title-56.md) `[x]` - The top app bar's title starts at 56 after a navigation button
 - [B-66](docs/backlog/B-66-slider-value-on-release.md) `[x]` - The slider's value moves on release or past the horizontal slop, not on press
