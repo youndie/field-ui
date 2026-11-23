@@ -35,7 +35,9 @@ private const val TOOLBAR_PADDING = 12
 /**
  * A bottom app bar (B-34; components.json `bottom-app-bar`): the screen's width, 72 tall, the surface under a 2 dp
  * line along its top; its [actions] — [FieldIconButton]s, each a 48 dp target — from 8 dp in, centred on the bar;
- * with [fabIcon], a FAB of 48 16 dp from the end calling [onFabClick].
+ * with [fabIcon], a FAB of 48 16 dp from the end calling [onFabClick]. Given as content, the actions stand as they
+ * are, however little room the bar has: the overload taking a list of [FieldBarAction]s moves those that do not fit
+ * into an overflow menu (B-107).
  */
 @Composable
 public fun FieldBottomAppBar(
@@ -79,8 +81,34 @@ public fun FieldBottomAppBar(
 }
 
 /**
+ * A [FieldBottomAppBar] whose [actions] are given as data (B-107, the designer's 40): as many as fit stand from 8 dp
+ * in, 8 dp short of the FAB (or of the bar's end), and the rest go into an overflow menu behind the last of them, the
+ * last action first ([FieldBarAction]); the FAB never stands over one.
+ */
+@Composable
+public fun FieldBottomAppBar(
+    actions: List<FieldBarAction>,
+    modifier: Modifier = Modifier,
+    fabIcon: ImageVector? = null,
+    fabContentDescription: String? = null,
+    onFabClick: () -> Unit = {},
+) {
+    // The row starts 8 dp in; it ends 8 dp before the FAB's 16 + 48, or 8 dp before the bar's end.
+    val reserve = if (fabIcon != null) FAB_END + FAB_D + ACTIONS_START else ACTIONS_START
+    FieldBottomAppBar(
+        { BarActions(actions, reserve.dp) },
+        modifier,
+        fabIcon,
+        fabContentDescription,
+        onFabClick,
+    )
+}
+
+/**
  * A floating toolbar (B-34; components.json `toolbar`): a capsule of the block, 56 across, as long as its [content] —
- * [FieldIconButton]s, each a 48 dp target — and 12 dp at either end; a row, or a column when [vertical].
+ * [FieldIconButton]s, each a 48 dp target — and 12 dp at either end; a row, or a column when [vertical]. Given as
+ * content, the actions stand as they are: the overload taking a list of [FieldBarAction]s moves those that do not fit
+ * into an overflow menu (B-107).
  */
 @Composable
 public fun FieldToolbar(
@@ -101,4 +129,18 @@ public fun FieldToolbar(
             verticalAlignment = Alignment.CenterVertically,
         ) { CompositionLocalProvider(LocalFieldBar provides true, content) }
     }
+}
+
+/**
+ * A [FieldToolbar] whose [actions] are given as data (B-107, the designer's 40): as many as fit in the room the toolbar
+ * is given, less its 12 dp ends, and the rest in an overflow menu behind the last of them, the last action first
+ * ([FieldBarAction]).
+ */
+@Composable
+public fun FieldToolbar(
+    actions: List<FieldBarAction>,
+    modifier: Modifier = Modifier,
+    vertical: Boolean = false,
+) {
+    FieldToolbar(modifier, vertical) { BarActions(actions, vertical = vertical) }
 }

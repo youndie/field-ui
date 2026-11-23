@@ -13,10 +13,13 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.shape.FieldShapeKind
@@ -44,6 +47,22 @@ private const val NAV_INSET = 4
  */
 private const val TITLE_AFTER_NAV = 56
 
+/** The small title ends 8 dp before the actions. */
+private const val TITLE_END = 8
+
+/**
+ * Beside actions given as data, a small bar's title keeps at least this much of its text — all of it when shorter —
+ * and the actions past that room go into the overflow menu (B-107, D14: two of the bar's 48 dp buttons), so that at
+ * 260 dp the title is never squeezed to nothing (B-89 F-app-bars-03).
+ */
+private const val TITLE_KEEPS = 96
+
+/** Where a small bar's title starts: 56 dp in after a navigation button, 16 without. */
+private fun titleStart(navigation: Boolean): Int = if (navigation) TITLE_AFTER_NAV - NAV_INSET - NAV_TARGET else PADDING
+
+/** The navigation button's touch target. */
+private const val NAV_TARGET = 48
+
 /** The large title's line stands 62 dp from the bar's top (R4-Navigation: its 44 dp box at +60, the 40 dp line centred). */
 private const val LARGE_TITLE_TOP = 62
 
@@ -63,6 +82,9 @@ private const val LARGE_TITLE_BOTTOM = 10
  *
  * [scrolled] — content scrolled under the bar — turns the line from `color.line` to the accent over `field.morph`
  * (designed here; at once under reduced motion). The line follows the medium as every line does.
+ *
+ * [actions] given as content stand as they are, however little room the bar has: the overload taking a list of
+ * [FieldBarAction]s moves those that do not fit into an overflow menu (B-107).
  */
 @Composable
 public fun FieldTopAppBar(
@@ -97,17 +119,8 @@ public fun FieldTopAppBar(
                     BasicText(
                         title,
                         Modifier
-                            .padding(
-                                start =
-                                    if (navigationIcon !=
-                                        null
-                                    ) {
-                                        (TITLE_AFTER_NAV - NAV_INSET - 48).dp
-                                    } else {
-                                        PADDING.dp
-                                    },
-                                end = 8.dp,
-                            ).semantics { heading() },
+                            .padding(start = titleStart(navigationIcon != null).dp, end = TITLE_END.dp)
+                            .semantics { heading() },
                         style = typography.title.copy(color = colors.text),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -139,4 +152,40 @@ public fun FieldTopAppBar(
         if (accent < 1f) Box(line.fieldShape(FieldShapeKind.Line, radius = 1.dp))
         if (accent > 0f) Box(line.fieldShape(FieldShapeKind.Accent, radius = 1.dp, alpha = accent))
     }
+}
+
+/**
+ * A [FieldTopAppBar] whose [actions] are given as data (B-107, the designer's 40): as many as fit stand at the bar's
+ * end as its buttons, and the rest go into an overflow menu behind the last of them, the last action first
+ * ([FieldBarAction]). A small bar's title keeps 96 dp of its text, or all of it when shorter; a large bar's title has
+ * a row of its own, and its actions have the row beside the navigation button.
+ */
+@Composable
+public fun FieldTopAppBar(
+    title: String,
+    actions: List<FieldBarAction>,
+    modifier: Modifier = Modifier,
+    navigationIcon: (@Composable () -> Unit)? = null,
+    scrolled: Boolean = false,
+    large: Boolean = false,
+) {
+    val measurer = rememberTextMeasurer()
+    val style = FieldTheme.typography.title
+    val density = LocalDensity.current
+    val text =
+        remember(title, style, density, measurer) {
+            with(density) {
+                measurer
+                    .measure(title, style, maxLines = 1, softWrap = false)
+                    .size.width
+                    .toDp()
+            }
+        }
+    val reserve =
+        if (large) {
+            0.dp
+        } else {
+            titleStart(navigationIcon != null).dp + TITLE_END.dp + text.coerceAtMost(TITLE_KEEPS.dp)
+        }
+    FieldTopAppBar(title, modifier, navigationIcon, { BarActions(actions, reserve) }, scrolled, large)
 }
