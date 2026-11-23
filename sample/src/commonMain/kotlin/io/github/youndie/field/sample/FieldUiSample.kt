@@ -231,7 +231,9 @@ private fun Header(
         FieldSegmented(listOf("Dark", "Light"), mode.ordinal, { onMode(FieldMode.entries[it]) }, m)
     }
     val accents = @Composable { m: Modifier ->
-        FieldSegmented(listOf("Cyan", "Amber", "Violet"), accent.ordinal, { onAccent(FieldAccent.entries[it]) }, m)
+        FieldSegmented(listOf("Cyan", "Amber", "Violet"), FieldAccent.entries.indexOf(accent), {
+            onAccent(FieldAccent.entries[it])
+        }, m)
     }
     if (compact) {
         Column(

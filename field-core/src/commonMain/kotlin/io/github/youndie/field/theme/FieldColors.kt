@@ -10,13 +10,6 @@ public enum class FieldMode {
     Light,
 }
 
-/** The three accents of the design (tokens.json `color.accents`); each has a value for either theme. */
-public enum class FieldAccent {
-    Cyan,
-    Amber,
-    Violet,
-}
-
 /**
  * The colours of one theme and accent, from the generated tokens.
  *
@@ -56,26 +49,7 @@ public class FieldColors internal constructor(
             accent: FieldAccent,
         ): FieldColors {
             val t = if (mode == FieldMode.Dark) FieldTokens.Dark else FieldTokens.Light
-            val a =
-                when (accent) {
-                    FieldAccent.Cyan -> {
-                        if (mode == FieldMode.Dark) FieldTokens.CyanDark else FieldTokens.CyanLight
-                    }
-
-                    FieldAccent.Amber -> {
-                        if (mode == FieldMode.Dark) FieldTokens.AmberDark else FieldTokens.AmberLight
-                    }
-
-                    FieldAccent.Violet -> {
-                        if (mode ==
-                            FieldMode.Dark
-                        ) {
-                            FieldTokens.VioletDark
-                        } else {
-                            FieldTokens.VioletLight
-                        }
-                    }
-                }
+            val a = accent.tokens(mode)
             return FieldColors(
                 ground = t.ground,
                 surface = t.surface,
