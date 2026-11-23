@@ -139,6 +139,7 @@ internal val kitSubjects: List<Subject> =
             FieldDateRangePicker(FieldDate(2026, 11, 17), FieldDate(2026, 11, 24), { _, _ -> }, today, {}, {})
         },
         Subject("TimePicker") { FieldTimePicker(10, 30, { _, _ -> }, {}, {}) },
+        Subject("TimePicker12") { FieldTimePicker(21, 30, { _, _ -> }, {}, {}, twelveHour = true) },
         Subject("TextField") { FieldTextField(it, {}, label = it, helper = it) },
         Subject("SearchBar") { FieldSearchBar(it, {}, placeholder = it) },
     )

@@ -687,10 +687,17 @@ internal fun SelectionSection() {
                     end = b
                 }, today, {}, {})
             }
-            FieldTimePicker(hour, minute, { h, m ->
-                hour = h
-                minute = m
-            }, {}, {})
+            // The same time on the 24-hour clock and on the 12-hour one (B-109).
+            Line {
+                FieldTimePicker(hour, minute, { h, m ->
+                    hour = h
+                    minute = m
+                }, {}, {})
+                FieldTimePicker(hour, minute, { h, m ->
+                    hour = h
+                    minute = m
+                }, {}, {}, twelveHour = true)
+            }
         }
     }
 }

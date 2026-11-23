@@ -238,7 +238,7 @@ public final class io/github/youndie/field/components/FieldTextFieldStatus : jav
 }
 
 public final class io/github/youndie/field/components/FieldTimePickerKt {
-	public static final fun FieldTimePicker (IILkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun FieldTimePicker (IILkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
 }
 
 public final class io/github/youndie/field/components/FieldTooltipKt {
@@ -368,12 +368,14 @@ public final class io/github/youndie/field/theme/FieldMode : java/lang/Enum {
 public final class io/github/youndie/field/theme/FieldStrings {
 	public static final field $stable I
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lio/github/youndie/field/theme/FieldDateNames;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lio/github/youndie/field/theme/FieldDateNames;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lio/github/youndie/field/theme/FieldDateNames;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lio/github/youndie/field/theme/FieldDateNames;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAm ()Ljava/lang/String;
 	public final fun getCancel ()Ljava/lang/String;
 	public final fun getClear ()Ljava/lang/String;
 	public final fun getClose ()Ljava/lang/String;
 	public final fun getDates ()Lio/github/youndie/field/theme/FieldDateNames;
+	public final fun getDayPeriod ()Ljava/lang/String;
 	public final fun getDelete ()Ljava/lang/String;
 	public final fun getHours ()Ljava/lang/String;
 	public final fun getMinutes ()Ljava/lang/String;
@@ -381,6 +383,7 @@ public final class io/github/youndie/field/theme/FieldStrings {
 	public final fun getMoreOptions ()Ljava/lang/String;
 	public final fun getNextMonth ()Ljava/lang/String;
 	public final fun getOk ()Ljava/lang/String;
+	public final fun getPm ()Ljava/lang/String;
 	public final fun getPreviousMonth ()Ljava/lang/String;
 	public final fun getRefresh ()Ljava/lang/String;
 	public final fun getSelectDate ()Ljava/lang/String;

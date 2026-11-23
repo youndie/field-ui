@@ -278,7 +278,21 @@ internal fun <T> SwipePanel(
             val s = states[k]
             s != null && !s.exited && !s.told && (s.leaving || !reduced)
         }
-    val list = shown.map { k -> states.getOrPut(k) { PanelRowState(k).also { if (composed.value) it.born = 0f } } }
+    val list =
+        shown.map { k ->
+            states.getOrPut(k) {
+                PanelRowState(k).also {
+                    if (composed.value) {
+                        it.born = 0f
+                    } else if (separated(seen.getValue(k))) {
+                        // Separated when the panel is first composed, it stands apart from its first frame, as a row
+                        // selected then is lit from it: a panel put in place of one whose row stood apart goes on
+                        // from there, rather than parting it again from nothing (B-109).
+                        it.apart = 1f
+                    }
+                }
+            }
+        }
     val listed = keys.toHashSet()
     val rowItems = shown.map { k -> seen.getValue(k) }
 
