@@ -157,6 +157,12 @@ private const val PLATE_INSET = 6.0
  */
 private const val FLICK = 500f
 
+/** A row's drag [dx] held to the side of the start, [toStart] -1 (left) or 1 (right), up to the prototype's 330 dp. */
+private fun towardsStart(
+    dx: Float,
+    toStart: Float,
+): Float = if (toStart < 0) dx.coerceIn(-DRAG_LIMIT, 0f) else dx.coerceIn(0f, DRAG_LIMIT)
+
 /** How far a row opens on [count] actions, in dp: none moves a row with none. */
 internal fun revealWidth(count: Int): Float =
     if (count <= 0) 0f else (count * FieldTokens.Shape.TOUCH_MIN + 2 * ACTION_END).toFloat()
@@ -919,15 +925,7 @@ internal fun <T> SwipePanel(
                             clamp =
                                 if (reveals) {
                                     // Only towards the start: the row opens that way and closes back.
-                                    { v ->
-                                        if (currentToStart <
-                                            0
-                                        ) {
-                                            v.coerceIn(-DRAG_LIMIT, 0f)
-                                        } else {
-                                            v.coerceIn(0f, DRAG_LIMIT)
-                                        }
-                                    }
+                                    { v -> towardsStart(v, currentToStart) }
                                 } else {
                                     { v -> v.coerceIn(-DRAG_LIMIT, DRAG_LIMIT) }
                                 },
