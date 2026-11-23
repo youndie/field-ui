@@ -60,7 +60,7 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (5)
+## Open (4)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -68,9 +68,8 @@ picker's day cell is the one exception to the touch target.
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
 | [B-88](docs/backlog/B-88-breath-tick-off-the-main-thread.md) `[ ]` | Breathing over a quarter of the frame on a phone: the tick off the main thread, or the threshold | P2 | M | B-86 |
 | [B-109](docs/backlog/B-109-after-mvp.md) `[ ]` | After the MVP: a device opening by split and morph; the time picker's 12-hour format | P3 | M | - |
-| [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (108)
+## Closed (109)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -196,6 +195,7 @@ picker's day cell is the one exception to the touch target.
 **Built only when the owner asks**
 
 - [B-55](docs/backlog/B-55-re-vendor-the-design.md) `[x]` - A later export of the design: a branch, a diff, every changed reference looked at
+- [B-56](docs/backlog/B-56-custom-accent.md) `[x]` - A custom accent from hue and chroma, lightness fitted to the ground
 
 **stage-4-product**
 

@@ -286,13 +286,20 @@ public final class io/github/youndie/field/icons/FieldIcons {
 	public final fun getWifi ()Landroidx/compose/ui/graphics/vector/ImageVector;
 }
 
-public final class io/github/youndie/field/theme/FieldAccent : java/lang/Enum {
-	public static final field Amber Lio/github/youndie/field/theme/FieldAccent;
-	public static final field Cyan Lio/github/youndie/field/theme/FieldAccent;
-	public static final field Violet Lio/github/youndie/field/theme/FieldAccent;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lio/github/youndie/field/theme/FieldAccent;
-	public static fun values ()[Lio/github/youndie/field/theme/FieldAccent;
+public final class io/github/youndie/field/theme/FieldAccent {
+	public static final field $stable I
+	public static final field Companion Lio/github/youndie/field/theme/FieldAccent$Companion;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/youndie/field/theme/FieldAccent$Companion {
+	public final fun getAmber ()Lio/github/youndie/field/theme/FieldAccent;
+	public final fun getCyan ()Lio/github/youndie/field/theme/FieldAccent;
+	public final fun getEntries ()Ljava/util/List;
+	public final fun getViolet ()Lio/github/youndie/field/theme/FieldAccent;
+	public final fun of (DD)Lio/github/youndie/field/theme/FieldAccent;
 }
 
 public final class io/github/youndie/field/theme/FieldColors {
