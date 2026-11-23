@@ -64,7 +64,7 @@ picker's day cell is the one exception to the touch target.
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-111](docs/backlog/B-111-browser-frame-cost.md) `[ ]` | The browser's frame cost: a breath at 5.7 ms, and the kit's page scrolling at half rate | P2 | M | - |
+| [B-111](docs/backlog/B-111-browser-frame-cost.md) `[~]` | The browser's frame cost: a breath at 5.7 ms, and the kit's page scrolling at half rate | P2 | M | - |
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
 | [B-88](docs/backlog/B-88-breath-tick-off-the-main-thread.md) `[ ]` | Breathing over a quarter of the frame on a phone: the tick off the main thread, or the threshold | P2 | M | B-86 |
 | [B-109](docs/backlog/B-109-after-mvp.md) `[ ]` | After the MVP: a device opening by split and morph; the time picker's 12-hour format | P3 | M | - |
