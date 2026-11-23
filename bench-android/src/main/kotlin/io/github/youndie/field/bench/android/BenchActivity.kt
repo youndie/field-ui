@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.core.view.WindowCompat
 import io.github.youndie.field.host.FieldEvent
 import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.sample.FieldUiSample
@@ -87,7 +88,16 @@ class BenchActivity : ComponentActivity() {
             else -> {
                 val section = SampleSection.valueOf(intent.getStringExtra("section") ?: "Actions")
                 val mode = if (intent.getStringExtra("theme") == "light") FieldMode.Light else FieldMode.Dark
-                setContent { FieldUiSample(section, mode) }
+                setContent {
+                    // Edge to edge, the system bars lie over the kit's ground: their icons follow its theme, or a
+                    // light theme showed white icons on a light ground (B-57).
+                    FieldUiSample(section, mode, onModeChange = { m ->
+                        WindowCompat.getInsetsController(window, window.decorView).apply {
+                            isAppearanceLightStatusBars = m == FieldMode.Light
+                            isAppearanceLightNavigationBars = m == FieldMode.Light
+                        }
+                    })
+                }
             }
         }
     }

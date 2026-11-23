@@ -83,6 +83,18 @@ class SampleAppTest {
         }
 
     @Test
+    fun `the host hears the theme first and on each change (B-57)`() =
+        runSkikoComposeUiTest(window, Density(1f)) {
+            mainClock.autoAdvance = false
+            val heard = mutableListOf<FieldMode>()
+            setContent { FieldUiSample(onModeChange = { heard += it }) }
+            mainClock.advanceTimeBy(100)
+            onNodeWithText("Light", ignoreCase = true).performClick()
+            mainClock.advanceTimeBy(300)
+            assertEquals(listOf(FieldMode.Dark, FieldMode.Light), heard)
+        }
+
+    @Test
     fun `at a phone's width the header fits and every section is reached (B-62)`() =
         runSkikoComposeUiTest(Size(390f, 844f), Density(1f)) {
             mainClock.autoAdvance = false
