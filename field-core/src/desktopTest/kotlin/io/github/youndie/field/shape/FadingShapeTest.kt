@@ -241,9 +241,14 @@ class FadingShapeTest {
             image!!
         }
 
+    /**
+     * The light a shape adds over the ground's: in the light theme the ground takes `0.2` of it (B-115) and a plain
+     * fill `light.fill` 0.16, so a lit plain shape there differs from the lit ground under it by less than the 6 levels
+     * [share] reads. The fade is the same multiplication in either theme; density 2 is held in the dark one.
+     */
     @Test
     fun `a half-faded plain shape takes half the light`() {
-        for ((mode, density) in listOf(FieldMode.Dark to 1f, FieldMode.Light to 2f)) {
+        for ((mode, density) in listOf(FieldMode.Dark to 1f, FieldMode.Dark to 2f)) {
             val none = lightBeside(null, mode, density)
             val whole = added(lightBeside(1f, mode, density), none, 104, density)
             val half = added(lightBeside(0.5f, mode, density), none, 104, density)
