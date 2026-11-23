@@ -26,3 +26,17 @@ Left as it is for now: (b), the measured numbers are the kit's. The idea of (a) 
 - **What it buys.** 1.5–1.8 ms of the breathing frame's 2.6 (p50) on the Pixel 6a, so breathing's p95 would fall under 4 ms if the tail is the work and not the core.
 - **What it costs.** A second copy of the light's buffers (the worker writes one while the main thread draws the other), the prims handed across threads as an immutable list, and tests that now wait a frame for the light; B-85's fix (the light follows a scroll on the next frame) becomes two frames.
 - **How to check.** B-57's bench on the Pixel 6a, the lag measured as frames between a source's move and the light's.
+
+## Taken up (2026-11-23): (a), at the owner's word to finish every open item
+
+**What was built.** On Android and iOS a breath alone — no impulse waiting or alive, the medium still — is stamped in the frame on the main thread (time, breath, plan of every light's sources), filled into each light's second buffer on `Dispatchers.Default` (`FieldLight.fill` and `LightImages.of` into the spare images taken on the main thread, two fills old as B-86 keeps them), and shown when the fill returns: the buffers change places and `lightFrame` advances, so the next frame draws it. A source that changes its emission meanwhile is refilled on the main thread as before (B-90), and the breath from the older plan is let go (a generation counter that every refill and resize moves). Any other tick — a tap, a drag, a swell — stays whole in the frame. The desktop JVM and wasm keep every tick in the frame (`platformBreathWorker() = null`): the desktop's breath is 0.45 ms (B-05), and the browser gives the page no other thread (B-111).
+
+Held by `BreathOffThreadTest`: the breath filled elsewhere is the in-frame breath cell for cell through the moving mask; it runs on the worker's thread and the two buffers alternate; a source switched off and drawn while a fill runs is not relit by it. Each was checked by a mutant (no swap, no generation check).
+
+### Protocol of the phone measurement (written 2026-11-23, before the first number)
+
+- **Arms.** A: this branch with Android's `platformBreathWorker()` returning `null` (every tick in the frame, as `main`); B: this branch as it is. Interleaved B, A, B, A, each a fresh release install compiled `speed-profile`.
+- **Stand.** The Pixel 6a of B-57, clocks fixed (`cmd power set-fixed-performance-mode-enabled true`, off after), HWUI's hints on, as B-57's verdict run (amendment 3).
+- **Scenes.** `Breathe`, `KitIdle`, `Tap`, `Control`, 3 rounds × 10 s per arm, B-57's bench (`scripts/device-bench.sh run`).
+- **Readings and verdict.** `FrameMetrics` main thread (animation + layout + draw) per frame. AC: B's `Breathe` main p95 under 4 ms. `KitIdle`'s p95 and `Tap`'s (nothing should move: a tap's ticks stay in the frame) reported beside it. The control as B-57's: `Control` − `Tap` at p50, read with amendment 3 (+3.4–3.5 expected with hints on); it validates the recorder, not the arms.
+- **The light's lag** is one frame by construction (stamped in frame N, shown in N+1); it is not measured on the phone.
