@@ -212,7 +212,8 @@ private fun cardStyle(role: FieldTypeRole) = style(role, FieldTheme.typography.b
  * instead, as one block. A row dragged sideways tears away — its gap grows to `card.gap` over 36 dp of drag, it
  * lights fully after 24 dp, and a neck under the finger joins it to its neighbours until the gap passes 75 % — and
  * grows back over `field.merge` when let go. A row [separated] is set apart by the whole gap over `field.split`,
- * and grows back over `field.merge`; its neck stands where the panel was last touched, or in the middle.
+ * and grows back over `field.merge`; its neck stands where the panel was last touched, or in the middle. A row
+ * separated when the panel is first composed stands apart from its first frame (B-109).
  *
  * Under reduced motion no neck is drawn and a row returns or parts at once. Each [row] is laid in its row, 16 dp in
  * from either side, centred vertically; it picks its own colours, as [FieldCard]'s content does, and a row that is

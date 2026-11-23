@@ -194,6 +194,30 @@ class FieldCardBehaviourTest {
         }
 
     @Test
+    fun `a row separated when the panel is first composed stands apart from its first frame (B-109)`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            var state: FieldHostState? = null
+            setContent {
+                FieldTheme {
+                    FieldHost(Modifier.size(390.dp, 400.dp)) {
+                        state = LocalFieldHost.current
+                        FieldCardPanel(
+                            3,
+                            Modifier.offset(16.dp, 20.dp).width(358.dp),
+                            rowHeight = 56.dp,
+                            separated = { it == 1 },
+                        ) { i -> BasicText(names[i]) }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(16)
+            val host = assertNotNull(state)
+            assertEquals(20.0 + 56 + 12, rows(host)[1].y, 0.01, "apart in the first frame, not parting from nothing")
+            assertEquals(20.0 + 56 + 12 + 56 + 12, rows(host)[2].y, 0.01)
+        }
+
+    @Test
     fun `rows join without the edge between them and a selected row stands apart lit with a resting reach`() =
         runComposeUiTest {
             var state: FieldHostState? = null
