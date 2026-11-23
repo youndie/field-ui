@@ -60,10 +60,14 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (1)
+## Open (5)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
+| [B-114](docs/backlog/B-114-side-sheet-status-bar.md) `[ ]` | The modal side sheet keeps its header out of the status bar on Android | P1 | S | - |
+| [B-116](docs/backlog/B-116-light-trails-its-source.md) `[ ]` | The light keeps up with a moving source instead of trailing it | P1 | M | - |
+| [B-117](docs/backlog/B-117-swipe-to-reveal-row-actions.md) `[ ]` | A list row that swipes open on its actions, Delete among them | P1 | M | - |
+| [B-115](docs/backlog/B-115-light-theme-glow.md) `[ ]` | A weaker glow in the light theme | P2 | S | - |
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
 
 ## Closed (112)
