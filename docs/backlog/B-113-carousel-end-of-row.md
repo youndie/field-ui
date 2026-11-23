@@ -1,7 +1,7 @@
 ---
 id: B-113
 title: "The carousel's end of the row: the last item alone at the start, the track empty after it"
-status: open
+status: dropped
 priority: P3
 size: M
 stage: stage-5-owner
@@ -16,3 +16,7 @@ Found by finger on the Pixel 6a in [B-57](B-57-device-pass.md) (`logs/b-57/2026-
 
 - AC: flung to its end, the row's track is filled to its edge; a press, a drag and keyboard focus still bring items through the keylines; the start unchanged (its goldens).
 - Anchors: `field-core/src/commonMain/kotlin/io/github/youndie/field/components/FieldCarousel.kt`
+
+## Result (2026-11-23)
+
+Dropped by the owner's look over the running kit ([B-58](B-58-owner-review-round.md)): the carousel stays as built, every item can be brought to the start, and a row flung to its end may leave its track empty after the last item.

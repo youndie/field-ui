@@ -1,7 +1,7 @@
 ---
 id: B-58
 title: "The owner's review round over the running kit, with the decisions queued for it"
-status: open
+status: done
 priority: P1
 size: M
 stage: stage-5-owner
@@ -151,3 +151,7 @@ The owner went through the queue beside the kit running on the desktop and in th
 
 - AC: the owner's remarks each have an item, fixed and merged; every queued decision above has the owner's answer.
 - Anchors: `docs/research/research-architecture.md`
+
+## Result (2026-11-23)
+
+The owner looked at the kit on a Pixel 6a and on the desktop JVM after [B-57](B-57-device-pass.md), and found nothing to change: every decision queued above stands as built, items 45–49 included, which stay as they are until a consumer asks. No item was filed from the round.

@@ -60,19 +60,17 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (7)
+## Open (5)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
 | [B-111](docs/backlog/B-111-browser-frame-cost.md) `[ ]` | The browser's frame cost: a breath at 5.7 ms, and the kit's page scrolling at half rate | P2 | M | - |
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
 | [B-88](docs/backlog/B-88-breath-tick-off-the-main-thread.md) `[ ]` | Breathing over a quarter of the frame on a phone: the tick off the main thread, or the threshold | P2 | M | B-86 |
 | [B-109](docs/backlog/B-109-after-mvp.md) `[ ]` | After the MVP: a device opening by split and morph; the time picker's 12-hour format | P3 | M | - |
-| [B-113](docs/backlog/B-113-carousel-end-of-row.md) `[ ]` | The carousel's end of the row: the last item alone at the start, the track empty after it | P3 | M | - |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (106)
+## Closed (108)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -156,7 +154,9 @@ picker's day cell is the one exception to the touch target.
 - [B-108](docs/backlog/B-108-nav-badge-and-settings-row.md) `[x]` - A badge on a navigation item; a settings row pressable as a whole
 - [B-110](docs/backlog/B-110-scrolled-out-sources-still-light.md) `[x]` - A light source scrolled out of its viewport still lights the page
 - [B-112](docs/backlog/B-112-sample-section-tab-in-view.md) `[x]` - The sample opened at a section whose tab is past the screen's edge
+- [B-113](docs/backlog/B-113-carousel-end-of-row.md) `[-]` - The carousel's end of the row: the last item alone at the start, the track empty after it
 - [B-57](docs/backlog/B-57-device-pass.md) `[x]` - Device pass: Android, iOS and a phone's browser — frame cost, insets, real widths, gestures
+- [B-58](docs/backlog/B-58-owner-review-round.md) `[x]` - The owner's review round over the running kit, with the decisions queued for it
 - [B-64](docs/backlog/B-64-text-on-accent-fill.md) `[x]` - Text on an accent fill is set in color.text
 - [B-65](docs/backlog/B-65-top-bar-title-56.md) `[x]` - The top app bar's title starts at 56 after a navigation button
 - [B-66](docs/backlog/B-66-slider-value-on-release.md) `[x]` - The slider's value moves on release or past the horizontal slop, not on press
