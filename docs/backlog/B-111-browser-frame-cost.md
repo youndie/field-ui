@@ -29,3 +29,10 @@ On the phone's own Chrome ([B-57](B-57-device-pass.md), `logs/b-57/2026-11-23-pi
 **The cause and the fix.** `fieldShape` kept the node's place in a state written by placement and read in composition. A scroll places every shape again, so every shape on the page recomposed the component around it on every frame and, its modifier rebuilt, re-recorded its body. The place is now read in composition without observing it (the host already learns a move in placement, B-85), and observed by the light pass alone, the one part of a shape drawn from where it stands: a moved shape redraws its light passes over the recorded body and nothing else. The FAB menu's actions had relied on that recomposition to learn the menu's node after it was placed (B-107); they now ask for it at the press.
 
 Held by `ScrollWithoutRecomposeTest`: a scroll invalidates no scope and re-records no body (472 and many before); a moved card's light pass reads the light where it stands (a mutant reading the cached place fails it with every card's old y); a scrolled page draws pixel for pixel as the page laid out there, the light still. `FieldFabMenuBehaviourTest`'s finger on an action past the menu's bounds caught the hand-over.
+
+### Protocol of the before and after (written 2026-11-23, before the first number)
+
+- **Arms.** A: `main` at `7f008a1`; B: this branch at `5491bc3`. Each the production wasm build, copied aside and served in turn by `scripts/browser-bench.mjs` (the commit's `productionExecutable`).
+- **The Mac**: headless Chrome at the Pixel 6a's viewport, 1× (B-57 amendment B-1: throttling is not a phone), `Breathe`, `KitIdle`, `KitScroll`, `Tap`, `Control`, 3 rounds × 10 s, arms B, A, B, A, nothing else building.
+- **The phone's Chrome** (`--android`): the same scenes, 2 rounds × 10 s, arms B, A.
+- **Readings**: B-57's — work p50 / p95 a frame and missed vsyncs; `Control` − `Tap` at p50 against the measured wait must be 0.9–1.2 or the run is not read. The AC is the table before and after; no threshold is set for a verdict.
