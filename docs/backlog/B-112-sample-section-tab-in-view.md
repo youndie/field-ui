@@ -1,7 +1,7 @@
 ---
 id: B-112
 title: "The sample opened at a section whose tab is past the screen's edge"
-status: open
+status: done
 priority: P3
 size: S
 stage: stage-5-owner
@@ -16,3 +16,8 @@ Found in [B-57](B-57-device-pass.md)'s photographs at a phone's width, in the br
 
 - AC: at 412 wide, each section opened by its parameter shows its tab whole (a sample test per section); on the desktop the row does not move.
 - Anchors: `sample/src/commonMain/kotlin/io/github/youndie/field/sample/FieldUiSample.kt`
+
+## Result (2026-11-23)
+
+- `TabInView` in `FieldUiSample.kt`: once the compact row is laid out, it is scrolled until the open section's tab stands whole with the row's 16 dp to spare — at once when the sample opens, eased when the section changes, and not at all when the tab already shows, so a row the user swiped is left where it was.
+- `SampleAppTest` «at a phone's width the open section's tab is in view»: each section opened at 412 wide shows its tab between 0 and 412 (Navigation stood at 400..528). The mutant without the call fails it. B-62's walk across the sections by swipe still passes; the desktop's row is not touched.
