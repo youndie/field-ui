@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -85,6 +86,9 @@ private const val BOTTOM = 16
 
 /** An item's icon 16 dp in, its label 40 after it; a pressed item a block 4 dp in; the ring 6 dp in at the sides, 4 at top and bottom. */
 private const val LABEL_START = 56
+
+/** An item's badge stands 8 dp after where its label may end (B-108, D14: the drawer's page draws no badge). */
+private const val BADGE_GAP = 8
 private const val PRESS_INSET = 4
 private const val RING_SIDE = 6
 private const val RING_TOP = 4
@@ -313,17 +317,31 @@ private fun DrawerItem(
             Modifier.fillMaxSize().padding(start = LABEL_START.dp, end = PADDING.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
-            BasicText(
-                item.label,
-                style =
-                    FieldTheme.typography.label.copy(
-                        color = content,
-                        fontWeight = if (selected && enabled) FontWeight.Medium else FontWeight.Normal,
-                    ),
-                overflow = TextOverflow.Ellipsis,
-                softWrap = false,
-                maxLines = 1,
-            )
+            val text = @Composable { m: Modifier ->
+                BasicText(
+                    item.label,
+                    m,
+                    style =
+                        FieldTheme.typography.label.copy(
+                            color = content,
+                            fontWeight = if (selected && enabled) FontWeight.Medium else FontWeight.Normal,
+                        ),
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
+                    maxLines = 1,
+                )
+            }
+            val badge = item.badge
+            if (badge == null) {
+                text(Modifier)
+            } else {
+                // The item's badge at the row's end, 16 dp in as the label's start is; the label's ellipsis stands
+                // BADGE_GAP before it (B-108, D14: the design draws no badge in the drawer).
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    text(Modifier.weight(1f))
+                    FieldBadge(badge, Modifier.padding(start = BADGE_GAP.dp))
+                }
+            }
         }
     }
 }
