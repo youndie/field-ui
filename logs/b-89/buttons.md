@@ -112,6 +112,8 @@ toggle (`hover-*`: 3 792, then 3 938 px on leaving; the icon 1 862 and 1 862). D
 how it moves; tweening it would be a kit-wide choice (chips, rows, menu items and the bars' icon buttons hover the
 same way), so it is not decided here.
 
+**Fixed by [B-107](../../docs/backlog/B-107-hover-fab-and-bar-overflow.md)** (the designer's 27): the surface and every shapeless control's hover tint come and go over `press.fade`.
+
 ### F-buttons-08 — the sample's loading button cannot be stopped (reported: `sample/`)
 
 The Actions section's «Loading» button loads for ever with a looping bar: a viewer can never see a loading end
