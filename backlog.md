@@ -60,11 +60,10 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (9)
+## Open (8)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-110](docs/backlog/B-110-scrolled-out-sources-still-light.md) `[ ]` | A light source scrolled out of its viewport still lights the page | P1 | M | - |
 | [B-57](docs/backlog/B-57-device-pass.md) `[ ]` | Device pass: Android, iOS and a phone's browser — frame cost, insets, real widths, gestures | P1 | M | B-53 |
 | [B-58](docs/backlog/B-58-owner-review-round.md) `[ ]` | The owner's review round over the running kit, with the decisions queued for it | P1 | M | B-57 |
 | [B-111](docs/backlog/B-111-browser-frame-cost.md) `[ ]` | The browser's frame cost: a breath at 5.7 ms, and the kit's page scrolling at half rate | P2 | M | - |
@@ -74,7 +73,7 @@ picker's day cell is the one exception to the touch target.
 | [B-112](docs/backlog/B-112-sample-section-tab-in-view.md) `[ ]` | The sample opened at a section whose tab is past the screen's edge | P3 | S | - |
 | [B-56](docs/backlog/B-56-custom-accent.md) `[ ]` | A custom accent from hue and chroma, lightness fitted to the ground | P3 | S | - |
 
-## Closed (103)
+## Closed (104)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -156,6 +155,7 @@ picker's day cell is the one exception to the touch target.
 - [B-106](docs/backlog/B-106-time-picker-momentum-and-input.md) `[x]` - The time picker: momentum, a tap on a neighbour value, typed digits
 - [B-107](docs/backlog/B-107-hover-fab-and-bar-overflow.md) `[x]` - Hover eases over `press.fade`; the FAB menu's button stands still; app bars put what does not fit in an overflow menu
 - [B-108](docs/backlog/B-108-nav-badge-and-settings-row.md) `[x]` - A badge on a navigation item; a settings row pressable as a whole
+- [B-110](docs/backlog/B-110-scrolled-out-sources-still-light.md) `[x]` - A light source scrolled out of its viewport still lights the page
 - [B-64](docs/backlog/B-64-text-on-accent-fill.md) `[x]` - Text on an accent fill is set in color.text
 - [B-65](docs/backlog/B-65-top-bar-title-56.md) `[x]` - The top app bar's title starts at 56 after a navigation button
 - [B-66](docs/backlog/B-66-slider-value-on-release.md) `[x]` - The slider's value moves on release or past the horizontal slop, not on press
