@@ -67,6 +67,7 @@ import io.github.youndie.field.shape.fieldControlShape
 import io.github.youndie.field.shape.fieldFocusRing
 import io.github.youndie.field.shape.fieldShape
 import io.github.youndie.field.shape.rememberFieldControlState
+import io.github.youndie.field.shape.rememberHoverShown
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.theme.style
 import io.github.youndie.field.tokens.FieldTokens
@@ -315,6 +316,8 @@ internal fun DialogButton(
     val pressed by state.source.collectIsPressedAsState()
     val hovered by state.source.collectIsHoveredAsState()
     val focused by state.source.collectIsFocusedAsState()
+    // A mouse's surface comes and goes over `press.fade` (the designer's 27, B-107).
+    val hover = rememberHoverShown(hovered)
     // The target reaches [overflow] over and under the button's cell, the cell's drawing staying where it is: the
     // pickers' bar of 44 keeps the page's look on a target of 48 (B-48).
     Box(
@@ -348,7 +351,8 @@ internal fun DialogButton(
                         kind = if (pressed) FieldShapeKind.Block else FieldShapeKind.Plain,
                         radius = FieldTokens.Shape.RADIUS.dp,
                         color = if (pressed) null else colors.surface,
-                        visible = pressed || hovered,
+                        alpha = if (pressed) 1f else hover,
+                        visible = pressed || hover > 0f,
                         ring = false,
                     ),
             )

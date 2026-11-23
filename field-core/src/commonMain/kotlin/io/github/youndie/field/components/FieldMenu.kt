@@ -68,6 +68,7 @@ import io.github.youndie.field.shape.fieldClickable
 import io.github.youndie.field.shape.fieldControlShape
 import io.github.youndie.field.shape.fieldShape
 import io.github.youndie.field.shape.rememberFieldControlState
+import io.github.youndie.field.shape.rememberHoverShown
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.theme.hoverOverlay
 import io.github.youndie.field.theme.style
@@ -295,14 +296,16 @@ public fun FieldMenuItem(
     val hovered by state.source.collectIsHoveredAsState()
     val focused by state.source.collectIsFocusedAsState()
     val tint = hoverOverlay(FieldTheme.mode, HOVER)
+    // The tint comes and goes over `press.fade` (the designer's 27, B-107).
+    val hover = rememberHoverShown(hovered && enabled)
     Box(
         modifier
             .fillMaxWidth()
             .height(ITEM.dp)
             .drawBehind {
-                if (enabled && hovered && !pressed) {
+                if (hover > 0f && !pressed) {
                     val s = ROW_SHIFT.dp.toPx()
-                    drawRect(tint, Offset(s, s), Size(size.width - 2 * s, size.height))
+                    drawRect(tint, Offset(s, s), Size(size.width - 2 * s, size.height), alpha = hover)
                 }
             }.drawWithContent {
                 drawContent()

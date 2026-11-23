@@ -52,6 +52,18 @@ internal val SmoothstepEasing: Easing = Easing { it * it * (3 - 2 * it) }
 internal const val PRESS_MS: Int = FieldTokens.Motion.PRESS_FADE_MS.toInt()
 
 /**
+ * How much of a mouse's hover a control shows, 0..1: it comes and goes over `press.fade` (70 ms, smoothstep), as a
+ * shapeless control's press block does (the designer's 27, B-107); the target itself under reduced motion. What the
+ * hover shows — the surface, a tint — stays each control's own; this is only how much of it is drawn.
+ */
+@Composable
+internal fun rememberHoverShown(hovered: Boolean): Float {
+    val target = if (hovered) 1f else 0f
+    val eased by animateFloatAsState(target, tween(PRESS_MS, easing = SmoothstepEasing), label = "hover")
+    return if (FieldTheme.reducedMotion) target else eased
+}
+
+/**
  * How long a finger inside a scrolling container rests before its press shows (B-93): Android's tap timeout,
  * `ViewConfiguration.getTapTimeout()`, which Compose's own `clickable` waits there on Android only (D14).
  */

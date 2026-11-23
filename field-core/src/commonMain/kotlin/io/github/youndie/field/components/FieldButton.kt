@@ -48,6 +48,7 @@ import io.github.youndie.field.shape.fieldClickable
 import io.github.youndie.field.shape.fieldControlShape
 import io.github.youndie.field.shape.fieldFocusRing
 import io.github.youndie.field.shape.rememberFieldControlState
+import io.github.youndie.field.shape.rememberHoverShown
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.theme.hoverOverlay
 import io.github.youndie.field.tokens.FieldTokens
@@ -152,9 +153,11 @@ internal fun ButtonImpl(
             FieldButtonStyle.Outlined -> if (enabled) FieldShapeKind.Ground else FieldShapeKind.Disabled
             FieldButtonStyle.Text -> if (shown > 0f) FieldShapeKind.Block else FieldShapeKind.Plain
         }
-    // Loading, a text button shows its surface, breathing and lit, as the icon button does (B-89 F-buttons-04).
-    val plate = hovered || (loading && enabled)
-    val shapeVisible = !shapeless || (enabled && (shown > 0f || plate))
+    // Loading, a text button shows its surface, breathing and lit, as the icon button does (B-89 F-buttons-04); a
+    // mouse's surface comes and goes over `press.fade`, as the press block does (the designer's 27, B-107).
+    val hover = rememberHoverShown(hovered && enabled)
+    val plate = if (loading && enabled) 1f else hover
+    val shapeVisible = !shapeless || (enabled && (shown > 0f || plate > 0f))
     TouchTarget(
         modifier
             .fieldClickable(state, onClick, enabled, Role.Button)
@@ -171,7 +174,7 @@ internal fun ButtonImpl(
                     emission = if (loading) LOADING_EMISSION else null,
                     color = if (shapeless && shown == 0f) colors.surface else null,
                     outset = breath.dp,
-                    alpha = if (shapeless && !plate) shown else 1f,
+                    alpha = if (shapeless) max(plate, shown) else 1f,
                     visible = shapeVisible,
                 ).loadingBar(
                     if (loading &&
@@ -224,7 +227,14 @@ public fun FieldIconButton(
     // The pressed block comes and goes with the press's tween (B-89 F-buttons-01); the surface a mouse or loading
     // shows stays whole under it.
     val shown = rememberPressShown(pressed && enabled)
-    val plate = (hovered && !inBar) || loading
+    // A mouse's surface, or on a bar its tint, comes and goes over `press.fade` (the designer's 27, B-107).
+    val hover = rememberHoverShown(hovered && enabled)
+    val plate =
+        when {
+            loading -> 1f
+            inBar -> 0f
+            else -> hover
+        }
     TouchTarget(modifier.fieldClickable(state, onClick, enabled, Role.Button)) {
         Box(
             Modifier
@@ -237,14 +247,15 @@ public fun FieldIconButton(
                     emission = if (loading) LOADING_EMISSION else null,
                     color = if (shown == 0f) colors.surface else null,
                     outset = breath.dp,
-                    alpha = if (plate) 1f else shown,
+                    alpha = max(plate, shown),
                     // On a bar's surface the surface would not show: there a mouse tints it instead.
-                    visible = enabled && (shown > 0f || plate),
+                    visible = enabled && (shown > 0f || plate > 0f),
                     ring = !inBar,
                 ).then(
                     if (inBar) {
                         Modifier
-                            .drawBehind { if (enabled && hovered && !pressed) drawRect(tint) }
+                            // The tint gives way to the pressed block as the block comes in.
+                            .drawBehind { if (hover > 0f) drawRect(tint, alpha = hover * (1f - shown)) }
                             .fieldFocusRing(
                                 focused && enabled && !state.byPointer,
                                 FieldTokens.Shape.RADIUS.dp,
@@ -333,6 +344,8 @@ public fun FieldIconToggleButton(
     val turn = rememberToggleTurn(checked)
     val held = max(turn, shown)
     val shaped = !enabled || held > 0f
+    // A mouse's surface comes and goes over `press.fade` (the designer's 27, B-107).
+    val hover = rememberHoverShown(hovered && enabled)
     TouchTarget(
         modifier
             .semantics { toggleableState = ToggleableState(checked) }
@@ -348,8 +361,8 @@ public fun FieldIconToggleButton(
                     radius = FieldTokens.Shape.RADIUS.dp,
                     selected = turn,
                     color = if (shaped) null else colors.surface,
-                    alpha = if (!enabled || hovered) 1f else held,
-                    visible = shaped || hovered,
+                    alpha = if (!enabled) 1f else max(hover, held),
+                    visible = shaped || hover > 0f,
                 ),
             contentAlignment = Alignment.Center,
         ) {

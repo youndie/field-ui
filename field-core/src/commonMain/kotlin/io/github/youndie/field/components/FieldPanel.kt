@@ -89,6 +89,7 @@ import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.shape.fieldClickable
 import io.github.youndie.field.shape.fieldFocusRing
 import io.github.youndie.field.shape.fieldShape
+import io.github.youndie.field.shape.rememberHoverShown
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.theme.LocalFieldOnAccentFill
 import io.github.youndie.field.theme.hoverOverlay
@@ -480,6 +481,9 @@ internal fun <T> SwipePanel(
                     tween(if (reduced) 0 else PRESS_MS, easing = SmoothstepEasing),
                     label = "held",
                 )
+                // A mouse's tint, or a list's highlighted option, comes and goes over `press.fade` and gives way to
+                // the press (the designer's 27, B-107).
+                val hover = rememberHoverShown(on && (hovered || highlighted(item)))
                 // The selection turns over 160 ms, at once under reduced motion (B-89 F-list-09).
                 val chosenTarget = if (selected(item)) 1f else 0f
                 val turned by animateFloatAsState(
@@ -528,7 +532,7 @@ internal fun <T> SwipePanel(
                 }
                 RowLook(
                     held,
-                    on && (hovered || highlighted(item)) && !pressedNow,
+                    hover * (1f - held),
                     on && focused && !s.control.byPointer,
                     if (reduced) chosenTarget else turned,
                 )
@@ -639,7 +643,8 @@ internal fun <T> SwipePanel(
 /** What a row shows besides its prim. */
 private class RowLook(
     val pressed: Float,
-    val hovered: Boolean,
+    /** The hover's tint, 0..1. */
+    val hovered: Float,
     val ringed: Boolean,
     /** The row's selection, 0..1, turning. */
     val selection: Float,
@@ -785,7 +790,7 @@ internal fun PanelLayout(
     style: PanelStyle = PanelStyle(disabledBlock = true, hoverTint = false, deletes = false),
     rowEnabled: (Int) -> Boolean = { true },
     selection: (Int) -> Float = { if (rows[it].selected) 1f else 0f },
-    hovered: (Int) -> Boolean = { false },
+    hovered: (Int) -> Float = { 0f },
     ringed: (Int) -> Boolean = { false },
     onRowPlaced: (Int, LayoutCoordinates) -> Unit = { _, _ -> },
     rowKey: (Int) -> Any = { it },
@@ -1072,7 +1077,7 @@ private fun PanelRow(
     enabled: Boolean,
     style: PanelStyle,
     standing: Boolean,
-    hovered: Boolean,
+    hovered: Float,
     ringed: Boolean,
     shown: Float,
     faded: Float,
@@ -1115,13 +1120,18 @@ private fun PanelRow(
                     insetBottom = if (standing) FieldEngineConstants.EDGE_WIDTH.dp else p.ib?.dp,
                     lightRadius = p.lr?.toFloat(),
                 ).drawBehind {
-                    if (!(style.hoverTint && hovered)) return@drawBehind
+                    if (!style.hoverTint || hovered <= 0f) return@drawBehind
                     // Over the row's surface: inside its edges, and half a divider in where it joins a neighbour.
                     val ew = FieldEngineConstants.EDGE_WIDTH.toFloat()
                     val top = (if (p.it == 0.0) 0.5f else ew).dp.toPx()
                     val bottom = (if (p.ib == 0.0) 0.5f else ew).dp.toPx()
                     val side = ew.dp.toPx()
-                    drawRect(tint, Offset(side, top), Size(size.width - 2 * side, size.height - top - bottom))
+                    drawRect(
+                        tint,
+                        Offset(side, top),
+                        Size(size.width - 2 * side, size.height - top - bottom),
+                        alpha = hovered,
+                    )
                 },
     ) { measurables, c ->
         val pad = ROW_PADDING.dp.roundToPx()

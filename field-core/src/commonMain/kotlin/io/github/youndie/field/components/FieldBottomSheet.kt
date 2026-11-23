@@ -74,6 +74,7 @@ import io.github.youndie.field.shape.fieldClickable
 import io.github.youndie.field.shape.fieldControlShape
 import io.github.youndie.field.shape.fieldShape
 import io.github.youndie.field.shape.rememberFieldControlState
+import io.github.youndie.field.shape.rememberHoverShown
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.tokens.FieldTokens
 import kotlinx.coroutines.Job
@@ -439,6 +440,8 @@ public fun FieldSheetItem(
     val state = rememberFieldControlState()
     val pressed by state.source.collectIsPressedAsState()
     val hovered by state.source.collectIsHoveredAsState()
+    // A mouse's surface comes and goes over `press.fade` (the designer's 27, B-107).
+    val hover = rememberHoverShown(enabled && hovered)
     Box(
         modifier
             .fillMaxWidth()
@@ -451,7 +454,8 @@ public fun FieldSheetItem(
                 kind = if (pressed) FieldShapeKind.Block else FieldShapeKind.Plain,
                 radius = FieldTokens.Shape.RADIUS.dp,
                 color = if (pressed) null else colors.surface,
-                visible = enabled && (pressed || hovered),
+                alpha = if (pressed) 1f else hover,
+                visible = enabled && (pressed || hover > 0f),
             ).padding(horizontal = ROW_TEXT.dp),
         contentAlignment = Alignment.CenterStart,
     ) {

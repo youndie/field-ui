@@ -60,6 +60,7 @@ import io.github.youndie.field.shape.fieldControlShape
 import io.github.youndie.field.shape.fieldFocusRing
 import io.github.youndie.field.shape.fieldShape
 import io.github.youndie.field.shape.rememberFieldControlState
+import io.github.youndie.field.shape.rememberHoverShown
 import io.github.youndie.field.theme.FieldDate
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.theme.hoverOverlay
@@ -465,6 +466,8 @@ private fun DayCell(
     // chip's `tw('chip' + i, s.chip[i], 160)`); the number's weight switches at once, as the page's `sty`.
     val turn = rememberTurn(selected)
     val held = max(turn, shown)
+    // A mouse's tint comes and goes over `press.fade` and gives way to the pressed block (the designer's 27, B-107).
+    val hover = rememberHoverShown(enabled && hovered && !selected)
     val bandTurn = rememberTurn(band != null)
     val kept = remember { KeptBand() }
     if (band != null) kept.band = band
@@ -511,7 +514,7 @@ private fun DayCell(
                     alpha = if (today) 1f else held,
                     visible = today || held > 0f,
                     ring = false,
-                ).drawBehind { if (enabled && hovered && !pressed && !selected) drawRect(tint) }
+                ).drawBehind { if (hover > 0f) drawRect(tint, alpha = hover * (1f - shown)) }
                 .fieldFocusRing(
                     focused && enabled && !state.byPointer,
                     FieldTokens.Shape.RADIUS.dp,
