@@ -16,6 +16,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -35,8 +36,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -48,12 +53,16 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -62,6 +71,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
@@ -73,6 +83,7 @@ import io.github.youndie.field.draw.drawNeck
 import io.github.youndie.field.engine.FieldEngineConstants
 import io.github.youndie.field.engine.FieldEngineConstants.GAP
 import io.github.youndie.field.engine.FieldPrim
+import io.github.youndie.field.engine.SELECT_TRAVEL
 import io.github.youndie.field.engine.SwipeRow
 import io.github.youndie.field.engine.smoothstep
 import io.github.youndie.field.engine.swipeList
@@ -97,6 +108,7 @@ import io.github.youndie.field.tokens.FieldTokens
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /*
@@ -128,6 +140,36 @@ private const val ACTION_LEFT = 12
 /** The trash fades in from 40 dp of drag over 24 dp more (the prototype's `(|dx| − 40) / 24`). */
 private const val ACTION_FROM = 40.0
 private const val ACTION_OVER = 24.0
+
+/**
+ * An open row's actions (B-117, D14): each one touch target, `touch.min` wide, side by side, the last [ACTION_END] dp
+ * in from the panel's end — the prototype's trash, centred 36 dp in, is where the last one stands — and as much room
+ * between the first and the row's end; so a row opens by `n · 48 + 24`: 72 on Delete alone, 120 on two actions.
+ */
+private const val ACTION_END = 12
+
+/** The engine's plate stands 6 dp inside a row's slot, top and bottom (`swipeList`'s `c`). */
+private const val PLATE_INSET = 6.0
+
+/**
+ * Let go moving towards the start faster than this, in dp a second, a row opens on its actions however far it went,
+ * and moving back as fast it closes (B-117, D14): the kit's flick, which the bottom sheet and the snackbar dismiss on.
+ */
+private const val FLICK = 500f
+
+/** How far a row opens on [count] actions, in dp: none moves a row with none. */
+internal fun revealWidth(count: Int): Float =
+    if (count <= 0) 0f else (count * FieldTokens.Shape.TOUCH_MIN + 2 * ACTION_END).toFloat()
+
+/**
+ * How much of an open row's action shows, 0..1, the row drawn [reveal] dp aside: the [fromEnd]-th from the end fades
+ * in over the prototype's 24 dp from 40 dp past one touch target more for each before it — the trash's
+ * `(|dx| − 40) / 24` for the last (B-117).
+ */
+internal fun actionShown(
+    fromEnd: Int,
+    reveal: Float,
+): Float = ((reveal - ACTION_FROM - fromEnd * FieldTokens.Shape.TOUCH_MIN) / ACTION_OVER).toFloat().coerceIn(0f, 1f)
 
 /**
  * A row's selection turns over `motion.select.change` (160 ms), smoothstep: the prototype's `tw('chip', …, 160)`,
@@ -180,6 +222,30 @@ private class PanelRowState(
 
     /** The app has been told to delete it (a swipe, a key): its leaving the list is that delete, already drawn. */
     var told = false
+
+    /** It stands open on its actions, or is opening (B-117). */
+    var open by mutableStateOf(false)
+
+    /** It stood open when the finger came down: a tap on it closes it. */
+    var wasOpen = false
+
+    /** A tap that closed a row does nothing else: the row's click that follows it is dropped. */
+    var swallow = false
+
+    /** A finger or a mouse is on it. */
+    var touching = false
+
+    /** The keyboard opened it: its first action takes the focus once it is composed. */
+    var focusActions by mutableStateOf(false)
+
+    /** One of its actions has the focus: closing it hands the focus back to the row. */
+    var actionsFocused = false
+
+    /** The row's own focus, to hand back to. */
+    val rowFocus = FocusRequester()
+
+    /** How far aside it stood when it began to fly off: its plate and actions fade over the rest of the flight. */
+    var leaveFrom = 0f
 
     /** The app dropped it from its items; it is still drawn, fading and closing, from the item last seen. */
     var exiting = false
@@ -249,6 +315,7 @@ internal fun <T> SwipePanel(
     onClick: ((T) -> Unit)?,
     onDelete: ((T) -> Unit)?,
     highlighted: (T) -> Boolean = { false },
+    actions: ((T) -> List<FieldListAction>)? = null,
     row: @Composable BoxScope.(item: T) -> Unit,
 ) {
     val reduced = FieldTheme.reducedMotion
@@ -271,6 +338,14 @@ internal fun <T> SwipePanel(
     val currentOnDelete by rememberUpdatedState(onDelete)
     // Read afresh where a gesture ends: a row's gesture outlives the composition it started in (B-89 F-list-02).
     val currentReduced by rememberUpdatedState(reduced)
+    // Rows open on their actions rather than tear off (B-117).
+    val reveals = actions != null
+    val currentActions by rememberUpdatedState(actions)
+    // A row opens dragged towards the start: left in a left-to-right layout, right in a right-to-left one.
+    val toStart = if (LocalLayoutDirection.current == LayoutDirection.Ltr) -1f else 1f
+    val currentToStart by rememberUpdatedState(toStart)
+    // Where the panel stood in the window while a row stood open: moved, by a scroll, it closes the row.
+    val anchor = remember { arrayOfNulls<Offset>(1) }
     // A key the app dropped stays drawn while it exits: one already deleted by its swipe or a key is gone, and under
     // reduced motion the app's removal is at once; a row still flying off is drawn to the end of its own exit.
     val shown =
@@ -322,6 +397,24 @@ internal fun <T> SwipePanel(
         s.motion?.cancel()
         s.motion =
             scope.launch {
+                // An open row the app removes (an action that removes its item) closes as it fades (B-117).
+                if (reveals && !s.touching && abs(s.dx) > 0.5f) {
+                    s.open = false
+                    if (currentReduced) {
+                        s.dx = 0f
+                    } else {
+                        launch {
+                            animate(
+                                s.dx,
+                                0f,
+                                animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt(), easing = SmoothstepEasing),
+                            ) { v, _ ->
+                                s.dx =
+                                    v
+                            }
+                        }
+                    }
+                }
                 val from = s.fade ?: 1f
                 if (!currentReduced) {
                     animate(
@@ -418,6 +511,9 @@ internal fun <T> SwipePanel(
     fun remove(s: PanelRowState) {
         if (s.leaving || s.exiting) return
         s.leaving = true
+        // An open row's Delete flies it off from where it stands (B-117).
+        s.open = false
+        s.leaveFrom = abs(s.dx)
         s.motion?.cancel()
         s.motion =
             scope.launch {
@@ -463,23 +559,114 @@ internal fun <T> SwipePanel(
             }
     }
 
-    fun settle(s: PanelRowState) {
+    // A row let go goes back over `field.merge`, or to where it stands open (B-117), at once under reduced motion.
+    fun settle(
+        s: PanelRowState,
+        to: Float = 0f,
+    ) {
         val from = s.dx
-        if (currentReduced || abs(from) <= 0.5f) {
-            s.dx = 0f
+        if (currentReduced || abs(from - to) <= 0.5f) {
+            s.dx = to
             return
         }
         s.motion =
             scope.launch {
                 animate(
                     from,
-                    0f,
+                    to,
                     animationSpec = tween(FieldTokens.Field.MERGE_MS.toInt(), easing = SmoothstepEasing),
                 ) { v, _ ->
                     s.dx =
                         v
                 }
             }
+    }
+
+    // How far a row opens: its actions and the list's Delete, one touch target each (B-117).
+    fun openWidth(s: PanelRowState): Float {
+        val item = seen[s.key] ?: return 0f
+        val count = (currentActions?.invoke(item)?.size ?: 0) + if (currentOnDelete != null) 1 else 0
+        return revealWidth(count)
+    }
+
+    // Closes an open row over `field.merge`; an action that had the focus hands it back to the row.
+    fun close(s: PanelRowState) {
+        if (!s.open) return
+        s.open = false
+        if (s.actionsFocused) {
+            s.actionsFocused = false
+            s.rowFocus.requestFocus()
+        }
+        if (s.leaving || s.exiting) return
+        s.motion?.cancel()
+        settle(s)
+    }
+
+    // Opens a row on its actions and closes any other: one row stands open at a time.
+    fun open(s: PanelRowState) {
+        if (s.leaving || s.exiting) return
+        val w = openWidth(s)
+        if (w <= 0f) return
+        for (o in states.values) if (o !== s) close(o)
+        s.open = true
+        s.motion?.cancel()
+        settle(s, currentToStart * w)
+    }
+
+    // A finger or a mouse comes down on a row: any other row standing open closes, and the press does nothing else.
+    fun down(s: PanelRowState) {
+        s.touching = true
+        // A tap on an open row only closes it, whichever of its gesture and its click hears the lift first.
+        s.swallow = s.open
+        s.wasOpen = s.open
+        for (o in states.values) {
+            if (o !== s && o.open) {
+                close(o)
+                s.swallow = true
+            }
+        }
+    }
+
+    // Let go: a tap on an open row closes it; past half its actions' width towards the start, or flung that way, a
+    // row opens; short of it, or flung back, it closes (B-117).
+    fun letGo(
+        s: PanelRowState,
+        tapped: Boolean,
+        velocity: Float,
+    ) {
+        s.touching = false
+        if (tapped && s.wasOpen) {
+            s.swallow = true
+            close(s)
+        } else {
+            val w = openWidth(s)
+            val towards = if (tapped) 0f else velocity * currentToStart
+            val opens =
+                w > 0f &&
+                    when {
+                        towards > FLICK -> true
+                        towards < -FLICK -> false
+                        else -> s.dx * currentToStart > w / 2
+                    }
+            if (opens) {
+                open(s)
+            } else {
+                s.open = false
+                settle(s)
+            }
+        }
+        // The click a tap brings comes in the same pass; nothing else is dropped after it.
+        if (!tapped) s.swallow = false
+    }
+
+    // The tear-off swipe's let-go (B-26): past 110 dp the row is removed, short of it it grows back.
+    fun tearOff(
+        s: PanelRowState,
+        tapped: Boolean,
+        velocity: Float,
+    ) {
+        s.touching = false
+        if (style.deletes && abs(s.dx) > DELETE_AT) remove(s) else settle(s)
     }
 
     val looks =
@@ -568,13 +755,53 @@ internal fun <T> SwipePanel(
             )
         }
     val clickable = onClick != null
-    val deletable = style.deletes && onDelete != null
+    val deletable = (style.deletes || reveals) && onDelete != null
     val drags = draggable && (!style.deletes || deletable)
+    val colors = FieldTheme.colors
+
+    // A row's actions as it opens on them: the app's, each closing the row as it runs, and the list's Delete last, in
+    // `color.error`, flying the row off (B-117).
+    fun actionsOf(
+        item: T,
+        s: PanelRowState,
+    ): List<RowAction> {
+        val own =
+            currentActions?.invoke(item).orEmpty().map { a ->
+                RowAction(a.icon, a.label, null) {
+                    close(s)
+                    a.onClick()
+                }
+            }
+        return if (onDelete !=
+            null
+        ) {
+            own + RowAction(FieldIcons.Delete, strings.delete, colors.error) { remove(s) }
+        } else {
+            own
+        }
+    }
     PanelLayout(
         rows,
         fx,
-        if (clickable || deletable) rowHeight.coerceAtLeast(FieldTokens.Shape.TOUCH_MIN.dp) else rowHeight,
-        modifier.onPlaced { panel = it },
+        if (clickable || deletable || reveals) rowHeight.coerceAtLeast(FieldTokens.Shape.TOUCH_MIN.dp) else rowHeight,
+        modifier
+            .onPlaced { panel = it }
+            .then(
+                if (reveals) {
+                    // A row stands open while the list stays where it is: moved under it — a scroll — it closes.
+                    Modifier.onGloballyPositioned { c ->
+                        val at = c.positionInWindow()
+                        val was = anchor[0]
+                        anchor[0] = at
+                        val settled =
+                            states.values.any { it.open } &&
+                                states.values.none { it.touching || it.motion?.isActive == true }
+                        if (settled && was != null && (at - was).getDistance() > 0.5f) states.values.forEach(::close)
+                    }
+                } else {
+                    Modifier
+                },
+            ),
         style,
         rowEnabled = { enabled(rowItems[it]) },
         selection = { looks[it].selection },
@@ -603,15 +830,61 @@ internal fun <T> SwipePanel(
                         .semantics { this.selected = chosen }
                         .fieldClickable(
                             s.control,
-                            { currentItems.firstOrNull { currentKey(it) == key }?.let { onClick(it) } },
+                            {
+                                // A tap that closed an open row does nothing else (B-117).
+                                if (s.swallow) {
+                                    s.swallow = false
+                                } else {
+                                    currentItems.firstOrNull { currentKey(it) == key }?.let { onClick(it) }
+                                }
+                            },
                             on,
                             Role.Button,
                         )
-            } else if (deletable) {
+            } else if (deletable || (reveals && actionsOf(item, s).isNotEmpty())) {
                 m = m.focusable(on, s.control.source)
             }
             val live = !s.exiting && s.key in listed
-            if (live && deletable && on) {
+            val rowActions = if (reveals) actionsOf(item, s) else emptyList()
+            val rowDrags = if (reveals) draggable && rowActions.isNotEmpty() else drags
+            // Before the row's focus target, which it hands the focus back to.
+            if (reveals) m = Modifier.focusRequester(s.rowFocus).then(m)
+            if (live && on && rowActions.isNotEmpty()) {
+                // A screen reader finds every action among the row's own, open or not; the keyboard opens the row on
+                // them with the arrow towards the start, closes it with the other or Escape (B-117).
+                val dir = toStart
+                m =
+                    m
+                        .semantics {
+                            customActions =
+                                rowActions.map { a -> CustomAccessibilityAction(a.label) { a.run().let { true } } }
+                        }.onPreviewKeyEvent { e ->
+                            if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            val startKey = if (dir < 0) Key.DirectionLeft else Key.DirectionRight
+                            val endKey = if (dir < 0) Key.DirectionRight else Key.DirectionLeft
+                            when {
+                                onDelete != null && (e.key == Key.Delete || e.key == Key.Backspace) -> {
+                                    remove(s)
+                                    true
+                                }
+
+                                e.key == startKey -> {
+                                    open(s)
+                                    s.focusActions = s.open
+                                    true
+                                }
+
+                                s.open && (e.key == endKey || e.key == Key.Escape) -> {
+                                    close(s)
+                                    true
+                                }
+
+                                else -> {
+                                    false
+                                }
+                            }
+                        }
+            } else if (live && deletable && on && !reveals) {
                 m =
                     m
                         .semantics {
@@ -628,30 +901,137 @@ internal fun <T> SwipePanel(
             }
             if (live &&
                 on &&
-                (clickable || drags)
+                (clickable || rowDrags)
             ) {
                 m =
                     m.pointerInput(
                         s,
                         host,
-                        drags,
+                        rowDrags,
                     ) {
                         rowGesture(
                             s,
-                            drags,
+                            rowDrags,
                             host,
                             fieldLayer,
                             { panel },
                             { fx = it },
-                            ::settle,
-                            ::remove,
-                            style.deletes,
+                            clamp =
+                                if (reveals) {
+                                    // Only towards the start: the row opens that way and closes back.
+                                    { v ->
+                                        if (currentToStart <
+                                            0
+                                        ) {
+                                            v.coerceIn(-DRAG_LIMIT, 0f)
+                                        } else {
+                                            v.coerceIn(0f, DRAG_LIMIT)
+                                        }
+                                    }
+                                } else {
+                                    { v -> v.coerceIn(-DRAG_LIMIT, DRAG_LIMIT) }
+                                },
+                            onDown = if (reveals) ::down else { r -> r.touching = true },
+                            letGo = if (reveals) ::letGo else ::tearOff,
                         )
                     }
             }
             m
         },
+        revealActions =
+            if (reveals) {
+                { i ->
+                    RevealedActions(
+                        list[i],
+                        actionsOf(rowItems[i], list[i]),
+                        toStart,
+                        enabled(rowItems[i]),
+                        list[i].key in listed,
+                        ::close,
+                    )
+                }
+            } else {
+                null
+            },
+        revealFade = { i ->
+            val s = list[i]
+            val leaving =
+                if (s.leaving) {
+                    (
+                        (
+                            FLY_TO -
+                                abs(
+                                    s.dx,
+                                )
+                        ) / (FLY_TO - s.leaveFrom).coerceAtLeast(1f)
+                    ).coerceIn(0f, 1f)
+                } else {
+                    1f
+                }
+            leaving * (s.fade ?: 1f)
+        },
     ) { row(rowItems[it]) }
+}
+
+/** One action of an open row: the app's, or the list's Delete with its [tint]. */
+private class RowAction(
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val label: String,
+    val tint: Color?,
+    val run: () -> Unit,
+)
+
+/**
+ * An open row's [actions] as the kit's icon buttons on the plate, as on a bar's surface, side by side, each fading in
+ * as the row uncovers it ([actionShown]). They take a click, the focus and a reader only while the row stands open;
+ * Escape or the arrow towards the end closes it, the focus back on the row (B-117).
+ */
+@Composable
+private fun RevealedActions(
+    s: PanelRowState,
+    actions: List<RowAction>,
+    toStart: Float,
+    enabled: Boolean,
+    listed: Boolean,
+    close: (PanelRowState) -> Unit,
+) {
+    val active = s.open && !s.leaving && !s.exiting && listed && enabled
+    val first = remember { FocusRequester() }
+    LaunchedEffect(s.focusActions, active) {
+        if (s.focusActions && active) {
+            s.focusActions = false
+            first.requestFocus()
+        }
+    }
+    val endKey = if (toStart < 0) Key.DirectionRight else Key.DirectionLeft
+    CompositionLocalProvider(LocalFieldBar provides true) {
+        Row(
+            Modifier
+                .onFocusChanged { s.actionsFocused = it.hasFocus }
+                .onPreviewKeyEvent { e ->
+                    if (e.type == KeyEventType.KeyDown && (e.key == Key.Escape || e.key == endKey)) {
+                        close(s)
+                        true
+                    } else {
+                        false
+                    }
+                }.then(if (active) Modifier else Modifier.clearAndSetSemantics { }),
+        ) {
+            actions.forEachIndexed { a, action ->
+                val fromEnd = actions.size - 1 - a
+                IconButtonImpl(
+                    action.icon,
+                    action.label,
+                    action.run,
+                    Modifier
+                        .graphicsLayer { alpha = actionShown(fromEnd, abs(s.dx)) }
+                        .then(if (a == 0) Modifier.focusRequester(first) else Modifier),
+                    iconTint = action.tint,
+                    acts = active,
+                )
+            }
+        }
+    }
 }
 
 /** What a row shows besides its prim. */
@@ -676,15 +1056,18 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.rowGestu
     fieldLayer: io.github.youndie.field.host.FieldLayer?,
     panel: () -> LayoutCoordinates?,
     setFx: (Double) -> Unit,
-    settle: (PanelRowState) -> Unit,
-    remove: (PanelRowState) -> Unit,
-    deletes: Boolean,
+    clamp: (Float) -> Float,
+    onDown: (PanelRowState) -> Unit,
+    letGo: (PanelRowState, tapped: Boolean, velocity: Float) -> Unit,
 ) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         if (s.leaving) return@awaitEachGesture
         s.motion?.cancel()
+        onDown(s)
         val d = density
+        val tracker = VelocityTracker()
+        var tapped = false
 
         // Positions in the panel's coordinates: the row moves under the finger as it is dragged.
         fun inPanel(local: Offset): Offset? {
@@ -697,7 +1080,12 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.rowGestu
         inHost(down.position)?.let { host?.emit(FieldEvent.Tap, it.x.toDouble(), it.y.toDouble(), fieldLayer) }
         var last = down.position
         if (drags) {
-            val startX = inPanel(down.position)?.x ?: return@awaitEachGesture
+            val startX =
+                inPanel(down.position)?.x ?: run {
+                    letGo(s, false, 0f)
+                    return@awaitEachGesture
+                }
+            tracker.addPosition(down.uptimeMillis, Offset(startX, 0f))
             setFx((startX / d).toDouble())
             val startDx = s.dx
             var wokeAt = startX
@@ -709,7 +1097,8 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.rowGestu
                 if (take) c.consume()
                 last = c.position
                 val px = inPanel(c.position)?.x ?: return
-                s.dx = (startDx + (px - startX) / d).coerceIn(-DRAG_LIMIT, DRAG_LIMIT)
+                tracker.addPosition(c.uptimeMillis, Offset(px, 0f))
+                s.dx = clamp(startDx + (px - startX) / d)
                 setFx((px / d).toDouble())
                 if (abs(px - wokeAt) / d > WAKE_EVERY) {
                     wokeAt = px
@@ -725,6 +1114,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.rowGestu
             while (true) {
                 val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                 last = c.position
+                if (!c.pressed) tapped = !c.isConsumed
                 if (!c.pressed || c.isConsumed) break
                 follow(c, take = false)
                 val px = inPanel(c.position)?.x ?: break
@@ -738,12 +1128,15 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.rowGestu
             }
             dragging?.let { id -> horizontalDrag(id) { c -> follow(c) } }
         } else {
-            waitForUpOrCancellation()?.let { last = it.position }
+            waitForUpOrCancellation()?.let {
+                last = it.position
+                tapped = true
+            }
         }
         inHost(
             Offset(last.x, size.height / 2f),
         )?.let { host?.emit(FieldEvent.Release, it.x.toDouble(), it.y.toDouble(), fieldLayer) }
-        if (deletes && abs(s.dx) > DELETE_AT) remove(s) else settle(s)
+        letGo(s, tapped, if (tapped) 0f else tracker.calculateVelocity().x / d)
     }
 }
 
@@ -764,6 +1157,8 @@ private const val SLOT_STAND = 3
 private const val SLOT_ROW = 4
 private const val SLOT_PROBE = 5
 private const val SLOT_BODY = 6
+private const val SLOT_REVEAL_PLATE = 7
+private const val SLOT_ACTIONS = 8
 
 /**
  * Where a panel's rows stand once each has its height (B-103): the engine lays rows of one height, as the prototype's
@@ -811,11 +1206,14 @@ internal fun PanelLayout(
     rowAlpha: (Int) -> Float = { 1f },
     closeGaps: (Int) -> Double = { 1.0 },
     rowModifier: @Composable (index: Int) -> Modifier = { Modifier },
+    revealActions: (@Composable (index: Int) -> Unit)? = null,
+    revealFade: (Int) -> Float = { 1f },
     row: @Composable BoxScope.(index: Int) -> Unit,
 ) {
     val colors = FieldTheme.colors
     val reduced = FieldTheme.reducedMotion
     val localDensity = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
     val rh = rowHeight.value.toDouble()
     // A row's content keeps the room a one-line row of `type.body` leaves it, 16 dp at most (`list-item` «отступ 16»;
     // 12 in a dense row of 48), and grows to [PanelStyle.lines] lines of it (B-103, D14).
@@ -933,6 +1331,29 @@ internal fun PanelLayout(
                             rowModifier,
                             row,
                         )
+                        // A row drawn aside with actions stands over a plate of its own, its actions on it in the space
+                        // it left, under the row as it slides back over them (B-117).
+                        if (revealActions != null && abs(rows[i].dx) > 1) {
+                            val dx = rows[i].dx
+                            val plateColor = colors.containerPaints().fill.color()
+                            Box(
+                                Modifier
+                                    .layoutId(PanelSlot(SLOT_REVEAL_PLATE, j))
+                                    .zIndex(-2f)
+                                    .drawBehind {
+                                        drawRect(
+                                            plateColor,
+                                            alpha = (min(1.0, abs(dx) / SELECT_TRAVEL) * revealFade(i)).toFloat(),
+                                        )
+                                    },
+                            )
+                            Box(
+                                Modifier
+                                    .layoutId(PanelSlot(SLOT_ACTIONS, j))
+                                    .zIndex(-1f)
+                                    .graphicsLayer { alpha = revealFade(i) },
+                            ) { revealActions(i) }
+                        }
                     }
                 }
                 Box(
@@ -1025,6 +1446,16 @@ internal fun PanelLayout(
                     )
                 }
             val trashP = byId[PanelSlot(SLOT_TRASH)]?.measure(Constraints())
+            val reveal =
+                blocks.indices.mapNotNull { k ->
+                    val actionsP = byId[PanelSlot(SLOT_ACTIONS, k)]?.measure(Constraints()) ?: return@mapNotNull null
+                    val full = fullOf(live[k])
+                    val plateP =
+                        byId[PanelSlot(SLOT_REVEAL_PLATE, k)]?.measure(
+                            Constraints.fixed(wpx, ((full - 2 * PLATE_INSET) * d).roundToInt().coerceAtLeast(0)),
+                        )
+                    Triple(k, plateP, actionsP)
+                }
             val stands =
                 blocks.indices.associateWith { k ->
                     byId[PanelSlot(SLOT_STAND, k)]?.measure(
@@ -1035,6 +1466,18 @@ internal fun PanelLayout(
             layout(c.constrainWidth(wpx), hpx) {
                 if (plate != null && plateP != null) {
                     plateP.place((plate.x * d).roundToInt(), ((plate.y - blocks[under].y + ys[under]) * d).roundToInt())
+                }
+                for ((k, plateP, actionsP) in reveal) {
+                    val full = fullOf(live[k])
+                    plateP?.place(0, ((ys[k] + PLATE_INSET) * d).roundToInt())
+                    // The actions stand at the panel's end, the last [ACTION_END] dp in, centred on the row's height.
+                    val x =
+                        if (layoutDirection == LayoutDirection.Ltr) {
+                            wpx - (ACTION_END * d).roundToInt() - actionsP.width
+                        } else {
+                            (ACTION_END * d).roundToInt()
+                        }
+                    actionsP.place(x, ((ys[k] + full / 2) * d).roundToInt() - actionsP.height / 2)
                 }
                 if (trashP != null) {
                     val dx = rows[live[under]].dx
