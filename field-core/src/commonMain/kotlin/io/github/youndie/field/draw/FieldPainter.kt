@@ -56,12 +56,9 @@ internal data class FieldPaints(
                 accentDim = colors.accentFill.rgb(),
                 brightSign = if (mode == FieldMode.Dark) 1 else -1,
                 groundLight =
-                    if (mode ==
-                        FieldMode.Dark
-                    ) {
-                        FieldEngineConstants.LIGHT_GROUND
-                    } else {
-                        LIGHT_THEME_GROUND_LIGHT
+                    when (mode) {
+                        FieldMode.Dark -> FieldEngineConstants.LIGHT_GROUND
+                        FieldMode.Light -> LIGHT_THEME_GROUND_LIGHT
                     },
             )
     }
