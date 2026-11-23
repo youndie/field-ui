@@ -11,6 +11,7 @@ import io.github.youndie.field.draw.LightImages
 import io.github.youndie.field.engine.FieldLight
 import io.github.youndie.field.engine.FieldMedium
 import io.github.youndie.field.engine.FieldPrim
+import io.github.youndie.field.engine.FieldVisible
 import io.github.youndie.field.engine.LightPrim
 import io.github.youndie.field.theme.FieldAccent
 import io.github.youndie.field.theme.FieldColors
@@ -50,6 +51,36 @@ private class Pending(
     val x: Double,
     val y: Double,
 )
+
+/**
+ * What a node's ancestors cut off its bounds on each side, dp (B-110). [all]: nothing of it is on screen.
+ */
+internal data class FieldTrims(
+    val left: Double,
+    val top: Double,
+    val right: Double,
+    val bottom: Double,
+) {
+    /** Less than a hundredth of a dp on every side: rounding, not a clip. */
+    val none: Boolean get() = maxOf(left, top, right, bottom) < 0.01
+
+    /** The part of the rectangle [x], [y], [w], [h] left on screen. */
+    fun of(
+        x: Double,
+        y: Double,
+        w: Double,
+        h: Double,
+    ): FieldVisible =
+        if (this === all) {
+            FieldVisible(x, y, x, y)
+        } else {
+            FieldVisible(x + left, y + top, x + w - right, y + h - bottom)
+        }
+
+    companion object {
+        val all = FieldTrims(Double.POSITIVE_INFINITY, 0.0, 0.0, 0.0)
+    }
+}
 
 /**
  * A primitive a component has put on the field, in the host's coordinates (dp). [update] replaces it whenever
@@ -304,6 +335,28 @@ internal class FieldHostState {
         return Offset(px.x / density.density, px.y / density.density)
     }
 
+    /**
+     * How much of [child]'s own bounds its ancestors cut off on each side, dp, or `null` when they cut nothing (B-110):
+     * a column scrolled under a header clips a source, which then emits only from what is left. Measured in the
+     * child's own root, so a popup's child is clipped by the popup's layouts. [FieldTrims.all] when nothing is left.
+     */
+    fun trimsOf(child: LayoutCoordinates): FieldTrims? {
+        if (!child.isAttached) return null
+        val root = root(child)
+        val whole = root.localBoundingBoxOf(child, clipBounds = false)
+        val shown = root.localBoundingBoxOf(child, clipBounds = true)
+        if (shown.width <= 0f || shown.height <= 0f) return FieldTrims.all
+        val d = density.density
+        val t =
+            FieldTrims(
+                ((shown.left - whole.left) / d).toDouble(),
+                ((shown.top - whole.top) / d).toDouble(),
+                ((whole.right - shown.right) / d).toDouble(),
+                ((whole.bottom - shown.bottom) / d).toDouble(),
+            )
+        return if (t.none) null else t
+    }
+
     private fun root(c: LayoutCoordinates): LayoutCoordinates {
         var r = c
         while (true) r = r.parentLayoutCoordinates ?: return r
@@ -426,6 +479,7 @@ internal class FieldHostState {
     }
 
     private fun emits(p: FieldPrim): Boolean {
+        if (p.vis?.hidden == true) return false
         val l = p.emitted()
         val e = l.e ?: maxOf(l.s, l.p)
         return e > 0.01 && (p.al == null || p.al >= 0.05)
@@ -437,16 +491,31 @@ internal class FieldHostState {
      * strength from `al` 0.05 on, a threshold the designer calls the prototype's simplification; its threshold is kept.
      */
     private fun FieldPrim.emitted(): LightPrim {
-        val l = light()
+        val l = light().shown(vis)
         val a = al ?: return l
         if (a >= 1.0) return l
         return l.copy(e = (e ?: maxOf(s ?: 0.0, p ?: 0.0)) * a)
     }
 
+    /**
+     * What of [this] a source shows (B-110): its rectangle cut to [vis], so a source half under a header emits from
+     * its visible half, and one wholly under it from nothing.
+     */
+    private fun LightPrim.shown(vis: FieldVisible?): LightPrim {
+        if (vis == null) return this
+        if (vis.hidden) return copy(e = 0.0)
+        val left = maxOf(x, vis.left)
+        val top = maxOf(y, vis.top)
+        val right = minOf(x + w, vis.right)
+        val bottom = minOf(y + h, vis.bottom)
+        if (right <= left || bottom <= top) return copy(e = 0.0)
+        return copy(x = left, y = top, w = right - left, h = bottom - top)
+    }
+
     private fun moved(
         a: FieldPrim,
         b: FieldPrim,
-    ): Boolean = a.x != b.x || a.y != b.y || a.w != b.w || a.h != b.h
+    ): Boolean = a.x != b.x || a.y != b.y || a.w != b.w || a.h != b.h || a.vis != b.vis
 
     private fun anySource(): Boolean = prims.values.any(::emits)
 

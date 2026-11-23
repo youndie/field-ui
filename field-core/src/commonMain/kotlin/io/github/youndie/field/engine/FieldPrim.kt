@@ -63,7 +63,25 @@ internal class FieldPrim(
     val y0: Double? = null,
     val y1: Double? = null,
     val f: Double? = null,
+    /**
+     * The part of the primitive its ancestors leave on screen, `null` for all of it (B-110). Not the engine's: its
+     * scenes never scroll. The light reads only this part.
+     */
+    val vis: FieldVisible? = null,
 ) {
     /** What the light reads of it. */
     fun light(): LightPrim = LightPrim(x, y, w, h, r, e, s ?: 0.0, p ?: 0.0, al, lr)
+}
+
+/**
+ * The visible part of a primitive's rectangle in the host's coordinates, dp: [left] to [right], [top] to [bottom]
+ * (B-110). [hidden] when nothing of it is on screen.
+ */
+internal data class FieldVisible(
+    val left: Double,
+    val top: Double,
+    val right: Double,
+    val bottom: Double,
+) {
+    val hidden: Boolean get() = right <= left || bottom <= top
 }
