@@ -1,5 +1,6 @@
 package io.github.youndie.field.sample.bench
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,9 +8,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,11 +29,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.youndie.field.components.FieldList
 import io.github.youndie.field.components.FieldNavItem
 import io.github.youndie.field.components.FieldNavigationBar
@@ -63,6 +70,18 @@ enum class BenchScene {
 
     /** [Control] without its wait: the nested layer redrawn every frame. The control's base where taps do nothing. */
     Tick,
+
+    /**
+     * [KitScroll]'s finger on a page of plain text with no field, no light and no medium: the scroll path's own cost on
+     * the host, against which the kit's scroll is read (the browser's scroll held half the frame rate, B-57).
+     */
+    PlainScroll,
+
+    /**
+     * A plain box that changes colour 15 times a second, the breath's rate, with no field: how many frames the host
+     * draws for one invalidation (the simulator drew three for each breath, B-57).
+     */
+    PlainBlink,
 }
 
 /**
@@ -110,6 +129,12 @@ private const val SWELL_PERIOD_MS = 700L
 private const val SCROLL_DP_PER_S = 1_200f
 private const val SCROLL_TRAVEL_DP = 600f
 
+/** [BenchScene.PlainBlink]'s period: the breath's 15 frames a second. */
+private const val BLINK_MS = 67L
+
+/** Enough rows of [BenchScene.PlainScroll] for its finger's travel. */
+private const val PLAIN_ROWS = 80
+
 /** The control's wait where nothing moves the thread between cores: a spin by the monotonic clock. */
 fun benchSpin() {
     val mark = TimeSource.Monotonic.markNow()
@@ -135,7 +160,8 @@ fun BenchSceneOf(
     swell: @Composable () -> (() -> Unit) = { {} },
 ) {
     when (scene) {
-        BenchScene.KitIdle, BenchScene.KitScroll -> KitScene(scene, finger)
+        BenchScene.PlainBlink -> PlainBlink()
+        BenchScene.KitIdle, BenchScene.KitScroll, BenchScene.PlainScroll -> KitScene(scene, finger)
         else -> FieldTheme { SettingsScene(scene, finger, wait, inHost, swell) }
     }
 }
@@ -156,7 +182,9 @@ private fun SettingsScene(
     var segmented by remember { mutableStateOf(Rect.Zero) }
     var slider by remember { mutableStateOf(Rect.Zero) }
     var frame by remember { mutableLongStateOf(0L) }
-    Box(Modifier.fillMaxSize()) {
+    // The ground in the theme's colour: a host whose window is white (the simulator, the browser) drew the scene's
+    // light text on white, while the phone's dark window hid that the scene never painted its ground.
+    Box(Modifier.fillMaxSize().background(FieldTheme.colors.ground)) {
         FieldHost(Modifier.fillMaxSize()) {
             inHost()
             if (scene != BenchScene.Blank) {
@@ -218,6 +246,26 @@ private fun SettingsScene(
                 },
             )
         }
+    }
+}
+
+@Composable
+private fun PlainBlink() {
+    var on by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(BLINK_MS)
+            on = !on
+        }
+    }
+    Box(Modifier.fillMaxSize().background(Color(0xFF0B1014))) {
+        Box(
+            Modifier
+                .padding(48.dp)
+                .fillMaxWidth()
+                .height(120.dp)
+                .background(if (on) Color(0xFF41C1ED) else Color(0xFF193E4C)),
+        )
     }
 }
 
@@ -297,9 +345,21 @@ private fun KitScene(
     var root by remember { mutableStateOf(Rect.Zero) }
     val density = LocalDensity.current.density
     Box(Modifier.fillMaxSize().onGloballyPositioned { root = it.boundsInWindow() }) {
-        FieldUiSample(SampleSection.Selection)
+        if (scene == BenchScene.PlainScroll) {
+            Column(Modifier.fillMaxSize().background(Color(0xFF0B1014)).verticalScroll(rememberScrollState())) {
+                repeat(PLAIN_ROWS) {
+                    BasicText(
+                        "Row $it — plain text on a plain ground",
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                        style = TextStyle(color = Color(0xFFECEFF1), fontSize = 16.sp),
+                    )
+                }
+            }
+        } else {
+            FieldUiSample(SampleSection.Selection)
+        }
     }
-    if (scene == BenchScene.KitScroll) {
+    if (scene == BenchScene.KitScroll || scene == BenchScene.PlainScroll) {
         LaunchedEffect(Unit) {
             delay(300)
             val x = root.center.x

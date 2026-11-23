@@ -65,3 +65,55 @@ Third run, `logs/b-57/2026-11-22-pixel6a-sleep/report.md`: 5 rounds × 10 s, clo
 - **Reading.** A frame's work is the time in the page's animation-frame callbacks for one vsync, summed per timestamp (`performance.now()`, cross-origin isolated so not coarsened to 100 µs): where Compose recomposes, lays out, draws and hands Skia's commands to WebGL. The GPU's part runs in Chrome's GPU process and is not in it; nor is input handling between frames. Missed vsyncs: frames more than 1.5 periods apart, counted as the periods skipped.
 - **Thresholds**, the phone's: work p95 under 4 ms breathing (`Breathe`, `KitIdle`), under 8 ms under a wave or a scroll (`Tap`, `Wake`, `KitScroll`); missed vsyncs under 1 % in `Tap`, `Wake`, `KitScroll`. The verdict is read at **4×**, DevTools' mid-tier phone; 1× (this Mac's browser) and 6× are reported beside it.
 - **The control.** `Control` against `Tap`: the p50 must rise by 0.9–1.2 times the wait's own measured p50 (the phone's band of 4.5–6 for 5). The wait is slept: a synchronous request the bench's server answers after 5 ms, about 7.4 ms in all, each wait timed. The pilots spun it first and read +3.9 ms for 5.000: a spin kept the CPU busy and the rest of the frame ran faster (0.45 ms of base work against 1.3 without it, at a device pixel ratio of 1 as at 2.625) — amendment 1 and 2 again, on a Mac. Slept, the first pilot read +7.92 ms for 7.39 (×1.07).
+
+## Protocol of the iOS simulator measurement (written 2026-11-23, before the first counted run)
+
+- **Stand.** The sample as a release Kotlin/Native executable in a hand-built `.app` (`scripts/ios-sample-app.sh`, no Xcode project), on an iPhone 17 Pro simulator (iOS 27) of its own on this M1 — the booted iPhone 17 is another session's. The simulator runs the Mac's CPU and GPU: its numbers say what the kit costs on Apple's stack, not what an iPhone pays.
+- **Scenes**, 5 rounds × 10 s after a second's settling, rotated: `Blank`, `Breathe`, `Tick`, `Control`, `KitIdle`. The app cannot touch its own window, so `Tap`, `Wake` and `KitScroll` are not in the counted run; a drag and a scroll by the simulator's own touch are tried apart, read only for frame rate.
+- **Reading.** The main thread's busy time per run-loop turn, from waking to sleeping again (a `CFRunLoopObserver`, `CLOCK_UPTIME_RAW`): the display link's turn holds Compose's recomposition, layout, drawing and the Metal encoding. A turn of 0.25 ms or more counts as a frame; shorter ones are counted apart, and `Blank` shows how many pass the bar with nothing on screen.
+- **Thresholds**, the phone's for the scenes run here: work p95 under 4 ms breathing (`Breathe`, `KitIdle`).
+- **The control.** `Control` against `Tick` — the same scene with the nested layer redrawn every frame, without the wait: p50 must rise by 4.5–6 ms for 5 ms slept (`usleep` until the deadline; the browser's pilots showed a spin lifting the clocks).
+
+### Amendment iOS-1 (2026-11-23, after the first counted run, before the second)
+
+The first run (`logs/b-57/2026-11-23-ios-sim/`) read the control at +6.18 ms, over the band of 4.5–6 for 5 ms, with the wait's own length not recorded. A short probe that timed it found `usleep` waking late: 6.27 ms slept for 5 asked, and +6.29 ms read. The band becomes the browser's, 0.9–1.2 times the measured wait, and the second run times every wait. The probe also found the simulator drawing about three frames for each change of a plain box that changes 15 times a second (41.8 frames a second, no field on screen), as it does for a breath (45): Compose's iOS host, not the kit. `PlainBlink` joins the run as that floor. The first run's table stays in its log.
+
+### Amendment B-1 (2026-11-23, after the counted browser run — not pre-registered)
+
+DevTools' CPU throttling is not a slower phone for this page, so the run's 4× and 6× tables are not read as one. In the bench's own page a JS loop that takes 4–10 ms at 1× took 12–13 ms at 4× (in a blank page, 3.5–5.7 → 13), while the kit's frames rose only 1.1–1.8× (`Breathe` 5.6 → 6.6 ms, `Tick` 1.3 → 2.2, the same in a visible window); a Chrome trace of `Breathe` at 4× shows each frame's wall time equal to its CPU time (7.2 ms), so the thread was never held during a frame. The throttle caps the thread's share of the time rather than slowing its core, and a scene whose main thread is busy less than a quarter of the time is not slowed at all. Only the busy scenes moved (`Tap` 4.75 → 13.5 → 20.2 ms at p50, `KitScroll` to 28 and 43). The tables stay in `report.md` as measured; the verdict is read at 1×, this Mac's browser, and says nothing about a phone's.
+
+## Result: frame cost in a browser (2026-11-23)
+
+`logs/b-57/2026-11-23-browser/report.md`: Chrome 157 headless on the M1 with WebGL on Metal, the Pixel 6a's viewport, 5 rounds × 10 s, ms per frame at 1×. Before the bench scene painted its ground (one rectangle a frame, added for the simulator, below).
+
+| Scene | frames/s | work p50 | work p95 | missed vsyncs | Verdict |
+|---|---|---|---|---|---|
+| Blank | 0 | — | — | — | the page sleeps |
+| Breathe | 17.0 | 5.66 | **7.48** | — | **red** (< 4) |
+| Tap | 60.0 | 4.75 | 5.86 | 0 | green |
+| Wake | 60.0 | 5.48 | 6.45 | 0 | green |
+| KitIdle | 16.3 | 8.66 | **10.66** | — | **red** (< 4) |
+| KitScroll | 45.6 | 7.84 | **9.61** | **23.9 %** | **red** (< 8, < 1 %) |
+
+- The control: `Control` − `Tap` = +7.71 ms at p50 for a wait of 7.42 ms (×1.04); at 4× and 6× ×1.02 and ×1.01. The ruler sees time spent in the nested layer.
+- A breath costs more here than on the phone (5.66 ms at p50 on an M1 against 3.13 before B-86 on the Pixel's ART). A Chrome trace of a breath frame is all CPU in the page's script.
+- The kit's scroll loses a quarter of its frames with each frame under half the budget. Input handling adds about 2 ms a frame (a pilot that timed the touch handlers too, 2 rounds × 6 s, after the counted run; the bench now times them in every run), the main thread is busy 36 % of the time and Chrome's GPU process 70 ms a second; a plain column of text scrolled by the same finger (`PlainScroll`) holds 60 frames a second at 1.3 ms. Chrome draws the kit's page at half rate when its frames take 8–11 ms: [B-111](B-111-browser-frame-cost.md).
+- Every section in both themes at the phone's viewport: `logs/b-57/2026-11-23-browser-shots/`. Nothing is cut or misplaced; the section tab opened past the third is off the screen ([B-112](B-112-sample-section-tab-in-view.md)).
+
+## Result: frame cost on the iOS simulator (2026-11-23)
+
+Second run, `logs/b-57/2026-11-23-ios-sim-2/report.md`: iPhone 17 Pro simulator, iOS 27, 60 Hz, release build, 5 rounds × 10 s, ms of main-thread work per frame.
+
+| Scene | frames/s | work p50 | work p95 | Verdict |
+|---|---|---|---|---|
+| Blank | 0.1 | — | — | the host sleeps |
+| Breathe | 45.3 | 1.60 | 3.26 | green (< 4) |
+| KitIdle | 45.0 | 2.57 | **7.42** | **red** (< 4) |
+| PlainBlink | 43.0 | 1.42 | 2.53 | the host's floor: a plain box changing 15 times a second |
+| Tick | 60.1 | 1.92 | 3.72 | the control's base |
+| Control | 60.1 | 8.24 | 9.95 | +6.32 ms for 6.27 ms slept (×1.01) |
+
+- Compose's iOS host draws about three frames for each change of the screen: a breath (15 a second) gives 45 frames, a plain box blinking at the same rate 43. The extra frames cost 1–2 ms each and are the host's, not the kit's.
+- By the simulator's own touch, one run each, read for frame rate only: a drag across the slider held 60 frames a second at 2.81 ms p95 (`…-touch-wake`), a scroll of the kit's page 60 at 4.95 (`…-touch-scroll`), no vsync missed.
+- Every section in both themes at 402 × 874 pt: `logs/b-57/2026-11-23-ios-sim-shots/`. The insets hold (the title clears the island and the clock); the same off-screen section tab as in the browser.
+- Scrolling the kit's page by finger showed a defect on every platform: a lit switch and radio scrolled under the sample's header still light it, glowing through the header (`logs/b-57/2026-11-23-ios-sim-scrolled.png`; the browser shows the same, `…-browser-scrolled.png`): [B-110](B-110-scrolled-out-sources-still-light.md).

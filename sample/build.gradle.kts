@@ -31,6 +31,14 @@ kotlin {
                 .toInt()
     }
 
+    // The sample on the iOS simulator (B-57), as oldge-ui's B-41: an executable, which `scripts/ios-sample-app.sh` puts in
+    // a `.app` with an `Info.plist` and the kit's fonts, so no Xcode project exists. The simulator only.
+    iosSimulatorArm64 {
+        binaries.executable {
+            entryPoint = "io.github.youndie.field.sample.ios.main"
+        }
+    }
+
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs {
         browser { commonWebpackConfig { outputFileName = "sample.js" } }

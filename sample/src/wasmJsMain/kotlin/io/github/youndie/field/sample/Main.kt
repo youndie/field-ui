@@ -98,7 +98,8 @@ private external fun benchDone()
  */
 @OptIn(ExperimentalWasmJsInterop::class)
 @JsFun(
-    "(ms) => { const t0 = performance.now(); const x = new XMLHttpRequest(); x.open('GET', '/__sleep?ms=' + ms, false); " +
-        "x.send(); (globalThis.benchWaits ??= []).push(performance.now() - t0); }",
+    "(ms) => { const t0 = performance.now(); const x = new XMLHttpRequest(); " +
+        "x.open('GET', '/__sleep?ms=' + ms, false); x.send(); " +
+        "(globalThis.benchWaits ??= []).push(performance.now() - t0); }",
 )
 private external fun benchSleep(ms: Double)

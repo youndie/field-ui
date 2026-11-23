@@ -104,14 +104,34 @@ async function launch() {
   return { cdp: new Cdp(ws), version, close: () => { ws.close(); reap(); process.removeListener('exit', reap); } };
 }
 
-// Times every animation-frame callback while a bench window is open: [scene, round, vsync timestamp, ms].
+// Times every animation-frame callback while a bench window is open, and every input handler between frames (a touch,
+// a pointer, a mouse or a wheel event, where Compose hit-tests and scrolls): [scene, round, vsync timestamp, frame ms,
+// input ms since the previous frame].
 const TIMER = `(() => {
   const raf = window.requestAnimationFrame.bind(window);
   const rec = []; globalThis.benchFrames = rec;
+  let input = 0;
+  const timed = /^(touch|pointer|mouse|wheel)/;
+  const add = EventTarget.prototype.addEventListener;
+  const wrapped = new WeakMap();
+  EventTarget.prototype.addEventListener = function (type, listener, options) {
+    if (!timed.test(type) || typeof listener !== 'function') return add.call(this, type, listener, options);
+    let w = wrapped.get(listener);
+    if (!w) {
+      w = function (e) { const t0 = performance.now(); try { return listener.call(this, e); } finally { input += performance.now() - t0; } };
+      wrapped.set(listener, w);
+    }
+    return add.call(this, type, w, options);
+  };
+  const remove = EventTarget.prototype.removeEventListener;
+  EventTarget.prototype.removeEventListener = function (type, listener, options) {
+    return remove.call(this, type, (listener && wrapped.get(listener)) || listener, options);
+  };
   window.requestAnimationFrame = (cb) => raf((ts) => {
     const t0 = performance.now();
     try { cb(ts); } finally {
-      if (globalThis.benchScene) rec.push([globalThis.benchScene, globalThis.benchRound, ts, performance.now() - t0]);
+      if (globalThis.benchScene) { rec.push([globalThis.benchScene, globalThis.benchRound, ts, performance.now() - t0, input]); }
+      input = 0;
     }
   });
 })();`;
@@ -167,17 +187,20 @@ const f2 = (x) => (Number.isFinite(x) ? x.toFixed(2) : '—');
 
 /** Per scene: frames a second, the frame's work at p50 and p95, and vsyncs missed between consecutive frames. */
 function summarise(rows, rounds, seconds) {
-  const frames = new Map(); // `${scene}|${round}|${ts}` → ms
-  for (const [scene, round, ts, ms] of rows) {
+  const frames = new Map(); // `${scene}|${round}|${ts}` → ms, the frame's callbacks and the input handled before it
+  const inputs = new Map();
+  for (const [scene, round, ts, ms, input = 0] of rows) {
     const k = `${scene}|${round}|${ts}`;
-    frames.set(k, (frames.get(k) ?? 0) + ms);
+    frames.set(k, (frames.get(k) ?? 0) + ms + input);
+    inputs.set(k, (inputs.get(k) ?? 0) + input);
   }
   const by = new Map();
   for (const [k, ms] of frames) {
     const [scene, round, ts] = k.split('|');
-    if (!by.has(scene)) by.set(scene, { work: [], rounds: new Map() });
+    if (!by.has(scene)) by.set(scene, { work: [], input: [], rounds: new Map() });
     const s = by.get(scene);
     s.work.push(ms);
+    s.input.push(inputs.get(k));
     if (!s.rounds.has(round)) s.rounds.set(round, []);
     s.rounds.get(round).push(Number(ts));
   }
@@ -193,6 +216,7 @@ function summarise(rows, rounds, seconds) {
       }
     }
     table[scene] = { fps: s.work.length / (rounds * seconds), p50: quantile(s.work, 0.5), p95: quantile(s.work, 0.95),
+      input95: quantile(s.input, 0.95),
       missedShare: gaps ? missed / (gaps + missed) : NaN };
   }
   return table;
@@ -223,14 +247,15 @@ async function run() {
       const renderer = await p.evaluate(RENDERER);
       writeFileSync(join(out, `frames-${rate}x.csv`),
         `# ${chrome.version}, ${headed ? 'headed' : 'headless'}, ${renderer}, viewport ${VIEW.width}x${VIEW.height}@${VIEW.deviceScaleFactor}, ` +
-        `cpu throttling ${rate}x, ${rounds} rounds x ${seconds} s\nscene,round,vsync_ms,work_ms\n` +
+        `cpu throttling ${rate}x, ${rounds} rounds x ${seconds} s\nscene,round,vsync_ms,work_ms,input_ms\n` +
         rows.map((r) => r.join(',')).join('\n') + '\n');
       const t = summarise(rows, rounds, seconds);
       lines.push(`## ${rate}× CPU throttling\n`, `${chrome.version}, ${headed ? 'headed' : 'headless'}, WebGL: ${renderer}; errors: ${p.errors.length ? p.errors.join(' | ') : 'none'}\n`,
-        '| Scene | frames/s | work p50 | work p95 | missed vsyncs |', '|---|---|---|---|---|');
+        '| Scene | frames/s | work p50 | work p95 | of it input p95 | missed vsyncs |', '|---|---|---|---|---|---|');
       for (const s of scenes.split(',')) {
         const r = t[s];
-        lines.push(r ? `| ${s} | ${r.fps.toFixed(1)} | ${f2(r.p50)} | ${f2(r.p95)} | ${Number.isFinite(r.missedShare) ? (100 * r.missedShare).toFixed(1) + ' %' : '—'} |` : `| ${s} | 0 | — | — | — |`);
+        const animating = ['Tap', 'Wake', 'Control', 'KitScroll', 'Tick', 'PlainScroll'].includes(s);
+        lines.push(r ? `| ${s} | ${r.fps.toFixed(1)} | ${f2(r.p50)} | ${f2(r.p95)} | ${f2(r.input95)} | ${animating && Number.isFinite(r.missedShare) ? (100 * r.missedShare).toFixed(1) + ' %' : '—'} |` : `| ${s} | 0 | — | — | — | — |`);
       }
       if (t.Control && t.Tap) lines.push('', `Control − Tap at p50: **${f2(t.Control.p50 - t.Tap.p50)} ms** for a wait of ${f2(wait)} ms (p50 of ${waits.length}).`);
       if (t.Control && t.Tick) lines.push('', `Control − Tick at p50: **${f2(t.Control.p50 - t.Tick.p50)} ms** for a wait of ${f2(wait)} ms (p50 of ${waits.length}).`);
