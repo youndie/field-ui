@@ -40,4 +40,4 @@ Two attempts on the way, measured and dropped (logs kept): the cloud mask kept p
 
 - `LightKeepsUpTest`: a bar sliding 160 dp a frame is lit at its place in every frame's draw and not where it stood a frame before, breathing (off the main thread) or not; and over the slide no refill makes fresh images.
 - Mutants: the move only waking the clock (main's behaviour) — «breathe=false: at x 180.0 the light stands at the bar (0.0 of 1.0)»; every refill into fresh images — «refills over 3 frames that made new images ==> expected: <0> but was: <4>».
-- Not checked: iOS (its breath runs off the main thread as Android's) and the browser, where the refill already ran in the frame's tick.
+- Not checked on a device: iOS (its breath runs off the main thread as Android's) and the browser; on the desktop JVM and in the browser the light was a frame behind rather than two, and the desktop test holds the same frame there.
