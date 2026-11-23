@@ -1,7 +1,7 @@
 ---
 id: B-111
 title: "The browser's frame cost: a breath at 5.7 ms, and the kit's page scrolling at half rate"
-status: wip
+status: done
 priority: P2
 size: M
 stage: stage-6-later
@@ -36,3 +36,19 @@ Held by `ScrollWithoutRecomposeTest`: a scroll invalidates no scope and re-recor
 - **The Mac**: headless Chrome at the Pixel 6a's viewport, 1× (B-57 amendment B-1: throttling is not a phone), `Breathe`, `KitIdle`, `KitScroll`, `Tap`, `Control`, 3 rounds × 10 s, arms B, A, B, A, nothing else building.
 - **The phone's Chrome** (`--android`): the same scenes, 2 rounds × 10 s, arms B, A.
 - **Readings**: B-57's — work p50 / p95 a frame and missed vsyncs; `Control` − `Tap` at p50 against the measured wait must be 0.9–1.2 or the run is not read. The AC is the table before and after; no threshold is set for a verdict.
+
+### Result (2026-11-23)
+
+`logs/b-111/2026-11-23-mac/{B1,A1,B2,A2}/report.md` and `logs/b-111/2026-11-23-pixel6a-chrome/{B1,A1,A2}/report.md` (the phone's first B run lost its connection to the bench's server and was run again after A1). Work a frame p50 / p95, ms, and missed vsyncs:
+
+| Scene | Mac, before (A1, A2) | Mac, after (B1, B2) | Pixel 6a's Chrome, before (A1, A2) | after (B1) |
+|---|---|---|---|---|
+| KitScroll | 8.45 / 12.14, 14.3 %; 8.03 / 11.50, 14.7 % | **4.92 / 6.26, 0 %; 4.99 / 6.27, 0 %** | 20.97 / 31.01, 51.9 %; 20.60 / 30.90, 51.9 % | **8.84 / 16.26, 3.3 %** |
+| Breathe | 5.02 / 7.28; 4.68 / 7.09 | 4.88 / 6.74; 5.02 / 6.89 | 7.45 / 10.07; 7.90 / 10.64 | 7.81 / 11.59 |
+| KitIdle | 7.70 / 9.97; 7.51 / 9.60 | 7.51 / 9.57; 7.76 / 10.08 | 12.31 / 17.29; 12.61 / 18.49 | 12.97 / 18.22 |
+| Tap | 4.64 / 5.58; 4.73 / 6.27 | 4.80 / 6.13; 4.69 / 6.06 | 9.75 / 11.40; 8.79 / 10.80 | 8.95 / 11.08 |
+
+The control read 1.01–1.08 times its measured wait in every run on the Mac and 1.05–1.09 on the phone: every run is read.
+
+- **The scroll: fixed.** A finger on the kit's page holds 60 frames a second on the Mac (51 before) and 58 in the phone's Chrome (29 before), its frame's work less than half of what it was; the missed vsyncs fall from 14 % to none and from 52 % to 3 %.
+- **The breath: unchanged**, 4.7–5.0 ms at p50 on the Mac and 7.5–7.9 in the phone's Chrome, as this change does not touch it. What it costs is the tick's mask and images (29 % in the profile) and the light passes it redraws; the browser gives the page no second thread for the first (B-88's path), so a cut there is a cut to the engine's per-cell work or to how many passes a breath redraws. Not taken here: the breath's frames are 15 a second and miss no vsync.
