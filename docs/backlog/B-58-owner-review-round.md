@@ -102,6 +102,8 @@ Decided since the designer's answers (D14):
 
 With that every queued decision has an answer. What stays open is B-57's device round: what it finds becomes an item here, fixed and shown in frames, and the loop decides on it the same way.
 
+**B-57 closed (2026-11-23)**, iOS at the simulator by the owner's word. Its findings fixed: [B-110](B-110-scrolled-out-sources-still-light.md), [B-112](B-112-sample-section-tab-in-view.md), the light theme's status icons on Android. Queued for the owner's look: [B-113](B-113-carousel-end-of-row.md), the carousel's empty end. Deferred: [B-111](B-111-browser-frame-cost.md), the browser's frame cost. Next: the owner looks at the kit on Android and on the desktop JVM, then publishing ([B-54](B-54-public-repository-and-publishing.md)).
+
 ## The designer's answers to the B-89 questions (2026-11-22)
 
 The 48 questions went to the designer as one numbered list (the owner's page «field-ui: вопросы дизайнеру»); the answers came back with a new `tokens.json` (sections `motion` and `layers`), a new `components.json` (bottom sheet, list item, slider) and two changed canvas pages (Actions: the FAB sheet's handle centred; Selection: the slider's step ticks), vendored by [B-97](B-97-re-vendor-2026-11-22.md). By the list's numbers:
