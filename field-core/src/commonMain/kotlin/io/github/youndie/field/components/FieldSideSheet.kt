@@ -11,13 +11,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -116,6 +121,11 @@ public fun FieldSideSheet(
  * Escape, a tap on the scrim, the close button and a reader's «Dismiss» call [onDismissRequest]; as it starts to go,
  * [returnFocus] — the opener's — takes the focus back, and without one the focus is left to the window (the designer's
  * answers 32 and 34, B-99).
+ *
+ * On a phone drawn edge to edge, its surface runs under the status bar, the navigation bar and a cut-out at the end,
+ * and what it holds keeps out of them (`WindowInsets.safeDrawing`, B-114): its header below the status bar, its last
+ * row above the navigation bar, its 256 before an end inset, the surface that much wider. Insets the app consumed
+ * around it are not taken again; on the desktop they are zero.
  */
 @Composable
 public fun FieldModalSideSheet(
@@ -162,15 +172,14 @@ public fun FieldModalSideSheet(
         ) {
             var w = 0
             Box(
-                // The slide stands outermost, so the sheet's bounds, its tag's included, move with it.
+                // The slide stands outermost, so the sheet's bounds, its tag's included, move with it; it slides by
+                // the surface's whole width, the system's end inset included.
                 Modifier
                     .layoutWidth { w = it }
                     .offset {
                         androidx.compose.ui.unit
                             .IntOffset(if (reduced) 0 else (w * (1 - m)).toInt(), 0)
-                    }.then(modifier)
-                    .width(WIDTH.dp)
-                    .fillMaxHeight()
+                    }.fillMaxHeight()
                     // A reader's «Dismiss» does what Escape and the scrim do, while it is open (B-99, the designer's 34).
                     .semantics {
                         paneTitle = title
@@ -210,7 +219,19 @@ public fun FieldModalSideSheet(
                             alpha = if (reduced) m else 1f,
                         ),
                 )
-                Box(Modifier.fillMaxSize().then(if (reduced) Modifier.alpha(m) else Modifier)) {
+                // What it holds keeps out of the system's bars and a side cut-out (B-114): below the status bar, above
+                // the navigation bar, before an end inset, the surface running on under them to the screen's edges.
+                // The kit reads them itself, so an app that fills the screen with the sheet does nothing; an inset
+                // the app has consumed around it is not taken twice. Zero on the desktop JVM.
+                Box(
+                    Modifier
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End),
+                        ).then(modifier)
+                        .width(WIDTH.dp)
+                        .fillMaxHeight()
+                        .then(if (reduced) Modifier.alpha(m) else Modifier),
+                ) {
                     ModalFocusHolder(focus)
                     SheetInside(title, onDismissRequest, content)
                 }
@@ -220,7 +241,7 @@ public fun FieldModalSideSheet(
 }
 
 /** Remembers the measured width, read by the slide's offset in placement. */
-private fun Modifier.layoutWidth(onWidth: (Int) -> Unit): Modifier =
+internal fun Modifier.layoutWidth(onWidth: (Int) -> Unit): Modifier =
     this.then(
         Modifier.layout { m, c ->
             val p = m.measure(c)

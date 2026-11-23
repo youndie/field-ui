@@ -12,13 +12,19 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -54,6 +60,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.engine.FieldEngineConstants
 import io.github.youndie.field.host.FieldOverlay
@@ -70,6 +77,7 @@ import io.github.youndie.field.shape.rememberHoverShown
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.theme.hoverOverlay
 import io.github.youndie.field.tokens.FieldTokens
+import kotlin.math.roundToInt
 
 /** components.json `navigation-drawer`: «ширина 300, модальная 260–300», «пункт 48 с шагом 52, полоса 7 × 40, значок 24». */
 private const val WIDTH = 300
@@ -137,40 +145,45 @@ private fun NavigationDrawer(
     )
     val pos = if (reduced) selected.toFloat() else eased
     val tall = (ITEMS_TOP + STEP * items.size - (STEP - ITEM) + BOTTOM).dp
-    BoxWithConstraints(
-        modifier
-            .width(WIDTH.dp)
-            .height(tall)
-            .then(
-                if (edge == null) {
-                    Modifier.fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp, alpha = alpha)
-                } else {
+    val body =
+        @Composable { m: Modifier, shape: Modifier ->
+            BoxWithConstraints(m.width(WIDTH.dp).height(tall).then(shape)) {
+                // Given less room than its items need, the drawer scrolls them inside its block (B-89); with room
+                // enough it is no scroll container at all, so a touch on an item presses it at once.
+                Box(
                     Modifier
-                },
-            ),
-    ) {
-        // On the screen's [edge] its block runs `sheet.overhang` past it, its edge and corners there unseen (the
-        // designer's 47): a node of its own behind the items, so no item stands in a node wider than its parent,
-        // which a press would take for a scroll (B-93).
-        if (edge != null) {
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState(), enabled = maxHeight < tall)
+                        .then(if (alpha < 1f) Modifier.alpha(alpha) else Modifier),
+                ) {
+                    Box(Modifier.fillMaxWidth().height(tall)) {
+                        DrawerContent(items, selected, onSelect, title, enabled, pos, alpha)
+                    }
+                }
+            }
+        }
+    if (edge == null) {
+        body(modifier, Modifier.fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp, alpha = alpha))
+    } else {
+        Box {
+            // On the screen's [edge] its block runs `sheet.overhang` past it, its edge and corners there unseen (the
+            // designer's 47): a node of its own behind the items, so no item stands in a node wider than its parent,
+            // which a press would take for a scroll (B-93).
             Box(
                 Modifier
                     .matchParentSize()
                     .overhangPast(edge)
                     .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp, alpha = alpha),
             )
-        }
-        // Given less room than its items need, the drawer scrolls them inside its block (B-89); with room enough it
-        // is no scroll container at all, so a touch on an item presses it at once.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState(), enabled = maxHeight < tall)
-                .then(if (alpha < 1f) Modifier.alpha(alpha) else Modifier),
-        ) {
-            Box(Modifier.fillMaxWidth().height(tall)) {
-                DrawerContent(items, selected, onSelect, title, enabled, pos, alpha)
-            }
+            // The items keep out of the status bar and of a cut-out or bar at the screen's start (B-114), the block
+            // running on under them to the screen's top and start. The kit reads them itself; insets the app
+            // consumed around it are not taken twice. Zero on the desktop JVM.
+            body(
+                Modifier
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Start))
+                    .then(modifier),
+                Modifier,
+            )
         }
     }
 }
@@ -356,6 +369,11 @@ private fun DrawerItem(
  * keyboard's focus moves into it as it opens and stays, Tab going round its items; as it starts to go, [returnFocus]
  * — the opener's — takes the focus back, and without one the focus is left to the window. A reader is offered
  * «Dismiss», which calls [onDismiss] (the designer's answers 32 and 34, B-99).
+ *
+ * On a phone drawn edge to edge, its block runs under the status bar and a cut-out or bar at the start, and its items
+ * keep out of them (`WindowInsets.safeDrawing`, B-114): its title below the status bar, its 260–300 after a start
+ * inset, the block that much wider; items that do not fit scroll above the navigation bar. Insets the app consumed
+ * around it are not taken again; on the desktop they are zero.
  */
 @Composable
 public fun FieldModalNavigationDrawer(
@@ -402,49 +420,55 @@ public fun FieldModalNavigationDrawer(
                 },
         ) {
             val w = (maxWidth - MODAL_LEAVES.dp).coerceIn(MODAL_MIN.dp, WIDTH.dp)
-            Box(
-                Modifier
-                    .offset(x = if (reduced) 0.dp else -w * (1 - m))
-                    .width(w)
-                    // A reader's «Dismiss» does what Escape and the scrim do, while it is open (B-99, the designer's 34).
-                    .semantics {
-                        if (open) {
-                            dismiss {
-                                onDismiss()
-                                true
-                            }
-                        }
-                    }
-                    // A tap on the drawer is the drawer's, not the scrim's.
-                    .pointerInput(Unit) { detectTapGestures { } }
-                    // Leaving, its items answer nothing (B-89): every pointer event is taken before the items see it, and
-                    // every key before a focused item hears it, so no item is picked after the drawer was let go.
-                    .pointerInput(open) {
-                        if (!open) {
-                            awaitPointerEventScope {
-                                while (true) {
-                                    awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+            // The navigation bar bounds how far down it may reach (B-114): items that do not fit scroll above it, and
+            // a drawer that fits ends where it did. Zero on the desktop JVM.
+            Box(Modifier.fillMaxHeight().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
+                var sw = 0
+                Box(
+                    Modifier
+                        // It slides by the block's whole width, the system's start inset included.
+                        .layoutWidth { sw = it }
+                        .offset { IntOffset(if (reduced) 0 else (-sw * (1 - m)).roundToInt(), 0) }
+                        // A reader's «Dismiss» does what Escape and the scrim do, while it is open (B-99, the designer's 34).
+                        .semantics {
+                            if (open) {
+                                dismiss {
+                                    onDismiss()
+                                    true
                                 }
                             }
                         }
-                    }.onPreviewKeyEvent { !open }
-                    // The focus stays inside while it is open, Tab going round; leaving, it may go back to the opener.
-                    .modalFocusGroup(focus, open),
-            ) {
-                ModalFocusHolder(focus)
-                NavigationDrawer(
-                    items,
-                    selected,
-                    { i ->
-                        onSelect(i)
-                        if (open) onDismiss()
-                    },
-                    Modifier.width(w),
-                    title,
-                    enabled,
-                    alpha = if (reduced) m else 1f,
-                    edge = ScreenEdge.Start,
-                )
+                        // A tap on the drawer is the drawer's, not the scrim's.
+                        .pointerInput(Unit) { detectTapGestures { } }
+                        // Leaving, its items answer nothing (B-89): every pointer event is taken before the items see it, and
+                        // every key before a focused item hears it, so no item is picked after the drawer was let go.
+                        .pointerInput(open) {
+                            if (!open) {
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                                    }
+                                }
+                            }
+                        }.onPreviewKeyEvent { !open }
+                        // The focus stays inside while it is open, Tab going round; leaving, it may go back to the opener.
+                        .modalFocusGroup(focus, open),
+                ) {
+                    ModalFocusHolder(focus)
+                    NavigationDrawer(
+                        items,
+                        selected,
+                        { i ->
+                            onSelect(i)
+                            if (open) onDismiss()
+                        },
+                        Modifier.width(w),
+                        title,
+                        enabled,
+                        alpha = if (reduced) m else 1f,
+                        edge = ScreenEdge.Start,
+                    )
+                }
             }
         }
     }
