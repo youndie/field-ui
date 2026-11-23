@@ -60,15 +60,14 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (3)
+## Open (2)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-111](docs/backlog/B-111-browser-frame-cost.md) `[ ]` | The browser's frame cost: a breath at 5.7 ms, and the kit's page scrolling at half rate | P2 | M | - |
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
 | [B-109](docs/backlog/B-109-after-mvp.md) `[ ]` | After the MVP: a device opening by split and morph; the time picker's 12-hour format | P3 | M | - |
 
-## Closed (110)
+## Closed (111)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -193,6 +192,7 @@ picker's day cell is the one exception to the touch target.
 
 **Built only when the owner asks**
 
+- [B-111](docs/backlog/B-111-browser-frame-cost.md) `[x]` - The browser's frame cost: a breath at 5.7 ms, and the kit's page scrolling at half rate
 - [B-55](docs/backlog/B-55-re-vendor-the-design.md) `[x]` - A later export of the design: a branch, a diff, every changed reference looked at
 - [B-56](docs/backlog/B-56-custom-accent.md) `[x]` - A custom accent from hue and chroma, lightness fitted to the ground
 - [B-88](docs/backlog/B-88-breath-tick-off-the-main-thread.md) `[x]` - Breathing over a quarter of the frame on a phone: the tick off the main thread, or the threshold

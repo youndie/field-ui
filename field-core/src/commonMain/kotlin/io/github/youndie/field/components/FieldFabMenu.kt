@@ -359,8 +359,9 @@ private fun MenuItem(
 ) {
     val colors = FieldTheme.colors
     val state = rememberFieldControlState()
-    // Past the menu's bounds on purpose: a finger's press here is not held as if in a scroll.
-    state.overhangHost = host()
+    // Past the menu's bounds on purpose: a finger's press here is not held as if in a scroll. Asked at the press: the
+    // menu's node is placed after this composes, and nothing composes it again (B-111).
+    state.overhangHost = host
     Row(
         Modifier
             .height(ITEM_HEIGHT.dp)

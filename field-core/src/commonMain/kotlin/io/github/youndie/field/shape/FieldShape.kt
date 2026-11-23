@@ -127,11 +127,13 @@ internal fun Modifier.fieldShape(
         val layer = LocalFieldLayer.current
         val handle = remember(host, layer) { host?.register(layer = layer) }
         DisposableEffect(handle) { onDispose { handle?.dispose() } }
+        // Where the node is laid out, as a state read by drawing alone (B-111): a move redraws this node's light pass
+        // and nothing else. Read in composition, every shape on a scrolled page recomposed the component around it on
+        // every frame of the scroll and re-recorded its body, a quarter of the frame in a browser.
         var origin by remember { mutableStateOf<Offset?>(null) }
-        var size by remember { mutableStateOf(Size.Zero) }
         val still = remember { StillGeometry() }
-        // Where the node is laid out this frame, written by placement and read by drawing in the same frame: the
-        // state above reaches the prim only at the next composition, a frame late (B-81).
+        // Where the node is laid out this frame, written by placement and read by drawing in the same frame (B-81), and
+        // by composition without observing it: the host already learns a move in placement (B-85).
         val placed = remember { PlacedAt() }
 
         fun primAt(
@@ -163,7 +165,7 @@ internal fun Modifier.fieldShape(
                 vis = placed.trims?.of(x, y, w, h),
             )
         }
-        val prim = origin?.let { primAt(it, size) }
+        val prim = placed.at?.let { primAt(it, placed.size) }
         SideEffect { if (prim != null) handle?.update(prim) }
         this
             .onPlaced { c ->
@@ -171,12 +173,12 @@ internal fun Modifier.fieldShape(
                 // A source scrolled under a header, or out of its column, emits only from what of it shows (B-110).
                 placed.trims = host?.trimsOf(c)
                 origin = at
-                size = Size(c.size.width / density.density, c.size.height / density.density)
+                placed.size = Size(c.size.width / density.density, c.size.height / density.density)
                 placed.at = at
                 // The host learns the new place now, in this layout, not at the next composition: a source scrolled
                 // with its column was lit where it had been for two or three frames, a second in a slow browser
                 // (B-85).
-                handle?.update(primAt(at, Size(c.size.width / density.density, c.size.height / density.density)))
+                handle?.update(primAt(at, placed.size))
             }
             // A layer of its own (B-86): the light pass below reads the light's frame, and a breath re-records the
             // nearest layer. Without this one that was the page's, every label and control on it re-recorded at
@@ -186,14 +188,10 @@ internal fun Modifier.fieldShape(
                 // Drawn where and as large as the node is laid out now, not as the last composition saw it: a shape
                 // that changes size every frame — a slider's line under a dragged knob — otherwise drew last frame's
                 // width from this frame's start, and its far end ran ahead of the drag (B-81).
-                val p =
-                    placed.at?.let { at ->
-                        // `this.size`: the drawing's size in pixels. A bare `size` here is the state above, already in
-                        // dp, and divided again drew every shape at half its size on a screen of density 2 (B-84).
-                        val px = this.size
-                        primAt(at, Size(px.width / density.density, px.height / density.density))
-                    }
-                        ?: prim
+                // The drawing's size in pixels, in dp: B-84 found a size already in dp divided again here.
+                val laidOut = Size(this.size.width / density.density, this.size.height / density.density)
+                val at = placed.at
+                val p = at?.let { primAt(it, laidOut) } ?: prim
                 // The cache reads the wave frame: the contour is rebuilt and re-recorded when the medium moves it,
                 // never when only the light breathes (research D17).
                 host?.waveFrame?.longValue
@@ -212,7 +210,7 @@ internal fun Modifier.fieldShape(
                                     ) + 2
                             ) * density.density
                         ).toInt()
-                    body.record(size = IntSize(size.width.toInt() + 2 * m, size.height.toInt() + 2 * m)) {
+                    body.record(size = IntSize(this.size.width.toInt() + 2 * m, this.size.height.toInt() + 2 * m)) {
                         translate(m + shift.x.toPx(), m + shift.y.toPx()) { drawShapeBody(p, g, paints, reduced) }
                     }
                     body.topLeft = IntOffset(-m, -m)
@@ -220,9 +218,11 @@ internal fun Modifier.fieldShape(
                 onDrawBehind {
                     if (p == null || g == null) return@onDrawBehind
                     drawLayer(body)
-                    // The light reads its own frame: a breath redraws these passes over the recorded body.
+                    // The light reads its own frame: a breath redraws these passes over the recorded body. And the
+                    // light under the shape is read where it stands now: a move redraws these passes alone (B-111).
                     host?.lightFrame?.longValue
-                    translate(shift.x.toPx(), shift.y.toPx()) { drawShapeLight(p, g, host, layer) }
+                    val lit = origin?.takeIf { it != at }?.let { primAt(it, laidOut) } ?: p
+                    translate(shift.x.toPx(), shift.y.toPx()) { drawShapeLight(lit, g, host, layer) }
                 }
             }
             // And what the shape holds in another (B-86): a card or a panel re-recorded on a breath references its
@@ -272,6 +272,9 @@ internal class StillGeometry {
 internal object FieldShapeStats {
     var bodyRecords: Long = 0
     var stillReuses: Long = 0
+
+    /** Tests: every shape a light pass drew, as the pass saw it, while not `null` (B-111). */
+    var lightPasses: MutableList<FieldPrim>? = null
 }
 
 /** The fill and edge colours of a block kind, as the engine's `layer` mixes them. */
@@ -461,6 +464,7 @@ internal fun DrawScope.drawShapeLight(
     layer: FieldLayer? = null,
 ) {
     host ?: return
+    FieldShapeStats.lightPasses?.add(p)
     // The medium's brightness only where the layer reads the medium: not on the page under a scrim (B-98).
     val wave = host.waveImage(layer)
     val light = host.lightImage(layer)
@@ -533,6 +537,9 @@ internal fun DrawScope.drawFieldShape(
 /** The node's position in its host as placement last wrote it (B-81). */
 private class PlacedAt {
     var at: Offset? = null
+
+    /** The node's laid-out size, dp. */
+    var size: Size = Size.Zero
 
     /** What the node's ancestors cut off it, as the last placement found (B-110); `null` for nothing. */
     var trims: FieldTrims? = null
