@@ -41,6 +41,7 @@ import io.github.youndie.field.engine.Rgb
 import io.github.youndie.field.engine.contourPoints
 import io.github.youndie.field.host.FieldHostState
 import io.github.youndie.field.host.FieldLayer
+import io.github.youndie.field.host.FieldTrims
 import io.github.youndie.field.host.LocalFieldHost
 import io.github.youndie.field.host.LocalFieldLayer
 import io.github.youndie.field.theme.FieldTheme
@@ -136,13 +137,17 @@ internal fun Modifier.fieldShape(
         fun primAt(
             o: Offset,
             laidOut: Size,
-        ): FieldPrim =
-            FieldPrim(
+        ): FieldPrim {
+            val x = o.x.toDouble() + shift.x.value
+            val y = o.y.toDouble() + shift.y.value
+            val w = exactSize?.width?.value?.toDouble() ?: laidOut.width.toDouble()
+            val h = exactSize?.height?.value?.toDouble() ?: laidOut.height.toDouble()
+            return FieldPrim(
                 k = kind.code,
-                x = o.x.toDouble() + shift.x.value,
-                y = o.y.toDouble() + shift.y.value,
-                w = exactSize?.width?.value?.toDouble() ?: laidOut.width.toDouble(),
-                h = exactSize?.height?.value?.toDouble() ?: laidOut.height.toDouble(),
+                x = x,
+                y = y,
+                w = w,
+                h = h,
                 r = radius.value.toDouble(),
                 s = selected.toDouble(),
                 p = pressed.toDouble(),
@@ -155,12 +160,16 @@ internal fun Modifier.fieldShape(
                 it = insetTop?.value?.toDouble(),
                 ib = insetBottom?.value?.toDouble(),
                 lr = lightRadius?.toDouble(),
+                vis = placed.trims?.of(x, y, w, h),
             )
+        }
         val prim = origin?.let { primAt(it, size) }
         SideEffect { if (prim != null) handle?.update(prim) }
         this
             .onPlaced { c ->
                 val at = host?.positionOf(c) ?: Offset.Zero
+                // A source scrolled under a header, or out of its column, emits only from what of it shows (B-110).
+                placed.trims = host?.trimsOf(c)
                 origin = at
                 size = Size(c.size.width / density.density, c.size.height / density.density)
                 placed.at = at
@@ -524,4 +533,7 @@ internal fun DrawScope.drawFieldShape(
 /** The node's position in its host as placement last wrote it (B-81). */
 private class PlacedAt {
     var at: Offset? = null
+
+    /** What the node's ancestors cut off it, as the last placement found (B-110); `null` for nothing. */
+    var trims: FieldTrims? = null
 }
