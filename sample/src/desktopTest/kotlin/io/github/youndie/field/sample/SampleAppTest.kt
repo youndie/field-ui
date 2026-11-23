@@ -103,9 +103,18 @@ class SampleAppTest {
                     .getOrNull(SemanticsActions.GetTextLayoutResult)
                     ?.action
                     ?.invoke(layouts)
-                // Its one line is not ended in an ellipsis (`hasVisualOverflow` reads the paragraph laid at the row's whole
-                // remaining width, which a one-line text with an ellipsis always is).
-                assertTrue(layouts.isNotEmpty() && layouts.none { it.isLineEllipsized(0) }, "$name cut to an ellipsis")
+                // Its one line shows every character (`hasVisualOverflow` reads the paragraph laid at the row's whole
+                // remaining width, and Skiko's `isLineEllipsized` says false for a line cut to «Reduced moti…»).
+                assertTrue(
+                    layouts.isNotEmpty() &&
+                        layouts.all { it.getLineEnd(0, visibleEnd = true) == it.layoutInput.text.length },
+                    "$name cut to an ellipsis: ${layouts.map {
+                        it.getLineEnd(
+                            0,
+                            visibleEnd = true,
+                        )
+                    }} of ${name.length}",
+                )
             }
             for (word in listOf("Dark", "Light", "Cyan", "Amber", "Violet")) {
                 val b = onNodeWithText(word, ignoreCase = true).fetchSemanticsNode().boundsInRoot
