@@ -241,6 +241,15 @@ class FieldListRevealTest {
             tap("Alpha")
             mainClock.advanceTimeBy(100)
             assertEquals(listOf("Alpha"), told.clicked, "with nothing open a tap clicks")
+            // A row the keyboard opens closes the one a finger opened.
+            drag("Bravo", -64f)
+            settle()
+            val rows = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
+            rows[3].requestFocus()
+            rows[3].performKeyInput { pressKey(Key.DirectionLeft) }
+            settle()
+            assertEquals(16f - 120f, rowX("Delta"), 0.5f, "Delta opened by the keyboard")
+            assertEquals(16f, rowX("Bravo"), 0.5f, "Bravo closed as Delta opened")
         }
 
     @Test
