@@ -21,6 +21,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.icons.FieldIcon
 import io.github.youndie.field.icons.FieldIcons
+import io.github.youndie.field.shape.FieldControlState
 import io.github.youndie.field.shape.FieldShapeKind
 import io.github.youndie.field.shape.SmoothstepEasing
 import io.github.youndie.field.shape.fieldClickable
@@ -89,34 +90,45 @@ public fun FieldTriStateCheckbox(
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
 ) {
-    val colors = FieldTheme.colors
-    val mark = if (enabled) colors.text else colors.disabled
-    // The check and the dash each fade with their own turn, so one gives way to the other.
-    val check = rememberTurn(state == ToggleableState.On)
-    val dash = rememberTurn(state == ToggleableState.Indeterminate)
-    SelectionControl(
-        turn = rememberTurn(state != ToggleableState.Off),
-        radius = CHECK_RADIUS,
+    SelectionTarget(
         role = Role.Checkbox,
         semantics = Modifier.semantics { toggleableState = state },
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
         interactionSource = interactionSource,
-    ) {
-        if (check > 0f) {
-            val tint = mark.copy(alpha = mark.alpha * check)
-            FieldIcon(FieldIcons.Check, null, Modifier.requiredSize(FieldTokens.Icons.GRID.dp), tint = tint)
-        }
-        if (dash > 0f) {
-            Box(
-                Modifier.requiredSize(FORM.dp).drawBehind {
-                    val w = DASH_W.dp.toPx()
-                    val h = DASH_H.dp.toPx()
-                    drawRect(mark, Offset((size.width - w) / 2, (size.height - h) / 2), Size(w, h), alpha = dash)
-                },
-            )
-        }
+    ) { control -> CheckboxForm(state, enabled, control, ring = true) }
+}
+
+/**
+ * The checkbox's drawing, its form and mark, pressed, lit and waving from [control]: inside [FieldTriStateCheckbox]'s
+ * target, or inside a [FieldCheckboxRow] whose row is the press target. [ring] `false` leaves the ring to the row.
+ */
+@Composable
+internal fun CheckboxForm(
+    state: ToggleableState,
+    enabled: Boolean,
+    control: FieldControlState,
+    ring: Boolean,
+) {
+    val colors = FieldTheme.colors
+    val mark = if (enabled) colors.text else colors.disabled
+    // The check and the dash each fade with their own turn, so one gives way to the other.
+    val check = rememberTurn(state == ToggleableState.On)
+    val dash = rememberTurn(state == ToggleableState.Indeterminate)
+    SelectionForm(rememberTurn(state != ToggleableState.Off), CHECK_RADIUS, enabled, control, ring)
+    if (check > 0f) {
+        val tint = mark.copy(alpha = mark.alpha * check)
+        FieldIcon(FieldIcons.Check, null, Modifier.requiredSize(FieldTokens.Icons.GRID.dp), tint = tint)
+    }
+    if (dash > 0f) {
+        Box(
+            Modifier.requiredSize(FORM.dp).drawBehind {
+                val w = DASH_W.dp.toPx()
+                val h = DASH_H.dp.toPx()
+                drawRect(mark, Offset((size.width - w) / 2, (size.height - h) / 2), Size(w, h), alpha = dash)
+            },
+        )
     }
 }
 
@@ -132,49 +144,58 @@ public fun FieldRadio(
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
 ) {
-    val colors = FieldTheme.colors
-    val turn = rememberTurn(selected)
-    SelectionControl(
-        turn = turn,
-        radius = FORM / 2,
+    SelectionTarget(
         role = Role.RadioButton,
         semantics = Modifier.semantics { this.selected = selected },
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
         interactionSource = interactionSource,
-    ) {
-        // The dot fades with the turn, and leaves the composition once it has turned out. It is the radio's mark, as
-        // the check is the checkbox's: a wave moves the circle, not the dot, which at 9 dp it would pull in by half
-        // (B-89 F-checks-switch-03; the engine's `med: 0`).
-        if (turn > 0f) {
-            Box(
-                Modifier
-                    .requiredSize(DOT.dp)
-                    .fieldShape(
-                        FieldShapeKind.Accent,
-                        radius = (DOT / 2f).dp,
-                        alpha = turn,
-                        followsMedium = false,
-                        color = if (enabled) null else colors.disabled,
-                    ),
-            )
-        }
+    ) { control -> RadioForm(selected, enabled, control, ring = true) }
+}
+
+/**
+ * The radio's drawing, its circle and dot, pressed, lit and waving from [control]: inside [FieldRadio]'s target, or
+ * inside a [FieldRadioRow] whose row is the press target. [ring] `false` leaves the ring to the row.
+ */
+@Composable
+internal fun RadioForm(
+    selected: Boolean,
+    enabled: Boolean,
+    control: FieldControlState,
+    ring: Boolean,
+) {
+    val colors = FieldTheme.colors
+    val turn = rememberTurn(selected)
+    SelectionForm(turn, FORM / 2, enabled, control, ring)
+    // The dot fades with the turn, and leaves the composition once it has turned out. It is the radio's mark, as
+    // the check is the checkbox's: a wave moves the circle, not the dot, which at 9 dp it would pull in by half
+    // (B-89 F-checks-switch-03; the engine's `med: 0`).
+    if (turn > 0f) {
+        Box(
+            Modifier
+                .requiredSize(DOT.dp)
+                .fieldShape(
+                    FieldShapeKind.Accent,
+                    radius = (DOT / 2f).dp,
+                    alpha = turn,
+                    followsMedium = false,
+                    color = if (enabled) null else colors.disabled,
+                ),
+        )
     }
 }
 
-/** The form of a checkbox or a radio on its 48 dp target, with its [mark] centred on it. */
+/** A checkbox's or a radio's 48 dp target, the press target, with its [form] centred on it. */
 @Composable
-private fun SelectionControl(
-    turn: Float,
-    radius: Int,
+private fun SelectionTarget(
     role: Role,
     semantics: Modifier,
     onClick: (() -> Unit)?,
     modifier: Modifier,
     enabled: Boolean,
     interactionSource: MutableInteractionSource?,
-    mark: @Composable () -> Unit,
+    form: @Composable (FieldControlState) -> Unit,
 ) {
     val state = rememberFieldControlState(interactionSource)
     Box(
@@ -184,19 +205,33 @@ private fun SelectionControl(
             .then(if (onClick != null) Modifier.fieldClickable(state, onClick, enabled, role) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        // Empty, the ground inside the line (`o`); on, the accent fill and edge of a selected block, a source of light.
-        // Its size is the form's whatever the target is given: squeezed, it stands centred, overflowing the target.
-        Box(
-            Modifier
-                .requiredSize(FORM.dp)
-                .fieldControlShape(
-                    state,
-                    enabled = enabled,
-                    kind = if (enabled) FieldShapeKind.Ground else FieldShapeKind.Block,
-                    radius = radius.dp,
-                    selected = turn,
-                ),
-        )
-        mark()
+        form(state)
     }
+}
+
+/**
+ * The form of a checkbox or a radio. Empty, the ground inside the line (`o`); on, the accent fill and edge of a
+ * selected block, a source of light. Its size is the form's whatever the target is given: squeezed, it stands
+ * centred, overflowing the target.
+ */
+@Composable
+private fun SelectionForm(
+    turn: Float,
+    radius: Int,
+    enabled: Boolean,
+    control: FieldControlState,
+    ring: Boolean,
+) {
+    Box(
+        Modifier
+            .requiredSize(FORM.dp)
+            .fieldControlShape(
+                control,
+                enabled = enabled,
+                kind = if (enabled) FieldShapeKind.Ground else FieldShapeKind.Block,
+                radius = radius.dp,
+                selected = turn,
+                ring = ring,
+            ),
+    )
 }

@@ -43,7 +43,7 @@ import io.github.youndie.field.components.FieldNavItem
 import io.github.youndie.field.components.FieldNavigationBar
 import io.github.youndie.field.components.FieldSectionHeader
 import io.github.youndie.field.components.FieldSlider
-import io.github.youndie.field.components.FieldSwitch
+import io.github.youndie.field.components.FieldSwitchRow
 import io.github.youndie.field.components.FieldTabs
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.theme.FieldTheme
@@ -158,7 +158,7 @@ internal fun Section(
 }
 
 /**
- * A row of 56 with a label and a switch, a 1 dp divider over it but the first: inside the row's 56, as the phone's
+ * A row of 56 with a label and a switch ([FieldSwitchRow]), a 1 dp divider over it but the first: inside the row's 56, as the phone's
  * page draws a row's top border, or [over] it, the row's content centred in the whole 56, as the desktop's draws it.
  */
 @Composable
@@ -172,47 +172,23 @@ internal fun SwitchRow(
     Box {
         Column {
             if (!first && !over) FieldDivider()
-            Row(
-                Modifier.fillMaxWidth().height(if (first || over) 56.dp else 55.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // The label takes the row up to the switch's box, on one line, ending in an ellipsis when it does not
-                // fit: without a weight a long one left the switch no width at all (B-89 F-screens-04). A tap on it
-                // toggles the switch, as the engine's settings panel takes a tap anywhere in the row (F-screens-03).
-                Box(
-                    Modifier.weight(1f).fillMaxHeight().usesControl { onChange(!checked) },
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    BasicText(
-                        label,
-                        style = FieldTheme.typography.body.copy(color = FieldTheme.colors.text),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                // The page's switch box of 52, the track centred in it.
-                Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) {
-                    FieldSwitch(
-                        checked,
-                        onChange,
-                        Modifier.semantics {
-                            contentDescription =
-                                label
-                        },
-                    )
-                }
-            }
+            // The kit's row: a press anywhere in it is the press on the switch (B-108), its label ending in an
+            // ellipsis before the switch's box (B-89 F-screens-04).
+            FieldSwitchRow(
+                label,
+                checked,
+                onChange,
+                Modifier.fillMaxWidth().height(
+                    if (first ||
+                        over
+                    ) {
+                        56.dp
+                    } else {
+                        55.dp
+                    },
+                ),
+            )
         }
         if (!first && over) FieldDivider()
     }
 }
-
-/**
- * A control's label that uses the control (B-89 F-screens-03, D14): a tap on it, on release, does [onTap] — what a tap
- * on the control does — and the mouse shows the hand over it. It takes no focus and adds no action for a reader, as the
- * control is already named by its label; it draws no press of its own and sends no wave, as the control's press is
- * read from the control's own clickable: what moves is the control turning.
- */
-internal fun Modifier.usesControl(onTap: () -> Unit): Modifier =
-    pointerHoverIcon(PointerIcon.Hand).pointerInput(onTap) { detectTapGestures(onTap = { onTap() }) }

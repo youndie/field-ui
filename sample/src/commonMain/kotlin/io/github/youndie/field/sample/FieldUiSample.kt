@@ -32,10 +32,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.components.FieldSegmented
-import io.github.youndie.field.components.FieldSwitch
+import io.github.youndie.field.components.FieldSwitchRow
 import io.github.youndie.field.components.FieldTabs
 import io.github.youndie.field.host.FieldHost
-import io.github.youndie.field.sample.screens.usesControl
 import io.github.youndie.field.theme.FieldAccent
 import io.github.youndie.field.theme.FieldMode
 import io.github.youndie.field.theme.FieldTheme
@@ -184,9 +183,11 @@ private fun Header(
                 accents(Modifier.weight(3f))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                // Half the line each at most, so a long label ends in an ellipsis instead of pushing a switch out.
+                // «Reduced motion» takes what «Breathing» leaves, so a long label ends in an ellipsis instead of pushing
+                // a switch out; at half the line each, the kit's row (its 16 dp gap and its switch's box of 52, B-108)
+                // cut «Reduced motion» at a phone's 390.
                 Toggle("Reduced motion", reduced, onReduced, Modifier.weight(1f, fill = false))
-                Toggle("Breathing", breathe, onBreathe, Modifier.weight(1f, fill = false))
+                Toggle("Breathing", breathe, onBreathe)
             }
         }
     } else {
@@ -206,9 +207,9 @@ private fun Header(
 }
 
 /**
- * A switch with its label before it. The label takes what the switch leaves, on one line, ending in an ellipsis when it
- * does not fit, so a long one never pushes the switch out (B-89 F-checks-switch-05); a tap on it turns the switch, as a
- * tap on a settings row does (F-checks-switch-04).
+ * A switch with its label before it: the kit's row, pressed as a whole (B-108). The label takes what the switch leaves,
+ * on one line, ending in an ellipsis when it does not fit, so a long one never pushes the switch out (B-89
+ * F-checks-switch-05).
  */
 @Composable
 internal fun Toggle(
@@ -217,15 +218,5 @@ internal fun Toggle(
     onChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        BasicText(
-            label,
-            Modifier.weight(1f, fill = false).usesControl { onChange(!checked) },
-            style = FieldTheme.typography.label.copy(color = FieldTheme.colors.text),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        // The label beside it is a text of its own: the switch is named by it.
-        FieldSwitch(checked, onChange, Modifier.semantics { contentDescription = label })
-    }
+    FieldSwitchRow(label, checked, onChange, modifier)
 }

@@ -69,11 +69,18 @@ import io.github.youndie.field.type.FieldLabel
  * 7 dp accent bar standing on it at the selected item that travels over `field.morph` and is a light source.
  */
 
-/** One destination of a navigation bar or rail: its [label] (set in capitals) and its 24 dp [icon]. */
+/**
+ * One destination of a navigation bar, rail or drawer: its [label] (set in capitals in the bar and the rail) and its
+ * 24 dp [icon], and a [badge] the destination carries (the designer's 43, B-108): `null` draws none; otherwise the
+ * item draws `FieldBadge(badge)` — a number, or the dot for a blank text. In the bar and the rail it is the compact
+ * badge on the icon, placed as [FieldBadgedBox] places it (its end 10 dp past the icon's, its top 6 above it, a longer
+ * number growing away from the icon); in the drawer the full badge at the row's end. A reader hears it after the label.
+ */
 @Immutable
 public class FieldNavItem(
     public val label: String,
     public val icon: ImageVector,
+    public val badge: String? = null,
 )
 
 /** components.json `navigation-bar`, `navigation-rail`: «11 / 16 · 500 капс» — no type role of tokens.json; the tracking is the pages' 0.06 em. */
@@ -376,7 +383,13 @@ private fun NavItem(
             },
     ) {
         Box(Modifier.fillMaxWidth().offset(y = iconTop), contentAlignment = Alignment.TopCenter) {
-            FieldIcon(item.icon, null, tint = content)
+            val badge = item.badge
+            if (badge == null) {
+                FieldIcon(item.icon, null, tint = content)
+            } else {
+                // On the icon, as the badge page sets it on the bell (B-108): it takes no room, so nothing moves.
+                FieldBadgedBox({ FieldBadge(badge, compact = true) }) { FieldIcon(item.icon, null, tint = content) }
+            }
         }
         FieldLabel(
             item.label.uppercase(),
