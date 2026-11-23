@@ -64,7 +64,7 @@ picker's day cell is the one exception to the touch target.
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
+| [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[~]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
 
 ## Closed (117)
 

@@ -1,7 +1,7 @@
 ---
 id: B-54
 title: "A public repository, publishing on every main, the site on Pages"
-status: open
+status: wip
 priority: P2
 size: M
 stage: stage-5-owner

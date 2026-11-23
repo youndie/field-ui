@@ -1,6 +1,6 @@
 // The library: everything a consumer of field-ui depends on (research D1). One module; the engine port
 // lives in `io.github.youndie.field.engine` and imports nothing from Compose, so a split stays a move.
-// No Material artefact, no sample and no design references here; publishing arrives with B-54.
+// No Material artefact, no sample and no design references here.
 plugins {
     alias(wip.plugins.kotlinMultiplatform)
     alias(wip.plugins.composeMultiplatform)
@@ -8,6 +8,8 @@ plugins {
     alias(wip.plugins.androidKotlinMultiplatformLibrary)
     id("io.github.youndie.sborka.kmp")
     id("io.github.youndie.sborka.lint")
+    // Every push to `main` publishes `<version>.<run>` to the Reposilite (B-54).
+    id("io.github.youndie.sborka.publish")
 }
 
 // Desktop, Android, iOS and wasm. Desktop is where the screenshot and parity gate runs, so a green
