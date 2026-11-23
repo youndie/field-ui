@@ -2,7 +2,9 @@
 # B-57: the device pass on the attached phone (docs/backlog/B-57-device-pass.md).
 #
 #   scripts/device-bench.sh install                      build the release, install it, compile speed-profile
-#   scripts/device-bench.sh run <out dir> [rounds] [s]   the frame benchmark's scenes; logs pulled into <out dir>
+#   scripts/device-bench.sh run <out dir> [rounds] [s] [scenes]
+#                                                        the frame benchmark's scenes (all eight, or a comma-separated
+#                                                        subset); logs pulled into <out dir>
 #   scripts/device-bench.sh kit [section] [dark|light]   the whole sample on the phone, to walk by finger
 #   scripts/device-bench.sh shot <file.png>              the phone's screen, as it is
 #   scripts/device-bench.sh show <scene>                 one bench scene on screen, for a look
@@ -49,9 +51,16 @@ case "${1:-}" in
     rounds="${3:-5}"
     seconds="${4:-10}"
     mkdir -p "$out"
-    start --es mode bench --es commit "$(commit)" --ei rounds "$rounds" --ei seconds "$seconds"
-    # Eight scenes a round, a second of settling each.
-    wait_done $((rounds * 8 * (seconds + 2) + 120))
+    scenes="${5:-}"
+    if [ -n "$scenes" ]; then
+      start --es mode bench --es commit "$(commit)" --ei rounds "$rounds" --ei seconds "$seconds" --es scenes "$scenes"
+      n=$(tr ',' '\n' <<<"$scenes" | wc -l)
+    else
+      start --es mode bench --es commit "$(commit)" --ei rounds "$rounds" --ei seconds "$seconds"
+      n=8
+    fi
+    # A second of settling each.
+    wait_done $((rounds * n * (seconds + 2) + 120))
     for f in scenes.csv metrics.csv; do "$ADB" pull "$FILES/$f" "$out/$f"; done
     ;;
   kit)

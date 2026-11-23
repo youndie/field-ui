@@ -133,9 +133,11 @@ class BenchActivity : ComponentActivity() {
                 synchronized(out) { metrics?.appendLine(line) }
             }
         window.addOnFrameMetricsAvailableListener(listener, Handler(thread.looper))
+        // `scenes`: a comma-separated subset, for a run that needs only some (an A/B of one change).
+        val order = intent.getStringExtra("scenes")?.split(',')?.map(BenchScene::valueOf) ?: ORDER
         val plan =
             (1..rounds).flatMap { r ->
-                List(ORDER.size) { i -> r to ORDER[(i + r - 1) % ORDER.size] }
+                List(order.size) { i -> r to order[(i + r - 1) % order.size] }
             }
         setContent {
             var at by remember { mutableIntStateOf(0) }
