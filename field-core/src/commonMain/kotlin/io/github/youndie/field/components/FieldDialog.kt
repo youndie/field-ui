@@ -13,13 +13,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -140,6 +143,10 @@ public fun FieldDialog(
  * [open] turns false it fades out the same way and then leaves the composition; while it leaves, nothing in it answers
  * a pointer, a key or a reader (designed here, research D14, B-89).
  *
+ * On a phone drawn edge to edge, its scrim runs under the system's bars and cut-outs and the block is centred in what
+ * they leave, its 16 above, below and at the sides counted from them (`WindowInsets.safeDrawing`, B-114). Insets the
+ * app consumed around it are not taken again; on the desktop they are zero.
+ *
  * It stands at most the screen's height less 16 above and below; a body taller than what the title and the buttons
  * leave scrolls between them, and they stay on the screen (B-89). A title takes up to two lines, the header growing by
  * the second, and ends in an ellipsis after it, as a button's label longer than its half does; without [text] there is
@@ -175,7 +182,7 @@ public fun FieldDialog(
     // An overlay: its surface and what it holds take light only from the sources inside it, never from the page
     // beneath (B-91). Behind a scrim, the medium is its own while it is open: its waves stay in it (B-98).
     FieldOverlay(scrim = true) {
-        BoxWithConstraints(
+        Box(
             modifier
                 .fillMaxSize()
                 .then(if (open) Modifier else Modifier.leaving())
@@ -191,100 +198,111 @@ public fun FieldDialog(
                         false
                     }
                 },
-            contentAlignment = Alignment.Center,
         ) {
-            val width = minOf(WIDTH.dp, maxWidth - (2 * MARGIN).dp).coerceAtLeast(MIN_WIDTH.dp)
-            Column(
-                Modifier
-                    .width(width)
-                    // As on the sides, 16 above and below on a screen too short for it (B-89, D14): the body scrolls.
-                    .heightIn(max = (maxHeight - (2 * MARGIN).dp).coerceAtLeast(0.dp))
-                    // A reader's «Dismiss» does what Escape and the scrim do (B-99, the designer's 34).
-                    .semantics {
-                        paneTitle = title
-                        dismiss {
-                            onDismissRequest()
-                            true
-                        }
-                    }
-                    // A tap on the dialog is the dialog's, not the scrim's.
-                    .pointerInput(Unit) { detectTapGestures { } }
-                    // The focus stays inside the dialog while it is open, Tab going round; leaving, it may go back.
-                    .modalFocusGroup(focus, open)
-                    .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp)
-                    .drawBehind {
-                        val bar = size.height - BAR.dp.toPx()
-                        val d = 1.dp.toPx()
-                        val inset = DIVIDER_INSET.dp.toPx()
-                        // Without text the accent line already parts the title from the buttons: no divider beside it.
-                        if (text != null) {
-                            drawRect(colors.divider, Offset(inset, bar - d / 2), Size(size.width - 2 * inset, d))
-                        }
-                        if (dismissLabel != null) {
-                            drawRect(
-                                colors.divider,
-                                Offset(size.width / 2 - d / 2, bar),
-                                Size(d, DIVIDER_SPLIT.dp.toPx()),
-                            )
-                        }
-                    },
+            // The scrim runs under the system's bars and cut-outs; the block is centred in what they leave and keeps
+            // its margins from them (B-114). The kit reads them itself; insets the app consumed around it are not
+            // taken twice. Zero on the desktop JVM.
+            BoxWithConstraints(
+                Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+                contentAlignment = Alignment.Center,
             ) {
-                ModalFocusHolder(focus)
-                // The title's line stands 16 from the top: centred in 40 from 8 down (R4-Containment). A second line
-                // grows the header down by its 24, the first standing where it was and 8 kept under the last (B-99).
-                Box(
-                    Modifier.fillMaxWidth().heightIn(min = TITLE.dp).padding(top = TITLE_TOP.dp),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    BasicText(
-                        title,
-                        Modifier.padding(horizontal = PADDING.dp, vertical = TITLE_PAD.dp),
-                        style =
-                            style(
-                                TITLE_ROLE,
-                                FieldTheme.typography.body.fontFamily!!,
-                                density,
-                            ).copy(color = colors.accent),
-                        // Up to two lines, the ellipsis after the second (the designer's 8): cut at a space, a
-                        // question looks finished (B-89).
-                        maxLines = TITLE_LINES,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Box(
+                val width = minOf(WIDTH.dp, maxWidth - (2 * MARGIN).dp).coerceAtLeast(MIN_WIDTH.dp)
+                Column(
                     Modifier
-                        .fillMaxWidth()
-                        .height(FieldTokens.Shape.LINE.dp)
-                        .fieldShape(FieldShapeKind.Accent, radius = 1.dp),
-                )
-                // Without text there is no body and no band: the buttons stand under the accent line (the designer's
-                // 41, B-99).
-                if (text != null) {
+                        .width(width)
+                        // As on the sides, 16 above and below on a screen too short for it (B-89, D14): the body scrolls.
+                        .heightIn(max = (maxHeight - (2 * MARGIN).dp).coerceAtLeast(0.dp))
+                        // A reader's «Dismiss» does what Escape and the scrim do (B-99, the designer's 34).
+                        .semantics {
+                            paneTitle = title
+                            dismiss {
+                                onDismissRequest()
+                                true
+                            }
+                        }
+                        // A tap on the dialog is the dialog's, not the scrim's.
+                        .pointerInput(Unit) { detectTapGestures { } }
+                        // The focus stays inside the dialog while it is open, Tab going round; leaving, it may go back.
+                        .modalFocusGroup(focus, open)
+                        .fieldShape(FieldShapeKind.Block, radius = FieldTokens.Shape.RADIUS.dp)
+                        .drawBehind {
+                            val bar = size.height - BAR.dp.toPx()
+                            val d = 1.dp.toPx()
+                            val inset = DIVIDER_INSET.dp.toPx()
+                            // Without text the accent line already parts the title from the buttons: no divider beside it.
+                            if (text != null) {
+                                drawRect(colors.divider, Offset(inset, bar - d / 2), Size(size.width - 2 * inset, d))
+                            }
+                            if (dismissLabel != null) {
+                                drawRect(
+                                    colors.divider,
+                                    Offset(size.width / 2 - d / 2, bar),
+                                    Size(d, DIVIDER_SPLIT.dp.toPx()),
+                                )
+                            }
+                        },
+                ) {
+                    ModalFocusHolder(focus)
+                    // The title's line stands 16 from the top: centred in 40 from 8 down (R4-Containment). A second line
+                    // grows the header down by its 24, the first standing where it was and 8 kept under the last (B-99).
                     Box(
-                        Modifier
-                            .fillMaxWidth()
-                            // What the title, the line and the bar leave, scrolled where the text is taller (B-89, B-62).
-                            .weight(1f, fill = false)
-                            .verticalScroll(rememberScrollState())
-                            .padding(start = PADDING.dp, end = PADDING.dp, top = TEXT_TOP.dp, bottom = TEXT_BOTTOM.dp)
-                            .defaultMinSize(minHeight = TEXT_MIN.dp),
+                        Modifier.fillMaxWidth().heightIn(min = TITLE.dp).padding(top = TITLE_TOP.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) {
                         BasicText(
-                            text,
+                            title,
+                            Modifier.padding(horizontal = PADDING.dp, vertical = TITLE_PAD.dp),
                             style =
-                                FieldTheme.typography.label.copy(
-                                    color = colors.text,
-                                    fontWeight = FontWeight.Normal,
-                                ),
+                                style(
+                                    TITLE_ROLE,
+                                    FieldTheme.typography.body.fontFamily!!,
+                                    density,
+                                ).copy(color = colors.accent),
+                            // Up to two lines, the ellipsis after the second (the designer's 8): cut at a space, a
+                            // question looks finished (B-89).
+                            maxLines = TITLE_LINES,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
-                }
-                Row(Modifier.fillMaxWidth().height(BAR.dp)) {
-                    if (dismissLabel != null) {
-                        DialogButton(dismissLabel, FontWeight.Normal, onDismissRequest, Modifier.weight(1f))
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(FieldTokens.Shape.LINE.dp)
+                            .fieldShape(FieldShapeKind.Accent, radius = 1.dp),
+                    )
+                    // Without text there is no body and no band: the buttons stand under the accent line (the designer's
+                    // 41, B-99).
+                    if (text != null) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                // What the title, the line and the bar leave, scrolled where the text is taller (B-89, B-62).
+                                .weight(1f, fill = false)
+                                .verticalScroll(rememberScrollState())
+                                .padding(
+                                    start = PADDING.dp,
+                                    end = PADDING.dp,
+                                    top = TEXT_TOP.dp,
+                                    bottom = TEXT_BOTTOM.dp,
+                                ).defaultMinSize(minHeight = TEXT_MIN.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            BasicText(
+                                text,
+                                style =
+                                    FieldTheme.typography.label.copy(
+                                        color = colors.text,
+                                        fontWeight = FontWeight.Normal,
+                                    ),
+                            )
+                        }
                     }
-                    DialogButton(confirmLabel, FontWeight.Medium, onConfirm, Modifier.weight(1f))
+                    Row(Modifier.fillMaxWidth().height(BAR.dp)) {
+                        if (dismissLabel != null) {
+                            DialogButton(dismissLabel, FontWeight.Normal, onDismissRequest, Modifier.weight(1f))
+                        }
+                        DialogButton(confirmLabel, FontWeight.Medium, onConfirm, Modifier.weight(1f))
+                    }
                 }
             }
         }

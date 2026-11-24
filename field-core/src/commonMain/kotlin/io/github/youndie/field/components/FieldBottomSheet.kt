@@ -19,10 +19,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -142,6 +148,11 @@ private const val CONTENT_FROM = 0.85f
  * fades in and out over 150 ms where it stands. The keyboard's focus moves into it as it opens and stays in it, Tab
  * going round its rows; as it goes, [returnFocus] — the opener's — takes the focus back, and without one the focus is
  * left to the window. A reader is offered «Dismiss», which calls [onDismiss] (the designer's answers 32 and 34, B-99).
+ *
+ * On a phone drawn edge to edge, its block runs under the navigation bar and a bar or cut-out at the sides, and its
+ * rows keep out of them (`WindowInsets.safeDrawing`, B-114): its last row above the navigation bar, the block that much
+ * taller; and the strip of scrim above a sheet as tall as the screen is `sheet.scrimStrip` below the status bar, not
+ * under it. Insets the app consumed around it are not taken again; on the desktop they are zero.
  */
 @Composable
 public fun FieldBottomSheet(
@@ -342,6 +353,13 @@ public fun FieldBottomSheet(
                             Orientation.Vertical,
                             onDragStarted = { going[0]?.cancel() },
                             onDragStopped = { settle(it) },
+                        )
+                        // Its rows keep out of the navigation bar and of a bar or cut-out at the sides (B-114), the
+                        // block running on under them to the screen's edges: the column is that much taller, and the
+                        // block is its height. The kit reads them itself; insets the app consumed around it are not
+                        // taken twice. Zero on the desktop JVM.
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                         ),
                 ) {
                     Box(Modifier.fillMaxWidth().height(CONTENT_TOP.dp)) {
@@ -357,6 +375,8 @@ public fun FieldBottomSheet(
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), content = content)
                     Spacer(Modifier.height(CONTENT_BOTTOM.dp))
                 }
+                // The status bar's height, as the app left it unconsumed: measured, never placed (B-114).
+                Spacer(Modifier.windowInsetsTopHeight(WindowInsets.safeDrawing))
             },
             modifier
                 .clipPast(ScreenEdge.Bottom)
@@ -373,10 +393,11 @@ public fun FieldBottomSheet(
             val w = c.maxWidth
             val h = c.maxHeight
             // Content taller than the screen leaves a strip of scrim above the sheet, to see and to tap out of it (the
-            // designer's 41, `sheet.scrimStrip`).
+            // designer's 41, `sheet.scrimStrip`), below the status bar (B-114).
+            val top = measurables[3].measure(Constraints(maxWidth = w, maxHeight = h)).height
             val column =
                 measurables[2].measure(
-                    Constraints(minWidth = w, maxWidth = w, maxHeight = (h - strip).coerceAtLeast(0)),
+                    Constraints(minWidth = w, maxWidth = w, maxHeight = (h - top - strip).coerceAtLeast(0)),
                 )
             val sh = column.height.toFloat()
             sheetHeight[0] = sh
