@@ -216,6 +216,26 @@ public fun FieldIconButton(
     loading: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
 ) {
+    IconButtonImpl(icon, contentDescription, onClick, modifier, enabled, loading, interactionSource)
+}
+
+/**
+ * [FieldIconButton]'s body, for the components built of icon buttons (a list row's actions, B-117): [iconTint] colours
+ * the icon of an enabled button (`color.text` without it); with [acts] false the button is drawn as enabled but takes
+ * no click, focus or reader's action — an action not yet offered.
+ */
+@Composable
+internal fun IconButtonImpl(
+    icon: ImageVector,
+    contentDescription: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+    interactionSource: MutableInteractionSource? = null,
+    iconTint: Color? = null,
+    acts: Boolean = true,
+) {
     val colors = FieldTheme.colors
     val state = rememberFieldControlState(interactionSource)
     val pressed by state.source.collectIsPressedAsState()
@@ -235,7 +255,7 @@ public fun FieldIconButton(
             inBar -> 0f
             else -> hover
         }
-    TouchTarget(modifier.fieldClickable(state, onClick, enabled, Role.Button)) {
+    TouchTarget(modifier.fieldClickable(state, onClick, enabled && acts, Role.Button)) {
         Box(
             Modifier
                 .size(BUTTON_HEIGHT.dp)
@@ -268,7 +288,7 @@ public fun FieldIconButton(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            FieldIcon(icon, contentDescription, tint = if (enabled) colors.text else colors.disabled)
+            FieldIcon(icon, contentDescription, tint = if (enabled) iconTint ?: colors.text else colors.disabled)
         }
     }
 }
