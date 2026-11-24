@@ -128,7 +128,7 @@ public fun FieldHost(
                     IntSize(images.light.width, images.light.height),
                     IntOffset.Zero,
                     IntSize((state.light.lightWidth * q).toInt(), (state.light.lightHeight * q).toInt()),
-                    FieldEngineConstants.LIGHT_GROUND.toFloat(),
+                    paints.groundLight.toFloat(),
                     filterQuality = FilterQuality.Low,
                 )
             },

@@ -38,6 +38,8 @@ internal data class FieldPaints(
     val accentDim: Rgb,
     /** 1 in the dark theme (the medium brightens), -1 in the light one (it darkens). */
     val brightSign: Int,
+    /** The light's share on the ground: the design's `light.ground` in the dark theme, less in the light one (B-115). */
+    val groundLight: Double = FieldEngineConstants.LIGHT_GROUND,
 ) {
     companion object {
         /** The theme's colours as the engine's paints: the tokens and `cfg()` agree on every one (B-07). */
@@ -53,9 +55,21 @@ internal data class FieldPaints(
                 accent = colors.accent.rgb(),
                 accentDim = colors.accentFill.rgb(),
                 brightSign = if (mode == FieldMode.Dark) 1 else -1,
+                groundLight =
+                    when (mode) {
+                        FieldMode.Dark -> FieldEngineConstants.LIGHT_GROUND
+                        FieldMode.Light -> LIGHT_THEME_GROUND_LIGHT
+                    },
             )
     }
 }
+
+/**
+ * The light's share on the light theme's ground, against the design's `light.ground` of 0.34 in both (B-115, the
+ * owner's look on a phone): on a pale ground the accent's cloud darkens rather than brightens, and at 0.34 it read
+ * as a heavy smudge round every lit control. The light on fills and edges is the design's.
+ */
+internal const val LIGHT_THEME_GROUND_LIGHT: Double = 0.2
 
 /** A theme colour as the engine holds it: whole channels 0–255. */
 internal fun Color.rgb(): Rgb =
@@ -185,7 +199,7 @@ internal fun DrawScope.paintField(
     val c = FieldEngineConstants
     if (!lightOnly) drawRect(paints.ground.color())
     val lightSize = IntSize((light.lightWidth * c.LIGHT_STEP).toInt(), (light.lightHeight * c.LIGHT_STEP).toInt())
-    if (light.lit) drawLightImage(images.light, lightSize, c.LIGHT_GROUND)
+    if (light.lit) drawLightImage(images.light, lightSize, paints.groundLight)
     val zmax = prims.maxOfOrNull { it.z } ?: 0
     for (z in 0..zmax) {
         if (!lightOnly && z == 1 && scrim > 0.004) drawRect(Color.Black.copy(alpha = (0.5 * scrim).toFloat()))
