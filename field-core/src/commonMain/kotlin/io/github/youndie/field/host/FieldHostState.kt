@@ -124,8 +124,8 @@ private class LightLayer(
     private var backImages: LightImages? = null
 
     /**
-     * Fills the light from [sources] and draws its images, with the wave's image while [waving]. [reuse] writes into
-     * the spare images; a fill between ticks makes fresh ones, since a tick may have rotated them this very frame.
+     * Fills the light from [sources] and draws its images, with the wave's image while [waving], into the images
+     * [into] names: the spare ones, the current ones or fresh ones.
      */
     fun fill(
         sources: List<LightPrim>,
@@ -133,11 +133,18 @@ private class LightLayer(
         medium: FieldMedium,
         paints: FieldPaints,
         waving: Boolean,
-        reuse: Boolean,
+        into: Into,
     ) {
         light.fill(sources, ct, medium)
-        val next = if (light.lit || waving) LightImages.of(light, paints, waving, if (reuse) spare else null) else null
-        spare = images
+        val target =
+            when (into) {
+                Into.Spare -> spare
+                Into.Current -> images
+                Into.Fresh -> null
+            }
+        val next = if (light.lit || waving) LightImages.of(light, paints, waving, target) else null
+        // Written over in place, the images no draw has held keep the spare as it was; otherwise they rotate.
+        if (into != Into.Current) spare = images
         images = next
     }
 
@@ -172,6 +179,18 @@ private class LightLayer(
     fun dropBack() {
         backImages = null
     }
+}
+
+/** Which images a fill on the main thread draws into (B-116). */
+private enum class Into {
+    /** The fill before last's: two fills old, no draw holds them any more (B-86); the images then rotate. */
+    Spare,
+
+    /** The current ones, written over: filled since the last draw and handed to none, so nothing holds them. */
+    Current,
+
+    /** New ones: the spare is a breath's target off the main thread just now (B-88). */
+    Fresh,
 }
 
 /** One light's fill as the main thread planned it (B-88): what it emits from and over which medium. */
@@ -223,7 +242,7 @@ internal class FieldHostState {
      * The page's light — every source's, an overlay's included — as the sources stand now: refilled first if a source
      * has changed since the last fill (B-90).
      */
-    val light: FieldLight get() = page.light.also { refresh() }
+    val light: FieldLight get() = page.light.also { show() }
 
     var coordinates: LayoutCoordinates? = null
 
@@ -270,14 +289,14 @@ internal class FieldHostState {
      * The page's light's and the medium's low-resolution images as the sources stand now; `null` while nothing is lit
      * or waving. Read by drawing: a source changed since the last tick is refilled here, once, in the frame it changed.
      */
-    val images: LightImages? get() = refresh().let { page.images }
+    val images: LightImages? get() = show().let { page.images }
 
     /**
      * The light image a shape in [layer] takes — the page's for `null`, else that overlay's own — or `null` where that
      * light is dark.
      */
     fun lightImage(layer: FieldLayer?): ImageBitmap? {
-        refresh()
+        show()
         val l = if (layer == null) page else overlays[layer] ?: return null
         return if (l.light.lit) l.images?.light else null
     }
@@ -291,7 +310,7 @@ internal class FieldHostState {
      * scrimmed overlay's.
      */
     fun waveImage(layer: FieldLayer?): ImageBitmap? {
-        refresh()
+        show()
         if (!medium.waving || !readsMedium(layer)) return null
         val owner = mediumLayer ?: return page.images?.wave
         return overlays[owner]?.images?.wave
@@ -431,10 +450,12 @@ internal class FieldHostState {
         // A source that appears, leaves or changes its emission is lit or put out in the frame it changed, breathing or
         // asleep: lit at the next tick, a source switched at once came a frame late, and one switched off with nothing
         // else to wake the clock left its light for good (B-90).
-        if (glowChanged(before, prim)) relight()
-        // A source that moves or resizes — scrolled with its column, a knob dragged — wakes the clock too, so its light
-        // follows on the next frame; asleep, the light stayed where the source had been (B-85).
-        if (before == null || emits(before) != emits(prim) || (emits(prim) && moved(before, prim))) wake.trySend(Unit)
+        // A source that moves or resizes — scrolled with its column, a knob dragged, a bar sliding to its tab — is
+        // refilled the same way, before this frame is drawn: woken for the next tick, the light was drawn from places a
+        // frame or more old and trailed a fast source by tens of dp (B-85, B-116).
+        if (glowChanged(before, prim) || (before != null && emits(prim) && moved(before, prim))) relight()
+        // A source that appears or goes out wakes the clock, which breathes while anything is lit.
+        if (before == null || emits(before) != emits(prim)) wake.trySend(Unit)
     }
 
     internal fun remove(key: Any) {
@@ -481,22 +502,50 @@ internal class FieldHostState {
     private var lightFrames = 0L
 
     /**
-     * The light filled again from the sources as they stand, at the last tick's breath and medium. Fresh images: the
-     * spare ones may be on screen still, since a tick may have rotated them this very frame (B-86).
+     * The light filled again from the sources as they stand, at the last tick's breath and medium, into images no draw
+     * holds (B-116): over the current ones if no draw has been handed them yet (a tick's this very frame, B-86), else
+     * into the spare ones as a tick does, and into fresh ones only while a breath fills the spare off the main thread.
      */
     private fun refresh() {
         if (!stale) return
         stale = false
-        fillLights(reuse = false)
+        val into =
+            when {
+                !shown -> Into.Current
+                filling -> Into.Fresh
+                else -> Into.Spare
+            }
+        if (into == Into.Fresh) fresh++
+        fillLights(into)
     }
+
+    /** The light as the sources stand, for a draw: refilled if stale, its images then held by that draw. */
+    private fun show() {
+        refresh()
+        shown = true
+    }
+
+    /**
+     * Whether a draw has been handed the current images since they were filled (B-116). A refill before any has is
+     * written over them; after, into the spare ones, as a tick's.
+     */
+    private var shown = false
+
+    /** Whether a breath is being filled off the main thread into the spare images (B-88). */
+    private var filling = false
+
+    /** How many refills drew fresh images, for a test: a moving source must not make one a frame (B-116). */
+    internal var fresh = 0
+        private set
 
     /**
      * The page's light from every source, and each overlay's from its own (B-91). The medium raises only the light of
      * the layers that read it, and its image is drawn with the light of the layer that owns it (B-98): the page's, or a
      * scrimmed overlay's, which has a light for that even with no source in it.
      */
-    private fun fillLights(reuse: Boolean) {
-        for (f in plan()) f.layer.fill(f.sources, ct, f.medium, paints, f.waving, reuse)
+    private fun fillLights(into: Into) {
+        for (f in plan()) f.layer.fill(f.sources, ct, f.medium, paints, f.waving, into)
+        shown = false
     }
 
     /** Every light to fill and from what, on the main thread: the overlays' lights kept to the layers with a source. */
@@ -639,12 +688,18 @@ internal class FieldHostState {
         val planned = generation
         val c = ct
         val p = paints
-        withContext(worker) { for (f in fills) f.layer.fillBack(f.sources, c, f.medium, p, f.target) }
+        filling = true
+        try {
+            withContext(worker) { for (f in fills) f.layer.fillBack(f.sources, c, f.medium, p, f.target) }
+        } finally {
+            filling = false
+        }
         if (planned != generation) {
             for (f in fills) f.layer.dropBack()
             return
         }
         for (f in fills) f.layer.swap()
+        shown = false
         if (page.light.lit) nextLightFrame()
     }
 
@@ -652,7 +707,7 @@ internal class FieldHostState {
     internal fun tick(frameMs: Long) {
         val wasWaving = stamp(frameMs)
         stale = false
-        fillLights(reuse = true)
+        fillLights(Into.Spare)
         if (medium.waving || wasWaving) nextWaveFrame()
         if (page.light.lit || medium.waving) nextLightFrame()
     }

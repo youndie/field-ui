@@ -1,0 +1,13 @@
+# device: Google Pixel 6a, Android 17, API 37
+# build: google/bluejay/bluejay:17/CP3A.261005.002.A1/16269273:user/release-keys
+# display: 1080x2400 at 60.0 Hz, density 2.625
+# cores: 8, debuggable: false
+# commit: e86d13e-dirty
+# rounds: 3, seconds a scene: 10
+scene,round,frames,host_ticks,thermal_start,thermal_end
+PlainScroll,1,603,0,0,0
+KitScroll,1,602,0,0,0
+KitScroll,2,603,0,0,0
+PlainScroll,2,602,0,0,0
+PlainScroll,3,603,0,0,0
+KitScroll,3,602,0,0,0
