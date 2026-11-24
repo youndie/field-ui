@@ -60,17 +60,16 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (5)
+## Open (4)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
 | [B-114](docs/backlog/B-114-side-sheet-status-bar.md) `[ ]` | The modal side sheet keeps its header out of the status bar on Android | P1 | S | - |
 | [B-116](docs/backlog/B-116-light-trails-its-source.md) `[ ]` | The light keeps up with a moving source instead of trailing it | P1 | M | - |
-| [B-117](docs/backlog/B-117-swipe-to-reveal-row-actions.md) `[ ]` | A list row that swipes open on its actions, Delete among them | P1 | M | - |
 | [B-115](docs/backlog/B-115-light-theme-glow.md) `[ ]` | A weaker glow in the light theme | P2 | S | - |
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[ ]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
 
-## Closed (112)
+## Closed (113)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -155,6 +154,7 @@ picker's day cell is the one exception to the touch target.
 - [B-110](docs/backlog/B-110-scrolled-out-sources-still-light.md) `[x]` - A light source scrolled out of its viewport still lights the page
 - [B-112](docs/backlog/B-112-sample-section-tab-in-view.md) `[x]` - The sample opened at a section whose tab is past the screen's edge
 - [B-113](docs/backlog/B-113-carousel-end-of-row.md) `[-]` - The carousel's end of the row: the last item alone at the start, the track empty after it
+- [B-117](docs/backlog/B-117-swipe-to-reveal-row-actions.md) `[x]` - A list row that swipes open on its actions, Delete among them
 - [B-57](docs/backlog/B-57-device-pass.md) `[x]` - Device pass: Android, iOS and a phone's browser — frame cost, insets, real widths, gestures
 - [B-58](docs/backlog/B-58-owner-review-round.md) `[x]` - The owner's review round over the running kit, with the decisions queued for it
 - [B-64](docs/backlog/B-64-text-on-accent-fill.md) `[x]` - Text on an accent fill is set in color.text
