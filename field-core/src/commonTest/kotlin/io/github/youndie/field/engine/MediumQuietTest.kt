@@ -29,7 +29,11 @@ class MediumQuietTest {
                         while (py <= y + h) {
                             var px = x
                             while (px <= x + w) {
-                                assertEquals(0.0, medium.med(px, py), "at ($px, $py) in a quiet box at t $t")
+                                // The message is built only for a point that fails: built for each of the
+                                // millions of points, it took the browser's run to Mocha's 30 s (B-118). Only +0.0
+                                // has these bits, so the check is assertEquals(0.0, v)'s, which tells -0.0 apart.
+                                val v = medium.med(px, py)
+                                if (v.toRawBits() != 0L) assertEquals(0.0, v, "at ($px, $py) in a quiet box at t $t")
                                 px += 0.5
                             }
                             py += 0.5
