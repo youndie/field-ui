@@ -639,6 +639,6 @@ class FieldPullToRefreshBehaviourTest {
                 .config[SemanticsActions.CustomActions]
                 .single()
         assertEquals("Refresh", action.label)
-        action.action()
+        val _ = action.action()
     }
 }

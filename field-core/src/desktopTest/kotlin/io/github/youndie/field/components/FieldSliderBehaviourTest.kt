@@ -162,12 +162,12 @@ class FieldSliderBehaviourTest {
             assertEquals(0.41f, v, 1e-4f)
             knob[0].performKeyInput { pressKey(Key.MoveEnd) }
             assertEquals(1f, v)
-            knob[0].performSemanticsAction(SemanticsActions.SetProgress) { it(0.25f) }
+            knob[0].performSemanticsAction(SemanticsActions.SetProgress) { val _ = it(0.25f) }
             assertEquals(0.25f, v, 1e-4f)
             knob[1].requestFocus()
             knob[1].performKeyInput { pressKey(Key.DirectionRight) }
             assertEquals(1f, stepped, 1e-4f, "one of ten steps")
-            knob[1].performSemanticsAction(SemanticsActions.SetProgress) { it(3.4f) }
+            knob[1].performSemanticsAction(SemanticsActions.SetProgress) { val _ = it(3.4f) }
             assertEquals(3f, stepped, 1e-4f, "snapped")
         }
 

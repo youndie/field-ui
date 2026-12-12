@@ -176,7 +176,7 @@ class FieldTextFieldMotionTest {
             assertEquals(3, nodes.fetchSemanticsNodes().size, "the label and the two placeholders")
             repeat(3) { i ->
                 val layout = mutableListOf<TextLayoutResult>()
-                nodes[i].performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
+                nodes[i].performSemanticsAction(SemanticsActions.GetTextLayoutResult) { val _ = it(layout) }
                 assertEquals(
                     TextOverflow.Ellipsis,
                     layout.single().layoutInput.overflow,
@@ -233,7 +233,7 @@ class FieldTextFieldMotionTest {
                     hasText("NAME"),
                     useUnmergedTree = true,
                 ).performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
-                    it(layout)
+                    val _ = it(layout)
                 }
                 val l = layout.single()
                 // Within a pixel: the line's 16 trims Roboto's ascent and descent by a fraction already at scale 1.

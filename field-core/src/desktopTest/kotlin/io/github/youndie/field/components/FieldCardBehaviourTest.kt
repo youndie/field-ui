@@ -330,10 +330,11 @@ class FieldCardBehaviourTest {
     /** The subtitle's colour as laid out, from the unmerged text node. */
     private fun ComposeUiTest.subtitleColour(text: String): Color {
         val out = mutableListOf<TextLayoutResult>()
-        onNodeWithText(
-            text,
-            useUnmergedTree = true,
-        ).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(out)
+        val _ =
+            onNodeWithText(
+                text,
+                useUnmergedTree = true,
+            ).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(out)
         return out
             .single()
             .layoutInput.style.color

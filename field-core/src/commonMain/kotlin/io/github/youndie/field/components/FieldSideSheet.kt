@@ -127,6 +127,7 @@ public fun FieldSideSheet(
  * row above the navigation bar, its 256 before an end inset, the surface that much wider. Insets the app consumed
  * around it are not taken again; on the desktop they are zero.
  */
+@Suppress("ktlint:compose:modifier-not-used-at-root") // `modifier` is the sheet's, not its overlay's: see below.
 @Composable
 public fun FieldModalSideSheet(
     open: Boolean,
@@ -222,7 +223,8 @@ public fun FieldModalSideSheet(
                 // What it holds keeps out of the system's bars and a side cut-out (B-114): below the status bar, above
                 // the navigation bar, before an end inset, the surface running on under them to the screen's edges.
                 // The kit reads them itself, so an app that fills the screen with the sheet does nothing; an inset
-                // the app has consumed around it is not taken twice. Zero on the desktop JVM.
+                // the app has consumed around it is not taken twice. Zero on the desktop JVM. The caller's modifier is
+                // the sheet's, so it stands here, inside the overlay and its scrim and after the insets, not at the root.
                 Box(
                     Modifier
                         .windowInsetsPadding(

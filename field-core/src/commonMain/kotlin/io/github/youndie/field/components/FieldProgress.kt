@@ -201,6 +201,8 @@ internal fun pulsePhase(
     // Phase 0 from the composition that starts the motion: left null until the effect's first frames, the indicator
     // stood two frames in its still pose and then jumped to its first (B-89 F-progress-01).
     var phase by remember(moving, host) { mutableStateOf<Float?>(0f) }
+    // The position asked at each pulse, of the latest composition: the loop outlives the lambda it started with.
+    val currentAt by rememberUpdatedState(at)
     LaunchedEffect(moving, host) {
         if (!moving) return@LaunchedEffect
         var start = -1L
@@ -212,7 +214,7 @@ internal fun pulsePhase(
                 phase = ((el / PERIOD_S) % 1.0).toFloat()
                 if (el >= next) {
                     next += PERIOD_S
-                    at()?.let { host?.emit(FieldEvent.Pulse, it.x.toDouble(), it.y.toDouble(), layer) }
+                    currentAt()?.let { host?.emit(FieldEvent.Pulse, it.x.toDouble(), it.y.toDouble(), layer) }
                 }
             }
         }

@@ -49,7 +49,7 @@ class SectionLabelTest {
                         val action =
                             n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: return@mapNotNull null
                         val out = mutableListOf<TextLayoutResult>()
-                        action(out)
+                        val _ = action(out)
                         val r = out.singleOrNull() ?: return@mapNotNull null
                         val text = n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text } ?: ""
                         val st = r.layoutInput.style

@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -71,7 +72,8 @@ fun FieldUiSample(
 ) {
     var mode by remember { mutableStateOf(initialMode) }
     // The host hears the theme, first and on each change: a phone's system bars take its light or dark icons (B-57).
-    LaunchedEffect(mode) { onModeChange(mode) }
+    val currentOnModeChange by rememberUpdatedState(onModeChange)
+    LaunchedEffect(mode) { currentOnModeChange(mode) }
     var accent by remember { mutableStateOf(FieldAccent.Cyan) }
     var reduced by remember { mutableStateOf(false) }
     var breathe by remember { mutableStateOf(true) }

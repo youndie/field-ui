@@ -177,11 +177,12 @@ class FieldNavigationDrawerBehaviourTest {
             val d = density.density
             val label = onNodeWithText(long, useUnmergedTree = true)
             val layouts = mutableListOf<TextLayoutResult>()
-            label
-                .fetchSemanticsNode()
-                .config[SemanticsActions.GetTextLayoutResult]
-                .action
-                ?.invoke(layouts)
+            val _ =
+                label
+                    .fetchSemanticsNode()
+                    .config[SemanticsActions.GetTextLayoutResult]
+                    .action
+                    ?.invoke(layouts)
             // B-89 F-nav-drawer-05: one line, ending in an ellipsis rather than at a word with nothing to say so.
             val layout = layouts.single()
             assertEquals(1, layout.lineCount)
