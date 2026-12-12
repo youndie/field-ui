@@ -66,7 +66,7 @@ picker's day cell is the one exception to the touch target.
 |---|---|---|---|---|
 | [B-54](docs/backlog/B-54-public-repository-and-publishing.md) `[~]` | A public repository, publishing on every main, the site on Pages | P2 | M | B-58 |
 
-## Closed (117)
+## Closed (118)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame's cost on the JVM have measured numbers**
 
@@ -155,6 +155,7 @@ picker's day cell is the one exception to the touch target.
 - [B-115](docs/backlog/B-115-light-theme-glow.md) `[x]` - A weaker glow in the light theme
 - [B-116](docs/backlog/B-116-light-trails-its-source.md) `[x]` - The light keeps up with a moving source instead of trailing it
 - [B-117](docs/backlog/B-117-swipe-to-reveal-row-actions.md) `[x]` - A list row that swipes open on its actions, Delete among them
+- [B-119](docs/backlog/B-119-ci-host-allowance.md) `[x]` - The first public main red on GitHub's runners: the engine's hash on x64, text on macOS 26
 - [B-57](docs/backlog/B-57-device-pass.md) `[x]` - Device pass: Android, iOS and a phone's browser — frame cost, insets, real widths, gestures
 - [B-58](docs/backlog/B-58-owner-review-round.md) `[x]` - The owner's review round over the running kit, with the decisions queued for it
 - [B-64](docs/backlog/B-64-text-on-accent-fill.md) `[x]` - Text on an accent fill is set in color.text

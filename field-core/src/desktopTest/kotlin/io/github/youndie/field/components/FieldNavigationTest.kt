@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.DesignParity
+import io.github.youndie.field.HostAllowance
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.theme.FieldMode
 import io.github.youndie.field.theme.FieldTheme
@@ -72,7 +73,7 @@ class FieldNavigationTest {
         results.forEach { println("nav $it") }
         for (r in results) {
             val known = KNOWN[r.stem] ?: 0
-            assertTrue(abs(r.pixels - known) <= if (known == 0) 0 else 3, "$r against its measured $known px")
+            assertTrue(HostAllowance.near(r.stem, r.pixels, known), "$r against its measured $known px")
         }
         // The hover tint is 6 %, under the threshold: held to the page's pixels where it starts, 2 dp into the second
         // item (8 + 4 + 76 + 2), and just above, beside the icon and the label.
