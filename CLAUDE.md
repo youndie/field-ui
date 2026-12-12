@@ -24,12 +24,15 @@ event engine, frozen in [reference/design-system/](reference/README.md).
 
 ## Workflow
 
-The repository is local until [B-54](docs/backlog/B-54-public-repository-and-publishing.md). The loop
-over the backlog works one item per branch:
+The repository is public, https://github.com/youndie/field-ui, since
+[B-54](docs/backlog/B-54-public-repository-and-publishing.md). Every push to `main` publishes
+`<version>.<run>` to Reposilite (`publish.yaml`) and the sample to https://youndie.github.io/field-ui/
+(`pages.yaml`). The loop over the backlog works one item per branch:
 
 1. `feat/b-NN-<slug>` (`fix/b-NN-<slug>` for a defect) from `main`, never a commit on `main`.
 2. Implement, with the item's status and documents in the same branch. Both gates green on the Mac.
-3. Merge into `main` once both gates pass on the branch's head commit; delete the branch.
+3. Push the branch and open a pull request. Merge it (squash) only on a green verdict over every check
+   run of its head commit, CI's `check` and `gradle` included; delete the branch after the merge.
 
 Red is never merged, and a check is never loosened to get green.
 
