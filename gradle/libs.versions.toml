@@ -4,6 +4,8 @@
 sborka = "0.5.0.142"
 # 37 is forced by the AndroidX Compose 1.12 AAR metadata (kvadrant-ui measured 36 failing).
 android-compileSdk = "37"
+# Compose 1.13 asks every consumer to compile against 37.1.
+android-compileSdkMinor = "1"
 android-minSdk = "24"
 # The device pass's host on a phone (B-57), never a dependency of the library.
 activity-compose = "1.13.0"
