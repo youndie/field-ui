@@ -111,10 +111,11 @@ class SampleAppTest {
                     "$name's label at ${word.boundsInRoot}",
                 )
                 val layouts = mutableListOf<TextLayoutResult>()
-                word.config
-                    .getOrNull(SemanticsActions.GetTextLayoutResult)
-                    ?.action
-                    ?.invoke(layouts)
+                val _ =
+                    word.config
+                        .getOrNull(SemanticsActions.GetTextLayoutResult)
+                        ?.action
+                        ?.invoke(layouts)
                 // Its one line shows every character (`hasVisualOverflow` reads the paragraph laid at the row's whole
                 // remaining width, and Skiko's `isLineEllipsized` says false for a line cut to «Reduced moti…»).
                 assertTrue(
@@ -161,12 +162,13 @@ class SampleAppTest {
                 onNodeWithTag("section-${section.name}").assertIsDisplayed()
                 // A section's title is shown whole, not cut to an ellipsis.
                 val layouts = mutableListOf<TextLayoutResult>()
-                onNodeWithText(section.title, ignoreCase = true, useUnmergedTree = true)
-                    .fetchSemanticsNode()
-                    .config
-                    .getOrNull(SemanticsActions.GetTextLayoutResult)
-                    ?.action
-                    ?.invoke(layouts)
+                val _ =
+                    onNodeWithText(section.title, ignoreCase = true, useUnmergedTree = true)
+                        .fetchSemanticsNode()
+                        .config
+                        .getOrNull(SemanticsActions.GetTextLayoutResult)
+                        ?.action
+                        ?.invoke(layouts)
                 assertTrue(layouts.isNotEmpty() && layouts.none { it.hasVisualOverflow }, "${section.title} cut")
             }
         }
@@ -490,13 +492,14 @@ class SampleAppTest {
             mainClock.advanceTimeBy(300)
             // What is drawn is the transformed text: the layout the field lays out, not the value it holds.
             val layouts = mutableListOf<TextLayoutResult>()
-            password
-                .fetchSemanticsNode()
-                .config
-                .getOrNull(
-                    SemanticsActions.GetTextLayoutResult,
-                )?.action
-                ?.invoke(layouts)
+            val _ =
+                password
+                    .fetchSemanticsNode()
+                    .config
+                    .getOrNull(
+                        SemanticsActions.GetTextLayoutResult,
+                    )?.action
+                    ?.invoke(layouts)
             val drawn =
                 layouts
                     .single()
