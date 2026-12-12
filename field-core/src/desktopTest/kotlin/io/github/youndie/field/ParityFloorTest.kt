@@ -74,7 +74,7 @@ class ParityFloorTest {
         results.forEach { println("floor $it") }
         for (r in results) {
             assertTrue(
-                r.pixels <= (TEXT_FLOOR[r.stem] ?: 0),
+                r.pixels <= (TEXT_FLOOR[r.stem] ?: 0) + HostAllowance.pixels(r.stem),
                 "$r over its floor ${TEXT_FLOOR[r.stem] ?: 0} px",
             )
         }
@@ -111,7 +111,12 @@ class ParityFloorTest {
                 }
             }
         results.forEach { println("theme $it") }
-        for (r in results) assertTrue(r.pixels == 0, "$r: through the theme every role is Chrome's to the pixel")
+        for (r in results) {
+            assertTrue(
+                r.pixels <= HostAllowance.pixels(r.stem),
+                "$r: through the theme every role is Chrome's to the pixel",
+            )
+        }
     }
 
     @Test
@@ -148,7 +153,7 @@ class ParityFloorTest {
                 }
             }
         results.forEach { println("floor $it") }
-        for (r in results) assertTrue(r.pixels == 0, "$r: the block's floor is 0 px")
+        for (r in results) assertTrue(r.pixels <= HostAllowance.pixels(r.stem), "$r: the block's floor is 0 px")
     }
 
     private companion object {

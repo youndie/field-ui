@@ -17,6 +17,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.DesignParity
+import io.github.youndie.field.HostAllowance
 import io.github.youndie.field.icons.FieldIcons
 import io.github.youndie.field.theme.FieldMode
 import io.github.youndie.field.theme.FieldTheme
@@ -82,14 +83,7 @@ class FieldButtonTest {
         for (r in results) {
             val known = KNOWN[r.stem] ?: 0
             assertTrue(
-                kotlin.math.abs(r.pixels - known) <=
-                    if (known ==
-                        0
-                    ) {
-                        0
-                    } else {
-                        3
-                    },
+                HostAllowance.near(r.stem, r.pixels, known, if (known == 0) 0 else 3),
                 "$r against its measured $known px",
             )
         }

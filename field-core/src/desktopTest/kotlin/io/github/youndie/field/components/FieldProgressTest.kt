@@ -11,6 +11,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.DesignParity
+import io.github.youndie.field.HostAllowance
 import io.github.youndie.field.host.FieldHost
 import io.github.youndie.field.host.FieldHostState
 import io.github.youndie.field.host.LocalFieldHost
@@ -49,14 +50,7 @@ class FieldProgressTest {
         for (r in results) {
             val known = KNOWN[r.stem] ?: 0
             assertTrue(
-                kotlin.math.abs(r.pixels - known) <=
-                    if (known ==
-                        0
-                    ) {
-                        0
-                    } else {
-                        3
-                    },
+                HostAllowance.near(r.stem, r.pixels, known, if (known == 0) 0 else 3),
                 "$r against its measured $known px",
             )
         }

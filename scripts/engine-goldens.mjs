@@ -328,17 +328,39 @@ const BASES = [0, -1, -2, 3];
 }
 
 // ---- write or compare ------------------------------------------------------------------------------------
+// `--check` holds the files' text exactly and their numbers to this host's within HOST_ULPS (B-119, the owner's
+// choice of 2026-12-12). The goldens are written on an arm64 Mac; on the CI's x64 Linux V8's `sin` differs in the
+// last bit, and the hash's 43758.5453 multiplier carries it into the hash and the noise, so TweenNoiseGoldens.kt read
+// as stale on the first public main. A hundred times under the 1e-9 the Kotlin port is held to
+// (EngineGoldenTest.HASH_TOLERANCE): a change to the engine or to this script still reads as stale. The light's alpha
+// images are base64 and compared as text.
+const HOST_ULPS = 1e-11;
+const NUMBER = /-?\d+(?:\.\d+)?(?:e[-+]?\d+)?/g;
+const compare = (a, b) => {
+  const [na, nb] = [a.match(NUMBER) ?? [], b.match(NUMBER) ?? []];
+  if (a.replace(NUMBER, '#') !== b.replace(NUMBER, '#') || na.length !== nb.length) return { differs: 'the text' };
+  let largest = 0;
+  for (let i = 0; i < na.length; i++) {
+    const d = Math.abs(Number(na[i]) - Number(nb[i]));
+    if (d > HOST_ULPS) return { differs: `number ${i}: ${na[i]} on disk, ${nb[i]} here` };
+    largest = Math.max(largest, d);
+  }
+  return { largest };
+};
 let stale = 0;
+let largest = 0;
 fs.mkdirSync(out, { recursive: true });
 for (const [name, body] of Object.entries(files)) {
   const file = path.join(out, name);
   const have = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
   if (check) {
-    if (have !== body) { console.error(`stale: ${path.relative(root, file)}`); stale++; }
+    const found = have == null ? { differs: 'missing' } : compare(have, body);
+    if (found.differs) { console.error(`stale: ${path.relative(root, file)}, at ${found.differs}`); stale++; }
+    else largest = Math.max(largest, found.largest);
   } else if (have !== body) {
     fs.writeFileSync(file, body);
     console.log(`wrote ${path.relative(root, file)} (${body.length} bytes)`);
   }
 }
 if (check && stale) process.exit(1);
-if (check) console.log(`engine goldens: ${Object.keys(files).length} files match the vendored engine`);
+if (check) console.log(`engine goldens: ${Object.keys(files).length} files match the vendored engine (the largest difference from this host's numbers: ${largest})`);

@@ -16,9 +16,9 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.DesignParity
+import io.github.youndie.field.HostAllowance
 import io.github.youndie.field.theme.FieldMode
 import io.github.youndie.field.theme.FieldTheme
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -67,11 +67,13 @@ class FieldSearchTest {
         results.forEach { println("search $it") }
         for (r in results) {
             val known = KNOWN[r.stem] ?: 0
-            assertTrue(abs(r.pixels - known) <= if (known == 0) 0 else 3, "$r against its measured $known px")
+            assertTrue(HostAllowance.near(r.stem, r.pixels, known), "$r against its measured $known px")
         }
         // The highlighted suggestion's tint, 6 %, is 14 levels: under the parity's 16, so held by the fine count —
         // 186–485 px with it (the caret, the icon, the divider under it), some 13 000 more without.
-        results.filter { it.stem.startsWith("FieldSearch_Open") }.forEach { assertTrue(it.fine < 1000, "$it") }
+        results.filter { it.stem.startsWith("FieldSearch_Open") }.forEach {
+            assertTrue(it.fine < 1000 + HostAllowance.pixels(it.stem), "$it")
+        }
     }
 
     private companion object {

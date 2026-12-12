@@ -18,9 +18,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.DesignParity
+import io.github.youndie.field.HostAllowance
 import io.github.youndie.field.theme.FieldMode
 import io.github.youndie.field.theme.FieldTheme
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -61,7 +61,7 @@ class FieldBottomSheetTest {
         results.forEach { println("sheet $it") }
         for (r in results) {
             val known = KNOWN[r.stem] ?: 0
-            assertTrue(abs(r.pixels - known) <= if (known == 0) 0 else 3, "$r against its measured $known px")
+            assertTrue(HostAllowance.near(r.stem, r.pixels, known), "$r against its measured $known px")
         }
     }
 

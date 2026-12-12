@@ -19,12 +19,12 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.DesignParity
+import io.github.youndie.field.HostAllowance
 import io.github.youndie.field.engine.SwipeRow
 import io.github.youndie.field.theme.FieldMode
 import io.github.youndie.field.theme.FieldTheme
 import io.github.youndie.field.theme.style
 import io.github.youndie.field.tokens.FieldTypeRole
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -139,7 +139,7 @@ class FieldCardTest {
         results.forEach { println("card $it") }
         for (r in results) {
             val known = KNOWN[r.stem] ?: 0
-            assertTrue(abs(r.pixels - known) <= if (known == 0) 0 else 3, "$r against its measured $known px")
+            assertTrue(HostAllowance.near(r.stem, r.pixels, known), "$r against its measured $known px")
         }
     }
 

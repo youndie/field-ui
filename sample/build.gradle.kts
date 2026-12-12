@@ -70,6 +70,11 @@ tasks.named("desktopTest") {
         .dir(rootProject.layout.projectDirectory.dir("field-core/src/desktopTest/snapshots/design"))
         .withPropertyName("designReferences")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    // The CI's allowance per screen (B-119).
+    inputs
+        .dir(rootProject.layout.projectDirectory.dir("field-core/src/desktopTest/snapshots/host"))
+        .withPropertyName("hostAllowance")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 compose.desktop.application {

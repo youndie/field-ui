@@ -21,6 +21,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.DesignParity
+import io.github.youndie.field.HostAllowance
 import io.github.youndie.field.draw.FieldPaints
 import io.github.youndie.field.engine.FieldPrim
 import io.github.youndie.field.engine.goldens.LAYER_GOLDENS
@@ -86,14 +87,7 @@ class FieldShapeTest {
             // A known difference is held at its measured size, so a change toward the page shows up too.
             val known = KNOWN[r.stem] ?: 0
             assertTrue(
-                kotlin.math.abs(r.pixels - known) <=
-                    if (known ==
-                        0
-                    ) {
-                        0
-                    } else {
-                        3
-                    },
+                HostAllowance.near(r.stem, r.pixels, known, if (known == 0) 0 else 3),
                 "$r against its measured $known px",
             )
         }

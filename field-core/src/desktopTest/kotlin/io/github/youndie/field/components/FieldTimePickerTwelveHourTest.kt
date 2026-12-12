@@ -31,6 +31,7 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import io.github.youndie.field.HostAllowance
 import io.github.youndie.field.KitGoldens
 import io.github.youndie.field.theme.FieldMode
 import io.github.youndie.field.theme.FieldTheme
@@ -324,6 +325,6 @@ class FieldTimePickerTwelveHourTest {
                 }
             }
         results.forEach { println("time $it") }
-        for (r in results) assertEquals(0, r.pixels, "$r")
+        for (r in results) assertTrue(r.pixels <= HostAllowance.pixels(r.stem), "$r")
     }
 }

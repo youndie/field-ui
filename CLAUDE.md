@@ -70,7 +70,10 @@ line in `.github/workflows/check.yaml` pins. `make fix` regenerates the backlog 
 - **No literal colour, size or duration in a component.** Tokens are generated from `tokens.json`
   (D8); derived colours are copied from their hex, never recomputed (half-to-even rounding).
 - **Never edit the vendored design, a golden or a reference to make parity pass**, and never raise a
-  tolerance to get green. A gap is a number in the commit body with its cause.
+  tolerance to get green. A gap is a number in the commit body with its cause. The one exception is the
+  owner's (B-119): on the CI's macOS 26 each render may move by the pixels that host draws otherwise,
+  measured into `snapshots/host/macos-26.tsv`; on this Mac every allowance is 0. A state the CI fails
+  for want of a line is regenerated from that run's renders, never given a number by hand.
 - **Fonts only under an open licence**: Roboto, as static instances (D9).
 - **What the design does not draw is designed here** (D14): the item lists every number it chose;
   nothing goes back to the designer. The one exception to `touch.min` is the date picker's day cell (D15).
