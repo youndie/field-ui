@@ -97,34 +97,35 @@ class FieldBottomAppBarTest {
 
     private companion object {
         /**
-         * Pixels apart, measured 2026-11-20:
-         * - the bar (56–78 px): the icons' strokes and the top line's ends anti-aliased apart; hovered (164–180 px),
+         * Pixels apart, measured 2026-11-20 and again 2026-12-13 under Compose 1.13 and Skiko 0.156, whose icon strokes
+         * come nearer Chrome's (6 to 16 px fewer in every state, none more):
+         * - the bar (49–64 px): the icons' strokes and the top line's ends anti-aliased apart; hovered (149–165 px),
          *   the page's cursor besides — the tint itself, 8 %, is the page's;
-         * - the toolbar (73–149 px): the capsule's contour, a polyline of radius 28 on the page, anti-aliased apart
-         *   along its top, bottom and ends; hovered (199–239 px), the page's cursor besides.
+         * - the toolbar (59–134 px): the capsule's contour, a polyline of radius 28 on the page, anti-aliased apart
+         *   along its top, bottom and ends; hovered (184–224 px), the page's cursor besides.
          * Pressed, the block's fill is 8 levels lighter than the page's, under the parity's 16: the button's pressed
          * block as the Actions page draws it (B-15), where the bar's page draws it darker.
          */
         val KNOWN =
             mapOf(
-                "FieldBottomBar_Rest_Dark" to 56,
-                "FieldBottomBar_Rest_Light" to 70,
-                "FieldBottomBar_Pressed_Dark" to 56,
-                "FieldBottomBar_Pressed_Light" to 69,
-                "FieldBottomBar_Focus_Dark" to 67,
-                "FieldBottomBar_Focus_Light" to 78,
-                "FieldBottomBar_Hover_Dark" to 180,
-                "FieldBottomBar_Hover_Light" to 164,
-                "FieldToolbar_Rest_Dark" to 81,
-                "FieldToolbar_Rest_Light" to 149,
-                "FieldToolbar_Pressed_Dark" to 80,
-                "FieldToolbar_Pressed_Light" to 148,
-                "FieldToolbar_Focus_Dark" to 81,
-                "FieldToolbar_Focus_Light" to 149,
-                "FieldToolbar_Hover_Dark" to 199,
-                "FieldToolbar_Hover_Light" to 239,
-                "FieldToolbar_Vertical_Dark" to 73,
-                "FieldToolbar_Vertical_Light" to 121,
+                "FieldBottomBar_Rest_Dark" to 49,
+                "FieldBottomBar_Rest_Light" to 64,
+                "FieldBottomBar_Pressed_Dark" to 49,
+                "FieldBottomBar_Pressed_Light" to 62,
+                "FieldBottomBar_Focus_Dark" to 51,
+                "FieldBottomBar_Focus_Light" to 63,
+                "FieldBottomBar_Hover_Dark" to 165,
+                "FieldBottomBar_Hover_Light" to 149,
+                "FieldToolbar_Rest_Dark" to 65,
+                "FieldToolbar_Rest_Light" to 134,
+                "FieldToolbar_Pressed_Dark" to 65,
+                "FieldToolbar_Pressed_Light" to 134,
+                "FieldToolbar_Focus_Dark" to 65,
+                "FieldToolbar_Focus_Light" to 134,
+                "FieldToolbar_Hover_Dark" to 184,
+                "FieldToolbar_Hover_Light" to 224,
+                "FieldToolbar_Vertical_Dark" to 59,
+                "FieldToolbar_Vertical_Light" to 108,
             )
     }
 }

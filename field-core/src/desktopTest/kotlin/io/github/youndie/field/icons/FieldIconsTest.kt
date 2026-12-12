@@ -78,41 +78,24 @@ class FieldIconsTest {
 
     private companion object {
         /**
-         * Pixels apart against Chrome, measured 2026-11-20; every other icon is 0 px. All are single anti-aliased
-         * pixels along the stroke's edge where it runs on a diagonal or an arc: Compose turns an SVG arc into
-         * Bézier curves and both rasterisers cover an oblique edge's pixels a little differently. No stroke is
+         * Pixels apart against Chrome, measured 2026-11-20 and again 2026-12-13 under Compose 1.13 and Skiko 0.156,
+         * whose path anti-aliasing brought 18 icons to 0 and none further off; every other icon is 0 px. All are single
+         * anti-aliased pixels along the stroke's edge where it runs on a diagonal or an arc: Compose turns an SVG arc
+         * into Bézier curves and both rasterisers cover an oblique edge's pixels a little differently. No stroke is
          * missing, moved or of another width.
          */
         val KNOWN =
             mapOf(
                 "Icon_Alert_Dark" to 2,
-                "Icon_ArrowBackX3_Dark" to 4,
-                "Icon_ArrowBack_Dark" to 1,
-                "Icon_BluetoothX3_Dark" to 49,
-                "Icon_Bluetooth_Dark" to 18,
-                "Icon_CheckX3_Dark" to 17,
-                "Icon_ChevronLeftX3_Dark" to 6,
-                "Icon_ChevronLeft_Dark" to 2,
-                "Icon_ChevronRightX3_Dark" to 6,
-                "Icon_ChevronRight_Dark" to 2,
-                "Icon_DeleteX3_Dark" to 17,
-                "Icon_Delete_Dark" to 4,
-                "Icon_EditX3_Dark" to 47,
-                "Icon_Edit_Dark" to 15,
-                "Icon_ExpandMoreX3_Dark" to 14,
-                "Icon_HomeX3_Dark" to 33,
-                "Icon_Home_Dark" to 8,
+                "Icon_Home_Dark" to 3,
                 "Icon_Lock_Dark" to 6,
                 "Icon_MoreVert_Dark" to 6,
-                "Icon_NotificationsX3_Dark" to 36,
-                "Icon_Notifications_Dark" to 3,
                 "Icon_PersonX3_Dark" to 62,
                 "Icon_Person_Dark" to 11,
                 "Icon_SearchX3_Dark" to 94,
                 "Icon_Search_Dark" to 20,
                 "Icon_Tune_Dark" to 22,
-                "Icon_VolumeUpX3_Dark" to 41,
-                "Icon_VolumeUp_Dark" to 5,
+                "Icon_VolumeUpX3_Dark" to 4,
                 "Icon_Wifi_Dark" to 2,
             )
     }
