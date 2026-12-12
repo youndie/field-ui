@@ -9,6 +9,8 @@ import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.ImageInfo
 import kotlin.wasm.unsafe.UnsafeWasmMemoryApi
+import kotlin.wasm.unsafe.WebAssembly
+import kotlin.wasm.unsafe.wasmMemory
 import kotlin.wasm.unsafe.withScopedMemoryAllocator
 
 /**
@@ -38,7 +40,7 @@ internal actual fun rgbaImage(
         withScopedMemoryAllocator { allocator ->
             val source = allocator.allocate(size)
             for (i in 0 until size) (source + i).storeByte(rgba[i])
-            copyIntoSkiko(loadedWasm, source.address.toInt(), target, size)
+            copyIntoSkiko(loadedWasm, wasmMemory, source.address.toInt(), target, size)
         }
         bitmap.notifyPixelsChanged()
     }
@@ -46,12 +48,18 @@ internal actual fun rgbaImage(
     return bitmap.asComposeImageBitmap()
 }
 
+/**
+ * [size] bytes from [source] in this module's memory [own] to [target] in Skiko's. The module's memory comes in as an
+ * argument, the stdlib's `wasmMemory`: Kotlin 2.5 imports it rather than exports it, and the `wasmExports` its glue
+ * used to keep in scope for this code is gone, so a copy that named it threw in the browser.
+ */
 @JsFun(
-    "(skiko, source, target, size) => new Uint8Array(skiko._.memory.buffer, target, size)" +
-        ".set(new Uint8Array(wasmExports.memory.buffer, source, size))",
+    "(skiko, own, source, target, size) => new Uint8Array(skiko._.memory.buffer, target, size)" +
+        ".set(new Uint8Array(own.buffer, source, size))",
 )
 private external fun copyIntoSkiko(
     skiko: JsAny,
+    own: WebAssembly.Memory,
     source: Int,
     target: Int,
     size: Int,
