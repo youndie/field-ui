@@ -179,7 +179,7 @@ class FieldTimePickerBehaviourTest {
     private fun ComposeUiTest.sizeOf(text: String): Float {
         val node = onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
         val out = mutableListOf<TextLayoutResult>()
-        node.config[SemanticsActions.GetTextLayoutResult].action!!(out)
+        val _ = node.config[SemanticsActions.GetTextLayoutResult].action!!(out)
         return out[0]
             .layoutInput.style.fontSize.value
     }

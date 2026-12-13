@@ -215,7 +215,9 @@ class FieldRemovalBehaviourTest {
                     "density $density: each row stands under the one above, as tall as it grew",
                 )
                 val layouts = ArrayList<TextLayoutResult>()
-                onNodeWithText(five).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                onNodeWithText(five).performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
+                    val _ = it(layouts)
+                }
                 val text = layouts.single()
                 assertEquals(3, text.lineCount, "density $density: three lines")
                 // Cut after its third line by the row's room, where Skia draws the ellipsis (seen in the frames);

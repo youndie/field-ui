@@ -171,7 +171,7 @@ class FieldCarouselMotionTest {
                     // The arrow's item takes the focus a frame later, and its settle starts from there.
                     mainClock.advanceTimeBy(96)
                 }
-                host()
+                val _ = host()
                 var before = item2()
                 onNodeWithTag("c").performTouchInput { down(Offset(400f, 60f)) }
                 val steps = mutableListOf<Float>()

@@ -191,7 +191,7 @@ class FieldChipBehaviourTest {
 
     private fun SemanticsNodeInteraction.colour(): Color {
         val out = mutableListOf<TextLayoutResult>()
-        fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(out)
+        val _ = fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(out)
         return out
             .single()
             .layoutInput.style.color

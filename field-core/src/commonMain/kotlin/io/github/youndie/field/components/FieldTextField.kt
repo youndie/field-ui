@@ -20,6 +20,9 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.runtime.Composable
@@ -42,7 +45,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpOffset
@@ -133,6 +135,9 @@ private const val TURN_MS = 160
  * as a light source; under a mouse, faintly. The caret is the platform's in the accent: Compose lets a caller set its
  * colour, not its width — 2 dp on Android and iOS, 1 dp on the desktop (the designer's 43, B-105). The whole field
  * takes the pointer and the focus. Disabled, the line and the value are `color.disabled`, and it lights nothing.
+ *
+ * [outputTransformation] changes how the value is drawn, not the value: a password's dots, a grouping of digits. It
+ * took the place of the `VisualTransformation` Compose 1.13 deprecated with the value-based field.
  */
 @Composable
 public fun FieldTextField(
@@ -147,7 +152,7 @@ public fun FieldTextField(
     singleLine: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
+    outputTransformation: OutputTransformation? = null,
     interactionSource: MutableInteractionSource? = null,
 ) {
     val colors = FieldTheme.colors
@@ -225,143 +230,147 @@ public fun FieldTextField(
     val family = typography.body.fontFamily!!
     // The value row for one line: the page's 28, its line of 24 scaled by the font (B-89, F-text-field-03).
     val row = VALUE_H - BODY_LINE + BODY_LINE * density.fontScale
+    // The field edits its own state; the caller's value stays in charge of it (Compose 1.13).
+    val text = rememberControlledText(value, onValueChange)
+    val onKeyboardAction = keyboardActions.handler(keyboardOptions.imeAction, singleLine)
     FieldSelectionColors {
         BasicTextField(
-            value,
-            onValueChange,
+            text.state,
             modifier
                 .fillMaxWidth()
                 .onPlaced { coordinates = it }
                 .hoverable(hover, enabled)
                 .semantics { if (status == FieldTextFieldStatus.Error && helper != null) error(helper) },
             enabled = enabled,
+            inputTransformation = text.input,
             textStyle = typography.body.copy(color = if (enabled) colors.text else colors.disabled),
             keyboardOptions = keyboardOptions,
-            keyboardActions = keyboardActions,
-            singleLine = singleLine,
-            visualTransformation = visualTransformation,
+            onKeyboardAction = onKeyboardAction,
+            lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(),
             interactionSource = source,
             // The designer's 43: 2 dp in the accent where the width can be set, else the system's in the accent.
             // `BasicTextField` takes the caret's colour only (its `DefaultCursorThickness` is internal), and a caret
             // drawn by the kit falls outside the field's scroll and off its letter under a transformation (B-59).
             cursorBrush = SolidColor(colors.accent),
-            decorationBox = { inner ->
-                Column {
-                    // The page's heights — the label's 16, the value row's 28, the line 2 under it — hold at font
-                    // scale 1 and one line; a larger font, or more lines, grows them and moves the line, its ticks
-                    // and the helper down, rather than cut the text in a fixed box (B-89, F-text-field-03, -04).
-                    Layout({
-                        // The label's line is `type.section`'s 16, times the font scale, as its style sets it.
-                        Box(Modifier.layoutId(LABEL_ID).height((LABEL_H * density.fontScale).dp)) {
-                            if (label != null) {
-                                BasicText(
-                                    label.uppercase(),
-                                    style = style(LABEL, family, density).copy(color = colors.muted),
-                                    maxLines = 1,
-                                    // A long label ends in an ellipsis, not cut at a space into a finished phrase
-                                    // (B-89, F-text-field-05); so does the placeholder.
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                        Box(
-                            Modifier
-                                .layoutId(VALUE_ID)
-                                .fillMaxWidth()
-                                .then(
-                                    // One line: the row's 28 with `type.body`'s line scaled by the font. More lines:
-                                    // as tall as they are, 2 dp above and below, as the one line stands in its 28.
-                                    if (singleLine || value.isEmpty()) {
-                                        Modifier.height(row.dp)
-                                    } else {
-                                        Modifier.heightIn(min = row.dp).padding(vertical = VALUE_PAD.dp)
-                                    },
-                                ).padding(start = INSET.dp, end = (INSET + 24 + INSET).dp),
-                            contentAlignment = Alignment.CenterStart,
-                        ) {
-                            if (value.isEmpty() && placeholder != null) {
-                                // Disabled, the placeholder is `color.disabled` with the line, as the search's (B-89,
-                                // F-text-field-06: it stayed the enabled muted under a disabled line).
-                                BasicText(
-                                    placeholder,
-                                    style =
-                                        typography.body.copy(
-                                            color = if (enabled) colors.muted else colors.disabled,
-                                        ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            inner()
-                        }
-                        if (enabled && status != FieldTextFieldStatus.Neutral) {
-                            Box(Modifier.layoutId(ICON_ID)) {
-                                if (status == FieldTextFieldStatus.Error) {
-                                    FieldIcon(FieldIcons.Alert, null, tint = colors.error)
-                                } else {
-                                    FieldIcon(FieldIcons.Check, null, tint = colors.success)
+            outputTransformation = outputTransformation,
+            decorator =
+                TextFieldDecorator { inner ->
+                    Column {
+                        // The page's heights — the label's 16, the value row's 28, the line 2 under it — hold at font
+                        // scale 1 and one line; a larger font, or more lines, grows them and moves the line, its ticks
+                        // and the helper down, rather than cut the text in a fixed box (B-89, F-text-field-03, -04).
+                        Layout({
+                            // The label's line is `type.section`'s 16, times the font scale, as its style sets it.
+                            Box(Modifier.layoutId(LABEL_ID).height((LABEL_H * density.fontScale).dp)) {
+                                if (label != null) {
+                                    BasicText(
+                                        label.uppercase(),
+                                        style = style(LABEL, family, density).copy(color = colors.muted),
+                                        maxLines = 1,
+                                        // A long label ends in an ellipsis, not cut at a space into a finished phrase
+                                        // (B-89, F-text-field-05); so does the placeholder.
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                 }
                             }
-                        }
-                        Box(Modifier.layoutId(LINE_ID)) { FieldUnderline(lineColour, light) }
-                    }) { measurables, c ->
-                        val loose = Constraints(maxWidth = c.maxWidth)
-                        val labelP = measurables.first { it.layoutId == LABEL_ID }.measure(loose)
-                        val valueP = measurables.first { it.layoutId == VALUE_ID }.measure(loose)
-                        val iconP = measurables.firstOrNull { it.layoutId == ICON_ID }?.measure(loose)
-                        val width = if (c.hasBoundedWidth) c.maxWidth else maxOf(valueP.width, labelP.width)
-                        val valueTop = labelP.height + (VALUE_TOP - LABEL_H).dp.roundToPx()
-                        val lineTop = valueTop + valueP.height + (LINE_TOP - VALUE_TOP - VALUE_H).dp.roundToPx()
-                        val lineP =
-                            measurables
-                                .first { it.layoutId == LINE_ID }
-                                .measure(Constraints.fixed(width, (LINE_TOP + 2).dp.roundToPx()))
-                        drawn.lineTop = lineTop
-                        // The icon stands centred on the first line of the value, 4 dp from the end.
-                        val firstLine = row.dp.toPx()
-                        layout(width, lineTop + 2.dp.roundToPx()) {
-                            labelP.place(0, 0)
-                            valueP.place(0, valueTop)
-                            iconP?.place(
-                                width - INSET.dp.roundToPx() - iconP.width,
-                                valueTop + ((firstLine - iconP.height) / 2).roundToInt(),
-                            )
-                            lineP.place(0, lineTop - LINE_TOP.dp.roundToPx())
-                        }
-                    }
-                    // The helper's room is always there, one line of 16 under the line: a helper arriving, changing
-                    // or leaving moves nothing under the field, its text fading in or out over `overlay.fade` (the
-                    // designer's 25; B-89 F-text-field-14: it pushed the page down 20 dp in one frame). A helper
-                    // longer than a line wraps and grows the room.
-                    Box(
-                        Modifier
-                            .padding(top = (HELPER_TOP - LINE_TOP - 2).dp)
-                            .heightIn(min = (HELPER.lineHeight * density.fontScale).dp),
-                    ) {
-                        val text = shownHelper.text
-                        if (text != null) {
-                            BasicText(
-                                text,
+                            Box(
                                 Modifier
-                                    .graphicsLayer { alpha = helperAlpha.value }
-                                    // A helper leaving is drawn, not said: the field's error is its semantics.
-                                    .then(if (helper == null) Modifier.clearAndSetSemantics { } else Modifier),
-                                style =
-                                    style(HELPER, family, density).copy(
-                                        color =
-                                            if (enabled &&
-                                                status == FieldTextFieldStatus.Error
-                                            ) {
-                                                colors.error
-                                            } else {
-                                                colors.muted
-                                            },
-                                    ),
-                            )
+                                    .layoutId(VALUE_ID)
+                                    .fillMaxWidth()
+                                    .then(
+                                        // One line: the row's 28 with `type.body`'s line scaled by the font. More lines:
+                                        // as tall as they are, 2 dp above and below, as the one line stands in its 28.
+                                        if (singleLine || value.isEmpty()) {
+                                            Modifier.height(row.dp)
+                                        } else {
+                                            Modifier.heightIn(min = row.dp).padding(vertical = VALUE_PAD.dp)
+                                        },
+                                    ).padding(start = INSET.dp, end = (INSET + 24 + INSET).dp),
+                                contentAlignment = Alignment.CenterStart,
+                            ) {
+                                if (value.isEmpty() && placeholder != null) {
+                                    // Disabled, the placeholder is `color.disabled` with the line, as the search's (B-89,
+                                    // F-text-field-06: it stayed the enabled muted under a disabled line).
+                                    BasicText(
+                                        placeholder,
+                                        style =
+                                            typography.body.copy(
+                                                color = if (enabled) colors.muted else colors.disabled,
+                                            ),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                inner()
+                            }
+                            if (enabled && status != FieldTextFieldStatus.Neutral) {
+                                Box(Modifier.layoutId(ICON_ID)) {
+                                    if (status == FieldTextFieldStatus.Error) {
+                                        FieldIcon(FieldIcons.Alert, null, tint = colors.error)
+                                    } else {
+                                        FieldIcon(FieldIcons.Check, null, tint = colors.success)
+                                    }
+                                }
+                            }
+                            Box(Modifier.layoutId(LINE_ID)) { FieldUnderline(lineColour, light) }
+                        }) { measurables, c ->
+                            val loose = Constraints(maxWidth = c.maxWidth)
+                            val labelP = measurables.first { it.layoutId == LABEL_ID }.measure(loose)
+                            val valueP = measurables.first { it.layoutId == VALUE_ID }.measure(loose)
+                            val iconP = measurables.firstOrNull { it.layoutId == ICON_ID }?.measure(loose)
+                            val width = if (c.hasBoundedWidth) c.maxWidth else maxOf(valueP.width, labelP.width)
+                            val valueTop = labelP.height + (VALUE_TOP - LABEL_H).dp.roundToPx()
+                            val lineTop = valueTop + valueP.height + (LINE_TOP - VALUE_TOP - VALUE_H).dp.roundToPx()
+                            val lineP =
+                                measurables
+                                    .first { it.layoutId == LINE_ID }
+                                    .measure(Constraints.fixed(width, (LINE_TOP + 2).dp.roundToPx()))
+                            drawn.lineTop = lineTop
+                            // The icon stands centred on the first line of the value, 4 dp from the end.
+                            val firstLine = row.dp.toPx()
+                            layout(width, lineTop + 2.dp.roundToPx()) {
+                                labelP.place(0, 0)
+                                valueP.place(0, valueTop)
+                                iconP?.place(
+                                    width - INSET.dp.roundToPx() - iconP.width,
+                                    valueTop + ((firstLine - iconP.height) / 2).roundToInt(),
+                                )
+                                lineP.place(0, lineTop - LINE_TOP.dp.roundToPx())
+                            }
+                        }
+                        // The helper's room is always there, one line of 16 under the line: a helper arriving, changing
+                        // or leaving moves nothing under the field, its text fading in or out over `overlay.fade` (the
+                        // designer's 25; B-89 F-text-field-14: it pushed the page down 20 dp in one frame). A helper
+                        // longer than a line wraps and grows the room.
+                        Box(
+                            Modifier
+                                .padding(top = (HELPER_TOP - LINE_TOP - 2).dp)
+                                .heightIn(min = (HELPER.lineHeight * density.fontScale).dp),
+                        ) {
+                            val text = shownHelper.text
+                            if (text != null) {
+                                BasicText(
+                                    text,
+                                    Modifier
+                                        .graphicsLayer { alpha = helperAlpha.value }
+                                        // A helper leaving is drawn, not said: the field's error is its semantics.
+                                        .then(if (helper == null) Modifier.clearAndSetSemantics { } else Modifier),
+                                    style =
+                                        style(HELPER, family, density).copy(
+                                            color =
+                                                if (enabled &&
+                                                    status == FieldTextFieldStatus.Error
+                                                ) {
+                                                    colors.error
+                                                } else {
+                                                    colors.muted
+                                                },
+                                        ),
+                                )
+                            }
                         }
                     }
-                }
-            },
+                },
         )
     }
 }

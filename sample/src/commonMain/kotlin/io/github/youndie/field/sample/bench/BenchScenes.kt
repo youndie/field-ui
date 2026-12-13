@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -291,12 +292,15 @@ private fun Drive(
     swell: () -> Unit,
 ) {
     val dp = LocalDensity.current.density
+    val segmentedNow by rememberUpdatedState(segmented)
+    val sliderNow by rememberUpdatedState(slider)
+    val swellNow by rememberUpdatedState(swell)
     LaunchedEffect(scene) {
         delay(300)
         when (scene) {
             BenchScene.Tap, BenchScene.Control -> {
                 while (true) {
-                    val r = segmented()
+                    val r = segmentedNow()
                     // The middle item, already selected: the medium's impulses alone, as B-05's tap.
                     finger.press(r.center.x, r.center.y)
                     delay(TAP_HOLD_MS)
@@ -306,7 +310,7 @@ private fun Drive(
             }
 
             BenchScene.Wake -> {
-                val r = slider()
+                val r = sliderNow()
                 var x = r.left + 8f
                 var dir = 1f
                 finger.press(x, r.center.y)
@@ -326,7 +330,7 @@ private fun Drive(
 
             BenchScene.Swell -> {
                 while (true) {
-                    swell()
+                    swellNow()
                     delay(SWELL_PERIOD_MS)
                 }
             }
@@ -411,17 +415,19 @@ fun BenchRun(
             (1..rounds).flatMap { r -> List(order.size) { i -> r to order[(i + r - 1) % order.size] } }
         }
     var at by remember { mutableIntStateOf(0) }
+    val onSceneNow by rememberUpdatedState(onScene)
+    val onDoneNow by rememberUpdatedState(onDone)
     if (at >= plan.size) {
-        LaunchedEffect(Unit) { onDone() }
+        LaunchedEffect(Unit) { onDoneNow() }
         return
     }
     val (round, scene) = plan[at]
     key(at) {
         LaunchedEffect(Unit) {
             delay(1_000)
-            onScene(scene, round)
+            onSceneNow(scene, round)
             delay(seconds * 1_000L)
-            onScene(null, round)
+            onSceneNow(null, round)
             finger.lift()
             at++
         }

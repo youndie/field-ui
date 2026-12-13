@@ -60,7 +60,7 @@ class FieldFontMetricsTest {
 
     @Test
     fun `the instances are static and weigh 300, 400, 500 and 700`() {
-        assertEquals(listOf(300, 400, 500, 700), BundledFonts.all.map { it.fontStyle.weight })
+        assertEquals(listOf(300, 400, 500, 700), BundledFonts.all.map { it.fontStyle.weight.value })
         // A static instance draws its weight with no axis setting, which is the point on Android 24.
         val inks = BundledFonts.all.map { ink(it) }
         for (i in 1 until inks.size) assertTrue(inks[i] > inks[i - 1] * 1.05f, "weight ${i + 1} inks more: $inks")

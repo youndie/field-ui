@@ -106,7 +106,7 @@ class FieldDialogLongTextTest {
             }
             mainClock.advanceTimeBy(400)
             val layouts = mutableListOf<TextLayoutResult>()
-            onNodeWithText(long).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            onNodeWithText(long).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { val _ = it(layouts) }
             val layout = layouts.single()
             // The designer's 8: two lines, then an ellipsis; cut at a space, a question looks finished (cmp-ui-component §9).
             assertEquals(TextOverflow.Ellipsis, layout.layoutInput.overflow)

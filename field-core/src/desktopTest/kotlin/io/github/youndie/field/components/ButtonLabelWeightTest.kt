@@ -34,10 +34,11 @@ class ButtonLabelWeightTest {
             }
             for (label in listOf("Save", "Sound", "Vibration")) {
                 val out = mutableListOf<TextLayoutResult>()
-                onNodeWithText(label, useUnmergedTree = true)
-                    .fetchSemanticsNode()
-                    .config[SemanticsActions.GetTextLayoutResult]
-                    .action!!(out)
+                val _ =
+                    onNodeWithText(label, useUnmergedTree = true)
+                        .fetchSemanticsNode()
+                        .config[SemanticsActions.GetTextLayoutResult]
+                        .action!!(out)
                 assertEquals(
                     FontWeight.Medium,
                     out

@@ -383,14 +383,16 @@ class FieldBottomSheetBehaviourTest {
             assertTrue(steps.all { it >= 0f }, "it never turns back: $ys")
             val under = ys.indexOfFirst { it >= 600f }
             assertTrue(under in 1..(1 + 240 / 16), "under the edge at frame $under of $ys")
-            // A fast flick, 3.75 px a millisecond: sooner than `field.split`, and still never back up.
+            // A fast flick, 3.75 px a millisecond: sooner than `field.split`, and still never back up. The sheet follows
+            // every one of its 60 px moves since Compose 1.13 (1.12 dropped two of the six), so the row may already be
+            // under the edge when the finger lets go.
             mainClock.advanceTimeBy(400)
             p.open = true
             mainClock.advanceTimeBy(400)
             val fast = exit(6, 60f, 16)
             assertEquals(2, p.dismissed)
             assertTrue(fast.zipWithNext { a, b -> b - a }.all { it >= 0f }, "it never turns back: $fast")
-            assertTrue(fast.indexOfFirst { it >= 600f } in 1..(1 + 240 / 16), "under the edge in $fast")
+            assertTrue(fast.indexOfFirst { it >= 600f } in 0..(1 + 240 / 16), "under the edge in $fast")
             // Dragged slowly past a third and let go at rest, it still leaves within `field.split`, from rest.
             mainClock.advanceTimeBy(400)
             p.open = true

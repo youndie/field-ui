@@ -14,15 +14,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +43,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
@@ -290,85 +291,86 @@ internal fun SearchBar(
     val row = VALUE_H - BODY_LINE + BODY_LINE * LocalDensity.current.fontScale
     // The query with its caret: typed, the caret is where the typing left it; set by the app — a pick — it stands at the
     // query's end, where it stood in the old query before (B-89, F-text-field-08: «K|ettle» after a pick from «K»).
-    var held by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
-    val shown = if (held.text == query) held else TextFieldValue(query, TextRange(query.length))
-    SideEffect { held = shown }
+    val text = rememberControlledText(query, onQueryChange, initialSelection = TextRange(query.length))
+    val currentQuery by rememberUpdatedState(query)
+    val currentSearch by rememberUpdatedState(onSearch)
+    val onKeyboardAction = remember { KeyboardActionHandler { currentSearch(currentQuery) } }
     FieldSelectionColors {
         BasicTextField(
-            shown,
-            { v ->
-                held = v
-                if (v.text != query) onQueryChange(v.text)
-            },
+            text.state,
             modifier.fillMaxWidth().hoverable(hover, enabled),
             enabled = enabled,
+            inputTransformation = text.input,
             textStyle = typography.body.copy(color = if (enabled) colors.text else colors.disabled),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onSearch(query) }),
-            singleLine = true,
+            onKeyboardAction = onKeyboardAction,
+            lineLimits = TextFieldLineLimits.SingleLine,
             interactionSource = source,
             // The platform's caret in the accent, as the text field's (the designer's 43, B-105).
             cursorBrush = SolidColor(colors.accent),
-            decorationBox = { inner ->
-                Layout({
-                    Box(Modifier.layoutId(ICON_ID)) { FieldIcon(FieldIcons.Search, null, tint = icon) }
-                    Box(
-                        Modifier
-                            .layoutId(VALUE_ID)
-                            .fillMaxWidth()
-                            // The page's 28, its line of `type.body` scaled by the font.
-                            .height(row.dp)
-                            .padding(start = TEXT_START.dp, end = TEXT_END.dp),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        // Focused, the page shows the caret alone (R4-TextInputs, «Фокус»).
-                        if (query.isEmpty() && placeholder != null && !focused) {
-                            BasicText(
-                                placeholder,
-                                style = typography.body.copy(color = if (enabled) colors.muted else colors.disabled),
-                                maxLines = 1,
-                                // A long placeholder ends in an ellipsis (B-89, F-text-field-05).
-                                overflow = TextOverflow.Ellipsis,
-                            )
+            decorator =
+                TextFieldDecorator { inner ->
+                    Layout({
+                        Box(Modifier.layoutId(ICON_ID)) { FieldIcon(FieldIcons.Search, null, tint = icon) }
+                        Box(
+                            Modifier
+                                .layoutId(VALUE_ID)
+                                .fillMaxWidth()
+                                // The page's 28, its line of `type.body` scaled by the font.
+                                .height(row.dp)
+                                .padding(start = TEXT_START.dp, end = TEXT_END.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            // Focused, the page shows the caret alone (R4-TextInputs, «Фокус»).
+                            if (query.isEmpty() && placeholder != null && !focused) {
+                                BasicText(
+                                    placeholder,
+                                    style =
+                                        typography.body
+                                            .copy(color = if (enabled) colors.muted else colors.disabled),
+                                    maxLines = 1,
+                                    // A long placeholder ends in an ellipsis (B-89, F-text-field-05).
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            inner()
                         }
-                        inner()
+                        if (query.isNotEmpty() && enabled) {
+                            ClearButton({ onQueryChange("") }, Modifier.layoutId(CLEAR_ID))
+                        }
+                        // The text field's line stands 50 down in its box of 52; this one 46.
+                        Box(Modifier.layoutId(LINE_ID)) { FieldUnderline(line, light) }
+                        popup()
+                    }) { measurables, c ->
+                        val loose = Constraints(maxWidth = c.maxWidth)
+                        val valueP = measurables.first { it.layoutId == VALUE_ID }.measure(loose)
+                        val width = if (c.hasBoundedWidth) c.maxWidth else valueP.width
+                        val iconP = measurables.first { it.layoutId == ICON_ID }.measure(loose)
+                        val clearP = measurables.firstOrNull { it.layoutId == CLEAR_ID }?.measure(loose)
+                        val others =
+                            measurables
+                                .filter { it.layoutId == null }
+                                .map { it.measure(loose) }
+                        val top = VALUE_TOP.dp.roundToPx()
+                        val lineTop = top + valueP.height + (LINE - VALUE_TOP - VALUE_H).dp.roundToPx()
+                        val lineP =
+                            measurables
+                                .first { it.layoutId == LINE_ID }
+                                .measure(Constraints.fixed(width, 52.dp.roundToPx()))
+                        // The icon and the clear button stand centred on the value row.
+                        val centre = top + valueP.height / 2f
+                        layout(width, lineTop + 2.dp.roundToPx()) {
+                            iconP.place(ICON_START.dp.roundToPx(), (centre - iconP.height / 2f).roundToInt())
+                            valueP.place(0, top)
+                            clearP?.place(
+                                (width - CLEAR_CENTRE.dp.toPx() - clearP.width / 2f).roundToInt(),
+                                (centre - clearP.height / 2f).roundToInt(),
+                            )
+                            lineP.place(0, lineTop - 50.dp.roundToPx())
+                            others.forEach { it.place(0, 0) }
+                        }
                     }
-                    if (query.isNotEmpty() && enabled) {
-                        ClearButton({ onQueryChange("") }, Modifier.layoutId(CLEAR_ID))
-                    }
-                    // The text field's line stands 50 down in its box of 52; this one 46.
-                    Box(Modifier.layoutId(LINE_ID)) { FieldUnderline(line, light) }
-                    popup()
-                }) { measurables, c ->
-                    val loose = Constraints(maxWidth = c.maxWidth)
-                    val valueP = measurables.first { it.layoutId == VALUE_ID }.measure(loose)
-                    val width = if (c.hasBoundedWidth) c.maxWidth else valueP.width
-                    val iconP = measurables.first { it.layoutId == ICON_ID }.measure(loose)
-                    val clearP = measurables.firstOrNull { it.layoutId == CLEAR_ID }?.measure(loose)
-                    val others =
-                        measurables
-                            .filter { it.layoutId == null }
-                            .map { it.measure(loose) }
-                    val top = VALUE_TOP.dp.roundToPx()
-                    val lineTop = top + valueP.height + (LINE - VALUE_TOP - VALUE_H).dp.roundToPx()
-                    val lineP =
-                        measurables
-                            .first { it.layoutId == LINE_ID }
-                            .measure(Constraints.fixed(width, 52.dp.roundToPx()))
-                    // The icon and the clear button stand centred on the value row.
-                    val centre = top + valueP.height / 2f
-                    layout(width, lineTop + 2.dp.roundToPx()) {
-                        iconP.place(ICON_START.dp.roundToPx(), (centre - iconP.height / 2f).roundToInt())
-                        valueP.place(0, top)
-                        clearP?.place(
-                            (width - CLEAR_CENTRE.dp.toPx() - clearP.width / 2f).roundToInt(),
-                            (centre - clearP.height / 2f).roundToInt(),
-                        )
-                        lineP.place(0, lineTop - 50.dp.roundToPx())
-                        others.forEach { it.place(0, 0) }
-                    }
-                }
-            },
+                },
         )
     }
 }

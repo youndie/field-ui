@@ -363,7 +363,7 @@ class FieldDatePickerMotionTest {
                 val room = if (text.startsWith("Sept")) arrow.left else picker.right - 16 * d
                 assertTrue(b.right <= room + 0.5f, "«$text» ends at ${b.right / d} dp, its room at ${room / d}")
                 val layout = mutableListOf<TextLayoutResult>()
-                node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
+                node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { val _ = it(layout) }
                 assertEquals(TextOverflow.Ellipsis, layout.single().layoutInput.overflow, "«$text» ends in an ellipsis")
                 assertTrue(layout.single().hasVisualOverflow, "«$text» is longer than its room here")
             }

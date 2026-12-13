@@ -349,7 +349,7 @@ class FieldTooltipInputTest {
             for (word in listOf("A title much longer", "Understood, thank")) {
                 val layouts = mutableListOf<TextLayoutResult>()
                 onNodeWithText(word, substring = true, useUnmergedTree = true)
-                    .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                    .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { val _ = it(layouts) }
                 val layout = layouts.single()
                 assertEquals(TextOverflow.Ellipsis, layout.layoutInput.overflow, word)
                 assertTrue(layout.hasVisualOverflow, "$word is longer than its line")

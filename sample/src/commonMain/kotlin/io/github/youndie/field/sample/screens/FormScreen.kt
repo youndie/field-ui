@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.youndie.field.components.FieldButton
@@ -34,6 +33,7 @@ import io.github.youndie.field.components.FieldRadioRow
 import io.github.youndie.field.components.FieldSectionHeader
 import io.github.youndie.field.components.FieldTextField
 import io.github.youndie.field.components.FieldTextFieldStatus
+import io.github.youndie.field.sample.PasswordMask
 import io.github.youndie.field.theme.FieldTheme
 
 /** The words and the starting values of the form screens, English by default (research D13). */
@@ -95,7 +95,7 @@ fun FormScreen(
             label = words.password,
             helper = if (passwordOk) null else words.passwordShort,
             status = if (passwordOk) FieldTextFieldStatus.Success else FieldTextFieldStatus.Error,
-            visualTransformation = PasswordVisualTransformation(),
+            outputTransformation = PasswordMask,
         )
         FieldTextField(
             proxy,
