@@ -54,6 +54,16 @@ make check          # the documentation gate (docs-bootstrap checkers) and this 
 The documentation checkers are docs-bootstrap's, at the version the `uses: youndie/docs-bootstrap@…`
 line in `.github/workflows/check.yaml` pins. `make fix` regenerates the backlog index.
 
+Mutation testing (kaputt, through sborka's convention) is on `field-core`; nothing is instrumented
+until the task is named, and then only the lines changed since `origin/main` are mutated:
+
+```bash
+./gradlew :field-core:mutationTest     # the change; -Pmutation.since=<ref> for another base
+```
+
+Its baseline records per-test coverage and takes about six times `desktopTest`; the first run and what
+it found are [B-120](docs/backlog/B-120-mutation-survivors.md).
+
 **Builds run on this Mac, not on the Linux box** (research D7). The project is not in
 `mutagen sync list`, and references and goldens are a claim about the rasteriser that recorded them.
 

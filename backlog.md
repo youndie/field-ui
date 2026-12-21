@@ -60,9 +60,11 @@ picker's day cell is the one exception to the touch target.
 
 <!-- BEGIN INDEX -->
 
-## Open (0)
+## Open (1)
 
-No open tasks.
+| Task | | Priority | Size | Blocked by |
+|---|---|---|---|---|
+| [B-120](docs/backlog/B-120-mutation-survivors.md) `[ ]` | What the tests miss: survivors of the first kaputt run | P2 | M | - |
 
 ## Closed (119)
 
